@@ -1,0 +1,220 @@
+# Satoru
+
+<p align="center">
+  <img src="docs/satoru_logo.png" alt="Satoru" width="92">
+</p>
+
+[English](README.md) | [Deutsch](README.de.md) | **Español** | [Français](README.fr.md) | [Italiano](README.it.md)
+
+**Versión actual: v0.11-alpha** – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)
+· Web: https://satoru-emu.org
+
+Satoru es un emulador de Game Boy y Game Boy Color para Game Boy Advance, versión 0.11-alpha. El objetivo
+es una alta compatibilidad sin hacer más lenta la GBA: cada cambio se mide en tiempo de CPU. La salida
+perfecta al píxel no es un objetivo.
+
+## Funciones
+
+### Guardado
+- **Las partidas sobreviven al apagado**: la RAM del cartucho del juego en marcha se escribe directamente
+  en la SRAM de la GBA (siempre hasta 8 KB, 32 KB con 64 KB de SRAM de GBA). Donde eso no es posible
+  (32 KB de RAM de cartucho con 32 KB de SRAM de GBA), un autoguardado empaqueta la partida en cuanto el
+  juego desactiva la RAM del cartucho tras escribir, como hace Pokémon después de guardar.
+- **Pokémon Cristal japonés (MBC30, 64 KB de RAM de cartucho)** tiene su propio modo de guardado: su RAM
+  de cartucho es la propia SRAM de 64 KB de la GBA. Solo cuando es el único juego de la ROM (sin
+  recopilación ni Pogoshell), la SRAM de la GBA es de 64 KB y no contiene partidas de otros juegos. Este
+  juego no tiene estados guardados, y los ajustes y el reloj configurado solo duran hasta el apagado (por
+  eso el reloj salta en cada inicio).
+- **`tools/satorusave.py`** transfiere partidas entre el guardado de GBA de Satoru y partidas normales de
+  Game Boy (cartuchos reales, EverDrive GB, emuladores), incluido el reloj MBC3 en los cartuchos que lo
+  tienen (bloque de 48 bytes en el formato de BGB/VBA-M/mGBA).
+
+### Reloj MBC3 (Pokémon Oro, Plata, Cristal y hacks como Prism)
+- Reloj completo: se puede ajustar y detener, con los acarreos del hardware real, contador de días de 9
+  bits y bit de desbordamiento. Funciona con el tiempo emulado, así que los juegos lo miden con su propio
+  temporizador.
+- Arranca desde el reloj del cartucho de GBA (días desde 2000 como contador de días). Lo que un juego
+  ajusta se conserva en la partida (para los dos últimos juegos) y se restaura en el siguiente inicio,
+  más el tiempo transcurrido.
+
+### Imagen
+- **Áreas de color SGB**: ATTR_BLK, ATTR_LIN, ATTR_DIV y ATTR_CHR; las cuatro paletas SGB se ven en
+  fondo, ventana y sprites.
+- **Display Settings -> GBC colors: GBA / GBC LCD**: los colores de GBC como los muestra la pantalla de la
+  GBC (menos saturados).
+- **Display Settings -> Screen: Normal / Stretched**: las 144 líneas de GB estiradas sobre las 160 líneas
+  de la GBA (160x160). Cuesta un 12-14 % de tiempo de CPU; los efectos por línea (paletas, sprites) se
+  desactivan mientras está activo.
+- Paletas por línea para juegos DMG y GBC, sprites por línea, los sprites alargan el modo 3.
+
+### Menú
+El menú se abre con L+R. El juego se funde a negro detrás de él; cada entrada tiene una casilla de color.
+
+**Idiomas:** English (inglés), Deutsch (alemán), Espanol, Francais (francés) e Italiano. Selecciona la
+tercera entrada del menú principal (*Language*) y pulsa A para pasar al siguiente idioma. La elección se
+guarda en la partida y se aplica al menú principal, a los submenús Display, Other Settings y Speed Hacks
+con sus valores y a las pantallas de estados guardados y SRAM. Los nombres de las paletas no cambian.
+La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ellos.
+
+<p align="center">
+  <img src="docs/satoru_languages.png" alt="Menú de Satoru en inglés, alemán, español, francés e italiano" width="720">
+</p>
+
+### CPU, temporizadores y mappers
+- JR a través de $FFFF/$0000, bug de HALT, EI;DI, despacho de interrupciones según IE, valores iniciales
+  de los registros.
+- Interrupción del temporizador en el siguiente límite de línea; DIV sigue contando dentro de la línea, y
+  una escritura en DIV reinicia el tick del temporizador.
+- MBC1 modo 1 y MBC1M, MBC2 con RAM integrada, HuC-1, HuC-3 con reloj, reloj MBC3, MBC30.
+
+## Compatibilidad
+
+Colección de ROMs de prueba [c-sp/game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms) v7.0,
+ejecutada sin interfaz en mGBA (`tools/gbtest/runtests.py`):
+
+| Colección | superadas |
+|---|---|
+| Blargg | 1/9 |
+| Mooneye Test Suite | 47/112 |
+| Mooneye (wilbertpol) | 16/116 |
+| GBMicrotest | 137/513 |
+| SameSuite | 1/78 |
+| AGE | 0/47 |
+| Mealybug Tearoom | 1/35 |
+| cgb-acid2 / dmg-acid2 | 0/2 |
+| MBC3 tester | 1/1 |
+| rtc3test (reloj MBC3) | 1/3 |
+| **Total** | **205/916** |
+
+Blargg cpu_instrs se supera. La mayoría de las demás pruebas necesitan una temporización exacta al ciclo
+dentro de una línea, que Satoru no emula en favor de la velocidad. En rtc3test se superan todas las
+comprobaciones lógicas; las mediciones de tiempo se desvían un periodo de DIV (15,6 ms) porque el
+temporizador se recarga en los límites de línea.
+
+## Compilación
+
+- Instala devkitPro con las herramientas de GBA (devkitARM); en Windows usa la shell MSYS2 de devkitPro.
+- `make` en este directorio genera `satoru.gba` (el emulador) y `satoru.elf` (con símbolos de depuración).
+
+| Comando | Salida | Para | Diferencia |
+|---|---|---|---|
+| `make` | `satoru.gba` | todos los cartuchos | |
+| `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | reloj supuesto en vez de detectado; los ajustes no se guardan al salir del menú |
+| `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | reloj supuesto; vibración a través del cartucho |
+| `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | reloj supuesto; cabecera de ROM SATORU / RTCX |
+| `make VARIANT=rumble` | `satoru_rumble.gba` | cartuchos con vibración por GPIO | vibración también por el pin GPIO 3 |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard con SuperFW | **build de prueba**: por ahora igual que el build estándar (reloj detectado, código de juego GMBC) |
+
+La cabecera de la ROM tiene el título `SATORU` y el código de juego `GMBC` (build EverDrive: `RTCX`).
+
+`make GAMECODE=XXXX` establece el código de juego (4 caracteres; la salida se llama entonces
+`satoru_XXXX.gba`). Los flashcarts y emuladores pueden elegir el tipo de guardado según el código de
+juego, y la ROM no tiene otro marcador de tipo de guardado por el que reconocerlo. Así que prueba primero
+tu propio código en tus propios cartuchos (guardar, apagar, encender; también un juego con 32 KB de RAM de
+cartucho y Pokémon Cristal japonés) y elige un código que no use ningún juego comercial de GBA.
+
+### Crear una ROM jugable
+
+Una ROM jugable es el emulador con una ROM de Game Boy añadida al final:
+
+    cat satoru.gba game.gbc > game.gba
+
+En Windows: `copy /b satoru.gba + game.gbc game.gba`.
+
+`make` también lo hace, incluso para varios juegos con un menú de selección:
+
+    make path/to/game.gbc [OUT=name.gba]                # -> game.gba
+    make game1.gbc game2.gb game3.gbc [OUT=name.gba]    # -> compilation.gba
+
+Cada ROM se rellena o se recorta al tamaño de su cabecera; el resultado debe caber en 32 MB. Renombra
+antes los archivos con espacios en el nombre.
+
+## Partidas
+
+Satoru guarda todo en el guardado de la GBA (SRAM del flashcart o del emulador): estados guardados y la
+RAM de cartucho de cada juego, comprimidos con LZO e identificados por una suma de comprobación de la ROM.
+
+| RAM de cartucho del juego | SRAM de GBA de 64 KB | SRAM de GBA de 32 KB |
+|---|---|---|
+| hasta 8 KB | escritura directa | escritura directa |
+| 32 KB | escritura directa, si los estados guardados y las demás partidas caben en los primeros 32 KB | se empaqueta al abrir el menú (L+R) y con el autoguardado cuando el juego desactiva la RAM del cartucho |
+| 64 KB (MBC30) | modo propio, ver arriba | no compatible |
+
+**SuperChis / SuperCard (SuperFW)**: aún no probado en hardware. SuperFW guarda la partida en la SRAM del
+cartucho y la escribe en la tarjeta SD (como `.sav` de 128 KB) con *Save to SD* en su menú dentro del
+juego o con *Direct-Save*; revisa sus ajustes para que la partida llegue a la tarjeta SD. Se agradecen
+los informes.
+
+**EZ-Flash Omega Definitive Edition**: guarda en FRAM; espera unos diez segundos después de guardar antes
+de apagar.
+
+**mGBA** da a los juegos de GBA 32 KB de SRAM. Para 64 KB: Tools -> Game Overrides -> tipo de guardado
+"SRAM 64kB (bootlegs only)", o en `~/.config/mgba/config.ini`:
+
+    [override.GMBC]
+    savetype=SRAM512
+
+### Transferir partidas
+
+    python3 tools/satorusave.py list   SATORU.sav [GAME.gbc ...]
+    python3 tools/satorusave.py export SATORU.sav GAME.gbc GAME.sav
+    python3 tools/satorusave.py import SATORU.sav GAME.gbc GAME.sav [--delete-states]
+
+La herramienta necesita la ROM del juego y crea `SATORU.sav.bak` al importar. En cartuchos con reloj, la
+exportación escribe también el bloque del reloj y la importación lo adopta (`--no-clock` lo desactiva).
+
+## Pruebas
+
+`tools/gbtest` ejecuta Satoru sin interfaz en libmgba (preparación: `tools/gbtest/build.sh`,
+`tools/gbtest/fetch_roms.sh`):
+
+- `runtests.py`: las colecciones de ROMs de prueba; `diffruns.py` compara dos ejecuciones, incluido el
+  tiempo de CPU.
+- `gametests.py`: juegos reales frente a pantallas grabadas y el núcleo de Game Boy de mGBA.
+- `savetest.py`, `satorusave_test.py`, `rtctest.py`, `mbc30test.py`: partidas a través de reinicios,
+  estados guardados y el menú, el reloj MBC3 y el modo MBC30.
+- `testroms/sgbattr/sgbattr.py`: áreas de color SGB frente al núcleo SGB de mGBA.
+- `stackcheck.py`: margen de pila en la IWRAM. `profile.py`: en qué se va el tiempo de CPU.
+
+Detalles en [tools/gbtest/README.md](tools/gbtest/README.md) y [AGENTS.md](AGENTS.md) (en inglés).
+
+## Licencia
+
+Copyright (C) 2026 Excalica
+
+Satoru es software libre: puedes redistribuirlo y/o modificarlo según los términos de la GNU General
+Public License publicada por la Free Software Foundation, ya sea la versión 2 de la licencia o (a tu
+elección) cualquier versión posterior (GPL-2.0-or-later). Se distribuye SIN NINGUNA GARANTÍA; consulta
+[LICENSE](LICENSE) para más detalles (texto original en inglés, el único vinculante).
+
+Esto se aplica a los cambios de Excalica y a Satoru en su conjunto. Los derechos de los autores de los
+proyectos anteriores mencionados abajo siguen siendo suyos. miniLZO también está bajo la GPL
+(`src/minilzo.107/COPYING`).
+
+---
+
+Herramientas utilizadas: Claude Code
+
+Basado en el trabajo de:
+- **FluBBa** – Goomba, el emulador de Game Boy original para GBA: http://goomba.webpersona.com/
+- **Dwedit** – Goomba Color: https://www.dwedit.org/gba/goombacolor.php
+- **Jaga (EvilJagaGenius)** – Jagoomba Color, fork de Goomba Color (código del 2019-05-04):
+  https://github.com/EvilJagaGenius/jagoombacolor
+- Contribuciones a Jagoomba Color de **Minucce** (ensamblador ARM), **Sterophonick** (mejoras de código,
+  kernel Simple para EZ-Flash Omega), **EZ-Flash** (código de sus builds de Goomba Color), **Nuvie**
+  (guardar el tipo de Game Boy por juego), **Radimerry** (correcciones para Metal Gear Solid: Ghost
+  Babel, Faceball 2000, Super Mario Land DX) y **Therealteamplayer** (paleta en escala de grises por
+  defecto para juegos de GB)
+- **Michele Primavera (michyprima)** – MiGoomba, fork de Jagoomba Color con correcciones de CPU, gráficos,
+  mappers y guardado, y las herramientas de prueba de `tools/gbtest`: https://github.com/michyprima/migoomba
+- **Michele Primavera (michyprima)** – Maelle, de donde procede la vibración por el pin GPIO 3
+  (`make VARIANT=rumble`): https://github.com/michyprima/Maelle
+- **Excalica** – Exjagoombacolor (autoguardado, reloj MBC3, build EverDrive):
+  https://github.com/Excalica/Exjagoombacolor
+- **Endrift** – mGBA, en el que se basan las herramientas de prueba: https://mgba.io/
+- **Markus F.X.J. Oberhumer** – miniLZO, compresión de las partidas (GPL, ver `src/minilzo.107/COPYING`):
+  http://www.oberhumer.com/opensource/lzo/
+- **c-sp** – colección de ROMs de prueba de Game Boy: https://github.com/c-sp/game-boy-test-roms
+- **aaaaaa123456789** – rtc3test (prueba del reloj MBC3): https://github.com/aaaaaa123456789/rtc3test
+- **pret** – desensamblados de Pokémon Oro/Plata/Cristal, referencia para el comportamiento del reloj:
+  https://github.com/pret/pokecrystal
