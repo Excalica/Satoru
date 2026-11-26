@@ -147,6 +147,10 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 @----------------------------------------------------------------------------
 	stmfd sp!,{r0-r1,r4-r11,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE	@need ptr regs init'd
+	ldr r1,=mbc30_raw		@MBC30 save mode (sram.c): off until mbc3init picks it for this game
+	mov r0,#0
+	strb r0,[r1]
+	ldmia sp,{r0}			@rom number back
 	mov r1,#0
 0:
 	strb_ r1,autoborderstate

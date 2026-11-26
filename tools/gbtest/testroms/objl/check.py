@@ -1,4 +1,4 @@
-"""Runs objl3.gbc/objl4.gbc on mGBA's GB core and on migoomba builds and reports, per sprite segment,
+"""Runs objl3.gbc/objl4.gbc on mGBA's GB core and on satoru builds and reports, per sprite segment,
 the lines where a build is missing the sprite or shows it where the GB does not.
 
 usage: check.py [--frames N] [--model CGB|DMG] [--shots DIR] BUILD.gba [BUILD.gba ...]
@@ -7,7 +7,7 @@ usage: check.py [--frames N] [--model CGB|DMG] [--shots DIR] BUILD.gba [BUILD.gb
 import argparse, os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
-from harness import Harness, Goomba, symbols
+from harness import Harness, Satoru, symbols
 from gametests import Reference, screen, GB_X, GB_Y
 from gen import SPRITES, BARS
 
@@ -109,7 +109,7 @@ def main():
             open(gba, "wb").write(open(build, "rb").read() + open(rom, "rb").read())
             syms = symbols(build[:-4] + ".elf")
             h = Harness(gba)
-            g = Goomba(h, syms)
+            g = Satoru(h, syms)
             g.boot()
             g.run_gb_frames(a.frames, absolute=True)
             p = os.path.join(shots, "%s_objl%d.png" % (tag, n))

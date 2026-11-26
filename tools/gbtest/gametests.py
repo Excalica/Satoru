@@ -1,38 +1,38 @@
-"""Real games as tests: Goomba against its own recorded baseline, and against mGBA's GB core as a reference.
+"""Real games as tests: Satoru against its own recorded baseline, and against mGBA's GB core as a reference.
 
 Commercial ROMs are never committed: put them (any file name) in a gitignored folder, by default
 tools/gbtest/games/. Games are identified by the SHA-1 of the ROM file. The database (games.json, committed)
-stores per game: title, input script, the model Goomba ran it on, and per checkpoint the hash of Goomba's
-GB screen, the hash of the reference screen and how far Goomba was from the reference.
+stores per game: title, input script, the model Satoru ran it on, and per checkpoint the hash of Satoru's
+GB screen, the hash of the reference screen and how far Satoru was from the reference.
 
 Each game runs the same input script in both emulators and is captured at the same GB frames:
-  - Goomba (gbaharness): screen hashes must equal the recorded ones, otherwise the game is CHANGED
+  - Satoru (gbaharness): screen hashes must equal the recorded ones, otherwise the game is CHANGED
     (a regression, or an intended change to accept with --record). A game whose GB frames stop
     advancing is HANG.
-  - reference (gbref, mGBA's GB core on the same model; AGB when Goomba identifies as a GBA): informational. "match" counts checkpoints where
-    Goomba's screen equals the reference up to recolouring (Goomba uses its own palettes), not counting
+  - reference (gbref, mGBA's GB core on the same model; AGB when Satoru identifies as a GBA): informational. "match" counts checkpoints where
+    Satoru's screen equals the reference up to recolouring (Satoru uses its own palettes), not counting
     screens of one or two colours (a blank screen matching a blank screen says nothing); input timing
     differs by a frame or so between the two, so a mismatch is a lead to look at, not a failure.
-  - STUCK: Goomba's screen is the same at the last four checkpoints while the reference's changes and
-    differs from it (the game went on in the reference but not in Goomba, without stopping: a HANG
+  - STUCK: Satoru's screen is the same at the last four checkpoints while the reference's changes and
+    differs from it (the game went on in the reference but not in Satoru, without stopping: a HANG
     would catch that).
-  - CART: the cart RAM and battery Goomba sets up don't match the ROM header's cartridge type, or the
+  - CART: the cart RAM and battery Satoru sets up don't match the ROM header's cartridge type, or the
     type is unknown.
   STUCK and CART are reported on top of the baseline comparison and fail the run like HANG and CHANGED,
   unless the game's database entry explains them in "known" ({"STUCK": "why", ...}): then KNOWN.
 
-usage: gametests.py --emu migoomba.gba --elf migoomba.elf --out DIR
+usage: gametests.py --emu satoru.gba --elf satoru.elf --out DIR
                     [--games DIR] [--db games.json] [--filter REGEX] [--record] [--jobs N]
 """
 import argparse, hashlib, json, os, re, subprocess, sys, time, traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import Harness, Goomba, symbols, HERE
+from harness import Harness, Satoru, symbols, HERE
 from pngdec import decode
 
-GB_X, GB_Y = 40, 8          # where Goomba draws the 160x144 GB screen in the 240x160 frame
-MBC_RAM, MBC_SAV = 0x01, 0x02   # Goomba's cartflags (equates.h)
+GB_X, GB_Y = 40, 8          # where Satoru draws the 160x144 GB screen in the 240x160 frame
+MBC_RAM, MBC_SAV = 0x01, 0x02   # Satoru's cartflags (equates.h)
 # cartridge type (header $147) -> (name, cart RAM, battery), from Pan Docs; MBC2's RAM is built in
 CART_TYPES = {
     0x00: ("ROM", 0, 0), 0x01: ("MBC1", 0, 0), 0x02: ("MBC1+RAM", 1, 0), 0x03: ("MBC1+RAM+BATTERY", 1, 1),
@@ -47,18 +47,18 @@ CART_TYPES = {
 
 
 def ref_matches(checkpoints):
-    """Checkpoints where Goomba equals the reference, blank screens (1-2 colours) not counted."""
+    """Checkpoints where Satoru equals the reference, blank screens (1-2 colours) not counted."""
     return sum(1 for c in checkpoints if c["ref_diff"] == 0 and c.get("colours", 3) > 2)
 
 
 def stuck(checkpoints):
     late = checkpoints[3:]
-    return (len(late) > 1 and len({c["goomba"] for c in late}) == 1 and len({c["reference"] for c in late}) > 1
+    return (len(late) > 1 and len({c["satoru"] for c in late}) == 1 and len({c["reference"] for c in late}) > 1
             and any(c["ref_diff"] for c in late))
 
 
 def cart_problem(res):
-    """None, or why the cart RAM/battery Goomba set up doesn't fit the header's cartridge type."""
+    """None, or why the cart RAM/battery Satoru set up doesn't fit the header's cartridge type."""
     t, flags = res.get("cart_type"), res.get("cart_flags")
     if t is None or flags is None:
         return None
@@ -67,7 +67,7 @@ def cart_problem(res):
     name, ram, battery = CART_TYPES[t]
     want = (MBC_RAM if ram else 0) | (MBC_SAV if ram and battery else 0)
     if flags & (MBC_RAM | MBC_SAV) != want:
-        return "%s ($%02X): cart RAM %s, battery %s expected, Goomba set up RAM %s, battery %s" % (
+        return "%s ($%02X): cart RAM %s, battery %s expected, Satoru set up RAM %s, battery %s" % (
             name, t, "yes" if ram else "no", "yes" if ram and battery else "no",
             "yes" if flags & MBC_RAM else "no", "yes" if flags & MBC_SAV else "no")
     return None
@@ -176,7 +176,7 @@ def run_game(rom, sha, entry, emu, elf, out, cache):
             open(gba, "wb").write(data)
         syms = symbols(elf)
         h = Harness(gba)
-        g = Goomba(h, syms)
+        g = Satoru(h, syms)
         g.boot()
         h.stats()
         f0 = g.gb_frame()
@@ -204,12 +204,12 @@ def run_game(rom, sha, entry, emu, elf, out, cache):
                 h.cmd("keys %x" % keys)
                 ref.cmd("keys %x" % keys)
                 continue
-            gp = os.path.join(shots, "%s_%05d_goomba.png" % (tag, f))
+            gp = os.path.join(shots, "%s_%05d_satoru.png" % (tag, f))
             rp = os.path.join(shots, "%s_%05d_ref.png" % (tag, f))
             h.shot(gp)
             ref.cmd("shot %s" % rp)
             gs, rs = screen(gp, GB_X, GB_Y), screen(rp)
-            res["checkpoints"].append(dict(frame=f, goomba_frame=g.gb_frame(), goomba=screen_hash(gs),
+            res["checkpoints"].append(dict(frame=f, satoru_frame=g.gb_frame(), satoru=screen_hash(gs),
                                            reference=screen_hash(rs), ref_diff=recolour_diff(rs, gs),
                                            colours=len({p for row in gs for p in row})))
         res.update(cart_type=open(rom, "rb").read(0x148)[0x147], cart_flags=h.read(syms["g_cartflags"], 1)[0])
@@ -240,7 +240,7 @@ def judge(res, entry):
     if stuck(res["checkpoints"]):
         notes.append("screen frozen from GB frame %d while the reference goes on" % res["checkpoints"][3]["frame"])
     old = {c["frame"]: c for c in entry.get("checkpoints", [])}
-    changed = [c["frame"] for c in res["checkpoints"] if old.get(c["frame"], {}).get("goomba") != c["goomba"]]
+    changed = [c["frame"] for c in res["checkpoints"] if old.get(c["frame"], {}).get("satoru") != c["satoru"]]
     if entry.get("model") != res.get("model"):
         notes.append("model %s -> %s" % (entry.get("model"), res.get("model")))
     if changed:
@@ -325,7 +325,7 @@ def main():
             db["games"][r["sha1"]] = dict(title=old.get("title") or r["title"], file=old.get("file") or r["file"],
                                           **({"known": old["known"]} if "known" in old else {}),
                                           script=r["script"], model=r["model"], busy_per_frame=r["busy_per_frame"],
-                                          checkpoints=[{k: c[k] for k in ("frame", "goomba", "reference", "ref_diff", "colours")}
+                                          checkpoints=[{k: c[k] for k in ("frame", "satoru", "reference", "ref_diff", "colours")}
                                                        for c in r["checkpoints"]])
         db["games"] = dict(sorted(db["games"].items(), key=lambda kv: kv[1]["title"].lower()))
         with open(a.db, "w") as f:

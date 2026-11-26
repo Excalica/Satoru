@@ -1,6 +1,6 @@
 # gbtest: headless test and profiling tools
 
-Runs migoomba builds with Game Boy test ROMs inside libmgba (mGBA 0.10.3) without a GUI.
+Runs satoru builds with Game Boy test ROMs inside libmgba (mGBA 0.10.3) without a GUI.
 Results include exact GBA cycle counts, so the same run serves as a regression and performance check.
 
 ## Setup
@@ -12,7 +12,7 @@ Requires git, cmake, a C compiler, Python 3 and devkitARM (for `arm-none-eabi-nm
 
 ## Test suites
 
-    python3 tools/gbtest/runtests.py --emu migoomba.gba --elf migoomba.elf \
+    python3 tools/gbtest/runtests.py --emu satoru.gba --elf satoru.elf \
         --roms tools/gbtest/roms --out tools/gbtest/out/NAME [--game path/to/game.gbc] [--filter REGEX]
 
 Suites and pass criteria (from each suite's `game-boy-test-roms-howto.md`):
@@ -26,9 +26,9 @@ Suites and pass criteria (from each suite's `game-boy-test-roms-howto.md`):
 | GBMicrotest | 1 s of emulated time | `$FF82 == $01` |
 | `--game` | fixed GB frames | none: busy cycles and screenshots for review |
 
-Screenshots are compared "up to recolouring": Goomba uses its own palettes, so a test passes when every
+Screenshots are compared "up to recolouring": Satoru uses its own palettes, so a test passes when every
 reference colour maps to exactly one output colour and vice versa. The GB screen sits at (40,8) in
-Goomba's 240x160 frame. Gambatte's suite is not wired up yet (needs its hex-digit patterns).
+Satoru's 240x160 frame. Gambatte's suite is not wired up yet (needs its hex-digit patterns).
 
 Each result records `gba_cycles` (busy cycles: time with the CPU halted in IntrWait/Halt counts as idle, as
 do single steps longer than 1000 cycles) and `gb_frames`. Runs are deterministic for a given build.
@@ -44,24 +44,24 @@ Game checkpoints stop on exact GB frames, so their screenshots can be compared b
 
 ## Real games
 
-    python3 tools/gbtest/gametests.py --emu migoomba.gba --elf migoomba.elf --out tools/gbtest/out/games \
+    python3 tools/gbtest/gametests.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/games \
         [--filter REGEX] [--record]
 
 Commercial ROMs are never committed. Put them, under any file name, in `tools/gbtest/games/` (gitignored;
 `--games DIR` for another folder). Each ROM is identified by its SHA-1 and looked up in `games.json`, which is
-committed and holds, per game, the title, input script, the model Goomba chose, Goomba's busy cycles per GB
-frame and, per checkpoint, hashes of Goomba's and the reference's GB screen. No images are stored.
+committed and holds, per game, the title, input script, the model Satoru chose, Satoru's busy cycles per GB
+frame and, per checkpoint, hashes of Satoru's and the reference's GB screen. No images are stored.
 
 Every game runs the same input script (`start-a`: wait for the intro, alternate Start and A for 20 s, then
 leave it alone; screenshots at seven GB frames up to 2400) in two emulators:
 
-- **Goomba**: each checkpoint screen must hash to the recorded one. A difference is `CHANGED` (a regression,
+- **Satoru**: each checkpoint screen must hash to the recorded one. A difference is `CHANGED` (a regression,
   or an intended change: inspect the shots in `--out`, then accept with `--record`). `HANG` means GB frames
   stopped advancing. Runs are deterministic.
-- **Reference**: `build/gbref`, mGBA's own GB core, on the model Goomba picked (CGB, SGB or DMG). The `ref`
-  column counts checkpoints where Goomba's screen equals the reference up to recolouring. Input timing can
+- **Reference**: `build/gbref`, mGBA's own GB core, on the model Satoru picked (CGB, SGB or DMG). The `ref`
+  column counts checkpoints where Satoru's screen equals the reference up to recolouring. Input timing can
   differ by a frame between the two, so this is informational: a lead to look at, not a failure. SGB games
-  differ wherever Goomba's SGB palettes or packet timing do.
+  differ wherever Satoru's SGB palettes or packet timing do.
 
 `--record` stores the current results for the games run (all, or those matching `--filter`). Unknown ROMs
 show as `NEW`; games in the database whose ROM is missing are listed. Exit status is 0 only if every game is
@@ -69,29 +69,29 @@ show as `NEW`; games in the database whose ROM is missing are listed. Exit statu
 
 ## Battery saves
 
-    python3 tools/gbtest/savetest.py --emu migoomba.gba --elf migoomba.elf --out tools/gbtest/out/save
+    python3 tools/gbtest/savetest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/save
 
 Builds small ROMs that keep a counter in cart RAM (MBC2, and MBC5 with 32KB of RAM using bank 3), then
 runs them across simulated power cycles (each harness run is one power-on; the GBA battery save is kept
-between runs), around Goomba's quick save / quick load hotkeys (R+Select / R+Start) and around opening
+between runs), around Satoru's quick save / quick load hotkeys (R+Select / R+Start) and around opening
 and closing the menu, with 32KB of GBA SRAM (mGBA's usual) and 64KB (like most flash carts).
 `gbaharness ROM.gba SAVE.sav [64]` keeps the save file; 64 makes it 64KB of SRAM.
 
-How Goomba keeps cart RAM (src/sram.c): saved states and every game's packed (LZO) cart RAM fill GBA
+How Satoru keeps cart RAM (src/sram.c): saved states and every game's packed (LZO) cart RAM fill GBA
 SRAM from the start; the running game's cart RAM is also written through to the end, so it survives a
 power-off and is packed on the next boot. Up to 8KB it lives at the last 8KB. 32KB cart RAM lives at
 $8000-$FFFF while the game runs, on 64KB GBA SRAM when everything else fits below $8000 (with 4KB to
 spare); the menu packs it and gives the whole SRAM back until the game resumes. Otherwise (32KB GBA
 SRAM, or too many saves) 32KB cart RAM is only saved when the menu opens.
 
-`tools/goombasave.py` moves a game's cart RAM between Goomba's GBA save and a plain Game Boy save
-(cartridge dumps, EverDrive GB, emulators); `goombasave_test.py` checks it with Goomba itself:
+`tools/satorusave.py` moves a game's cart RAM between Satoru's GBA save and a plain Game Boy save
+(cartridge dumps, EverDrive GB, emulators); `satorusave_test.py` checks it with Satoru itself:
 
-    python3 tools/gbtest/goombasave_test.py --emu migoomba.gba --elf migoomba.elf --out tools/gbtest/out/gsave
+    python3 tools/gbtest/satorusave_test.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/gsave
 
 ## Stack headroom (run after any change that adds IWRAM code or data)
 
-    python3 tools/gbtest/stackcheck.py --emu migoomba.gba --elf migoomba.elf \
+    python3 tools/gbtest/stackcheck.py --emu satoru.gba --elf satoru.elf \
         --roms tools/gbtest/roms --out tools/gbtest/out/stack --game path/to/game.gbc
 
 IWRAM is nearly full and .bss ends just below the user stack. The deepest stack in normal play is the
@@ -113,7 +113,7 @@ runs both ROMs on mGBA's GB core and on each build given, and lists per segment 
 misses or draws extra:
 
     tools/gbtest/testroms/objl/build.sh
-    python3 tools/gbtest/testroms/objl/check.py migoomba.gba [other.gba ...]
+    python3 tools/gbtest/testroms/objl/check.py satoru.gba [other.gba ...]
 
 A normal build is one line off in mGBA: the GBA draws sprites a line ahead, so the per-line DMA copies
 entries 2 lines early (`OBJL_LEAD`), while mGBA reads OAM when it draws the line. To compare in mGBA,
@@ -125,17 +125,17 @@ and one copying a line too early loses the row-0 columns.
 
 Exact cycle profile (every ARM instruction stepped and timed):
 
-    python3 tools/gbtest/profile.py --emu migoomba.gba --elf migoomba.elf \
+    python3 tools/gbtest/profile.py --emu satoru.gba --elf satoru.elf \
         --rom game.gb [--skip GBFRAMES] [--frames GBAFRAMES] [--annotate SYMBOL ...]
 
-## Notes on Goomba under test
+## Notes on Satoru under test
 
-- Goomba already executes GB code during the ROM-menu fade-in (`run(0)`), before `run(1)`. The runner
+- Satoru already executes GB code during the ROM-menu fade-in (`run(0)`), before `run(1)`. The runner
   watches from before the first GB instruction; tests can finish within their first few frames.
 - Because `run(0)` restarts the GB frame, how much GB time passes during start-up depends on GBA speed.
   Each build is deterministic, but a test can land a GB frame or two apart between builds, so
   `diffruns.py` compares busy cycles per GB frame rather than totals.
-- Tests run in Goomba's normal (throttled) mode, as on hardware. Unthrottled mode (`novblankwait`,
+- Tests run in Satoru's normal (throttled) mode, as on hardware. Unthrottled mode (`novblankwait`,
   L+Start) is only cleared by `run()`, so it must be set after `run(1)` starts; whether it changes
   GB-visible behaviour has not been checked.
 

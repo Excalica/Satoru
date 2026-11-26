@@ -45,6 +45,19 @@ RamEnable:
 	strb_ r0,mapperdata+2
 	and r0,r0,#0x0F
 	cmp r0,#0x0A
+	beq 1f
+	@Auto save: RAM disabled after a 32KB game wrote to its cart RAM while it is not
+	@written through to GBA SRAM (sram_W4 sets sram_dirty_flag): pack it into the save now
+	ldr r1,=sram_dirty_flag
+	ldrb r1,[r1]
+	movs r1,r1
+	beq 1f
+	stmfd sp!,{r0-r3,r12,lr}	@C clobbers r0-r3, r12 and lr (r3 is gb_flg, r12 addy)
+	ldr r1,=auto_save_sram_hook
+	mov lr,pc
+	bx r1
+	ldmfd sp!,{r0-r3,r12,lr}
+1:	cmp r0,#0x0A
 	ldrne r1,=empty_W
 	ldreq_ r1,sramwptr
 	str_ r1,writemem_tbl+40
@@ -234,7 +247,7 @@ MBC2_RAM_W:	@fold the address into the 512 cells, then the normal SRAM write
 @----------------------------------------------------------------------------
 mbc3init:
 @----------------------------------------------------------------------------
-	.word RamEnable,map4567_,mbc3bank,mbc3latchtime
+	.word mbc3ramenable,map4567_,mbc3bank,mbc3latchtime
 
 	ldr r0,=empty_W					@ Disable RAM = $00
 	str_ r0,writemem_tbl+40
@@ -243,9 +256,55 @@ mbc3init:
 	str_ r0,readmem_tbl_-40
 	str_ r0,readmem_tbl_-44
 
+	stmfd sp!,{r3,r12,lr}		@the clock (rtc.c), from the GBA cart's clock if it has one
+	ldr r0,=rtc_present
+	mov lr,pc
+	bx r0
+	movs r0,r0
+	beq 0f
+	bl_long gettime			@-> mapperdata+24: date, time (BCD)
+	ldr r1,=mapperdata+24
+	add r0,globalptr,r1
+0:	ldr_ r1,frame
+	ldr r2,=rtc_init
+	mov lr,pc
+	bx r2
+	ldrb_ r0,cartflags		@MBC30 (64KB cart RAM) on its own: its cart RAM is GBA SRAM
+	ldr r1,=mbc30_raw_select	@(sram.c)
+	mov lr,pc
+	bx r1
+	cmp r0,#0
+	ldrne r0,=sram_W		@write the mapped byte only (sram_W2 would copy it into GBA SRAM)
+	strne_ r0,sramwptr
+	ldmfd sp!,{r3,r12,lr}
 	mov pc,lr
 @----------------------------------------------------------------------------
-mbc3latchtime:
+mbc30_map:	@MBC30 on its own (sram.c mbc30_raw): cart RAM bank 0-7 is GBA SRAM $0000 + bank * 8KB
+@----------------------------------------------------------------------------
+	ldr r0,=mbc30_raw
+	ldrb r0,[r0]
+	cmp r0,#0
+	moveq pc,lr
+	ldrb_ r0,mapperdata+4
+	and r0,r0,#7
+	mov r1,#0x0E000000
+	sub r1,r1,#0xA000
+	add r1,r1,r0,lsl#13
+	str_ r1,memmap_tbl+40
+	str_ r1,memmap_tbl+44
+	ldr pc,=flush
+@----------------------------------------------------------------------------
+mbc3ramenable:	@$0000-$1FFF: cart RAM and clock on/off
+@----------------------------------------------------------------------------
+	stmfd sp!,{lr}
+	bl RamEnable
+	ldmfd sp!,{lr}
+	ldrb_ r0,mapperdata+4
+	tst r0,#8
+	bne mbc3rtcsel			@a clock register is selected: it, not cart RAM
+	b mbc30_map
+@----------------------------------------------------------------------------
+mbc3latchtime:	@$6000-$7FFF: 0 then 1 latches the clock
 @----------------------------------------------------------------------------
 	ldrb_ r1,mapperdata+3
 	strb_ r0,mapperdata+3
@@ -253,60 +312,83 @@ mbc3latchtime:
 	and r1,r1,r0
 	cmp r1,#1
 	movne pc,lr
-	stmfd sp!,{r3,lr}
-	bl_long gettime
-	ldmfd sp!,{r3,lr}
-	mov pc,lr
+	mvn r0,#0			@latch
+	b mbc3rtc_call
 @----------------------------------------------------------------------------
-mbc3bank:
+mbc3bank:	@$4000-$5FFF: cart RAM bank 0-3, or clock register 8-C
 @----------------------------------------------------------------------------
 	strb_ r0,mapperdata+4
 	tst r0,#8
-	beq RamSelect
-	ldr r1,=empty_W
+	bne mbc3rtcsel
+	stmfd sp!,{lr}
+	bl RamSelect
+	ldmfd sp!,{lr}
+	b mbc30_map
+mbc3rtcsel:	@r0 = 8-$F: the clock register, if cart RAM (and clock) is enabled
+	ldrb_ r1,mapperdata+2
+	and r1,r1,#0x0F
+	cmp r1,#0x0A
+	bne 1f
+	cmp r0,#0x0C
+	bhi 1f
+	ldr r1,=mbc3rtc_W
+	str_ r1,writemem_tbl+40
+	str_ r1,writemem_tbl+44
+	ldr r1,=mbc3rtc_R
+	b 2f
+1:	ldr r1,=empty_W
 	str_ r1,writemem_tbl+40
 	str_ r1,writemem_tbl+44
 	ldr r1,=empty_R
-	cmp r0,#0x8
-	adreq r1,clk_sec
-	cmp r0,#0x9
-	adreq r1,clk_min
-	cmp r0,#0xA
-	adreq r1,clk_hrs
-	cmp r0,#0xB
-	adreq r1,clk_dayL
-	cmp r0,#0xC
-	adreq r1,clk_dayH
-	str_ r1,readmem_tbl_-40
+2:	str_ r1,readmem_tbl_-40
 	str_ r1,readmem_tbl_-44
 	mov pc,lr
-
-@------------------------------
-clk_sec:
-	ldrb_ r0,mapperdata+30
-	b calctime
-@------------------------------
-clk_min:
-	ldrb_ r0,mapperdata+29
-	b calctime
-@------------------------------
-clk_hrs:
-	ldrb_ r0,mapperdata+28
-	and r0,r0,#0x3F
-	b calctime
-@------------------------------
-clk_dayL:
-	ldrb_ r0,mapperdata+26
-	b calctime
-clk_dayH:
-	mov r0,#0
-calctime:
-	and r1,r0,#0xf
-	mov r0,r0,lsr#4
-	add r0,r0,r0,lsl#2
-	add r0,r1,r0,lsl#1 
+@----------------------------------------------------------------------------
+mbc3rtc_R:	@$A000-$BFFF read, clock register selected: its latched value
+@----------------------------------------------------------------------------
+	ldrb_ r0,mapperdata+4
+	sub r0,r0,#8
+	ldr r1,=rtc_latched
+	ldrb r0,[r1,r0]
 	mov pc,lr
-@------------------------------
+@----------------------------------------------------------------------------
+mbc3rtc_W:	@$A000-$BFFF write, clock register selected: r0 = value
+@----------------------------------------------------------------------------
+	and r0,r0,#0xFF
+	ldrb_ r1,mapperdata+4
+	orr r0,r0,r1,lsl#8
+	stmfd sp!,{lr}
+	bl mbc3rtc_call
+	ldmfd sp!,{lr}
+	stmfd sp!,{r0-r3,r12,lr}	@keep the setting in the save: rtc_persist(the GBA cart clock now, or 0)
+	ldr r0,=rtc_present
+	mov lr,pc
+	bx r0
+	movs r0,r0
+	beq 0f
+	bl_long gettime
+	ldr r1,=mapperdata+24
+	add r0,globalptr,r1
+0:	ldr r12,=rtc_persist		@rtc.c
+	mov lr,pc
+	bx r12
+	ldmfd sp!,{r0-r3,r12,lr}
+	mov pc,lr
+mbc3rtc_call:	@rtc_access(frame, scanline | cycles a line << 8, cycles, r0: -1 latch / reg << 8 | value)
+	stmfd sp!,{r0-r3,r12,lr}
+	mov r3,r0
+	ldr_ r0,frame
+	ldr_ r1,cyclesperscanline
+	mov r1,r1,lsr#4			@456, or 912 in double speed
+	ldrb_ r2,scanline
+	orr r1,r2,r1,lsl#8
+	mov r2,cycles
+	ldr r12,=rtc_access		@rtc.c
+	mov lr,pc
+	bx r12
+	ldmfd sp!,{r0-r3,r12,lr}
+	mov pc,lr
+	.ltorg
 	
 
 @----------------------------------------------------------------------------

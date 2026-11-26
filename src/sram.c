@@ -46,6 +46,8 @@ EWRAM_DATA u32 save_start = SAVE_START;
 #define LIVE32_MARGIN 0x1000	//room left for the owner's packed SRAM to grow
 EWRAM_BSS u32 base_save_start;	//save_start as probed
 EWRAM_BSS u8 sram_live32;
+extern u8 mbc30_raw;	//below: MBC30 cart RAM is GBA SRAM, Satoru saves off
+EWRAM_BSS u8 sram_dirty_flag;	//Auto save: set by sram_W4, checked when the game disables cart RAM
 
 
 
@@ -167,6 +169,10 @@ void flush_end_sram()
 	u8* sram=MEM_SRAM;
 	int i;
 	int save_end = save_start + 0x2000;
+	if (mbc30_raw)
+	{
+		return;
+	}
 	for (i=save_start;i<save_end;i++)
 	{
 		sram[i]=0;
@@ -286,11 +292,93 @@ void getsram()	//copy GBA sram to sram_copy
 	}
 }
 
+//MBC30 (Japanese Pokemon Crystal: MBC3 with 64KB of cart RAM, header RAM size $05): Satoru keeps
+//at most 32KB of cart RAM, so such a game gets its own save: its 64KB cart RAM *is* the GBA's 64KB
+//SRAM (mappers.s maps $A000 banks 0-7 straight to it; reads and writes are bytes, as SRAM needs).
+//Only when nothing else can be in that SRAM: run from a flash cart as its only game (not a
+//compilation, not Pogoshell), 64KB of writable SRAM, and no other game's Satoru saves in it. Then
+//Satoru's own save system stays off (using_flashcart() is 0, and every writer to GBA SRAM checks
+//mbc30_raw as well): no config, saved states or packed saves. The GBA save is the plain cart RAM.
+EWRAM_BSS u8 mbc30_raw;
+
+static int sram_is_64k(void)	//writable, and not mirrored at $8000. Byte 0 is put back.
+{
+	vu8 *sram = MEM_SRAM;
+	u8 b0 = sram[0], b8 = sram[0x8000];
+	int ok;
+	sram[0] = b0 ^ 0xFF;
+	ok = sram[0] == (u8)(b0 ^ 0xFF) && sram[0x8000] == b8;
+	sram[0] = b0;
+	return ok && sram[0] == b0;
+}
+
+static int sram_has_other_games(u32 chk)	//a Satoru save in GBA SRAM with another game's entries?
+{
+	vu8 *sram = MEM_SRAM;
+	u32 id = sram[0] | sram[1] << 8 | sram[2] << 16 | sram[3] << 24;
+	u32 off = 4;
+	if (id != STATEID && id != STATEID2)
+	{
+		return 0;		//no Satoru save (blank, or this game's cart RAM)
+	}
+	while (off + sizeof(stateheader) <= 0x10000)
+	{
+		u32 size = sram[off] | sram[off + 1] << 8;
+		u32 type = sram[off + 2] | sram[off + 3] << 8;
+		u32 sum = sram[off + 12] | sram[off + 13] << 8 | sram[off + 14] << 16 | sram[off + 15] << 24;
+		if (size == 0)
+		{
+			return 0;
+		}
+		if (size < sizeof(stateheader) || (type != STATESAVE && type != SRAMSAVE && type != CONFIGSAVE))
+		{
+			return 1;	//not understood: leave it alone
+		}
+		if (type != CONFIGSAVE && sum != chk)
+		{
+			return 1;
+		}
+		off += size;
+	}
+	return 1;
+}
+
+int mbc30_raw_select(u32 cartflags)	//mbc3init (mappers.s): 1 = MBC30 cart RAM in GBA SRAM
+{
+	mbc30_raw = 0;
+	if (!(cartflags & 2) || romstart == NULL || romstart[0x149] != 0x05)	//battery, 64KB cart RAM
+	{
+		return 0;
+	}
+	if (!((u32)textstart & 0x8000000) || roms != 1)
+	{
+		return 0;
+	}
+#if POGOSHELL
+	if (pogoshell)
+	{
+		return 0;
+	}
+#endif
+#if MOVIEPLAYER
+	if (usingcache)
+	{
+		return 0;
+	}
+#endif
+	if (!sram_is_64k() || sram_has_other_games(checksum_mem(romstart)))
+	{
+		return 0;
+	}
+	mbc30_raw = 1;
+	return 1;
+}
+
 //current game (32KB cart RAM, loaded in XGB_SRAM): keep its cart RAM live at LIVE32_START.
 //Returns 0 if it can't (32K GBA SRAM, or saves don't fit below LIVE32_START).
 static int take_live32(void)
 {
-	if (base_save_start != SAVE_START_64K || sram_live32)
+	if (base_save_start != SAVE_START_64K || sram_live32 || mbc30_raw)
 	{
 		return 0;
 	}
@@ -305,6 +393,77 @@ static int take_live32(void)
 	register_sram_owner();
 	set_sram_writer(1);
 	return 1;
+}
+
+//Auto save: a 32KB game whose cart RAM is not written through (32K GBA SRAM, or saves
+//don't leave room) gets its cart RAM packed into the save whenever the game disables cart RAM
+//after writing to it, so saving in the game and switching off keeps the save there too.
+static void auto_save_writer(void)
+{
+	sram_dirty_flag = 0;
+	if (g_sramsize == 3 && !sram_live32)
+	{
+		set_sram_writer(2);
+	}
+}
+
+void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirty_flag set
+{
+	sram_dirty_flag = 0;
+	if (g_sramsize != 3 || sram_live32 || !using_flashcart())
+	{
+		return;	//written through already: packing now would release the live area
+	}
+	backup_gb_sram(1);
+}
+
+//MBC3 clock settings (rtc.c rtc_slots) live in the config's spare bytes, after "CFG\0"
+#define CFG_RTC_OFFSET (16 + 4)	//configdata.reserved4 + 4
+static u8 *cfg_rtc_bytes(u8 *base, u32 limit)	//the config's clock bytes in a copy of GBA SRAM
+{
+	u8 *p = base + 4;
+	u32 id = base[0] | base[1] << 8 | base[2] << 16 | base[3] << 24;	//byte reads: GBA SRAM
+	if (id != STATEID && id != STATEID2)
+	{
+		return NULL;
+	}
+	while (p + 4 <= base + limit)
+	{
+		u32 size = p[0] | p[1] << 8, type = p[2] | p[3] << 8;
+		if (size == 0)
+		{
+			break;
+		}
+		if (type == CONFIGSAVE)
+		{
+			return p + CFG_RTC_OFFSET;
+		}
+		p += size;
+	}
+	return NULL;
+}
+
+void rtc_store_config(void)	//rtc.c: the clock settings straight into GBA SRAM's config
+{
+	u8 *p;
+	if (!using_flashcart())
+	{
+		return;
+	}
+	p = cfg_rtc_bytes(MEM_SRAM, save_start);
+	if (p)
+	{
+		bytecopy(p, rtc_slots, RTC_SLOTS_SIZE);
+	}
+}
+
+static void rtc_into_copy(u32 limit)	//before sram_copy goes back to GBA SRAM: the current settings
+{
+	u8 *p = cfg_rtc_bytes(sram_copy, limit);
+	if (p)
+	{
+		memcpy(p, rtc_slots, RTC_SLOTS_SIZE);
+	}
 }
 
 static void release_live32(void)
@@ -440,6 +599,10 @@ void memset8(u8 *p, int value, int size)
 //need to check this
 int updatestates(int index,int erase,int type)
 {
+	if (mbc30_raw)
+	{
+		return 0;	//GBA SRAM is the MBC30 game's cart RAM
+	}
 	if (sram_copy == NULL)
 	{
 		getsram();
@@ -499,6 +662,7 @@ int updatestates(int index,int erase,int type)
 	terminator[1] = 0xFFFFFFFF;
 	
 	totalstatesize = newSaveEnd - sram_copy;
+	rtc_into_copy(totalstatesize + 8);
 	bytecopy(MEM_SRAM, sram_copy, totalstatesize + 8);
 	memset8(MEM_SRAM + totalstatesize + 8, 0, save_start - (totalstatesize + 8));
 	return 1;
@@ -575,6 +739,7 @@ int updatestates(int index,int erase,int type)
 		*dst++=0;
 		total++;
 	}
+	rtc_into_copy(total);
 	bytecopy(MEM_SRAM,sram_copy,total);	//copy to sram
 	return 1;
 	*/
@@ -801,6 +966,10 @@ void compressstate(lzo_uint size,u16 type,const u8 *src,u8 *dest, void *workspac
 }
 
 void managesram() {
+	if (mbc30_raw)
+	{
+		return;	//no Satoru saves next to MBC30 cart RAM
+	}
 //need to check this
 	int i;
 	int menuitems;
@@ -829,6 +998,10 @@ void managesram() {
 
 void deletemenu(int statesize)
 {
+	if (mbc30_raw)
+	{
+		return;
+	}
 	int old_ui_x = ui_x;
 	ui_x = 0;
 	move_ui();
@@ -867,6 +1040,10 @@ void deletemenu(int statesize)
 
 
 void savestatemenu() {
+	if (mbc30_raw)
+	{
+		return;	//no Satoru saves next to MBC30 cart RAM
+	}
 //need to check this
 	int i;
 	int menuitems;
@@ -982,6 +1159,10 @@ void uncompressstate(int rom,stateheader *sh) {
 */
 
 int using_flashcart() {
+	if (mbc30_raw)
+	{
+		return 0;	//the GBA SRAM is the MBC30 game's cart RAM: no Satoru saves
+	}
 #if MOVIEPLAYER
 	if (usingcache)
 	{
@@ -1345,6 +1526,7 @@ int get_saved_sram(void)
 		else if (g_sramsize==3 || g_sramsize==4)
 		{
 			no_sram_owner();
+			auto_save_writer();
 		}
 		else
 		{
@@ -1375,6 +1557,10 @@ void no_sram_owner()
 }
 
 void setup_sram_after_loadstate() {
+	if (mbc30_raw)
+	{
+		return;	//no Satoru saves next to MBC30 cart RAM
+	}
 //need to check this
 	int i;
 	u32 chk;
@@ -1410,7 +1596,10 @@ void setup_sram_after_loadstate() {
 			backup_gb_sram(1);
 			if (g_sramsize == 3)
 			{
-				take_live32();	//a quick load returns to the game without the menu loop
+				if (!take_live32())	//a quick load returns to the game without the menu loop
+				{
+					auto_save_writer();
+				}
 			}
 		}
 	}
@@ -1431,6 +1620,10 @@ int find_rom_number_by_checksum(u32 sum)
 
 void loadstatemenu() {
 	stateheader *sh;
+	if (mbc30_raw)
+	{
+		return;
+	}
 	u32 key;
 	int i;
 	int offset=0;
@@ -1511,8 +1704,10 @@ void writeconfig()
 	j |= (autostate & 0x1)<<4;					//store current autostate setting
 	j |= (gammavalue & 0x7)<<5;					//store current gamma setting
 	cfg->misc = j;
+	cfg->display = (colorcorrect != 0) | (stretchmode << 1);	//store GBC colour and screen settings
 	cfg->sram_checksum=sram_owner;
 	cfg->live_sram=sram_live32;
+	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 	if(i<0) {	//create new config
 		updatestates(0,0,CONFIGSAVE);
 	} else {		//config already exists, update sram directly (faster)
@@ -1539,6 +1734,9 @@ void readconfig() {
 		request_gb_type = (i & 0x0C)>>2;		//restore current request_gb_type setting
 		autostate = (i & 0x10)>>4;				//restore current autostate setting
 		gammavalue = (i & 0xE0)>>5;				//restore current gamma setting
+		colorcorrect = cfg->display & 1;		//restore GBC colour setting (1: redo all)
+		stretchmode = (cfg->display >> 1) & 1;	//restore screen setting
+		memcpy(rtc_slots, cfg->reserved4 + 4, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 		sram_owner=cfg->sram_checksum;
 	}
 }
@@ -1732,6 +1930,10 @@ void cleanup_ewram()
 		//TODO: make up stuff for buffers and stuff
 		
 		ewram_canary_2 = 0xDEADBEEF;
+	}
+	if (colorcorrect)
+	{
+		colorcorrect = 1;	//COLOR_CACHE may have been overwritten: convert every colour again
 	}
 }
 

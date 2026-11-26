@@ -605,11 +605,78 @@ PaletteTxAll:@		also called from UI.c
 	ldr lr,[sp],#4
 	bx lr
 
-copy_gbc_palette:
+copy_gbc_palette:	@once a GB frame: the CGB palettes transfer_palette_ shows (r0-r2 changed)
+	ldr r1,=colorcorrect
+	ldrb r1,[r1]
+	ldrb_ r0,gbcmode
+	cmp r0,#0
+	cmpne r1,#0
 	ldr r1,=gbc_palette
 	ldr r0,=gbc_palette2
 	mov r2,#128
-	b_long memcpy32
+	beq_long memcpy32
+	b_long copy_gbc_palette_cc
+
+	.pushsection .text
+	.macro cc_colour c, t1, t2, t3, t4	@in: \c = CGB colour; out: \c = as the GBC's LCD shows it
+	and \t1,\c,#0x1F		@r
+	mov \t2,\c,lsr#5
+	and \t2,\t2,#0x1F		@g
+	mov \t3,\c,lsr#10
+	and \t3,\t3,#0x1F		@b
+	mov \t4,#26			@R = (26r + 4g + 2b) / 32
+	mul \c,\t1,\t4
+	add \c,\c,\t2,lsl#2
+	add \c,\c,\t3,lsl#1
+	mov \c,\c,lsr#5
+	add \t4,\t2,\t2,lsl#1	@G = (24g + 8b) / 32
+	add \t4,\t4,\t3
+	mov \t4,\t4,lsr#2
+	orr \c,\c,\t4,lsl#5
+	mov \t4,#22			@B = (6r + 4g + 22b) / 32
+	mul \t4,\t3,\t4
+	add \t4,\t4,\t1,lsl#2
+	add \t4,\t4,\t1,lsl#1
+	add \t4,\t4,\t2,lsl#2
+	mov \t4,\t4,lsr#5
+	orr \c,\c,\t4,lsl#10
+	.endm
+copy_gbc_palette_cc:	@GBC colours on: convert the colours that changed since the last time
+	@(COLOR_CACHE), all of them when colorcorrect is 1 (cache stale). in: r0=gbc_palette2, r1=gbc_palette
+	stmfd sp!,{r3-r9,lr}
+	ldr r2,=colorcorrect
+	ldrb r9,[r2]
+	mov r3,#2
+	strb r3,[r2]			@the cache is valid from now on
+	sub r9,r9,#1			@0: convert everything
+	ldr r2,=COLOR_CACHE
+	mov r8,#32
+0:	ldr r3,[r1],#4			@2 colours
+	ldr r4,[r2]
+	cmp r3,r4
+	cmpeq r9,#1
+	beq 1f
+	str r3,[r2]
+	mov r4,r3,lsr#16
+	cc_colour r3, r5,r6,r7,lr
+	cc_colour r4, r5,r6,r7,lr
+	orr r3,r3,r4,lsl#16
+	str r3,[r0]
+1:	add r0,r0,#4
+	add r2,r2,#4
+	subs r8,r8,#1
+	bne 0b
+	ldmfd sp!,{r3-r9,pc}
+
+	.global color_correct_refresh
+color_correct_refresh:	@void color_correct_refresh(void), ui.c: redo gbc_palette2 now
+	stmfd sp!,{r4-r11,lr}
+	ldr globalptr,=GLOBAL_PTR_BASE
+	bl_long copy_gbc_palette
+	ldmfd sp!,{r4-r11,lr}
+	bx lr
+	.ltorg
+	.popsection
 
 @	@copy GBC palette
 @	ldr r1,=gbc_palette
@@ -1682,6 +1749,10 @@ canary_value_doesnt_match:
 
 	.pushsection .text
 force_ui_at_top:
+	stmfd sp!,{lr}
+	bl_long fs_active
+	ldmfd sp!,{lr}
+	bne_long fs_arm
 	@force first 8 scnalines to contain UI
 	@part 1 - save old, find out NEW
 	adr_ r4,ui_border_cnt_bic
@@ -2719,7 +2790,7 @@ gamma_convert_one:
 	bl gammaconvert
 	orr r7,r7,r0,lsl#5
 	ands r0,r6,#0x7C00 @blue gamma
-	addne r0,r0,#400
+	addne r0,r0,#0x400
 	mov r0,r0,lsr#7
 	subne r0,r0,#1
 	bl gammaconvert
@@ -3170,6 +3241,329 @@ end_gba_hdma:
 
 	.pushsection .vram1, "ax", %progbits
 @----------------------------------------------------------------------------
+	.pushsection .text
+sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and window, bufferfinish, and the
+	@stretched copy of the finished line buffers
+	stmfd sp!,{lr}
+	ldrb_ r0,sgbmode
+	movs r0,r0
+	beq 0f
+	ldrb_ r0,scrollX
+	ldrb_ r1,scrollY
+	orr r0,r0,r1,lsl#8
+	ldrb_ r1,lcdctrl
+	orr r0,r0,r1,lsl#16
+	ldrb_ r1,windowX
+	ldrb_ r2,windowY
+	orr r1,r1,r2,lsl#8
+	.if RESIZABLE
+	ldr_ r2,sgb_attributes
+	.else
+	ldr r2,=SGB_ATTRIBUTES
+	.endif
+	ldr r3,=sgb_attr_frame		@sgbattr.c
+	mov lr,pc
+	bx r3
+0:	bl_long bufferfinish
+	ldr r0,=stretchmode
+	ldrb r0,[r0]
+	ldrb_ r1,sgb_mask		@SGB mask: no buffer swap (newframe_vblank), nothing new to show
+	cmp r1,#0
+	cmpeq r0,#0
+	blne fs_expand
+	ldmfd sp!,{pc}
+@----------------------------------------------------------------------------
+fs_expand:	@the finished frame's line buffers (bigbufferbase, dispcntbase) to 160 GBA lines in the
+@----------------------------------------------------------------------------
+	@FS buffer not on display: GB line n on GBA line L = (9L+4)/10 (each 10 lines show 9, the 6th
+	@twice), BG VOFS += 8+n-L (the GB screen started at GBA line 8): 8-b, 7-b in block b
+	stmfd sp!,{r3-r9,r11,lr}
+	ldr r0,=fs_ready
+	ldr r0,[r0]
+	ldr r2,=FS_BUFF1
+	cmp r0,r2
+	ldreq r2,=FS_BUFF2
+	mov r11,r2
+	ldr_ r1,bigbufferbase
+	mov r9,#8<<16
+	mov r12,#16
+1:	.rept 5
+	ldmia r1!,{r3-r8}		@BG0-3CNT, BG0-3 HOFS/VOFS
+	add r5,r5,r9
+	add r6,r6,r9
+	add r7,r7,r9
+	add r8,r8,r9
+	stmia r2!,{r3-r8}
+	.endr
+	sub r1,r1,#24			@the 5th GB line again
+	sub r9,r9,#1<<16
+	.rept 5
+	ldmia r1!,{r3-r8}
+	add r5,r5,r9
+	add r6,r6,r9
+	add r7,r7,r9
+	add r8,r8,r9
+	stmia r2!,{r3-r8}
+	.endr
+	subs r12,r12,#1
+	bne 1b
+	ldmdb r2,{r3-r8}		@line 160 = 159
+	stmia r2,{r3-r8}
+	ldr_ r1,dispcntbase
+	ldr r2,=FS_LINE_DISPCNT
+	add r2,r11,r2
+	bl fs_expand16
+	ldr_ r1,dispcntbase
+	add r1,r1,#288			@WIN0H
+	ldr r2,=FS_LINE_WIN0H
+	add r2,r11,r2
+	bl fs_expand16
+	ldr r0,=fs_ready
+	str r11,[r0]
+	ldmfd sp!,{r3-r9,r11,pc}
+fs_expand16:	@144 halfwords at r1 (word aligned) to 161 at r2 (word aligned)
+	ldrh r3,[r1]			@all the same (mostly)? then just fill
+	orr r3,r3,r3,lsl#16
+	mov r12,#72
+0:	ldr r4,[r1],#4
+	cmp r4,r3
+	bne 2f
+	subs r12,r12,#1
+	bne 0b
+	mov r4,r3
+	mov r5,r3
+	mov r6,r3
+	mov r12,#20
+0:	stmia r2!,{r3-r6}		@80 words
+	subs r12,r12,#1
+	bne 0b
+	strh r3,[r2]			@and the 161st
+	bx lr
+2:	rsb r12,r12,#72
+	sub r1,r1,r12,lsl#2
+	sub r1,r1,#4			@back to the start
+	mov r12,#16
+1:	.rept 5
+	ldrh r3,[r1],#2
+	strh r3,[r2],#2
+	.endr
+	sub r1,r1,#2
+	.rept 5
+	ldrh r3,[r1],#2
+	strh r3,[r2],#2
+	.endr
+	subs r12,r12,#1
+	bne 1b
+	ldrh r3,[r2,#-2]
+	strh r3,[r2]
+	bx lr
+@----------------------------------------------------------------------------
+fs_active:	@Z clear (ne) and r0 = the FS buffer to show if the stretched screen is on (and the menu
+@----------------------------------------------------------------------------
+	@is not up); r1=?
+	ldr r1,=stretchmode
+	ldrb r1,[r1]
+	cmp r1,#0
+	bxeq lr
+	ldrb_ r1,_ui_border_visible
+	tst r1,#1
+	bne 9f
+	ldr r0,=fs_ready
+	ldr r0,[r0]
+	cmp r0,#0			@no stretched frame made yet
+	bx lr
+9:	cmp r1,r1
+	bx lr
+@----------------------------------------------------------------------------
+fs_arm:	@vblank (from force_ui_at_top), stretched: GBA line 0 from the FS buffer r0, and the
+@----------------------------------------------------------------------------
+	@HBlank DMAs from line 1 on (HBlank DMA does not run in vblank); they run to line 160
+	mov r2,#REG_BASE
+	strh r2,[r2,#REG_DM0CNT_H]	@stopped first: a start latches the new source
+	strh r2,[r2,#REG_DM1CNT_H]
+	strh r2,[r2,#REG_DM2CNT_H]
+	strh r2,[r2,#REG_DM3CNT_H]
+	ldrb r1,[r2,#REG_IE]
+	bic r1,r1,#2			@no per-line BG palettes
+	strb r1,[r2,#REG_IE]
+	ldmia r0,{r3-r8}
+	add r1,r2,#REG_BG0CNT
+	stmia r1,{r3-r8}
+	ldr r1,=FS_LINE_DISPCNT
+	add r1,r0,r1
+	ldrh r3,[r1]
+	strh r3,[r2,#REG_DISPCNT]
+	ldr r1,=FS_LINE_WIN0H
+	add r1,r0,r1
+	ldrh r3,[r1]
+	strh r3,[r2,#REG_WIN0H]
+	mov r3,#160			@windows 0 and 1 on every line
+	orr r3,r3,r3,lsl#16
+	str r3,[r2,#REG_WIN0V]
+	ldr_ r1,_ui_border_screen	@WININ as do_gba_hdma sets it
+	and r1,r1,#3
+	cmp r1,#2
+	ldrle r3,=0xFFE8FFFA
+	cmp r1,#3
+	ldreq r3,=0xFFECFFFE
+	cmp r1,#0
+	ldreq r3,=0xFFE0FFFA
+	str r3,[r2,#REG_WININ]
+	ldr r6,=REG_BASE+REG_DM0SAD
+	add r3,r0,#24
+	ldr r4,=REG_BASE+REG_BG0CNT
+	ldr r5,=0xA6600006
+	stmia r6!,{r3-r5}
+	ldr r3,=FS_LINE_DISPCNT+2
+	add r3,r0,r3
+	ldr r4,=REG_BASE+REG_DISPCNT
+	ldr r5,=0xA2600001
+	stmia r6!,{r3-r5}
+	ldr r3,=FS_LINE_WIN0H+2
+	add r3,r0,r3
+	ldr r4,=REG_BASE+REG_WIN0H
+	stmia r6!,{r3-r5}
+	mov r0,#0x18			@vblank + hblank interrupts, no VCOUNT one (do_gba_hdma stays off)
+	strh r0,[r2,#REG_DISPSTAT]
+	bx lr
+@----------------------------------------------------------------------------
+fs_sprites:	@after display_sprites, stretched: every sprite 10/9 as tall, as an affine double-size
+@----------------------------------------------------------------------------
+	@sprite (matrices 0-3: no flip, H, V, HV) centred where its centre moves to
+	mov r1,#AGB_OAM
+	mov r2,#40
+0:	ldrh r3,[r1]			@attribute 0
+	tst r3,#0x200			@hidden
+	bne 1f
+	tst r3,#0x8000
+	moveq r12,#8			@height
+	movne r12,#16
+	and r0,r3,#0xFF
+	add r0,r0,#16
+	and r0,r0,#0xFF
+	sub r0,r0,#24			@top on the GB screen (-16 to 151)
+	add r0,r0,r12,lsr#1		@centre
+	ldr r4,=1138			@x 10/9 (/1024)
+	mul r4,r0,r4
+	mov r0,r4,asr#10
+	sub r0,r0,r12			@top of the double-size box
+	and r0,r0,#0xFF
+	bic r3,r3,#0xFF
+	orr r3,r3,r0
+	orr r3,r3,#0x300		@affine, double size
+	strh r3,[r1]
+	ldrh r3,[r1,#2]			@attribute 1: X, flips -> matrix
+	mov r0,r3,lsl#23
+	mov r0,r0,lsr#23
+	sub r0,r0,#4			@double-size box: 4 further left
+	tst r3,#0x1000			@H flip: the affine mapping (pa=-256) shows texture column
+	subne r0,r0,#1			@7 one pixel right of where column 0 would be
+	mov r0,r0,lsl#23
+	mov r0,r0,lsr#23
+	and r3,r3,#0x3000		@H flip, V flip
+	orr r0,r0,r3,lsr#3		@matrix 0-3 (bits 9-10)
+	strh r0,[r1,#2]
+1:	add r1,r1,#8
+	subs r2,r2,#1
+	bne 0b
+	mov r1,#AGB_OAM			@matrices 0-3 in attribute 3 of OAM entries 0-15
+	add r1,r1,#6
+	ldr r2,=0x00000100		@no flip: pa=256 pb=0 pc=0 pd=230
+	ldr r3,=230
+	mov r0,#0
+	strh r2,[r1],#8
+	strh r0,[r1],#8
+	strh r0,[r1],#8
+	strh r3,[r1],#8
+	rsb r2,r2,#0			@H: pa=-256
+	strh r2,[r1],#8
+	strh r0,[r1],#8
+	strh r0,[r1],#8
+	strh r3,[r1],#8
+	rsb r2,r2,#0			@V: pd=-230
+	rsb r3,r3,#0
+	strh r2,[r1],#8
+	strh r0,[r1],#8
+	strh r0,[r1],#8
+	strh r3,[r1],#8
+	rsb r2,r2,#0			@HV
+	strh r2,[r1],#8
+	strh r0,[r1],#8
+	strh r0,[r1],#8
+	strh r3,[r1],#8
+	bx lr
+@----------------------------------------------------------------------------
+sgb_attr_sprites:	@after display_sprites: SGB palette of each sprite from the cell under its centre
+@----------------------------------------------------------------------------
+	ldr r0,=sgb_attr_used
+	ldrb r0,[r0]
+	ldrb_ r1,sgbmode
+	ands r0,r0,r1
+	bxeq lr
+	.if RESIZABLE
+	ldr_ r12,sgb_attributes
+	.else
+	ldr r12,=SGB_ATTRIBUTES
+	.endif
+	mov r1,#AGB_OAM
+	mov r2,#40
+0:	ldrh r3,[r1]			@attribute 0
+	tst r3,#0x200			@hidden (display_sprites: double size without rotation)
+	bne 1f
+	and r0,r3,#0xFF			@Y
+	tst r3,#0x8000			@8x16: centre 8 lines down, else 4
+	add r0,r0,#4
+	addne r0,r0,#4
+	subs r0,r0,#SCREEN_Y_START
+	movmi r0,#0
+	cmp r0,#143
+	movgt r0,#143
+	mov r0,r0,lsr#3			@cell row
+	ldrh r3,[r1,#2]			@attribute 1: X
+	mov r3,r3,lsl#23
+	mov r3,r3,lsr#23
+	subs r3,r3,#SCREEN_X_START-4
+	movmi r3,#0
+	cmp r3,#159
+	movgt r3,#159
+	add r0,r0,r0,lsl#2		@row*5
+	add r0,r12,r0,lsl#2		@row*20
+	ldrb r0,[r0,r3,lsr#3]		@the cell's palette
+	ldrh r3,[r1,#4]			@attribute 2: palette 0/1 (OBP0/OBP1) -> 2n/2n+1
+	add r3,r3,r0,lsl#13
+	strh r3,[r1,#4]
+1:	add r1,r1,#8
+	subs r2,r2,#1
+	bne 0b
+	bx lr
+	.ltorg
+
+	.global sgb_put_cells
+	.thumb_func
+sgb_put_cells:	@Thumb, for sgbattr.c: u32 sgb_put_cells(u8 *a, const u8 *attr, int n), n > 0:
+	@a[i] = (a[i] & ~7) | attr[i]; returns nonzero if an entry changed
+	push {r4-r6}
+	mov r3,#0
+	add r2,r0,r2			@end
+0:	ldrb r4,[r0]
+	ldrb r5,[r1]
+	add r1,#1
+	lsr r6,r4,#3
+	lsl r6,r6,#3
+	orr r5,r6
+	strb r5,[r0]
+	eor r4,r5
+	orr r3,r4
+	add r0,#1
+	cmp r0,r2
+	bne 0b
+	mov r0,r3
+	pop {r4-r6}
+	bx lr
+	.align 2
+	.arm
+	.popsection
+
 newframe_vblank:	@called at line 144	(??? safe to use)
 @----------------------------------------------------------------------------
 	stmfd sp!,{r0-r12,lr}
@@ -3178,7 +3572,7 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 @	strb r0,frame_windowy
 
 	@Finish buffers: Part 1  (remember to do part 2)
-	bl_long bufferfinish
+	bl_long sgb_attr_bufferfinish
 
 @	;finish dispcontrol buffer
 @	ldr addy,lcdcbuff
@@ -4593,7 +4987,7 @@ FF47_W_:
 
 @----------------------------------------------------------------------------
 @Per-line BG palettes. DMG: some games (V-Rally, Lemmings 2) change BGP while
-@lines are being drawn, but Goomba draws a frame with one palette. bgp_record notes
+@lines are being drawn, but Satoru draws a frame with one palette. bgp_record notes
 @which GB lines use which BGP and the lines where it changes. At the end of such a
 @frame bgp_frame_end hands the line list to the display: bgp_line7 (from do_gba_hdma)
 @sets line 0's colours and arms a VCOUNT interrupt for the first change; bgp_vcount
@@ -4956,7 +5350,7 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
 @----------------------------------------------------------------------------
 @Per-line sprites. Some screens move sprites between lines: Polished Crystal's music
 @player sets sprites 0-2 to Y=LY+17 every line, so each line shows row 0 of the note
-@tile at that line's X (falling note bars). Goomba shows one OAM a frame, which then
+@tile at that line's X (falling note bars). Satoru shows one OAM a frame, which then
 @has them off screen. Writes to OAM while lines are drawn are too many (about 670 a frame
 @there) to log from ROM, so: the first frame with such writes only notes which sprites
 @they touch (objl_learn_W). If that is at most 3 consecutive sprites, a scanline hook
@@ -4970,7 +5364,7 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
 @is set a frame before DMA3 is first armed, so an apply16 DMA set up before it cannot be
 @overwritten.
 @DISPCNT always has bit 5 (OAM access in HBlank), which lowers the OBJ cycles per line
-@from 1210 to 954; Goomba's sprites (40, 8 pixels wide) need far fewer.
+@from 1210 to 954; Satoru's sprites (40, 8 pixels wide) need far fewer.
 @The GBA draws sprites a line ahead: entries written in HBlank of line y show on line
 @y+OBJL_K: 2 on a GBA (checked with tools/gbtest/testroms/objl); mGBA draws a line at
 @its HBlank before the DMA, so 1 there.
@@ -5272,6 +5666,12 @@ objl_wait:	@stop learning or tracking for a while. in: r0=frame, r9=objl_state
 display_sprites_lines:	@vblank: GB sprites, then the per-line ones of the frame on screen
 	stmfd sp!,{lr}
 	bl_long display_sprites
+	bl sgb_attr_sprites
+	bl_long fs_active
+	beq not_stretched
+	bl_long fs_sprites
+	ldmfd sp!,{pc}			@stretched: no per-line sprites
+not_stretched:
 	ldr r9,=objl_state
 	ldrb r0,[r9,#OL_MODE]
 	cmp r0,#1

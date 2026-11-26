@@ -101,7 +101,7 @@ const fptr fnlist2[]={vblset,fpsset,sleepset,swapAB,autostateset,
 autodetect_speedhack,
 #endif
 gbtype,changeautoborder,gbatype};
-const fptr fnlist3[]={chpalette,brightset,sgbpalnum};
+const fptr fnlist3[]={chpalette,brightset,colorset,screenset,sgbpalnum};
 
 const fptr fnlist4[]={
 #if SPEEDHACKS_OLD
@@ -428,9 +428,13 @@ char *const lcdhacktxt[]={"OFF","Low","Medium","High"};
 char *const ewramtxt[]={"Normal","Fast"};
 //char *const dmamodetxt[]={"Buffered", "Direct to VRAM", "WayForward"};
 
-#define EMUNAME "MiGoomba"
-//char *const emuname = "Goomba Color ";
+#define EMUNAME "Satoru"
 char *const palnumtxt[]={"0","1","2","3"};
+char *const colortxt[]={"GBA","GBC LCD"};
+char *const screentxt[]={"Normal","Stretched"};
+EWRAM_BSS u8 stretchmode;	//GB screen stretched to the GBA's 160 lines (lcd.s fs_*)
+EWRAM_BSS u32 fs_ready;	//stretched line buffers of the newest frame (lcd.s fs_expand), 0: none
+EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 on (redo all), 2 on
 
 #if SPEEDHACKS_OLD
 char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
@@ -449,8 +453,7 @@ void drawui1()
 	
 	strmerge(str,EMUNAME " " VERSION " on ",hostname[(u32)gbaversion]);
 	drawtext(17,str,0);
-	drawtext(18,"By FluBBa, Dwedit, Jaga,",0);
-	drawtext(19,"michyprima",0);
+	drawtext(19,"By Excalica",0);
 
 	print_1("B autofire: ",autotxt[autoB]);
 	print_1("A autofire: ",autotxt[autoA]);
@@ -501,6 +504,8 @@ void drawui3()
 	drawtext(32,"      Display Settings",0);
 	print_2("Palette: ",paltxt[palettebank]);
 	print_2("Gamma: ",brightxt[gammavalue]);
+	print_2("GBC colors: ",colortxt[colorcorrect!=0]);
+	print_2("Screen: ",screentxt[stretchmode]);
 	print_2("SGB Palette Number: ",palnumtxt[sgb_palette_number]);
 }
 
@@ -789,6 +794,16 @@ void gbatype()
 {
 	request_gba_mode=!request_gba_mode;
 }
+void colorset()
+{
+	colorcorrect = colorcorrect ? 0 : 1;
+	color_correct_refresh();
+	transfer_palette();				//make new palette visible
+}
+void screenset()
+{
+	stretchmode = !stretchmode;
+}
 void sgbpalnum()
 {
 	sgb_palette_number=(sgb_palette_number+1)&3;
@@ -803,7 +818,7 @@ void changeautoborder()
 {
 	auto_border=!auto_border;
 }
-//EWRAM with 1 wait state instead of 2: a few % faster (Goomba keeps its per-line buffers there),
+//EWRAM with 1 wait state instead of 2: a few % faster (Satoru keeps its per-line buffers there),
 //but the GBA Micro and the DS crash with it. Not saved, so a power cycle always undoes it.
 u8 fast_ewram=0;
 void ewramset()
@@ -834,9 +849,9 @@ void go_multiboot()
 	u8* rom_addr;
 	u32 max_mb_size=128*1024;
 	u32 romsize;
-	u8 *emu_src=(u8*)goomba_mb_gba;
+	u8 *emu_src=(u8*)satoru_mb_gba;
 	u8 *emu_dest=(u8*)0x02000000;
-	u32 emu_size=GOOMBA_MB_GBA_SIZE;
+	u32 emu_size=SATORU_MB_GBA_SIZE;
 	int i;
 	int key;
 	

@@ -10,7 +10,7 @@ changed = [(n, base[n]["status"], new[n]["status"]) for n in sorted(base.keys() 
 print("status changes: %d" % len(changed))
 for n, a, b in changed:
     print("  %-8s -> %-8s %s" % (a, b, n))
-# Busy cycles per GB frame. Goomba's start-up (the ROM menu fade calls run(0), which restarts the
+# Busy cycles per GB frame. Satoru's start-up (the ROM menu fade calls run(0), which restarts the
 # GB frame) can shift a test by a GB frame or two between builds, so totals are not compared directly.
 MIN_FRAMES = int(sys.argv[3]) if len(sys.argv) > 3 else 300
 rows = []

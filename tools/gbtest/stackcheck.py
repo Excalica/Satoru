@@ -1,4 +1,4 @@
-"""Check how close Goomba's user stack comes to the data below it.
+"""Check how close Satoru's user stack comes to the data below it.
 
 IWRAM is nearly full and .bss ends just below the user stack. In normal play the stack is deepest in
 the VBlank handler (display_frame -> transfer_palette_), which runs in system mode on top of the
@@ -9,7 +9,7 @@ the stack reaches it, tiles decode wrongly until a canary (CANARY2) triggers a r
 Every byte added to IWRAM moves .bss's end up, so run this after any change that adds IWRAM code or
 data. It steps every instruction of real workloads and reports the lowest SP and where it happened.
 
-usage: stackcheck.py --emu migoomba.gba --elf migoomba.elf --roms ROMS --out DIR
+usage: stackcheck.py --emu satoru.gba --elf satoru.elf --roms ROMS --out DIR
                      [--game GAME ...] [--min-spare BYTES]
 Exit status 1 if the user stack comes within --min-spare bytes (default 32) of the end of .bss, or
 the IRQ stack leaves its region.
@@ -17,7 +17,7 @@ the IRQ stack leaves its region.
 import argparse, bisect, os, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import Harness, Goomba, symbols, NM
+from harness import Harness, Satoru, symbols, NM
 
 
 def symbolizer(elf):
@@ -37,7 +37,7 @@ def run_rom(emu, elf, rom, gb_frames, out):
     open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
     h = Harness(gba)
     h.stepall()
-    g = Goomba(h, symbols(elf))
+    g = Satoru(h, symbols(elf))
     g.boot()
     g.run_gb_frames(gb_frames, absolute=True, max_gba_frames=gb_frames * 3)
     usr, irq = h.stackstats()
@@ -47,7 +47,7 @@ def run_rom(emu, elf, rom, gb_frames, out):
 
 
 def run_saves(emu, elf, out):
-    """Quick save / quick load and a boot that packs saved cart RAM: Goomba's deepest C paths
+    """Quick save / quick load and a boot that packs saved cart RAM: Satoru's deepest C paths
     (state compression), with 8KB-style cart RAM and with a live 32KB one (64KB GBA SRAM)."""
     logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "roms", "mooneye-test-suite",
                         "emulator-only", "mbc2", "ram.gb")

@@ -148,14 +148,29 @@ sram_W3:	@32KB cart RAM write ($A000-$BFFF): emulated sram AND its live copy in
 	strb r0,[r1]
 	mov pc,lr
 @----------------------------------------------------------------------------
-set_sram_writer:	@void set_sram_writer(int live32): cart RAM writes of a 32KB game
+sram_W4:	@32KB cart RAM write while it is not written through (32K GBA SRAM, or no room):
 @----------------------------------------------------------------------------
-	@go to sram_W3 (live32) or sram_W
+	@emulated sram, and mark it for the auto save when the game disables cart RAM (ROM:
+	@cart RAM writes are rare)
+	ldr_ r1,memmap_tbl+40
+	strb r0,[r1,addy]
+	stmfd sp!,{r0}
+	ldr r1,=sram_dirty_flag
+	mov r0,#1
+	strb r0,[r1]
+	ldmfd sp!,{r0}
+	mov pc,lr
+@----------------------------------------------------------------------------
+set_sram_writer:	@void set_sram_writer(int mode): cart RAM writes of a 32KB game
+@----------------------------------------------------------------------------
+	@go to sram_W (0), sram_W3 (1: live32) or sram_W4 (2: auto save)
 	stmfd sp!,{globalptr,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
 	ldr r1,=sram_W
-	cmp r0,#0
-	ldrne r1,=sram_W3
+	cmp r0,#1
+	ldreq r1,=sram_W3
+	cmp r0,#2
+	ldreq r1,=sram_W4
 	ldr_ r0,sramwptr
 	str_ r1,sramwptr
 	ldr_ r2,writemem_tbl+40

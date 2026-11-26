@@ -121,6 +121,9 @@ sgb_reset:
 	mov r2,#360
 	bl memset32_
 	.endif
+	ldr r0,=sgb_attr_key		@the attributes changed (sgbattr.c)
+	mvn r1,#0
+	str r1,[r0]
 	
 	@don't remove border after we went through everything to add it
 	ldrb_ r0,autoborderstate
@@ -415,6 +418,18 @@ ATTR_BLK:  @"Block" Area Designation Mode
 ATTR_LIN:  @"Line" Area Designation Mode
 ATTR_DIV:  @"Divide" Area Designation Mode
 ATTR_CHR:  @"1CHR" Area Designation Mode
+	stmfd sp!,{r3,lr}
+	mov r0,addy			@the packet, from its command byte
+	.if RESIZABLE
+	ldr_ r1,sgb_attributes
+	.else
+	ldr r1,=SGB_ATTRIBUTES
+	.endif
+	ldr r3,=sgb_attr_cmd		@sgbattr.c
+	mov lr,pc
+	bx r3
+	ldmfd sp!,{r3,lr}
+	bx lr
 SOUND:     @Sound On/Off
 SOU_TRN:   @Transfer Sound PRG/DATA
 	bx lr
@@ -602,6 +617,9 @@ set_atf:
 	strb r1,[r3],#1
 	subs r4,r4,#1
 	bne 0b
+	ldr r0,=sgb_attr_key		@the attributes changed (sgbattr.c)
+	mvn r1,#0
+	str r1,[r0]
 	ldmfd sp!,{r3-r4,pc}
 MASK_EN:   @Game Boy Window Mask
 	ldrb r0,[addy,#1]!

@@ -20,7 +20,7 @@ typedef struct {
 typedef struct {		//(modified stateheader)
 	u16 size;
 	u16 type;	//=CONFIGSAVE
-	char unused1;
+	char display;		//bit 0: GBC colours as the GBC's LCD shows them, bit 1: stretched screen (0 in older saves)
 	char palettebank;
 	char misc;
 	char live_sram;		//1: the owner (sram_checksum) is a 32KB game, its cart RAM lives at 8000-ffff
@@ -67,5 +67,9 @@ static __inline u32 get_sram_owner()
 {
 	return sram_owner;
 }
+void auto_save_sram_hook(void);
+#define RTC_SLOTS_SIZE 26
+extern u8 rtc_slots[RTC_SLOTS_SIZE];	//rtc.c: kept in configdata.reserved4 after "CFG\0"
+void rtc_store_config(void);
 
 #endif

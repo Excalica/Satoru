@@ -1,11 +1,11 @@
-"""Build a kit for checking MiGoomba on real hardware: ROMs to copy to the flash cart, expected results
+"""Build a kit for checking Satoru on real hardware: ROMs to copy to the flash cart, expected results
 measured in mGBA, and a checklist to fill in.
 
-usage: hwkit.py --emu migoomba.gba --elf migoomba.elf --out hwtest [--games DIR] [--extra GAME.gbc ...]
+usage: hwkit.py --emu satoru.gba --elf satoru.elf --out hwtest [--games DIR] [--extra GAME.gbc ...]
 
   roms/       games built one per file (NN_name.gba), a five-game compilation, and test ROM
               compilations whose menu names are "NN TESTNAME" (Mooneye's ROMs all share one title)
-  expected/   per game, MiGoomba's screen in mGBA (top) over mGBA's own Game Boy core (bottom) at the
+  expected/   per game, Satoru's screen in mGBA (top) over mGBA's own Game Boy core (bottom) at the
               7 moments of the input script; per test compilation, the result each entry had in mGBA
   CHECKLIST.md
 
@@ -119,7 +119,7 @@ def main():
     comp = [f for f in comp if f]
     open(os.path.join(roms_dir, "20_compilation.gba"), "wb").write(emu + b"".join(rom_image(f) for f in comp))
 
-    # expected screens: gametests on these games (MiGoomba in mGBA, and mGBA's GB core)
+    # expected screens: gametests on these games (Satoru in mGBA, and mGBA's GB core)
     gamedir = os.path.join(tmp, "games")
     os.makedirs(gamedir, exist_ok=True)
     for gid, short, why, f in built:
@@ -135,7 +135,7 @@ def main():
         tag = r["sha1"][:10]
         top, bottom = [], []
         for c in r["checkpoints"]:
-            g = crop(os.path.join(tmp, "gt", "shots", "%s_%05d_goomba.png" % (tag, c["frame"])), GB_X, GB_Y)
+            g = crop(os.path.join(tmp, "gt", "shots", "%s_%05d_satoru.png" % (tag, c["frame"])), GB_X, GB_Y)
             ref = crop(os.path.join(tmp, "gt", "shots", "%s_%05d_ref.png" % (tag, c["frame"])), 0, 0)
             top.append(g)
             bottom.append(ref)
@@ -182,31 +182,31 @@ def main():
 def write_checklist(out, built, comp, tests):
     L = []
     w = L.append
-    w("# MiGoomba hardware check\n")
-    w("Copy `roms/` to the flash cart. `expected/` holds what mGBA showed: per game, MiGoomba (top row) and "
+    w("# Satoru hardware check\n")
+    w("Copy `roms/` to the flash cart. `expected/` holds what mGBA showed: per game, Satoru (top row) and "
       "mGBA's own Game Boy core (bottom row) at the moments of the input script; the hardware should look like "
       "the top row. Fill in the Result column (ok / what differs).\n")
     w("Input script for the game sheets: " + SCRIPT_HELP + "\n")
     w("## 1. Basics\n")
     w("| # | Check | Expected | Result |\n|---|---|---|---|")
     w("| 1.1 | Boot `03_mario_land2.gba` | starts the game directly, no menu | |")
-    w("| 1.2 | L+R in any game | menu reads \"MiGoomba v0.1 on GBA\" and the credits, text clean (mGBA's BIOS warned about the font data) | |")
+    w("| 1.2 | L+R in any game | menu reads \"Satoru v0.1a on GBA\" and \"By Excalica\", text clean (mGBA's BIOS warned about the font data) | |")
     w("| 1.3 | Boot `20_compilation.gba` | menu lists %d games; each starts | |" % len(comp))
-    w("| 1.4 | Sound in a few games | no crackle beyond what you know from Goomba | |\n")
+    w("| 1.4 | Sound in a few games | no crackle beyond what you know from Satoru | |\n")
     w("## 2. Saves (most important)\n")
     w("After each save, wait about 10 seconds before switching off (the Omega DE writes its FRAM/SD then).\n")
     w("| # | Check | Expected | Result |\n|---|---|---|---|")
     w("| 2.1 | `01_polished_crystal`: New Game, play to the first save point, save in game, switch off **without** opening the menu, switch on | Continue, with the save | |")
-    w("| 2.2 | Copy the cart's save for 2.1 to the computer: `python3 tools/goombasave.py list SAVE.sav polishedcrystal-3.2.3.gbc` | the save is 64KB; PKPCRYSTAL cart RAM listed (live copy newer) | |")
-    w("| 2.3 | If 2.1 failed: the save's size | 32KB means the cart gives Goomba only 32KB of SRAM: then only the menu (L+R) saves 32KB games | |")
+    w("| 2.2 | Copy the cart's save for 2.1 to the computer: `python3 tools/satorusave.py list SAVE.sav polishedcrystal-3.2.3.gbc` | the save is 64KB; PKPCRYSTAL cart RAM listed (live copy newer) | |")
+    w("| 2.3 | If 2.1 failed: the save's size | 32KB means the cart gives Satoru only 32KB of SRAM: then only the menu (L+R) saves 32KB games | |")
     w("| 2.4 | `02_pokemon_crystal`: same as 2.1 | Continue | |")
     w("| 2.5 | `03_mario_land2`: clear a level (the game saves), switch off, on | progress kept | |")
     w("| 2.6 | `04_zelda_dx`: save in game (Start+Select+A+B), switch off, on | file kept | |")
     w("| 2.7 | Quick save (R+Select) in Pokemon Crystal, play on, quick load (R+Start) | back to the saved moment | |")
     w("| 2.8 | After 2.7: save in game, switch off, on | the in-game save is there | |")
     w("| 2.9 | `20_compilation`: save in Pokemon Gold, back to the menu (L+R, restart/load another game), play Wario Land II and save, switch off, on: both games | both saves kept | |")
-    w("| 2.10 | Round trip: `goombasave.py export` Polished Crystal's save, load it in mGBA (GB core) or on the EverDrive X7 | Continue | |")
-    w("| 2.11 | X7 -> MiGoomba: `goombasave.py import` an X7 save of a game you have, copy back, boot | the game sees it | |")
+    w("| 2.10 | Round trip: `satorusave.py export` Polished Crystal's save, load it in mGBA (GB core) or on the EverDrive X7 | Continue | |")
+    w("| 2.11 | X7 -> Satoru: `satorusave.py import` an X7 save of a game you have, copy back, boot | the game sees it | |")
     w("| 2.12 | `19_final_fantasy_adventure` (MBC2): save at an inn, switch off, on | save kept | |")
     w("| 2.13 | `21_pokemon_card_gb` (HuC-1): save in game, switch off, on | Continue | |\n")
     w("## 3. Clock\n")

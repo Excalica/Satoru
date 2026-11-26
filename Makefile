@@ -44,9 +44,10 @@ include $(DEVKITARM)/gba_rules
 # BUILD is the directory where object files & intermediate files will be placed
 # SOURCES is a list of directories containing source code
 # INCLUDES is a list of directories containing extra header files
-# VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), or maelle (Maelle)
+# VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
+# (EverDrive GBA: clock always on, game code RTCX) or maelle (Maelle)
 #---------------------------------------------------------------------------------
-TARGET		:=	migoomba$(if $(VARIANT),_$(VARIANT))
+TARGET		:=	satoru$(if $(VARIANT),_$(VARIANT))
 BUILD		:=	build$(if $(VARIANT),_$(VARIANT))
 SOURCES		:=	src
 INCLUDES	:=
@@ -75,10 +76,12 @@ ifeq ($(VARIANT),ezo)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD
 else ifeq ($(VARIANT),ezode)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1
+else ifeq ($(VARIANT),everdrive)
+VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1
 else ifeq ($(VARIANT),maelle)
 VARIANTDEFS	:=	-DMAELLE_BUILD=1
 else ifneq ($(VARIANT),)
-$(error Unknown VARIANT "$(VARIANT)": use ezo, ezode or maelle)
+$(error Unknown VARIANT "$(VARIANT)": use ezo, ezode, everdrive or maelle)
 endif
 
 CFLAGS	+=	$(VARIANTDEFS)
@@ -121,7 +124,7 @@ CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
 DATA2		:=	fontpal.bin
-DATA3		:=	#../goomba_mb.gba
+DATA3		:=	#../satoru_mb.gba
 
 #---------------------------------------------------------------------------------
 # use CXX for linking C++ projects, CC for standard C
@@ -165,7 +168,7 @@ all	: $(BUILD)
 # declares, as the emulator finds the next game by that size; with several games it shows a menu
 #   make game.gbc [OUT=name.gba]                -> game.gba (here)
 #   make a.gbc b.gb c.gbc [OUT=name.gba]        -> compilation.gba, games in this order
-# (make splits its arguments at spaces: rename such files, or cat migoomba.gba "my game.gbc" > out.gba)
+# (make splits its arguments at spaces: rename such files, or cat satoru.gba "my game.gbc" > out.gba)
 #---------------------------------------------------------------------------------
 ROMS	:=	$(filter %.gb %.gbc %.GB %.GBC,$(MAKECMDGOALS))
 ifneq ($(ROMS),)
@@ -231,10 +234,13 @@ $(OUTPUT).elf	:	$(OFILES)	gba_crt0_my.o
 %.gba: %.elf
 	@$(OBJCOPY) -O binary $< $@
 	@echo CUSTOM built ... $(notdir $@)
-	@echo gbafix $@ -t GOOMBA COLOR -c GMBC
-	@gbafix $@ "-tGOOMBA COLOR" "-cGMBC"
-
-
+ifeq ($(VARIANT),everdrive)
+	@echo gbafix $@ -t SATORU -c RTCX
+	@gbafix $@ "-tSATORU" "-cRTCX"
+else
+	@echo gbafix $@ -t SATORU -c GMBC
+	@gbafix $@ "-tSATORU" "-cGMBC"
+endif
 
 #---------------------------------------------------------------------------------
 endif

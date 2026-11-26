@@ -245,7 +245,7 @@ void C_entry()
 
 	#if RTCSUPPORT
 	*timeregs=1;
-    #ifndef EZFLASH_OMEGA_BUILD
+    #if !defined(EZFLASH_OMEGA_BUILD) && !RTC_ALWAYS_ON
 	if(*timeregs & 1)
 	#endif
         rtc=1;
@@ -316,7 +316,7 @@ void C_entry()
 			i++;
 		} while (*(u32*)(q+0x104)==gbx_id);
 		roms=i;
-		if(!i)roms=1;					//Stop Goomba from crashing if there are no ROMs
+		if(!i)roms=1;					//Stop Satoru from crashing if there are no ROMs
 		
 		if (i == 0)
 		{
@@ -326,11 +326,11 @@ void C_entry()
 			move_ui();
 			drawtext(0,"No ROMS found!",0);
 			drawtext(1,"Append a Game Boy ROM:",0);
-			drawtext(2,"cat migoomba.gba game.gb",0);
-			drawtext(3,"  > game.gba",0);
+			drawtext(2,"cat satoru.gba",0);
+			drawtext(3,"  game.gb > game.gba",0);
 			drawtext(4,"or use Pogoshell with a",0);
 			drawtext(5,"supported flash cartridge.",0);
-			drawtext(19,"MiGoomba " VERSION,0);
+			drawtext(19,"Satoru " VERSION,0);
 			while (1)
 			{
 				waitframe();

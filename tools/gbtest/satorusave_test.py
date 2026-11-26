@@ -1,9 +1,9 @@
-"""Round trips through tools/goombasave.py with Goomba itself: export what the game wrote, import a
+"""Round trips through tools/satorusave.py with Satoru itself: export what the game wrote, import a
 plain save and check the game reads it, for the savetest ROMs (MBC2; MBC5 with 32KB of RAM, the
 counter in bank 3) on 32KB and 64KB of GBA SRAM (32KB cart RAM on 32KB of GBA SRAM: opening the menu before each
 power-off, as that is when it is saved).
 
-usage: goombasave_test.py --emu migoomba.gba --elf migoomba.elf --out DIR
+usage: satorusave_test.py --emu satoru.gba --elf satoru.elf --out DIR
 """
 import argparse, os, subprocess, sys
 
@@ -11,14 +11,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import savetest
 
-TOOL = os.path.join(HERE, "..", "goombasave.py")
+TOOL = os.path.join(HERE, "..", "satorusave.py")
 COUNTER = {"mbc2": 0, "mbc5_32k": 0x6000}      # where the ROM's counter sits in the plain save
 
 
 def tool(*args):
     r = subprocess.run([sys.executable, TOOL] + list(args), capture_output=True, text=True)
     if r.returncode:
-        raise RuntimeError("goombasave %s: %s" % (args[0], r.stderr.strip() or r.stdout.strip()))
+        raise RuntimeError("satorusave %s: %s" % (args[0], r.stderr.strip() or r.stdout.strip()))
     return r.stdout
 
 
@@ -34,7 +34,7 @@ def run(emu, elf, out):
         savetest.build_rom(rom, logo, kind)
         gba = os.path.join(d, "savetest.gba")
         open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
-        sav = os.path.join(d, "goomba.sav")
+        sav = os.path.join(d, "satoru.sav")
         if os.path.exists(sav):
             os.remove(sav)
         # 32KB cart RAM with 32KB of GBA SRAM reaches the GBA save only when the menu opens

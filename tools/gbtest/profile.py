@@ -1,12 +1,12 @@
-"""Exact cycle profile of Goomba running a GB ROM: every ARM instruction is stepped and timed.
+"""Exact cycle profile of Satoru running a GB ROM: every ARM instruction is stepped and timed.
 
-usage: profile.py --emu migoomba.gba --elf migoomba.elf --rom game.gb
+usage: profile.py --emu satoru.gba --elf satoru.elf --rom game.gb
                   [--skip GBFRAMES] [--frames GBAFRAMES] [--top N] [--annotate SYMBOL ...]
 """
 import argparse, bisect, collections, os, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import Harness, Goomba, symbols, NM
+from harness import Harness, Satoru, symbols, NM
 
 OBJDUMP = NM.replace("-nm", "-objdump")
 IDLE_PER_EXEC = 1000   # an instruction averaging more than this per execution is a halt/IntrWait
@@ -37,7 +37,7 @@ def main():
     gba = os.path.join(tmp, "profile.gba")
     open(gba, "wb").write(open(a.emu, "rb").read() + open(a.rom, "rb").read())
     h = Harness(gba)
-    g = Goomba(h, symbols(a.elf))
+    g = Satoru(h, symbols(a.elf))
     g.boot()
     if a.skip:
         g.run_gb_frames(a.skip, absolute=True, max_gba_frames=a.skip * 3)

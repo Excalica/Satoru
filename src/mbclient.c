@@ -170,9 +170,9 @@ int SendMBImageToClient(void) {
 	u32 bytepos;
 	
 #if ROMVERSION
-	src_ewram=(u16*)goomba_mb_gba;
+	src_ewram=(u16*)satoru_mb_gba;
 	src_iwram=NULL;
-	emusize1=GOOMBA_MB_GBA_SIZE;
+	emusize1=SATORU_MB_GBA_SIZE;
 	emusize2=0;
 #else
 	src_iwram=(u16*)0x03000000;

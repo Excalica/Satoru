@@ -1261,8 +1261,32 @@ _FF56W:@		RP - Infrared Port
 @----------------------------------------------------------------------------
 _FF04W:@		DIV - Divider Register
 @----------------------------------------------------------------------------
-	mov r0,#0		@any write resets the reg.
+	@any write resets it: to 0 now, so less what this line has added so far (div_line).
+	@The timer counts on the same counter: its next tick is a whole tick away (rtc3test
+	@reads DIV and TIMA together)
+	stmfd sp!,{lr}
+	bl div_line
+	rsb r0,r2,#0
 	str_ r0,dividereg
+	bl tima_now
+	and r0,r0,#0xFF000000		@TIMA, at the start of a tick
+	ldmfd sp!,{lr}
+	b tima_set
+@----------------------------------------------------------------------------
+div_line:	@out: r2 = what DIV (dividereg, <<24) has gained so far on this line; r0,r1=?
+@----------------------------------------------------------------------------
+	@dividereg gains the whole line at its end (checkTimerIRQ): DIV runs on within the line
+	ldr_ r1,cyclesperscanline
+	bic r2,cycles,#CYC_MASK		@cycles left on the line
+	cmp r2,#0
+	movlt r2,#0
+	cmp r2,r1
+	movgt r2,r1
+	sub r2,r1,r2
+	ldr_ r0,timercyclesperscanline
+	cmp r0,r1
+	movne r2,r2,lsl#1		@double speed timers with a single speed CPU
+	mov r2,r2,lsl#12		@as checkTimerIRQ adds a line
 	mov pc,lr
 @----------------------------------------------------------------------------
 _FF05W:@		TIMA - Timer counter
@@ -1374,8 +1398,12 @@ _FF56R:@		RP - Infrared Port
 @----------------------------------------------------------------------------
 _FF04R:@		DIV - Divider Register
 @----------------------------------------------------------------------------
-	ldrb_ r0,dividereg+3
-	mov pc,lr
+	stmfd sp!,{lr}
+	bl div_line
+	ldr_ r0,dividereg
+	add r0,r0,r2
+	mov r0,r0,lsr#24
+	ldmfd sp!,{pc}
 @----------------------------------------------------------------------------
 _FF05R:@		TIMA - Timer counter
 @----------------------------------------------------------------------------

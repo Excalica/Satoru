@@ -1,24 +1,29 @@
 #!/usr/bin/env python3
-"""Move Game Boy battery saves in and out of Goomba Color's GBA save.
+"""Move Game Boy battery saves in and out of Satoru's GBA save.
 
-Goomba keeps every game's cart RAM in the GBA save (the .sav of the GBA flash cart or emulator,
+Satoru keeps every game's cart RAM in the GBA save (the .sav of the GBA flash cart or emulator,
 32KB or 64KB), LZO-packed and identified by a checksum of the game's ROM. Other places keep a Game
 Boy save as plain cart RAM: real cartridges (dumped with GBxCart RW, Joey Jr, ...), the EverDrive
 GB X7 and Game Boy emulators. This tool converts between the two.
 
-  goombasave.py list   GOOMBA.sav [ROM.gb ...]          what the GBA save holds
-  goombasave.py export GOOMBA.sav ROM.gb OUT.sav        a game's cart RAM as a plain save
-  goombasave.py import GOOMBA.sav ROM.gb IN.sav [--delete-states] [--out NEW.sav]
+  satorusave.py list   SATORU.sav [ROM.gb ...]          what the GBA save holds
+  satorusave.py export SATORU.sav ROM.gb OUT.sav        a game's cart RAM as a plain save
+  satorusave.py import SATORU.sav ROM.gb IN.sav [--delete-states] [--out NEW.sav]
                                                        a plain save into the GBA save
 
-ROM.gb is the Game Boy ROM (Goomba finds a game's save by a checksum of its first 16KB). import
-rewrites GOOMBA.sav in place unless --out is given; the original is kept as GOOMBA.sav.bak.
-Goomba's saved states hold their own copy of cart RAM: loading an older state brings the older save
-back, so import warns about them (--delete-states removes that game's states). MBC3 clock data is
-not kept by Goomba (it uses the GBA's clock): a clock block at the end of a plain save is dropped on
-import and none is written on export.
+ROM.gb is the Game Boy ROM (Satoru finds a game's save by a checksum of its first 16KB). import
+rewrites SATORU.sav in place unless --out is given; the original is kept as SATORU.sav.bak.
+Satoru's saved states hold their own copy of cart RAM: loading an older state brings the older save
+back, so import warns about them (--delete-states removes that game's states).
+
+MBC3 clock (carts with a timer, as Pokemon Gold/Silver/Crystal): export appends the 48-byte clock
+block emulators (BGB, VBA-M, mGBA) and flash carts read after the cart RAM: the clock as the game set
+it in Satoru (kept in the config), or else as Satoru starts it from the GBA cart's clock,
+taken here from this computer's local time; the block's timestamp lets the reader add the time since.
+import takes such a block (44 or 48 bytes) back as the game's clock setting, advanced to now.
+--no-clock leaves the clock out either way. The GBA cart's clock is taken to run on local time.
 """
-import argparse, os, shutil, struct, sys
+import argparse, calendar, os, shutil, struct, sys, time
 
 STATEID, STATEID2 = 0x57A731D8, 0x57A731D9
 STATESAVE, SRAMSAVE, CONFIGSAVE = 0, 1, 2
@@ -26,6 +31,75 @@ HEADER = 48                     # stateheader: size, type, uncompressed size, fr
 SAVE_START = {0x8000: 0x6000, 0x10000: 0xE000}   # GBA SRAM size -> end of the saves (live 8KB after it)
 LIVE32_START = 0x8000           # a 32KB game's live cart RAM (64KB GBA SRAM, config live_sram)
 TYPES = {STATESAVE: "state", SRAMSAVE: "cart RAM", CONFIGSAVE: "config"}
+CFG_RTC = 20                    # config: MBC3 clock settings (rtc.c rtc_slots), after "CFG\0"
+RTC_SLOT = 13                   # checksum, GBA seconds since 2000 (+1, 0 = no clock), S M H DL DH
+EPOCH_2000 = 946684800          # 2000-01-01 00:00:00 UTC as a Unix time
+
+
+# ---------------------------------------------------------------- MBC3 clock
+
+def cart_has_clock(rom):
+    return rom[0x147] in (0x0F, 0x10)
+
+
+def rtc_tick(r):
+    """One second on an MBC3 clock, out-of-range values as on hardware (rtc.c rtc_tick)."""
+    r[0] += 1
+    if r[0] == 60:
+        r[0] = 0
+        r[1] += 1
+        if r[1] == 60:
+            r[1] = 0
+            r[2] += 1
+            if r[2] == 24:
+                r[2] = 0
+                day = (r[3] | (r[4] & 1) << 8) + 1
+                if day == 512:
+                    day, r[4] = 0, r[4] | 0x80
+                r[3], r[4] = day & 0xFF, (r[4] & ~1) | day >> 8
+            elif r[2] == 32:
+                r[2] = 0
+        elif r[1] == 64:
+            r[1] = 0
+    elif r[0] == 64:
+        r[0] = 0
+
+
+def rtc_add_seconds(regs, n):
+    """regs (S M H DL DH) after n seconds, unless halted (rtc.c rtc_add_seconds)."""
+    r = list(regs)
+    if r[4] & 0x40 or n <= 0:
+        return r
+    while n > 0 and (r[0] >= 60 or r[1] >= 60 or r[2] >= 24):
+        rtc_tick(r)
+        n -= 1
+    day = r[3] | (r[4] & 1) << 8
+    total = r[0] + 60 * r[1] + 3600 * r[2] + n % 86400
+    days = day + n // 86400 + total // 86400
+    total %= 86400
+    r[0], r[1], r[2] = total % 60, total // 60 % 60, total // 3600
+    if days >= 512:
+        r[4] |= 0x80
+        days &= 511
+    r[3], r[4] = days & 0xFF, (r[4] & ~1) | days >> 8
+    return r
+
+
+def local_since_2000(unix):
+    """Seconds since 2000-01-01 on the local clock (the GBA cart's clock runs on local time)."""
+    return calendar.timegm(time.localtime(unix)) - EPOCH_2000
+
+
+def clock_from_gba_time(unix):
+    """The clock as Satoru starts it from the GBA cart's clock (rtc.c rtc_init)."""
+    t = local_since_2000(unix)
+    days, secs = t // 86400, t % 86400
+    return [secs % 60, secs // 60 % 60, secs // 3600, days & 0xFF, (days >> 8) & 1]
+
+
+def rtc_block(regs, unix):
+    """The 48-byte clock block: registers, latched registers, Unix time (BGB / VBA-M / mGBA)."""
+    return struct.pack("<10IQ", *regs, *regs, unix)
 
 
 # ---------------------------------------------------------------- LZO1X (minilzo's format)
@@ -181,10 +255,10 @@ def lzo_compress(data):
     return bytes(out)
 
 
-# ---------------------------------------------------------------- Goomba's GBA save
+# ---------------------------------------------------------------- Satoru's GBA save
 
 def rom_checksum(rom):
-    """Goomba's checksum_this/checksum_mem: 128 words, every 128 bytes of the first 16KB."""
+    """Satoru's checksum_this/checksum_mem: 128 words, every 128 bytes of the first 16KB."""
     rom = rom[:0x4000]
     if len(rom) < 0x4000:
         rom = rom + bytes([rom[-1]]) * (0x4000 - len(rom))
@@ -196,7 +270,7 @@ def rom_title(rom):
 
 
 def cart_ram_size(rom):
-    """Bytes Goomba keeps for this cart's RAM (save_new_sram), or 0."""
+    """Bytes Satoru keeps for this cart's RAM (save_new_sram), or 0."""
     if rom[0x147] in (5, 6):
         return 512                      # MBC2: 512 x 4 bits
     return {1: 0x2000, 2: 0x2000, 3: 0x8000, 4: 0x8000}.get(rom[0x149], 0)
@@ -216,6 +290,23 @@ class Entry:
     live_sram = property(lambda s: s.raw[7])
     owner = property(lambda s: struct.unpack_from("<I", s.raw, 8)[0])
 
+    def rtc_slots(self):
+        return [bytes(self.raw[CFG_RTC + i * RTC_SLOT:CFG_RTC + (i + 1) * RTC_SLOT]) for i in range(2)]
+
+    def rtc_get(self, checksum):
+        """(GBA seconds since 2000 + 1 or 0, registers) of the game's kept clock setting, or None."""
+        for slot in self.rtc_slots():
+            chk, then = struct.unpack_from("<II", slot)
+            if chk == checksum and chk:
+                return then, list(slot[8:13])
+        return None
+
+    def rtc_put(self, checksum, then, regs):
+        """Keep a game's clock setting, as the newest of the two (rtc.c rtc_persist)."""
+        slots = [s for s in self.rtc_slots() if struct.unpack_from("<I", s)[0] != checksum]
+        new = struct.pack("<II", checksum, then) + bytes(regs)
+        self.raw[CFG_RTC:CFG_RTC + 2 * RTC_SLOT] = new + slots[0]
+
     def set_owner(self, owner, live):
         struct.pack_into("<I", self.raw, 8, owner)
         self.raw[7] = live
@@ -225,7 +316,7 @@ class Entry:
 
 
 def make_sram_entry(ram, checksum, title, old=None):
-    """A cart RAM entry; an old entry's header (title, frame count) is kept, like Goomba does."""
+    """A cart RAM entry; an old entry's header (title, frame count) is kept, like Satoru does."""
     packed = lzo_compress(ram)
     size = (HEADER + len(packed) + 3) & ~3
     head = bytearray(old.raw[:HEADER]) if old else bytearray(HEADER)
@@ -236,15 +327,15 @@ def make_sram_entry(ram, checksum, title, old=None):
     return Entry(bytes(head) + packed + bytes(size - HEADER - len(packed)))
 
 
-class GoombaSave:
+class SatoruSave:
     def __init__(self, data):
         if len(data) not in SAVE_START:
-            raise SystemExit("a Goomba GBA save is 32KB or 64KB, this one is %d bytes" % len(data))
+            raise SystemExit("a Satoru GBA save is 32KB or 64KB, this one is %d bytes" % len(data))
         self.data = bytearray(data)
         self.save_start = SAVE_START[len(data)]
         self.entries = []
         if struct.unpack_from("<I", data, 0)[0] not in (STATEID, STATEID2):
-            return                      # blank: Goomba initialises it on first use
+            return                      # blank: Satoru initialises it on first use
         off = 4
         while off + HEADER <= self.save_start:
             size = struct.unpack_from("<H", data, off)[0]
@@ -255,8 +346,15 @@ class GoombaSave:
             self.entries.append(Entry(data[off:off + size]))
             off += size
 
-    def config(self):
-        return next((e for e in self.entries if e.type == CONFIGSAVE), None)
+    def config(self, create=False):
+        cfg = next((e for e in self.entries if e.type == CONFIGSAVE), None)
+        if cfg is None and create:      # Satoru's configtemplate
+            raw = bytearray(HEADER)
+            struct.pack_into("<HH", raw, 0, HEADER, CONFIGSAVE)
+            raw[16:19] = b"CFG"
+            cfg = Entry(bytes(raw))
+            self.entries.insert(0, cfg)
+        return cfg
 
     def find(self, type_, checksum):
         return [e for e in self.entries if e.type == type_ and e.checksum == checksum]
@@ -281,7 +379,7 @@ class GoombaSave:
         return ents[-1].cart_ram()
 
     def settle(self):
-        """Pack the live owner's cart RAM into its entry and release it, as Goomba does at boot."""
+        """Pack the live owner's cart RAM into its entry and release it, as Satoru does at boot."""
         live = self.live()
         if not live:
             return
@@ -297,7 +395,7 @@ class GoombaSave:
         body = b"".join(bytes(e.raw) for e in self.entries)
         if 4 + len(body) + 8 > self.save_start:
             raise SystemExit("does not fit: %d bytes of saves, %d available (delete some states in "
-                             "Goomba's menu or use --delete-states)" % (4 + len(body) + 8, self.save_start))
+                             "Satoru's menu or use --delete-states)" % (4 + len(body) + 8, self.save_start))
         start = struct.pack("<I", STATEID) + body + struct.pack("<II", 0, 0xFFFFFFFF)
         self.data[:self.save_start] = start + bytes(self.save_start - len(start))
         return bytes(self.data)
@@ -306,7 +404,7 @@ class GoombaSave:
 # ---------------------------------------------------------------- commands
 
 def cmd_list(a):
-    sav = GoombaSave(open(a.goomba, "rb").read())
+    sav = SatoruSave(open(a.satoru, "rb").read())
     roms = {}
     for path in a.roms:
         rom = open(path, "rb").read()
@@ -325,39 +423,62 @@ def cmd_list(a):
 
 
 def cmd_export(a):
-    sav = GoombaSave(open(a.goomba, "rb").read())
+    sav = SatoruSave(open(a.satoru, "rb").read())
     rom = open(a.rom, "rb").read()
     ram = sav.cart_ram(rom_checksum(rom))
     if ram is None:
         raise SystemExit("no cart RAM for %s (checksum %08x) in %s"
-                         % (rom_title(rom).decode("latin-1"), rom_checksum(rom), a.goomba))
+                         % (rom_title(rom).decode("latin-1"), rom_checksum(rom), a.satoru))
     want = cart_ram_size(rom)
     if rom[0x149] == 1:
-        ram = ram[:0x800]               # 2KB carts: Goomba keeps 8KB
+        ram = ram[:0x800]               # 2KB carts: Satoru keeps 8KB
     elif want and want < len(ram):
         ram = ram[:want]
+    clock = ""
+    if cart_has_clock(rom) and not a.no_clock:
+        now = int(time.time())
+        cfg = sav.config()
+        kept = cfg.rtc_get(rom_checksum(rom)) if cfg else None
+        if kept:
+            then, regs = kept
+            # the setting as of then (GBA cart clock, local time), or as last kept without one
+            unix = then - 1 + EPOCH_2000 - (calendar.timegm(time.localtime(now)) - now) if then else now
+            clock = ", clock as the game set it"
+        else:
+            regs, unix = clock_from_gba_time(now), now
+            clock = ", clock from the local time"
+        ram = ram + rtc_block(regs, unix)
     open(a.out, "wb").write(ram)
-    print("wrote %s: %d bytes of cart RAM for %s" % (a.out, len(ram), rom_title(rom).decode("latin-1")))
+    print("wrote %s: %d bytes of cart RAM for %s%s" % (a.out, len(ram) - (48 if clock else 0),
+          rom_title(rom).decode("latin-1"), clock))
 
 
 def cmd_import(a):
-    data = open(a.goomba, "rb").read()
-    sav = GoombaSave(data)
+    data = open(a.satoru, "rb").read()
+    sav = SatoruSave(data)
     rom = open(a.rom, "rb").read()
     chk = rom_checksum(rom)
     size = cart_ram_size(rom)
     if not size:
-        raise SystemExit("%s has no battery-backed cart RAM Goomba saves" % a.rom)
+        raise SystemExit("%s has no battery-backed cart RAM Satoru saves" % a.rom)
     if rom[0x149] in (4, 5):
-        print("warning: this cart has more RAM than Goomba keeps (32KB)", file=sys.stderr)
+        print("warning: this cart has more RAM than Satoru keeps (32KB)", file=sys.stderr)
     ram = open(a.save, "rb").read()
     expect = 0x800 if rom[0x149] == 1 else size
+    clock = None
     if len(ram) in (expect + 44, expect + 48):
-        print("dropping the %d-byte clock block (Goomba uses the GBA's clock)" % (len(ram) - expect))
+        block = ram[expect:]
         ram = ram[:expect]
+        if cart_has_clock(rom) and not a.no_clock:
+            regs = [v & m for v, m in zip(struct.unpack_from("<5I", block), (0x3F, 0x3F, 0x1F, 0xFF, 0xC1))]
+            unix = struct.unpack_from("<Q" if len(block) == 48 else "<I", block, 40)[0]
+            now = int(time.time())
+            clock = rtc_add_seconds(regs, now - unix), local_since_2000(now) + 1
+        else:
+            print("dropping the %d-byte clock block" % len(block))
     elif len(ram) != expect and not (size == 0x2000 and len(ram) == 0x800):
         raise SystemExit("%s is %d bytes; this cart's RAM is %d" % (a.save, len(ram), expect))
-    ram = ram + bytes(size - len(ram))  # 2KB carts: Goomba keeps 8KB
+    ram = ram + bytes(size - len(ram))  # 2KB carts: Satoru keeps 8KB
 
     sav.settle()
     old = sav.find(SRAMSAVE, chk)
@@ -366,6 +487,11 @@ def cmd_import(a):
         sav.entries[sav.entries.index(old[-1])] = new
     else:
         sav.entries.append(new)
+    if clock:
+        regs, then = clock
+        sav.config(create=True).rtc_put(chk, then, regs)
+        print("clock: day %d, %02d:%02d:%02d%s" % (regs[3] | (regs[4] & 1) << 8, regs[2], regs[1], regs[0],
+              " (halted)" if regs[4] & 0x40 else ""))
     states = sav.find(STATESAVE, chk)
     if states and a.delete_states:
         sav.entries = [e for e in sav.entries if e not in states]
@@ -374,9 +500,9 @@ def cmd_import(a):
         print("note: %d saved state(s) of this game hold older cart RAM; loading one brings it back "
               "(--delete-states removes them)" % len(states))
     out = sav.write()
-    target = a.out or a.goomba
+    target = a.out or a.satoru
     if not a.out:
-        shutil.copyfile(a.goomba, a.goomba + ".bak")
+        shutil.copyfile(a.satoru, a.satoru + ".bak")
     open(target, "wb").write(out)
     print("wrote %s: %s's cart RAM (%d bytes) from %s" % (target, rom_title(rom).decode("latin-1"), size, a.save))
 
@@ -385,20 +511,22 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("list", help="what the GBA save holds")
-    p.add_argument("goomba")
+    p.add_argument("satoru")
     p.add_argument("roms", nargs="*", help="ROMs to name the entries with")
     p.set_defaults(func=cmd_list)
     p = sub.add_parser("export", help="a game's cart RAM as a plain save")
-    p.add_argument("goomba")
+    p.add_argument("satoru")
     p.add_argument("rom")
     p.add_argument("out")
+    p.add_argument("--no-clock", action="store_true", help="no MBC3 clock block")
     p.set_defaults(func=cmd_export)
     p = sub.add_parser("import", help="a plain save into the GBA save")
-    p.add_argument("goomba")
+    p.add_argument("satoru")
     p.add_argument("rom")
     p.add_argument("save")
     p.add_argument("--delete-states", action="store_true", help="remove this game's saved states")
-    p.add_argument("--out", help="write here instead of rewriting GOOMBA.sav")
+    p.add_argument("--out", help="write here instead of rewriting SATORU.sav")
+    p.add_argument("--no-clock", action="store_true", help="drop an MBC3 clock block")
     p.set_defaults(func=cmd_import)
     a = ap.parse_args()
     a.func(a)

@@ -7,7 +7,7 @@
 #define SRAM_SIZE 64
 #endif
 
-#define VERSION "v0.1"
+#define VERSION "v0.1a"
 
 //#define LITTLESOUNDDJ 0
 //Little Sound DJ Hack requires M3/G6/Supercard
@@ -41,6 +41,10 @@
 //EZFLASH_OMEGA_BUILD and EZFLASH_DE_BUILD are set by make VARIANT=ezo or VARIANT=ezode
 #ifndef EZFLASH_DE_BUILD
 #define EZFLASH_DE_BUILD 0
+#endif
+//RTC_ALWAYS_ON is set by make VARIANT=everdrive: the cart's clock is assumed instead of detected
+#ifndef RTC_ALWAYS_ON
+#define RTC_ALWAYS_ON 0
 #endif
 //MAELLE_BUILD is set by make VARIANT=maelle, for the Maelle emulator, which builds it in
 #ifndef MAELLE_BUILD

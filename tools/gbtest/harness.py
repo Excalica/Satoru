@@ -1,4 +1,4 @@
-"""Python driver for gbaharness (libmgba) plus Goomba-specific helpers."""
+"""Python driver for gbaharness (libmgba) plus Satoru-specific helpers."""
 import os, subprocess, struct
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -71,8 +71,8 @@ class Harness:
         self.p.wait(timeout=10)
 
 
-class Goomba:
-    """Goomba-aware view: GB frame counter, GB memory via memmap_tbl, unthrottled mode."""
+class Satoru:
+    """Satoru-aware view: GB frame counter, GB memory via memmap_tbl, unthrottled mode."""
     OFF_FRAME, OFF_MEMMAP = 1204, 1088
 
     def __init__(self, h, syms):
@@ -80,20 +80,20 @@ class Goomba:
         self.g = syms["GLOBAL_PTR_BASE"]
 
     def boot(self, max_frames=300):
-        """Run until Goomba's opcode table is set up, before any GB code has executed.
+        """Run until Satoru's opcode table is set up, before any GB code has executed.
         (GB code already runs during the ROM menu fade-in via run(0), so waiting for the
         final run(1) can miss tests that finish within their first few frames.)"""
         for _ in range(max_frames):
             if self.opcode_handler(0x40) and self.gb_frame() == 0:
                 return
             self.h.frames(1)
-        raise RuntimeError("Goomba opcode table never initialised")
+        raise RuntimeError("Satoru opcode table never initialised")
 
     def started(self):
         return self.h.u32(self.g + self.OFF_MEMMAP) != 0
 
     def unthrottle(self):
-        """Goomba's fast mode. Only sticks once run(1) has started (run() clears it).
+        """Satoru's fast mode. Only sticks once run(1) has started (run() clears it).
         Test runs use normal mode; whether fast mode changes GB-visible behaviour is unverified."""
         self.h.write(self.s["novblankwait"], b"\x01")
     def gb_frame(self): return self.h.u32(self.g + self.OFF_FRAME)

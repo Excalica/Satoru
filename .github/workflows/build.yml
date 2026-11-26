@@ -1,6 +1,6 @@
 name: Build
 
-# Every push builds the three ROMs as workflow artifacts; a v* tag also publishes them as a release.
+# Every push builds the four ROMs as workflow artifacts; a v* tag also publishes them as a release.
 on:
   push:
     branches: [master]
@@ -24,14 +24,15 @@ jobs:
           make
           make VARIANT=ezo
           make VARIANT=ezode
+          make VARIANT=everdrive
           mkdir out
-          cp migoomba.gba "out/migoomba_${NAME}.gba"
-          cp migoomba_ezo.gba "out/migoomba_${NAME}_ezo.gba"
-          cp migoomba_ezode.gba "out/migoomba_${NAME}_ezode.gba"
+          for v in "" _ezo _ezode _everdrive; do
+            cp "satoru${v}.gba" "out/satoru_${NAME}${v}.gba"
+          done
 
       - uses: actions/upload-artifact@v4
         with:
-          name: migoomba
+          name: satoru
           path: out/*.gba
 
       - name: Publish release

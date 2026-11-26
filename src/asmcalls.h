@@ -11,13 +11,13 @@ static __inline void breakpoint()
 //#include "cache.h"
 
 #if ROMVERSION
-	extern u8 goomba_mb_gba[];
+	extern u8 satoru_mb_gba[];
 	#if !GCC
-		extern u32 goomba_mb_gba_size[];
-		#define GOOMBA_MB_GBA_SIZE ((u32)(&goomba_mb_gba_size))
+		extern u32 satoru_mb_gba_size[];
+		#define SATORU_MB_GBA_SIZE ((u32)(&satoru_mb_gba_size))
 	#else
-		extern u32 goomba_mb_gba_size;
-		#define GOOMBA_MB_GBA_SIZE goomba_mb_gba_size
+		extern u32 satoru_mb_gba_size;
+		#define SATORU_MB_GBA_SIZE satoru_mb_gba_size
 	#endif
 #endif
 
@@ -193,6 +193,7 @@ void debug_(int,int);		//lcd.s
 void paletteinit(void);		//lcd.s
 void PaletteTxAll(void);	//lcd.s
 void transfer_palette(void);	//lcd.s
+void color_correct_refresh(void);	//lcd.s
 void move_ui_asm(void);
 //void makeborder(void);		//lcd.s
 extern u32 FPSValue;		//from lcd.s

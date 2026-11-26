@@ -1,25 +1,31 @@
-"""Battery-save round trips through Goomba's SRAM handling, using small generated ROMs: MBC2
+"""Battery-save round trips through Satoru's SRAM handling, using small generated ROMs: MBC2
 (512 x 4 bits, written through to GBA SRAM like any cart RAM up to 8KB) and MBC5 with 32KB of RAM
 (the counter in RAM bank 3; written through to the live 32KB area while the game runs).
+"mbc5_32k_close" disables cart RAM after every access, as Pokemon does: with 32KB of GBA SRAM,
+where 32KB cart RAM can't be kept live, the auto save packs it whenever the game does that.
 
 The ROM keeps a counter in cart RAM at $A000. At boot it reports the stored value, writes 1 if
 it was 0, and increments it on each A press; every report puts the value in D and runs LD B,B.
 Each harness run is one power-on; the GBA battery save (.sav) is kept between runs.
 
-usage: savetest.py --emu migoomba.gba --elf migoomba.elf --out DIR
+usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR
 """
 import argparse, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import Harness, Goomba, symbols
+from harness import Harness, Satoru, symbols
 
 KEY_A, KEY_B, KEY_SELECT, KEY_START, KEY_R, KEY_L = 0x001, 0x002, 0x004, 0x008, 0x100, 0x200
 
 
 def build_rom(path, logo_source, kind):
     """Hand-assembled MBC2 + battery ROM (kind "mbc2", cart type $06) or MBC5 + 32KB RAM + battery
-    (kind "mbc5_32k", cart type $1B, counter in RAM bank 3)."""
+    (kind "mbc5_32k", cart type $1B, counter in RAM bank 3; "mbc5_32k_close" also disables cart
+    RAM after each access)."""
     code, labels, fixups = bytearray(), {}, []
+    close = kind.endswith("_close")
+    enable = (0x3E, 0x0A, 0xEA, 0x00, 0x00)    # ld a,$0A / ld ($0000),a   enable cart RAM
+    disable = (0xAF, 0xEA, 0x00, 0x00)         # xor a / ld ($0000),a      disable cart RAM
 
     def emit(*b): code.extend(b)
     def label(n): labels[n] = 0x150 + len(code)
@@ -29,17 +35,21 @@ def build_rom(path, logo_source, kind):
     emit(0xF3)                         # di
     emit(0x31, 0xFE, 0xFF)             # ld sp,$FFFE
     emit(0x3E, 0x0A, 0xEA, 0x00, 0x00) # ld a,$0A / ld ($0000),a   enable cart RAM
-    if kind == "mbc5_32k":
+    if kind.startswith("mbc5_32k"):
         emit(0x3E, 0x03, 0xEA, 0x00, 0x40)  # ld a,3 / ld ($4000),a   RAM bank 3
     call("report")
     emit(0x7A, 0xB7)                   # ld a,d / or a
     jr(0x20, "loop")                   # jr nz,loop
+    if close:
+        emit(*enable)
     emit(0x3E, 0x01, 0xEA, 0x00, 0xA0) # ld a,1 / ld ($A000),a
     call("report")
     label("loop")
     emit(0x3E, 0x10, 0xE0, 0x00)       # ld a,$10 / ldh ($00),a   select buttons
     emit(0xF0, 0x00, 0xCB, 0x47)       # ldh a,($00) / bit 0,a     A pressed = 0
     jr(0x20, "loop")                   # jr nz,loop
+    if close:
+        emit(*enable)
     emit(0xFA, 0x00, 0xA0, 0x3C, 0xE6, 0x0F, 0xEA, 0x00, 0xA0)  # ld a,($A000) / inc a / and $0F / ld ($A000),a
     call("report")
     label("release")
@@ -47,7 +57,13 @@ def build_rom(path, logo_source, kind):
     jr(0x28, "release")                # jr z,release
     jr(0x18, "loop")                   # jr loop
     label("report")
-    emit(0xFA, 0x00, 0xA0, 0xE6, 0x0F, 0x57, 0x40, 0xC9)  # ld a,($A000) / and $0F / ld d,a / ld b,b / ret
+    if close:
+        emit(*enable)
+        emit(0xFA, 0x00, 0xA0, 0xE6, 0x0F, 0x57)  # ld a,($A000) / and $0F / ld d,a
+        emit(*disable)
+        emit(0x40, 0xC9)                          # ld b,b / ret
+    else:
+        emit(0xFA, 0x00, 0xA0, 0xE6, 0x0F, 0x57, 0x40, 0xC9)  # ld a,($A000) / and $0F / ld d,a / ld b,b / ret
 
     for fix, at, target in fixups:
         dest = labels[target]
@@ -78,7 +94,7 @@ class Session:
         self.h = Harness(gba, save=sav, sram_kb=sram_kb)
         if stepall:
             self.h.stepall()
-        self.g = Goomba(self.h, symbols(elf))
+        self.g = Satoru(self.h, symbols(elf))
         self.g.boot()
 
     def report(self, maxframes=600):
@@ -96,7 +112,7 @@ class Session:
 
     def press_a(self):
         """Press A and catch the report it triggers (the ROM reports while the key is still held).
-        Waits first: the ROM's boot reports happen during Goomba's menu fade-in, whose UI would
+        Waits first: the ROM's boot reports happen during Satoru's menu fade-in, whose UI would
         swallow the press."""
         self.h.frames(60)
         self.h.cmd("keys %x" % KEY_A)
@@ -106,13 +122,13 @@ class Session:
         return d
 
     def menu(self):
-        """Open Goomba's menu (L+R) and close it again (B)."""
+        """Open Satoru's menu (L+R) and close it again (B)."""
         self.h.frames(60)
         self.press(KEY_L | KEY_R, hold=6, after=90)
         self.press(KEY_B, hold=6, after=90)
 
     def hotkey(self, second, shot=None):
-        """Goomba hotkeys: hold R, then press SELECT (quick save) or START (quick load)."""
+        """Satoru hotkeys: hold R, then press SELECT (quick save) or START (quick load)."""
         self.h.frames(60)
         self.h.cmd("keys %x" % KEY_R)
         self.h.frames(4)
@@ -134,7 +150,10 @@ def run(emu, elf, out):
     results = {}
     # GBA SRAM size: 32KB is mGBA's usual; 64KB (flash carts) also keeps 32KB cart RAM live. With
     # 32KB of GBA SRAM, 32KB cart RAM is only packed from the menu, so only "menu" applies.
-    for kind, sram_kb in (("mbc2", 32), ("mbc2", 64), ("mbc5_32k", 64), ("mbc5_32k", 32)):
+    # mbc5_32k_close on 64KB must stay live (the auto save must not release the live area); on
+    # 32KB the auto save packs it as the game disables cart RAM, so every case applies there too.
+    for kind, sram_kb in (("mbc2", 32), ("mbc2", 64), ("mbc5_32k", 64), ("mbc5_32k", 32),
+                          ("mbc5_32k_close", 64), ("mbc5_32k_close", 32)):
         rom = os.path.join(out, "savetest_%s.gb" % kind)
         build_rom(rom, logo, kind)
         gba = os.path.join(out, "savetest_%s.gba" % kind)

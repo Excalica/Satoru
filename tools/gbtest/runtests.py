@@ -1,6 +1,6 @@
-"""Run Game Boy test ROM suites through Goomba (migoomba) on libmgba.
+"""Run Game Boy test ROM suites through Satoru (satoru) on libmgba.
 
-usage: runtests.py --emu migoomba.gba --elf migoomba.elf --roms DIR --out DIR
+usage: runtests.py --emu satoru.gba --elf satoru.elf --roms DIR --out DIR
                    [--suites a,b] [--filter REGEX] [--jobs N]
 
 Result per test: PASS / FAIL / TIMEOUT / ERROR, plus GBA cycles and GB frames used.
@@ -9,10 +9,10 @@ import argparse, hashlib, json, os, re, sys, time, traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import Harness, Goomba, symbols
+from harness import Harness, Satoru, symbols
 from pngdec import decode
 
-GB_X, GB_Y = 40, 8          # where Goomba draws the 160x144 GB screen in the 240x160 frame
+GB_X, GB_Y = 40, 8          # where Satoru draws the 160x144 GB screen in the 240x160 frame
 FIB = (0x0305, 0x080D, 0x1522)
 EXIT_OPCODE = {"mooneye-test-suite-wilbertpol": 0xED}   # default LD B,B (0x40)
 
@@ -37,7 +37,7 @@ def discover(roms, suites, rx, games=(), game_frames=3600, game_shots=6):
     tests = []
     if "blargg" in suites:
         for rel, secs in BLARGG_TIMED.items():
-            # margin over the documented runtime: Goomba's timing differences can make tests run longer
+            # margin over the documented runtime: Satoru's timing differences can make tests run longer
             tests.append(dict(suite="blargg", rom=os.path.join(roms, "blargg", rel), kind="timed", seconds=secs * 1.5 + 2))
     for suite, subdirs in LDBB_SUITES.items():
         if suite not in suites:
@@ -84,7 +84,7 @@ def references(rom):
 
 
 def compare(ref_path, shot_path):
-    """Pixels that break a consistent 1:1 colour mapping between reference and Goomba's GB screen."""
+    """Pixels that break a consistent 1:1 colour mapping between reference and Satoru's GB screen."""
     _, _, ref = decode(ref_path)
     _, _, act = decode(shot_path)
     fwd, bwd, bad = {}, {}, 0
@@ -113,7 +113,7 @@ def run_one(t, emu, elf, out, cache):
             res.update(status="SKIP", detail="ROM smaller than 32KB")
             return res
         h = Harness(prepare(emu, t["rom"], cache))
-        g = Goomba(h, symbols(elf))
+        g = Satoru(h, symbols(elf))
         # Normal (throttled) mode, watched from before the first GB instruction.
         # All execution after boot is stepped, so idle time (halt / vblank waits) is excluded.
         g.boot()
@@ -169,7 +169,7 @@ def run_one(t, emu, elf, out, cache):
             v = g.gb_read(0xFF80, 3)
             res.update(status={0x01: "PASS", 0xFF: "FAIL"}.get(v[2], "NORESULT"), detail="FF80-82=%s" % v.hex())
         elif refs:
-            g.run_gb_frames(4, step=1, max_gba_frames=60)   # let Goomba present the final frame
+            g.run_gb_frames(4, step=1, max_gba_frames=60)   # let Satoru present the final frame
             h.shot(shot)
             res["shot"] = shot
             scores = {os.path.basename(p): compare(p, shot) for p in refs}
