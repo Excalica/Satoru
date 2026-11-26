@@ -173,6 +173,18 @@ schreibt der Export den Uhr-Block mit, der Import übernimmt ihn (`--no-clock` s
 Details in [tools/gbtest/README.de.md](tools/gbtest/README.de.md) (englisch: [README.md](tools/gbtest/README.md))
 und [AGENTS.md](AGENTS.md) (englisch).
 
+## Lizenz
+
+Copyright (C) 2026 Excalica
+
+Satoru ist freie Software: Du kannst es unter den Bedingungen der GNU General Public License, wie von der
+Free Software Foundation veröffentlicht, weitergeben und/oder verändern, entweder gemäß Version 2 der
+Lizenz oder (nach deiner Wahl) jeder späteren Version (GPL-2.0-or-later). Es wird OHNE JEDE GEWÄHRLEISTUNG
+bereitgestellt; Einzelheiten in [LICENSE](LICENSE) (englischer Originaltext, der allein verbindlich ist).
+
+Das gilt für Excalicas Änderungen und für Satoru als Ganzes. Die Rechte der Urheber der unten genannten
+früheren Projekte bleiben bei ihnen. miniLZO steht ebenfalls unter der GPL (`src/minilzo.107/COPYING`).
+
 ---
 
 Arbeitsmittel: Claude Code
