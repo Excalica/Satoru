@@ -7,7 +7,6 @@
 [English](README.md) | [Deutsch](README.de.md) | **Español** | [Français](README.fr.md) | [Italiano](README.it.md)
 
 **Versión actual: v0.11-alpha** – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)
-· Web: https://satoru-emu.org
 
 Satoru es un emulador de Game Boy y Game Boy Color para Game Boy Advance, versión 0.11-alpha. El objetivo
 es una alta compatibilidad sin hacer más lenta la GBA: cada cambio se mide en tiempo de CPU. La salida
