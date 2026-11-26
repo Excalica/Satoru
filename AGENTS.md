@@ -29,7 +29,10 @@ must read/write with `newline=''` (Python) and keep `\r\n`. Check after editing:
 - `cycles` counts down to the end of the scanline; the low 4 bits are flags (`CYC_IE`, `CYC_LCD_ENABLED`,
   `CYC_HALTED`). `CYCLE` = 16. Effective line, as tobuffer counts it: `scanline`, +1 when
   `cycles < scanline_oam_position` (HBlank); VBlank counts as line 0.
-- Timers, STAT and LYC are evaluated once per scanline (timeout.s); there are no mid-line events.
+- Timers, STAT and LYC are evaluated once per scanline (timeout.s). The one mid-line event is the
+  HBlank STAT interrupt (`stat_line_irq`): a CPU in HALT skips to mode 0, otherwise the line is split
+  (`hblank_split`/`hblank_irq`; meanwhile STAT reads come from `FF41_R_split` and
+  `scanline_oam_position` is 0). Code that compares `cycles` with line positions must allow for it.
 - `blne_long`/`bl_long` clobber lr; `b_long` from IWRAM/VRAM needs a pool within 4 KB (`ldr pc,=label`).
 - Display: per-line HBlank DMA 0-2 (BGxCNT/scroll, DISPCNT, WIN0H) armed at GBA line 7 (`do_gba_hdma`)
   and stopped at line 151 (`end_gba_hdma`). A DMA only re-latches its source on a 0->1 enable, so a missed
