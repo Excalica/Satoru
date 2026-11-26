@@ -6,6 +6,40 @@
 
 ## English
 
+### v0.12-alpha (2026-11-26)
+
+**Fixed**
+- **Pokémon Crystal** (German *Kristall*, Japanese *Crystal* and other versions) hung on a black screen after the copyright screen. This came with v0.11-alpha's Rayman 2 fix: the VBlank interrupt no longer reached the game.
+- **Croc** hung on a black screen after *Start Game* (same cause).
+- **Croc 2:** the water's edge at the bottom of the screen was missing or too low.
+- **Pokémon Polished Crystal:** on the Pokémon summary pages a window covered the Exp., Ability and Item texts.
+- **32 KB GBA SRAM** (mGBA's default, some flash carts): games with 32 KB of cart RAM that switch it on and off very often, such as Polished Crystal's *New Game*, froze on a black screen, because the auto-save packed the whole save each time. It now packs once the game has kept cart RAM off for half a second.
+
+**Changed**
+- The HBlank interrupt now comes at the line's HBlank instead of at the start of the next line, as on hardware. This fixes the screen effects above, and Rayman 2's status bar still works. Test ROMs: 206 of 916 pass (205 before); speed is slightly better (−0.14% CPU time).
+
+**Other**
+- Satoru is now licensed under the GPL (version 2 or later), see `LICENSE`.
+- The README is available in English, German, Spanish, French and Italian.
+
+**Downloads**
+
+| File | For |
+|---|---|
+| `satoru_v0.12-alpha.gba` | all flash carts |
+| `satoru_v0.12-alpha_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.12-alpha_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.12-alpha_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.12-alpha_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.12-alpha_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.12-alpha_rumble.gba` | carts with rumble on GPIO pin 3 |
+
+**Known issues**
+- Demanding double-speed GBC games can run slightly below full speed (Rayman 2: about 94%).
+- The menu font has no accents or umlauts, so the translations are written without them.
+- For the safest saving, use a cart with 64 KB of SRAM. With 32 KB, wait a few seconds after saving in a game before switching off.
+- This is an alpha version. Please back up important saves.
+
 ### v0.11-alpha (2026-11-26)
 
 **Fixed**
@@ -44,6 +78,40 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### v0.12-alpha (26.11.2026)
+
+**Behoben**
+- **Pokémon Kristall** (deutsch, japanisch *Crystal* und weitere Versionen) blieb nach dem Copyright-Bild schwarz hängen. Das kam mit dem Rayman-2-Fix aus v0.11-alpha: Der VBlank-Interrupt erreichte das Spiel nicht mehr.
+- **Croc** blieb nach *Start Game* schwarz hängen (gleiche Ursache).
+- **Croc 2:** Die Wasserkante am unteren Bildrand fehlte oder saß zu tief.
+- **Pokémon Polished Crystal:** Auf den Statusseiten der Pokémon verdeckte ein Fenster die Texte zu Erfahrung, Fähigkeit und Item.
+- **32 KB GBA-SRAM** (Standard in mGBA, manche Flashmodule): Spiele mit 32 KB Cart-RAM, die es sehr oft ein- und ausschalten, etwa Polished Crystal bei *New Game*, blieben schwarz stehen, weil der Auto-Save jedes Mal den ganzen Spielstand packte. Jetzt wird gepackt, sobald das Spiel das Cart-RAM eine halbe Sekunde ausgeschaltet lässt.
+
+**Geändert**
+- Der HBlank-Interrupt kommt jetzt im HBlank der Zeile statt am Anfang der nächsten Zeile, wie auf echter Hardware. Das behebt die Bildeffekte oben, und die Statusleiste von Rayman 2 funktioniert weiter. Test-ROMs: 206 von 916 bestanden (vorher 205); etwas schneller (−0,14 % Rechenzeit).
+
+**Sonstiges**
+- Satoru steht jetzt unter der GPL (Version 2 oder später), siehe `LICENSE`.
+- Die README gibt es auf Englisch, Deutsch, Spanisch, Französisch und Italienisch.
+
+**Downloads**
+
+| Datei | Für |
+|---|---|
+| `satoru_v0.12-alpha.gba` | alle Flashmodule |
+| `satoru_v0.12-alpha_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.12-alpha_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.12-alpha_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.12-alpha_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.12-alpha_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.12-alpha_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+
+**Bekannte Einschränkungen**
+- Anspruchsvolle GBC-Spiele mit doppeltem CPU-Takt laufen teils etwas unter voller Geschwindigkeit (Rayman 2: etwa 94 %).
+- Die Menüschrift hat keine Umlaute und Akzente, daher sind die Übersetzungen ohne sie geschrieben.
+- Für größtmögliche Datensicherheit ein Modul mit 64 KB SRAM verwenden. Bei 32 KB nach dem Speichern im Spiel einige Sekunden warten, bevor ausgeschaltet wird.
+- Alpha-Version: Bitte wichtige Spielstände sichern.
 
 ### v0.11-alpha (26.11.2026)
 
@@ -84,6 +152,40 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### v0.12-alpha (26/11/2026)
+
+**Corregido**
+- **Pokémon Cristal** (alemán *Kristall*, japonés *Crystal* y otras versiones) se quedaba en una pantalla negra tras la pantalla de copyright. Llegó con la corrección de Rayman 2 de la v0.11-alpha: la interrupción VBlank ya no llegaba al juego.
+- **Croc** se quedaba en una pantalla negra tras *Start Game* (misma causa).
+- **Croc 2:** el borde del agua en la parte inferior de la pantalla faltaba o salía demasiado bajo.
+- **Pokémon Polished Crystal:** en las páginas de datos de los Pokémon, una ventana tapaba los textos de experiencia, habilidad y objeto.
+- **SRAM de GBA de 32 KB** (por defecto en mGBA y en algunos flashcarts): los juegos con 32 KB de RAM de cartucho que la activan y desactivan muy a menudo, como Polished Crystal al empezar *New Game*, se quedaban en negro, porque el autoguardado empaquetaba toda la partida cada vez. Ahora empaqueta cuando el juego deja la RAM del cartucho desactivada medio segundo.
+
+**Cambiado**
+- La interrupción HBlank llega ahora en el HBlank de la línea en vez de al comienzo de la siguiente, como en el hardware real. Esto corrige los efectos de pantalla anteriores, y la barra de estado de Rayman 2 sigue funcionando. ROMs de prueba: 206 de 916 superadas (antes 205); algo más rápido (−0,14 % de tiempo de CPU).
+
+**Otros**
+- Satoru tiene ahora licencia GPL (versión 2 o posterior), ver `LICENSE`.
+- El README está disponible en inglés, alemán, español, francés e italiano.
+
+**Descargas**
+
+| Archivo | Para |
+|---|---|
+| `satoru_v0.12-alpha.gba` | todos los flashcarts |
+| `satoru_v0.12-alpha_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.12-alpha_everdrive_SATR.gba` | EverDrive GBA con código SATR – versión de prueba |
+| `satoru_v0.12-alpha_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.12-alpha_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.12-alpha_superchis.gba` | SuperChis / SuperCard (SuperFW) – versión de prueba |
+| `satoru_v0.12-alpha_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
+
+**Problemas conocidos**
+- Algunos juegos de GBC exigentes a doble velocidad pueden ir algo por debajo de la velocidad completa (Rayman 2: alrededor del 94 %).
+- La fuente del menú no tiene tildes ni eñes, así que las traducciones se escriben sin ellas.
+- Para guardar con la máxima seguridad, usa un cartucho con 64 KB de SRAM. Con 32 KB, espera unos segundos tras guardar en el juego antes de apagar.
+- Es una versión alpha. Haz copia de seguridad de tus partidas importantes.
+
 ### v0.11-alpha (26/11/2026)
 
 **Corregido**
@@ -123,6 +225,40 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### v0.12-alpha (26/11/2026)
+
+**Corrigé**
+- **Pokémon Cristal** (allemand *Kristall*, japonais *Crystal* et autres versions) restait bloqué sur un écran noir après l'écran de copyright. Cela venait de la correction de Rayman 2 de la v0.11-alpha : l'interruption VBlank n'atteignait plus le jeu.
+- **Croc** restait bloqué sur un écran noir après *Start Game* (même cause).
+- **Croc 2 :** le bord de l'eau en bas de l'écran manquait ou était trop bas.
+- **Pokémon Polished Crystal :** sur les pages de résumé des Pokémon, une fenêtre cachait les textes d'expérience, de talent et d'objet.
+- **SRAM GBA de 32 Ko** (par défaut dans mGBA, certains linkers) : les jeux avec 32 Ko de RAM de cartouche qui l'activent et la désactivent très souvent, comme Polished Crystal lors de *New Game*, restaient figés sur un écran noir, car la sauvegarde automatique compressait toute la sauvegarde à chaque fois. Elle compresse maintenant quand le jeu laisse la RAM de cartouche désactivée une demi-seconde.
+
+**Modifié**
+- L'interruption HBlank arrive maintenant dans le HBlank de la ligne au lieu du début de la ligne suivante, comme sur le matériel. Cela corrige les effets d'écran ci-dessus, et la barre d'état de Rayman 2 fonctionne toujours. ROMs de test : 206 sur 916 réussis (205 avant) ; un peu plus rapide (−0,14 % de temps CPU).
+
+**Autres**
+- Satoru est maintenant sous licence GPL (version 2 ou ultérieure), voir `LICENSE`.
+- Le README est disponible en anglais, allemand, espagnol, français et italien.
+
+**Téléchargements**
+
+| Fichier | Pour |
+|---|---|
+| `satoru_v0.12-alpha.gba` | tous les linkers |
+| `satoru_v0.12-alpha_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.12-alpha_everdrive_SATR.gba` | EverDrive GBA avec le code SATR – build de test |
+| `satoru_v0.12-alpha_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.12-alpha_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.12-alpha_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.12-alpha_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+
+**Problèmes connus**
+- Certains jeux GBC exigeants en double vitesse peuvent tourner un peu en dessous de la vitesse normale (Rayman 2 : environ 94 %).
+- La police du menu n'a ni accents ni trémas, les traductions sont donc écrites sans.
+- Pour sauvegarder en toute sécurité, utilisez une cartouche avec 64 Ko de SRAM. Avec 32 Ko, attendez quelques secondes après avoir sauvegardé dans un jeu avant d'éteindre.
+- C'est une version alpha. Sauvegardez vos parties importantes.
+
 ### v0.11-alpha (26/11/2026)
 
 **Corrigé**
@@ -161,6 +297,40 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### v0.12-alpha (26/11/2026)
+
+**Corretto**
+- **Pokémon Cristallo** (tedesco *Kristall*, giapponese *Crystal* e altre versioni) restava bloccato su uno schermo nero dopo la schermata del copyright. Era arrivato con la correzione di Rayman 2 della v0.11-alpha: l'interrupt VBlank non raggiungeva più il gioco.
+- **Croc** restava bloccato su uno schermo nero dopo *Start Game* (stessa causa).
+- **Croc 2:** il bordo dell'acqua in fondo allo schermo mancava o era troppo in basso.
+- **Pokémon Polished Crystal:** nelle pagine di riepilogo dei Pokémon una finestra copriva i testi di esperienza, abilità e strumento.
+- **SRAM GBA da 32 KB** (predefinita in mGBA e in alcune flashcart): i giochi con 32 KB di RAM della cartuccia che la attivano e disattivano molto spesso, come Polished Crystal con *New Game*, restavano bloccati su uno schermo nero, perché il salvataggio automatico comprimeva ogni volta l'intero salvataggio. Ora comprime quando il gioco lascia la RAM della cartuccia disattivata per mezzo secondo.
+
+**Modificato**
+- L'interrupt HBlank arriva ora nell'HBlank della riga invece che all'inizio della riga successiva, come sull'hardware reale. Questo corregge gli effetti grafici sopra, e la barra di stato di Rayman 2 funziona ancora. ROM di test: 206 su 916 superati (prima 205); un po' più veloce (−0,14 % di tempo CPU).
+
+**Altro**
+- Satoru è ora distribuito sotto licenza GPL (versione 2 o successiva), vedi `LICENSE`.
+- Il README è disponibile in inglese, tedesco, spagnolo, francese e italiano.
+
+**Download**
+
+| File | Per |
+|---|---|
+| `satoru_v0.12-alpha.gba` | tutte le flashcart |
+| `satoru_v0.12-alpha_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.12-alpha_everdrive_SATR.gba` | EverDrive GBA con codice SATR – build di test |
+| `satoru_v0.12-alpha_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.12-alpha_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.12-alpha_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.12-alpha_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+
+**Problemi noti**
+- Alcuni giochi GBC impegnativi a doppia velocità possono girare un po' sotto la velocità piena (Rayman 2: circa 94 %).
+- Il font del menu non ha accenti né dieresi, quindi le traduzioni sono scritte senza.
+- Per salvare nel modo più sicuro, usa una cartuccia con 64 KB di SRAM. Con 32 KB, aspetta qualche secondo dopo aver salvato nel gioco prima di spegnere.
+- È una versione alpha. Fai una copia dei salvataggi importanti.
 
 ### v0.11-alpha (26/11/2026)
 

@@ -6,9 +6,9 @@
 
 **English** | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Latest: v0.11-alpha** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
+**Latest: v0.12-alpha** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
 
-Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.11-alpha. The goal is high
+Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.12-alpha. The goal is high
 compatibility without making the GBA slower: every change is measured in CPU time. Pixel-perfect output is
 not a goal.
 
@@ -71,14 +71,14 @@ headless in mGBA (`tools/gbtest/runtests.py`):
 | Blargg | 1/9 |
 | Mooneye Test Suite | 47/112 |
 | Mooneye (wilbertpol) | 16/116 |
-| GBMicrotest | 137/513 |
+| GBMicrotest | 138/513 |
 | SameSuite | 1/78 |
 | AGE | 0/47 |
 | Mealybug Tearoom | 1/35 |
 | cgb-acid2 / dmg-acid2 | 0/2 |
 | MBC3 tester | 1/1 |
 | rtc3test (MBC3 clock) | 1/3 |
-| **Total** | **205/916** |
+| **Total** | **206/916** |
 
 Blargg cpu_instrs passes. Most other tests need cycle-exact timing within a line, which Satoru doesn't
 emulate in favour of speed. In rtc3test all logic checks pass; the timing measurements are off by one DIV
