@@ -42,10 +42,19 @@ Pixelgenaue Darstellung ist kein Ziel.
 - Paletten pro Zeile für DMG- und GBC-Spiele, Sprites pro Zeile, Sprites verlängern Mode 3.
 
 ### Menü
-- Menüsprachen: Englisch, Deutsch, Spanisch, Französisch und Italienisch (Hauptmenü -> Sprache),
-  im Spielstand gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgeschrieben
-  (ae, oe, ue) oder weggelassen.
-- Schwarzer Hintergrund, S-Logo und farbige Menü-Kacheln.
+Das Menü öffnet sich mit L+R. Das Spiel wird dahinter schwarz ausgeblendet; jeder Menüpunkt hat eine
+farbige Kachel.
+
+**Sprachen:** English (Englisch), Deutsch, Espanol (Spanisch), Francais (Französisch) und Italiano
+(Italienisch). Den dritten Punkt im Hauptmenü (*Language* bzw. *Sprache*) wählen und A drücken, um zur
+nächsten Sprache zu wechseln. Die Wahl wird im Spielstand gespeichert und gilt für das Hauptmenü, die
+Untermenüs Anzeige, Einstellungen und Tempo-Hacks samt ihren Werten sowie für die Savestate- und
+SRAM-Bildschirme. Die Namen der Farbpaletten bleiben unverändert. Die Menüschrift hat keine Umlaute und
+Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
+
+<p align="center">
+  <img src="docs/satoru_languages.png" alt="Satoru-Menü auf Englisch, Deutsch, Spanisch, Französisch und Italienisch" width="720">
+</p>
 
 ### CPU, Timer und Mapper
 - JR über $FFFF/$0000, HALT-Bug, EI;DI, Interrupt-Dispatch auf IE, Startwerte der Register.

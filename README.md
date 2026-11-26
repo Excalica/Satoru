@@ -41,9 +41,17 @@ not a goal.
 - Per-line palettes for DMG and GBC games, per-line sprites, sprites lengthen mode 3.
 
 ### Menu
-- Menu languages: English, German, Spanish, French and Italian (main menu -> Language), kept in the
-  save. The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or left off.
-- Black background, S logo and coloured menu tiles.
+Open the menu with L+R. The game fades to black behind it; each entry has a coloured tile.
+
+**Languages:** English, Deutsch (German), Espanol (Spanish), Francais (French) and Italiano (Italian).
+Select the third entry of the main menu (*Language*) and press A to step to the next language. The
+choice is kept in the save and applies to the main menu, the Display, Other Settings and Speed Hacks
+submenus with their values, and the save state and SRAM screens. Palette names stay as they are.
+The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or left off.
+
+<p align="center">
+  <img src="docs/satoru_languages.png" alt="Satoru menu in English, German, Spanish, French and Italian" width="720">
+</p>
 
 ### CPU, timers and mappers
 - JR across $FFFF/$0000, HALT bug, EI;DI, interrupt dispatch on IE, register start values.
