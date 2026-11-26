@@ -1,7 +1,7 @@
 # Satoru
 
 <p align="center">
-  <img src="docs/satoru_menu.png" alt="Satoru menu" width="480">
+  <img src="docs/satoru_logo.png" alt="Satoru" width="92">
 </p>
 
 [Deutsch](README.de.md) | **English**
