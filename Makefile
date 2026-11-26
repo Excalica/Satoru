@@ -47,7 +47,21 @@ include $(DEVKITARM)/gba_rules
 # VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
 # (EverDrive GBA: clock always on, game code RTCX) or maelle (Maelle)
 #---------------------------------------------------------------------------------
-TARGET		:=	satoru$(if $(VARIANT),_$(VARIANT))
+# GAMECODE sets the 4-character game code in the ROM header (default GMBC, EverDrive build RTCX).
+# Flash carts and emulators may pick the save type by it: test a new one on your carts before
+# using it, and pick one no commercial GBA game uses. Given on the command line, it also names the
+# output (satoru_SATR.gba).
+#---------------------------------------------------------------------------------
+ifeq ($(VARIANT),everdrive)
+GAMECODE	?=	RTCX
+else
+GAMECODE	?=	GMBC
+endif
+ifneq ($(words $(subst  , ,$(GAMECODE))) $(shell printf '%s' '$(GAMECODE)' | wc -c | tr -d ' '),1 4)
+$(error GAMECODE must be 4 characters, not "$(GAMECODE)")
+endif
+GAMECODE_SUFFIX	:=	$(if $(filter command line,$(origin GAMECODE)),_$(GAMECODE))
+TARGET		:=	satoru$(if $(VARIANT),_$(VARIANT))$(GAMECODE_SUFFIX)
 BUILD		:=	build$(if $(VARIANT),_$(VARIANT))
 SOURCES		:=	src
 INCLUDES	:=
@@ -234,13 +248,8 @@ $(OUTPUT).elf	:	$(OFILES)	gba_crt0_my.o
 %.gba: %.elf
 	@$(OBJCOPY) -O binary $< $@
 	@echo CUSTOM built ... $(notdir $@)
-ifeq ($(VARIANT),everdrive)
-	@echo gbafix $@ -t SATORU -c RTCX
-	@gbafix $@ "-tSATORU" "-cRTCX"
-else
-	@echo gbafix $@ -t SATORU -c GMBC
-	@gbafix $@ "-tSATORU" "-cGMBC"
-endif
+	@echo gbafix $@ -t SATORU -c $(GAMECODE)
+	@gbafix $@ "-tSATORU" "-c$(GAMECODE)"
 
 #---------------------------------------------------------------------------------
 endif

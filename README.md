@@ -79,6 +79,12 @@ die Zeitmessungen liegen um eine DIV-Periode (15,6 ms) daneben, weil der Timer a
 
 Der ROM-Header trägt den Titel `SATORU` und den Spielcode `GMBC` (EverDrive-Build: `RTCX`).
 
+Den Spielcode legt `make GAMECODE=XXXX` fest (4 Zeichen; die Ausgabe heißt dann `satoru_XXXX.gba`).
+Flashmodule und Emulatoren können den Speichertyp nach dem Spielcode wählen, und das ROM enthält keine
+Speichertyp-Kennung, an der sie ihn sonst erkennen. Einen eigenen Code deshalb erst auf den eigenen
+Modulen testen (speichern, ausschalten, wieder einschalten; auch ein Spiel mit 32 KB Cart-RAM und das
+japanische Pokemon Kristall) und einen Code wählen, den kein kommerzielles GBA-Spiel verwendet.
+
 ### Spielbares ROM erstellen
 
 Ein spielbares ROM ist der Emulator mit angehängtem Game-Boy-ROM:
