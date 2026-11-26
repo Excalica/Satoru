@@ -197,8 +197,8 @@ Based on the work of:
   Mario Land DX) and **Therealteamplayer** (grayscale palette as default for GB games)
 - **Michele Primavera (michyprima)** – MiGoomba, fork of Jagoomba Color with CPU, graphics, mapper and
   save fixes and the test tools in `tools/gbtest`: https://github.com/michyprima/migoomba
-- **Michele Primavera (michyprima)** – Maelle, where the rumble output on GPIO pin 3
-  (`make VARIANT=rumble`) comes from: https://github.com/michyprima/Maelle
+- **Michele Primavera (michyprima)** – Maelle, a Wii U emulator that rumbles when a game drives GPIO pin 3; the
+  routine for it (`make VARIANT=rumble`) comes from MiGoomba's build for Maelle: https://github.com/michyprima/Maelle
 - **Excalica** – Exjagoombacolor (auto-save, MBC3 clock, EverDrive build):
   https://github.com/Excalica/Exjagoombacolor
 - **Endrift** – mGBA, which the test tools build on: https://mgba.io/

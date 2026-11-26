@@ -207,8 +207,8 @@ Basato sul lavoro di:
   predefinita per i giochi GB)
 - **Michele Primavera (michyprima)** – MiGoomba, fork di Jagoomba Color con correzioni a CPU, grafica,
   mapper e salvataggi, e gli strumenti di test in `tools/gbtest`: https://github.com/michyprima/migoomba
-- **Michele Primavera (michyprima)** – Maelle, da cui proviene la vibrazione sul pin GPIO 3
-  (`make VARIANT=rumble`): https://github.com/michyprima/Maelle
+- **Michele Primavera (michyprima)** – Maelle, un emulatore per Wii U che vibra quando un gioco pilota il pin GPIO 3;
+  la routine relativa (`make VARIANT=rumble`) proviene dalla build di MiGoomba per Maelle: https://github.com/michyprima/Maelle
 - **Excalica** – Exjagoombacolor (salvataggio automatico, orologio MBC3, build EverDrive):
   https://github.com/Excalica/Exjagoombacolor
 - **Endrift** – mGBA, su cui si basano gli strumenti di test: https://mgba.io/

@@ -46,7 +46,7 @@
 #ifndef RTC_ALWAYS_ON
 #define RTC_ALWAYS_ON 0
 #endif
-//RUMBLE_GPIO_BUILD is set by make VARIANT=rumble: rumble also on GPIO pin 3 (from Maelle)
+//RUMBLE_GPIO_BUILD is set by make VARIANT=rumble: rumble also on GPIO pin 3 (from MiGoomba's build for Maelle)
 #ifndef RUMBLE_GPIO_BUILD
 #define RUMBLE_GPIO_BUILD 0
 #endif
