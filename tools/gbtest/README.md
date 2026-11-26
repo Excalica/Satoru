@@ -1,5 +1,7 @@
 # gbtest: headless test and profiling tools
 
+[Deutsch](README.de.md) | **English**
+
 Runs satoru builds with Game Boy test ROMs inside libmgba (mGBA 0.10.3) without a GUI.
 Results include exact GBA cycle counts, so the same run serves as a regression and performance check.
 
@@ -82,7 +84,8 @@ SRAM from the start; the running game's cart RAM is also written through to the 
 power-off and is packed on the next boot. Up to 8KB it lives at the last 8KB. 32KB cart RAM lives at
 $8000-$FFFF while the game runs, on 64KB GBA SRAM when everything else fits below $8000 (with 4KB to
 spare); the menu packs it and gives the whole SRAM back until the game resumes. Otherwise (32KB GBA
-SRAM, or too many saves) 32KB cart RAM is only saved when the menu opens.
+SRAM, or too many saves) 32KB cart RAM is only saved when the menu opens, and by the auto-save
+when the game switches its cart RAM off.
 
 `tools/satorusave.py` moves a game's cart RAM between Satoru's GBA save and a plain Game Boy save
 (cartridge dumps, EverDrive GB, emulators); `satorusave_test.py` checks it with Satoru itself:

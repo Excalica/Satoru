@@ -1,0 +1,155 @@
+# gbtest: Test- und Profiling-Werkzeuge ohne Bildschirm
+
+**Deutsch** | [English](README.md)
+
+Führt Satoru-Builds mit Game-Boy-Test-ROMs in libmgba (mGBA 0.10.3) ohne Oberfläche aus. Die Ergebnisse
+enthalten exakte GBA-Taktzahlen, derselbe Lauf dient also als Regressions- und als Geschwindigkeitstest.
+
+## Einrichtung
+
+    tools/gbtest/build.sh        # klont mGBA 0.10.3, baut eine statische libmgba, build/gbaharness und build/gbref
+    tools/gbtest/fetch_roms.sh   # lädt c-sp/game-boy-test-roms v7.0 nach roms/
+
+Benötigt git, cmake, einen C-Compiler, Python 3 und devkitARM (für `arm-none-eabi-nm`/`objdump`).
+
+## Test-ROM-Sammlungen
+
+    python3 tools/gbtest/runtests.py --emu satoru.gba --elf satoru.elf \
+        --roms tools/gbtest/roms --out tools/gbtest/out/NAME [--game pfad/zu/spiel.gbc] [--filter REGEX]
+
+Sammlungen und Bestehenskriterien (aus der `game-boy-test-roms-howto.md` jeder Sammlung):
+
+| Sammlung | Ende | Bestanden |
+|---|---|---|
+| Blargg (kombinierte ROMs) | feste emulierte Zeit (dokumentierte Zeit x1,5 + 2 s) | Screenshot |
+| Mooneye, SameSuite, AGE | Opcode `LD B,B` | Register B,C,D,E,H,L = 3,5,8,13,21,34 |
+| Mooneye (wilbertpol) | Opcode `0xED` | dieselben Register |
+| dmg-acid2, cgb-acid2, Mealybug | `LD B,B` | Screenshot |
+| GBMicrotest | 1 s emulierte Zeit | `$FF82 == $01` |
+| `--game` | feste Zahl GB-Frames | keins: Rechenzeit und Screenshots zum Ansehen |
+
+Screenshots werden „bis auf Umfärbung“ verglichen: Satoru verwendet eigene Paletten, ein Test besteht also,
+wenn jede Referenzfarbe genau einer Ausgabefarbe entspricht und umgekehrt. Das GB-Bild liegt bei (40,8) im
+240x160-Bild von Satoru. Gambattes Sammlung ist noch nicht eingebunden (braucht ihre Hex-Ziffern-Muster).
+
+Jedes Ergebnis enthält `gba_cycles` (belegte Takte: Zeit, in der die CPU in IntrWait/Halt wartet, zählt als
+Leerlauf, ebenso Einzelschritte über 1000 Takte) und `gb_frames`. Läufe sind für einen Build deterministisch.
+
+Zwei Läufe vergleichen (Statusänderungen, belegte Takte pro GB-Frame):
+
+    python3 tools/gbtest/diffruns.py out/base/results.json out/new/results.json [MIN_GB_FRAMES]
+
+Rauschen: Code verschieben, ohne zu ändern, was läuft (z. B. ein paar unerreichbare Befehle), verändert die
+belegten Takte pro GB-Frame um etwa 0,1 % bei Polished Crystal und etwa 0,2 % über Test-ROMs mit mindestens
+300 GB-Frames (Standard); kurze Tests können sich um zig Prozent bewegen. Kleinere Unterschiede als
+Rauschen behandeln. Spiel-Prüfpunkte halten auf exakten GB-Frames an, ihre Screenshots lassen sich also
+zwischen Builds vergleichen.
+
+## Echte Spiele
+
+    python3 tools/gbtest/gametests.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/games \
+        [--filter REGEX] [--record]
+
+Kommerzielle ROMs werden nie eingecheckt. Sie kommen unter beliebigem Dateinamen nach `tools/gbtest/games/`
+(von git ignoriert; `--games DIR` für einen anderen Ordner). Jedes ROM wird über seinen SHA-1 erkannt und in
+`games.json` nachgeschlagen. Diese Datei ist eingecheckt und enthält pro Spiel Titel, Eingabeskript, das von
+Satoru gewählte Modell, Satorus belegte Takte pro GB-Frame und pro Prüfpunkt Hashes von Satorus und vom
+Referenz-Bild. Bilder werden nicht gespeichert.
+
+Jedes Spiel läuft mit demselben Eingabeskript (`start-a`: Intro abwarten, 20 s lang abwechselnd Start und A,
+dann nichts mehr; Screenshots an sieben GB-Frames bis 2400) in zwei Emulatoren:
+
+- **Satoru**: Jedes Prüfpunkt-Bild muss den gespeicherten Hash haben. Ein Unterschied ist `CHANGED` (eine
+  Regression oder eine gewollte Änderung: die Bilder in `--out` ansehen, dann mit `--record` übernehmen).
+  `HANG` heißt, dass keine GB-Frames mehr weiterlaufen. Läufe sind deterministisch.
+- **Referenz**: `build/gbref`, mGBAs eigener GB-Kern, mit dem Modell, das Satoru gewählt hat (CGB, SGB oder
+  DMG). Die Spalte `ref` zählt die Prüfpunkte, an denen Satorus Bild bis auf Umfärbung der Referenz
+  entspricht. Die Eingaben können zwischen beiden um ein Frame versetzt sein; das ist also ein Hinweis zum
+  Nachsehen, kein Fehler. SGB-Spiele weichen überall dort ab, wo Satorus SGB-Paletten oder Paket-Timing
+  abweichen.
+
+`--record` speichert die aktuellen Ergebnisse der gelaufenen Spiele (alle oder die zu `--filter` passenden).
+Unbekannte ROMs erscheinen als `NEW`; Spiele aus der Datenbank, deren ROM fehlt, werden aufgelistet. Der
+Exit-Status ist nur 0, wenn jedes Spiel `PASS` ist. `busy/fr` über 280.896 heißt, dass das Spiel auf einem
+GBA langsamer als in Echtzeit läuft.
+
+## Batterie-Spielstände
+
+    python3 tools/gbtest/savetest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/save
+
+Baut kleine ROMs, die einen Zähler im Cart-RAM halten (MBC2, und MBC5 mit 32 KB RAM über Bank 3), und lässt
+sie über simulierte Aus- und Einschaltvorgänge laufen (jeder Harness-Lauf ist ein Einschalten; der
+GBA-Spielstand bleibt zwischen den Läufen erhalten), rund um Satorus Schnellspeichern / Schnellladen
+(R+Select / R+Start) und um das Öffnen und Schließen des Menüs, mit 32 KB GBA-SRAM (mGBA-Standard) und
+64 KB (wie die meisten Flashmodule). `gbaharness ROM.gba SAVE.sav [64]` behält die Spielstanddatei;
+64 macht daraus 64 KB SRAM.
+
+Wie Satoru das Cart-RAM ablegt (src/sram.c): Savestates und das gepackte (LZO) Cart-RAM aller Spiele füllen
+den GBA-SRAM von vorn; das Cart-RAM des laufenden Spiels wird zusätzlich ans Ende durchgeschrieben, übersteht
+also ein Ausschalten und wird beim nächsten Start gepackt. Bis 8 KB liegt es in den letzten 8 KB. 32 KB
+Cart-RAM liegt während des Spiels bei $8000-$FFFF, auf 64 KB GBA-SRAM, wenn alles andere unter $8000 passt
+(mit 4 KB Reserve); das Menü packt es und gibt den ganzen SRAM frei, bis das Spiel weiterläuft. Sonst
+(32 KB GBA-SRAM oder zu viele Spielstände) wird 32 KB Cart-RAM nur beim Öffnen des Menüs gespeichert, und
+durch den Auto-Save, wenn das Spiel sein Cart-RAM abschaltet.
+
+`tools/satorusave.py` überträgt das Cart-RAM eines Spiels zwischen Satorus GBA-Spielstand und einem normalen
+Game-Boy-Spielstand (Modul-Dumps, EverDrive GB, Emulatoren); `satorusave_test.py` prüft das mit Satoru selbst:
+
+    python3 tools/gbtest/satorusave_test.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/gsave
+
+## Stack-Reserve (nach jeder Änderung ausführen, die IWRAM-Code oder -Daten hinzufügt)
+
+    python3 tools/gbtest/stackcheck.py --emu satoru.gba --elf satoru.elf \
+        --roms tools/gbtest/roms --out tools/gbtest/out/stack --game pfad/zu/spiel.gbc
+
+Der IWRAM ist fast voll, und .bss endet knapp unter dem User-Stack. Der tiefste Stack im normalen Spiel ist
+der VBlank-Handler, der im System-Modus auf dem Stack der Emulationsschleife läuft (etwa 300 Bytes). Unter
+dem Ende von .bss liegt CHR_DECODE, die Tabelle zum Dekodieren der Tiles; ein Stack, der sie erreicht, lässt
+Tiles falsch dekodieren, bis eine Prüfmarke einen Neuaufbau auslöst. Bis 2026-11-01 lief der Stack um bis zu
+168 Bytes darüber (24 Bytes mehr IWRAM ließen cpu_instrs scheitern); selten laufender Code im ROM hat das
+behoben und 80 Bytes Reserve gelassen. Die Prüfung geht jeden Befehl echter Abläufe einzeln durch
+(cpu_instrs, Schnellspeichern/-laden, jedes `--game`), meldet den tiefsten Stack und wo er auftrat, und
+schlägt bei weniger als `--min-spare` Bytes (32) fehl. Code, der höchstens ein paar Mal pro Frame läuft,
+gehört in .text (ROM) statt in den IWRAM.
+
+## Test-ROM für Sprites pro Zeile
+
+`testroms/objl/` enthält ein Game-Boy-Test-ROM für Sprites pro Zeile (lcd.s, „Per-line sprites“). Es bewegt
+die Sprites 0-2 in jeder Zeile aus dem STAT-HBlank-Interrupt, wie der Musikspieler von Polished Crystal,
+mit Abschnitten an einfarbigen BG-Balken, an den Bildrändern und mit 1-Zeilen-Lücken; `objl4` schreibt
+zusätzlich in jeder Zeile ein 4. Sprite, was Sprites pro Zeile abgeschaltet lassen muss. `build.sh` braucht
+rgbds (`rgbasm`); `check.py` lässt beide ROMs auf mGBAs GB-Kern und auf jedem angegebenen Build laufen und
+listet pro Abschnitt die Zeilen, die ein Build verpasst oder zu viel zeichnet:
+
+    tools/gbtest/testroms/objl/build.sh
+    python3 tools/gbtest/testroms/objl/check.py satoru.gba [andere.gba ...]
+
+Ein normaler Build liegt in mGBA eine Zeile daneben: Der GBA zeichnet Sprites eine Zeile im Voraus, die DMA
+pro Zeile kopiert die Einträge also 2 Zeilen früher (`OBJL_LEAD`), während mGBA den OAM beim Zeichnen der
+Zeile liest. Für den Vergleich in mGBA eine Kopie mit `#define OBJL_LEAD 1` in lcd.s bauen. Auf echter
+Hardware ist Zeile 0 der Sprite-Kachel rot und die übrigen blau: Ein richtiger Build zeigt rote Balken wie
+ein Game Boy, einer, der eine Zeile zu spät kopiert, blaue, und einer, der eine Zeile zu früh kopiert,
+verliert die Spalten der Zeile 0.
+
+## Profiling
+
+Exaktes Taktprofil (jeder ARM-Befehl einzeln ausgeführt und gemessen):
+
+    python3 tools/gbtest/profile.py --emu satoru.gba --elf satoru.elf \
+        --rom spiel.gb [--skip GBFRAMES] [--frames GBAFRAMES] [--annotate SYMBOL ...]
+
+## Hinweise zu Satoru im Test
+
+- Satoru führt schon während des Einblendens des ROM-Menüs (`run(0)`) GB-Code aus, vor `run(1)`. Der
+  Testlauf beobachtet ab vor dem ersten GB-Befehl; Tests können in ihren ersten Frames fertig sein.
+- Weil `run(0)` das GB-Frame neu startet, hängt die beim Start vergehende GB-Zeit von der GBA-Geschwindigkeit
+  ab. Jeder Build ist deterministisch, aber ein Test kann zwischen Builds ein, zwei GB-Frames versetzt
+  landen; `diffruns.py` vergleicht daher belegte Takte pro GB-Frame statt Summen.
+- Tests laufen in Satorus normalem (gebremstem) Modus, wie auf Hardware. Der ungebremste Modus
+  (`novblankwait`, L+Start) wird nur von `run()` zurückgesetzt, muss also nach dem Start von `run(1)`
+  gesetzt werden; ob er für das GB sichtbares Verhalten ändert, ist nicht geprüft.
+
+## Harness-Protokoll
+
+`build/gbaharness ROM.gba` liest Befehle von stdin und beantwortet jeden mit Ausgabezeilen, gefolgt von `ok`.
+Siehe den Kommentar am Anfang von `gbaharness.c`; `harness.py` stellt es für Python bereit.
