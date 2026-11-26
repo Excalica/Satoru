@@ -45,7 +45,7 @@ include $(DEVKITARM)/gba_rules
 # SOURCES is a list of directories containing source code
 # INCLUDES is a list of directories containing extra header files
 # VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
-# (EverDrive GBA: clock always on, game code RTCX) or maelle (Maelle)
+# (EverDrive GBA: clock always on, game code RTCX) or rumble (rumble also on GPIO pin 3)
 #---------------------------------------------------------------------------------
 # GAMECODE sets the 4-character game code in the ROM header (default GMBC, EverDrive build RTCX).
 # Flash carts and emulators may pick the save type by it: test a new one on your carts before
@@ -92,10 +92,10 @@ else ifeq ($(VARIANT),ezode)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1
 else ifeq ($(VARIANT),everdrive)
 VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1
-else ifeq ($(VARIANT),maelle)
-VARIANTDEFS	:=	-DMAELLE_BUILD=1
+else ifeq ($(VARIANT),rumble)
+VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
 else ifneq ($(VARIANT),)
-$(error Unknown VARIANT "$(VARIANT)": use ezo, ezode, everdrive or maelle)
+$(error Unknown VARIANT "$(VARIANT)": use ezo, ezode, everdrive or rumble)
 endif
 
 CFLAGS	+=	$(VARIANTDEFS)

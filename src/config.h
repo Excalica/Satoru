@@ -46,9 +46,9 @@
 #ifndef RTC_ALWAYS_ON
 #define RTC_ALWAYS_ON 0
 #endif
-//MAELLE_BUILD is set by make VARIANT=maelle, for the Maelle emulator, which builds it in
-#ifndef MAELLE_BUILD
-#define MAELLE_BUILD 0
+//RUMBLE_GPIO_BUILD is set by make VARIANT=rumble: rumble also on GPIO pin 3 (from Maelle)
+#ifndef RUMBLE_GPIO_BUILD
+#define RUMBLE_GPIO_BUILD 0
 #endif
 
 #ifdef _MB_VERSION

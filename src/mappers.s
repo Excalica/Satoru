@@ -22,9 +22,9 @@
 	global_func huc3init
 	global_func RamSelect
 	.pushsection .text	@cart RAM enable is rare: kept out of IWRAM, which is full
- .if RUMBLE && MAELLE_BUILD
+ .if RUMBLE && RUMBLE_GPIO_BUILD
 @----------------------------------------------------------------------------
-RumbleGpio:	@r0=MBC5 rumble bit: rumble carts drive GPIO pin 3 with it, as GBA rumble carts do, which Maelle rumbles with
+RumbleGpio:	@r0=MBC5 rumble bit: rumble carts drive GPIO pin 3 with it, as GBA rumble carts do
 @----------------------------------------------------------------------------
 	ldrb_ r1,cartflags
 	tst r1,#MBC_RUM
@@ -457,7 +457,7 @@ no_Rumble:
 	@--
  .endif
  .endif
- .if RUMBLE && MAELLE_BUILD
+ .if RUMBLE && RUMBLE_GPIO_BUILD
 	b_long RumbleGpio
  .else
 	b_long RamSelect

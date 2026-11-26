@@ -75,7 +75,7 @@ die Zeitmessungen liegen um eine DIV-Periode (15,6 ms) daneben, weil der Timer a
 | `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | Uhr angenommen statt erkannt; Einstellungen werden beim Verlassen des Menüs nicht gespeichert |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | Uhr angenommen; Rumble über das Modul |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | Uhr angenommen; ROM-Header SATORU / RTCX |
-| `make VARIANT=maelle` | `satoru_maelle.gba` | [Maelle](https://github.com/michyprima/Maelle) | Rumble zusätzlich über GPIO-Pin 3 |
+| `make VARIANT=rumble` | `satoru_rumble.gba` | Module mit Rumble über GPIO | Rumble zusätzlich über GPIO-Pin 3 |
 
 Der ROM-Header trägt den Titel `SATORU` und den Spielcode `GMBC` (EverDrive-Build: `RTCX`).
 
@@ -157,6 +157,8 @@ Basierend auf der Arbeit von:
   Super Mario Land DX) und **Therealteamplayer** (Graustufen-Palette als Standard für GB-Spiele)
 - **Michele Primavera (michyprima)** – MiGoomba, Fork von Jagoomba Color mit CPU-, Grafik-, Mapper- und
   Speicher-Fixes und den Testwerkzeugen in `tools/gbtest`: https://github.com/Excalica/migoomba
+- **Michele Primavera (michyprima)** – Maelle, aus dem die Rumble-Ausgabe über GPIO-Pin 3
+  (`make VARIANT=rumble`) stammt: https://github.com/michyprima/Maelle
 - **Excalica** – Exjagoombacolor (Auto-Save, MBC3-Uhr, EverDrive-Build):
   https://github.com/Excalica/Exjagoombacolor
 - **Endrift** – mGBA, auf dem die Testwerkzeuge aufbauen: https://mgba.io/
