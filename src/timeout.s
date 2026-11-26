@@ -6,15 +6,12 @@ line0:
 	adr_ r2,cpuregs
 	stmia r2,{gb_flg-gb_pc,gb_sp}	@save gbz80 state
 	
-	ldrb_ r0,autoborderstate
+	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
+	ldrb_ r1,autosave_wait		@frame_work in ROM (otherwise nothing to do)
 	cmp r0,#1
-	bne 0f
-	ldr_ r0,frame
-	ldr_ r1,auto_border_reboot_frame
-	cmp r0,r1
-	blt 0f
-	bl_long loadcart_after_sgb_border
-0:
+	orreq r1,r1,#1
+	movs r1,r1
+	blne_long frame_work
 	
 
 
@@ -637,6 +634,39 @@ doIRQ_pushed:
 	.ltorg
 
 .pushsection .text
+@----------------------------------------------------------------------------
+frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_wait is set
+@----------------------------------------------------------------------------
+	stmfd sp!,{lr}
+	ldrb_ r0,autoborderstate
+	cmp r0,#1
+	bne 0f
+	ldr_ r0,frame
+	ldr_ r1,auto_border_reboot_frame
+	cmp r0,r1
+	blge_long loadcart_after_sgb_border
+0:	@Auto save: pack the cart RAM once the game has kept it disabled for autosave_wait frames
+	@(RamEnable starts the count), not at every disable: games that switch cart RAM on and
+	@off for every few bytes (Polished Crystal's new game) would otherwise pack it thousands
+	@of times
+	ldrb_ r0,autosave_wait
+	subs r0,r0,#1
+	ldmmifd sp!,{pc}		@was 0
+	strb_ r0,autosave_wait
+	ldmnefd sp!,{pc}
+	ldrb_ r0,mapperdata+2		@cart RAM still disabled?
+	and r0,r0,#0x0F
+	cmp r0,#0x0A
+	ldmeqfd sp!,{pc}		@enabled again: its next disable starts a new count
+	ldr r1,=sram_dirty_flag
+	ldrb r1,[r1]
+	movs r1,r1
+	ldmeqfd sp!,{pc}
+	ldr r1,=auto_save_sram_hook
+	mov lr,pc
+	bx r1
+	ldmfd sp!,{pc}
+
 _irqGBZ80_:
 	tst r0,#0x08			@Serial
 	movne r2,#0x58

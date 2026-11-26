@@ -361,7 +361,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ rambank,1
  _m_ gbcmode,1
  _m_ sgbmode,1
- _m_ ,1
+ _m_ autosave_wait,1	@frames until the auto save packs cart RAM (timeout.s frame_work)
 
  _m_ dividereg,4
  _m_ timercounter,4

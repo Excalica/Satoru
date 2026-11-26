@@ -47,16 +47,13 @@ RamEnable:
 	cmp r0,#0x0A
 	beq 1f
 	@Auto save: RAM disabled after a 32KB game wrote to its cart RAM while it is not
-	@written through to GBA SRAM (sram_W4 sets sram_dirty_flag): pack it into the save now
+	@written through to GBA SRAM (sram_W4 sets sram_dirty_flag): pack it into the save
+	@once it stays disabled for 30 frames (frame_work in timeout.s)
 	ldr r1,=sram_dirty_flag
 	ldrb r1,[r1]
 	movs r1,r1
-	beq 1f
-	stmfd sp!,{r0-r3,r12,lr}	@C clobbers r0-r3, r12 and lr (r3 is gb_flg, r12 addy)
-	ldr r1,=auto_save_sram_hook
-	mov lr,pc
-	bx r1
-	ldmfd sp!,{r0-r3,r12,lr}
+	movne r1,#30
+	strneb_ r1,autosave_wait
 1:	cmp r0,#0x0A
 	ldrne r1,=empty_W
 	ldreq_ r1,sramwptr
