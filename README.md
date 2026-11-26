@@ -94,6 +94,7 @@ period (15.6 ms) because the timer reloads at line boundaries.
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | clock assumed; rumble through the cart |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | clock assumed; ROM header SATORU / RTCX |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | carts with rumble on GPIO | rumble also on GPIO pin 3 |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard with SuperFW | **test build**: for now the same as the standard build (clock detected, game code GMBC) |
 
 The ROM header has the title `SATORU` and the game code `GMBC` (EverDrive build: `RTCX`).
 
@@ -129,6 +130,10 @@ game's cart RAM, LZO-packed and found by a checksum of the ROM.
 | up to 8 KB | written directly | written directly |
 | 32 KB | written directly, if save states and other saves fit in the first 32 KB | packed when the menu opens (L+R), and by the auto-save when the game switches its cart RAM off |
 | 64 KB (MBC30) | own mode, see above | not supported |
+
+**SuperChis / SuperCard (SuperFW)**: not tested on hardware yet. SuperFW keeps the save in the cart's SRAM and writes it to
+the SD card (as a 128 KB `.sav`) with *Save to SD* in its in-game menu or with *Direct-Save*; check its settings so
+the save reaches the SD card. Reports are welcome.
 
 **EZ-Flash Omega Definitive Edition**: saves to FRAM; wait about ten seconds after saving before
 switching off.

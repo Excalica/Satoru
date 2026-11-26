@@ -97,6 +97,7 @@ die Zeitmessungen liegen um eine DIV-Periode (15,6 ms) daneben, weil der Timer a
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | Uhr angenommen; Rumble über das Modul |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | Uhr angenommen; ROM-Header SATORU / RTCX |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | Module mit Rumble über GPIO | Rumble zusätzlich über GPIO-Pin 3 |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard mit SuperFW | **Testbuild**: vorerst wie der Standard-Build (Uhr erkannt, Spielcode GMBC) |
 
 Der ROM-Header trägt den Titel `SATORU` und den Spielcode `GMBC` (EverDrive-Build: `RTCX`).
 
@@ -132,6 +133,10 @@ jedes Spiels, LZO-gepackt und über eine Prüfsumme des ROMs gefunden.
 | bis 8 KB | direkt geschrieben | direkt geschrieben |
 | 32 KB | direkt geschrieben, wenn Savestates und andere Spielstände in die ersten 32 KB passen | beim Öffnen des Menüs (L+R) gepackt, und durch den Auto-Save, wenn das Spiel sein Cart-RAM abschaltet |
 | 64 KB (MBC30) | eigener Modus, siehe oben | nicht unterstützt |
+
+**SuperChis / SuperCard (SuperFW)**: noch nicht auf Hardware getestet. SuperFW hält den Spielstand im SRAM des Moduls und
+schreibt ihn mit *Save to SD* im Ingame-Menü oder mit *Direct-Save* auf die SD-Karte (als 128-KB-`.sav`); die
+Einstellungen so wählen, dass der Spielstand auf der SD-Karte landet. Rückmeldungen sind willkommen.
 
 **EZ-Flash Omega Definitive Edition**: speichert in FRAM; nach dem Speichern etwa zehn Sekunden warten,
 bevor ausgeschaltet wird.
