@@ -25,6 +25,7 @@
 #include "minilzo.107/minilzo.h"
 #include "main.h"
 #include "ui.h"
+#include "lang.h"
 #include "sram.h"
 #include "rumble.h"
 #include "mbclient.h"

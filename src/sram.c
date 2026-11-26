@@ -566,8 +566,8 @@ void writeerror() {
 	int i;
 	cls_secondary();
 	
-	drawtext_secondary(9,"  Write error! Memory full.",0);
-	drawtext_secondary(10,"     Delete some saves.",0);
+	drawtext_secondary(9,LANG->writeerr,0);
+	drawtext_secondary(10,LANG->deletesaves,0);
 	
 	scrolll(0);
 	
@@ -901,28 +901,28 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	}
 	
 	if(statecount)
-		drawtext(32+19,"Push SELECT to delete",0);
+		drawtext(32+19,LANG->selectdel,0);
 	if(menutype==SAVEMENU) {
 		if(startline+statecount<=LASTLINE)
-			drawtext(32+startline+statecount,"<NEW>",sel==statecount);
-		drawtext(32,"Save state:",0);
+			drawtext(32+startline+statecount,LANG->new,sel==statecount);
+		drawtext(32,LANG->statesave,0);
 		statecount++;	//include <NEW> as a menuitem
 	} else if(menutype==LOADMENU) {
-		drawtext(32,"Load state:",0);
+		drawtext(32,LANG->stateload,0);
 	} else if(menutype==SRAMMENU) {
-		drawtext(32,"Erase SRAM:",0);
+		drawtext(32,LANG->erase,0);
 	} else if(menutype==DELETEMENU) {
 		int freethis=needed_size-freespace;
 		if (freethis>0)
 		{
-			strcpy(str,"Please free up ");
+			strcpy(str,LANG->freeup);
 			number_cat(str, freethis);
-			strcat(str," bytes");
+			strcat(str,LANG->bytes);
 			drawtext(32,str,0);
 		}
 		else
 		{             //012345678901234567890123456789
-			drawtext(32,"We now have enough space",0);
+			drawtext(32,LANG->enough,0);
 		}
 	}
 	*menuitems=statecount;
@@ -1202,7 +1202,7 @@ void quicksave() {
 	make_ui_visible();
 	move_ui();
 	//setdarkness(7);	//darken
-	drawtext_secondary(9,"           Saving...",0);
+	drawtext_secondary(9,LANG->saving,0);
 	scrolll(1);
 	
 	i=savestate2();
@@ -1654,7 +1654,7 @@ void loadstatemenu() {
 			} while(i<roms);
 			if(i<8192) {
 				cls(2);
-				drawtext(32+9,"       ROM not found.",0);
+				drawtext(32+9,LANG->romnotfound,0);
 				for(i=0;i<60;i++)	//(1 second wait)
 					waitframe();
 			}
@@ -1704,7 +1704,7 @@ void writeconfig()
 	j |= (autostate & 0x1)<<4;					//store current autostate setting
 	j |= (gammavalue & 0x7)<<5;					//store current gamma setting
 	cfg->misc = j;
-	cfg->display = (colorcorrect != 0) | (stretchmode << 1);	//store GBC colour and screen settings
+	cfg->display = (colorcorrect != 0) | (stretchmode << 1) | (language << 2);	//store GBC colour, screen and menu language settings
 	cfg->sram_checksum=sram_owner;
 	cfg->live_sram=sram_live32;
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
@@ -1736,6 +1736,8 @@ void readconfig() {
 		gammavalue = (i & 0xE0)>>5;				//restore current gamma setting
 		colorcorrect = cfg->display & 1;		//restore GBC colour setting (1: redo all)
 		stretchmode = (cfg->display >> 1) & 1;	//restore screen setting
+		language = (cfg->display >> 2) & 7;	//restore menu language (lang.c)
+		if (language >= LANG_COUNT) language = 0;
 		memcpy(rtc_slots, cfg->reserved4 + 4, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 		sram_owner=cfg->sram_checksum;
 	}

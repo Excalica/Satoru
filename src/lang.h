@@ -1,0 +1,20 @@
+#ifndef __LANG_H__
+#define __LANG_H__
+//menu texts in five languages (lang.c)
+#define LANG_COUNT 5
+typedef struct {
+	const char *bauto, *aauto, *lang, *langname, *display, *other, *speed, *link, *sleep, *save, *load, *sram, *multiboot, *restart, *exit, *on, *by, *vsync, *fps, *autosleep, *swapab, *autoload, *gameboy, *sgbborder, *identgba, *palette, *gamma, *gbccolors, *screen, *sgbpalnum, *dblspeed, *lcdhack, *ewram, *statesave, *stateload, *erase, *selectdel, *new, *writeerr, *deletesaves, *saving, *freeup, *bytes, *enough, *romnotfound;
+	const char *onoff[3];
+	const char *vsyncv[3];
+	const char *sleepv[4];
+	const char *gbv[4];
+	const char *clockv[2];
+	const char *lcdv[4];
+	const char *ewramv[2];
+	const char *colorv[2];
+	const char *screenv[2];
+} lang_t;
+extern const lang_t langs[LANG_COUNT];
+extern u8 language;
+#define LANG (&langs[language < LANG_COUNT ? language : 0])
+#endif

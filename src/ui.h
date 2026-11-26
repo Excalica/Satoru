@@ -27,6 +27,7 @@ void drawui4(void);
 void drawclock(void);
 void autoAset(void);
 void autoBset(void);
+void langset(void);
 void controller(void);
 void sleepset(void);
 void vblset(void);

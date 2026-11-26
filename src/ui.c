@@ -67,6 +67,32 @@ int text2_str(int row)
 #define print_2(xxxx,yyyy) row=print_2_func(row,(xxxx),(yyyy))
 #define print_1_1(xxxx) row=text(row,(xxxx));
 #define print_2_1(xxxx) row=text2(row,(xxxx));
+#define L LANG
+
+//main menu line: menu tile, label, value (0: none)
+static int item1(int row, const char *tile, const char *label, const char *value)
+{
+	strcpy(str, tile);
+	strcat(str, label);
+	if (value)
+	{
+		strcat(str, value);
+	}
+	return text1_str(row);
+}
+
+//submenu title: its menu tile and name, in the accent colour
+static void title2(const char *tile, const char *name)
+{
+	strcpy(str, tile);
+	strcat(str, name);
+	drawtext(33, str, -2);
+}
+
+void langset()
+{
+	language = language + 1 < LANG_COUNT ? language + 1 : 0;
+}
 
 //#define MENU2ITEMS 8+SPEEDHACKS_OLD			//othermenu items
 //#define MENU3ITEMS 3			//displaymenu items
@@ -77,13 +103,13 @@ int text2_str(int row)
 //
 //const char MENUXITEMS[]={CARTMENUITEMS,MULTIBOOTMENUITEMS,MENU2ITEMS,MENU3ITEMS};
 
-const fptr multifnlist[]={autoBset,autoAset,ui3,ui2,ui4,
+const fptr multifnlist[]={autoBset,autoAset,langset,ui3,ui2,ui4,
 #if MULTIBOOT
 multiboot,
 #endif
 sleep_,restart,exit_};
 
-const fptr fnlist1[]={autoBset,autoAset,ui3,ui2,ui4,
+const fptr fnlist1[]={autoBset,autoAset,langset,ui3,ui2,ui4,
 #if MULTIBOOT
 multiboot,
 #endif
@@ -318,9 +344,6 @@ void strmerge(char *dst,char *src1,char *src2)
 	strcat(dst,src2);
 }
 
-char *const autotxt[]={"OFF","ON","with R"};
-char *const vsynctxt[]={"ON","OFF","SLOWMO"};
-char *const sleeptxt[]={"5min","10min","30min","OFF"};
 char *const brightxt[]={"I","II","III","IIII","IIIII"};
 char *const hostname[]={"Crap","Prot","GBA","GBP","NDS"};
 char *const ctrltxt[]={"1P","2P","Link2P","Link3P","Link4P"};
@@ -422,16 +445,10 @@ char *const paltxt[]=
 "Wario Land II",
 "Pac-in-Time"
 };
-char *const gbtxt[]={"GB","Prefer SGB over GBC","Prefer GBC over SGB","GBC+SGB"};
-char *const clocktxt[]={"Full","Half speed"};
-char *const lcdhacktxt[]={"OFF","Low","Medium","High"};
-char *const ewramtxt[]={"Normal","Fast"};
 //char *const dmamodetxt[]={"Buffered", "Direct to VRAM", "WayForward"};
 
 #define EMUNAME "Satoru"
 char *const palnumtxt[]={"0","1","2","3"};
-char *const colortxt[]={"GBA","GBC LCD"};
-char *const screentxt[]={"Normal","Stretched"};
 EWRAM_BSS u8 stretchmode;	//GB screen stretched to the GBA's 160 lines (lcd.s fs_*)
 EWRAM_BSS u32 fs_ready;	//stretched line buffers of the newest frame (lcd.s fs_expand), 0: none
 EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 on (redo all), 2 on
@@ -453,37 +470,45 @@ void drawui1()
 	
 	//header: the S logo of menu tiles (pocketnes_text.c: # cyan, $ blue), name and version
 	drawtext(1," ###  " EMUNAME,-1);
-	strmerge(str," #    " VERSION " on ",hostname[(u32)gbaversion]);
+	strcpy(str," #    " VERSION);
+	strcat(str,L->on);
+	strcat(str,hostname[(u32)gbaversion]);
 	drawtext(2,str,-1);
 	drawtext(3," ###",-1);
 	drawtext(4,"   $",-1);
 	drawtext(5," $$$",-1);
-	drawtext(19,"                  by Excalica",-1);
+	{	//footer, right-aligned
+		int n = strlen(L->by);
+		memset(str,' ',29 - n);
+		strcpy(str + 29 - n, L->by);
+		drawtext(19,str,-1);
+	}
 
 	//menu tiles: [ orange, # cyan, $ blue, ] violet, % green, _ red
-	print_1("[ B autofire: ",autotxt[autoB]);
-	print_1("[ A autofire: ",autotxt[autoA]);
-	print_1_1("# Display");
-	print_1_1("$ Other Settings");
-	print_1_1("] Speed Hacks");
+	row=item1(row,"[ ",L->bauto,L->onoff[autoB]);
+	row=item1(row,"[ ",L->aauto,L->onoff[autoA]);
+	row=item1(row,"# ",L->lang,L->langname);
+	row=item1(row,"# ",L->display,0);
+	row=item1(row,"$ ",L->other,0);
+	row=item1(row,"] ",L->speed,0);
 #if MULTIBOOT
-	print_1_1("$ Link Transfer");
+	row=item1(row,"$ ",L->link,0);
 #endif
 	if(mainmenuitems==ARRSIZE(multifnlist)) {
-		print_1_1("$ Sleep");
+		row=item1(row,"$ ",L->sleep,0);
 	} else {
 #if CARTSRAM
-		print_1_1("% Save State");
-		print_1_1("% Load State");
-		print_1_1("% Manage SRAM");
+		row=item1(row,"% ",L->save,0);
+		row=item1(row,"% ",L->load,0);
+		row=item1(row,"% ",L->sram,0);
 #endif
-		print_1_1("$ Sleep");
+		row=item1(row,"$ ",L->sleep,0);
 #if GOMULTIBOOT
-		print_1_1("$ Go Multiboot");
+		row=item1(row,"$ ",L->multiboot,0);
 #endif
 	}
-	print_1_1("[ Restart");
-	print_1_1("_ Exit");
+	row=item1(row,"[ ",L->restart,0);
+	row=item1(row,"_ ",L->exit,0);
 	
 	selected = oldsel;
 }
@@ -492,27 +517,27 @@ void drawui2()
 {
 	int row=0;
 	cls(2);
-	drawtext(33," $ Other Settings",-2);
-	print_2("VSync: ",vsynctxt[novblankwait]);
-	print_2("FPS-Meter: ",autotxt[fpsenabled]);
-	print_2("Autosleep: ",sleeptxt[stime]);
-	print_2("Swap A-B: ",autotxt[(joycfg>>10)&1]);
-	print_2("Autoload state: ",autotxt[autostate&1]);
-	print_2("Game Boy: ",gbtxt[request_gb_type]);
-	print_2("Auto SGB border: ",autotxt[auto_border]);
-	print_2("Identify as GBA: ",autotxt[request_gba_mode]);
+	title2(" $ ",L->other);
+	print_2(L->vsync,L->vsyncv[novblankwait]);
+	print_2(L->fps,L->onoff[fpsenabled]);
+	print_2(L->autosleep,L->sleepv[stime]);
+	print_2(L->swapab,L->onoff[(joycfg>>10)&1]);
+	print_2(L->autoload,L->onoff[autostate&1]);
+	print_2(L->gameboy,L->gbv[request_gb_type]);
+	print_2(L->sgbborder,L->onoff[auto_border]);
+	print_2(L->identgba,L->onoff[request_gba_mode]);
 }
 
 void drawui3()
 {
 	int row=0;
 	cls(2);
-	drawtext(33," # Display",-2);
-	print_2("Palette: ",paltxt[palettebank]);
-	print_2("Gamma: ",brightxt[gammavalue]);
-	print_2("GBC colors: ",colortxt[colorcorrect!=0]);
-	print_2("Screen: ",screentxt[stretchmode]);
-	print_2("SGB Palette Number: ",palnumtxt[sgb_palette_number]);
+	title2(" # ",L->display);
+	print_2(L->palette,paltxt[palettebank]);
+	print_2(L->gamma,brightxt[gammavalue]);
+	print_2(L->gbccolors,L->colorv[colorcorrect!=0]);
+	print_2(L->screen,L->screenv[stretchmode]);
+	print_2(L->sgbpalnum,palnumtxt[sgb_palette_number]);
 }
 
 void drawui4()
@@ -520,7 +545,7 @@ void drawui4()
 	int row=0;
 	cls(2);
 	/////////////0123456789ABCDEF0123456789ABCD
-	drawtext(33, " ] Speed Hacks",-2);
+	title2(" ] ",L->speed);
 #if SPEEDHACKS_OLD
 	if (g_hackflags==0)
 	{
@@ -531,9 +556,9 @@ void drawui4()
 		print_2("Speed Hack: ",hacknames[(g_hackflags-2)&3]);
 	}
 #endif
-	print_2("Double Speed: ",clocktxt[doubletimer==1]);
-	print_2("LCD scanline hack: ", lcdhacktxt[g_lcdhack]);
-	print_2("EWRAM (not Micro/DS): ", ewramtxt[fast_ewram]);
+	print_2(L->dblspeed,L->clockv[doubletimer==1]);
+	print_2(L->lcdhack,L->lcdv[g_lcdhack]);
+	print_2(L->ewram,L->ewramv[fast_ewram]);
     // Maybe we should add an option here for our HDMA experiment
 //	print_2("DMA Mode: ", dmamodetxt[_dmamode]);
 }
