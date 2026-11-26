@@ -40,6 +40,11 @@ not a goal.
   (160x160). Costs 12-14 % CPU time; per-line effects (palettes, sprites) are off while it is on.
 - Per-line palettes for DMG and GBC games, per-line sprites, sprites lengthen mode 3.
 
+### Menu
+- Menu languages: English, German, Spanish, French and Italian (main menu -> Language), kept in the
+  save. The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or left off.
+- Black background, S logo and coloured menu tiles.
+
 ### CPU, timers and mappers
 - JR across $FFFF/$0000, HALT bug, EI;DI, interrupt dispatch on IE, register start values.
 - Timer interrupt at the next line boundary; DIV runs on within the line, and a DIV write restarts the

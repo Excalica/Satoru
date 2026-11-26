@@ -41,6 +41,12 @@ Pixelgenaue Darstellung ist kein Ziel.
   (160x160). Kostet 12-14 % Rechenzeit; Effekte pro Zeile (Paletten, Sprites) sind dabei aus.
 - Paletten pro Zeile für DMG- und GBC-Spiele, Sprites pro Zeile, Sprites verlängern Mode 3.
 
+### Menü
+- Menüsprachen: Englisch, Deutsch, Spanisch, Französisch und Italienisch (Hauptmenü -> Sprache),
+  im Spielstand gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgeschrieben
+  (ae, oe, ue) oder weggelassen.
+- Schwarzer Hintergrund, S-Logo und farbige Menü-Kacheln.
+
 ### CPU, Timer und Mapper
 - JR über $FFFF/$0000, HALT-Bug, EI;DI, Interrupt-Dispatch auf IE, Startwerte der Register.
 - Timer-Interrupt zur nächsten Zeilengrenze; DIV läuft innerhalb der Zeile weiter, ein DIV-Schreibzugriff
