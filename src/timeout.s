@@ -261,9 +261,8 @@ line144: @------------------------
 	strb r0,[r1,#-12] @FIXME
 
 
-	ldrb_ r0,gb_if
-	orr r0,r0,#0x01		@1=VBL
-	strb_ r0,gb_if
+	b_long vbl_irq		@1=VBL (and line 143's HBlank STAT first, if enabled)
+vbl_irq_ret:
 novbirq:
 	mov r0,#24*CYCLE
 	add cycles,cycles,r0
@@ -338,6 +337,35 @@ toLineZero_modify2:
 #endif
 	ldr_ pc,scanlinehook
 #endif
+
+	.pushsection .text
+vbl_irq:	@line144, LCD on: raise VBlank. With the HBlank STAT interrupt enabled, line 143's HBlank
+	@comes first: Satoru raises a line's HBlank STAT at the start of the next line, which for line
+	@143 is VBlank, where it was dropped and came a frame late (Rayman 2's status bar split). Then
+	@STAT is raised and taken now, and VBlank 24 cycles later (vbl_late), as on hardware.
+	ldr r1,=lcdstat
+	ldrb r1,[r1]
+	ldrb_ r0,gb_if
+	tst r1,#0x08		@HBlank STAT interrupt enabled?
+	orreq r0,r0,#0x01	@1=VBL
+	strb_ r0,gb_if
+	ldreq pc,=vbl_irq_ret
+	orr r0,r0,#0x02		@2=LCD STAT
+	strb_ r0,gb_if
+	mov r0,#24*CYCLE		@the rest of line144 (novbirq)
+	add cycles,cycles,r0
+	mov r1,#144
+	strb_ r1,scanline
+	ldr addy,=vbl_late
+	str_ addy,nexttimeout
+	ldr pc,=checkMasterIRQDelayed
+vbl_late:
+	ldrb_ r0,gb_if
+	orr r0,r0,#0x01		@1=VBL
+	strb_ r0,gb_if
+	ldr pc,=VBL_Hook
+	.ltorg
+	.popsection
 
 immediate_check_irq:
 	ldrb_ r0,gb_ie		@0xFFFF=Interrupt Enable.
