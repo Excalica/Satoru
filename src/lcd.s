@@ -668,7 +668,7 @@ copy_gbc_palette_cc:	@GBC colours on: convert the colours that changed since the
 	bne 0b
 	ldmfd sp!,{r3-r9,pc}
 
-	.global color_correct_refresh
+	global_func color_correct_refresh	@a function: ui.c (Thumb) calls it through an interworking veneer
 color_correct_refresh:	@void color_correct_refresh(void), ui.c: redo gbc_palette2 now
 	stmfd sp!,{r4-r11,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
