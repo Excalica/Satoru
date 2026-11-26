@@ -245,11 +245,32 @@ void drawtext_secondary(int row, const char *str, int hilite)
 	drawtext(row, str, hilite);
 }
 
+//In-game menu (ui.c) tiles: VRAM has no free tiles, so while that menu is open the glyphs of six
+//characters its texts never use are solid squares in palette colours 10-15 (fontpal.bin), with a
+//1-pixel gap right and below. The S logo and the menu icons are made of them. loadfont() brings the
+//glyphs back, and the ROM menu (main_ui_selection -1) never gets them.
+const char menu_tile_chars[6] = { '#', '$', '%', '[', ']', '_' };
+
 void make_ui_visible()
 {
+	extern int main_ui_selection;
 	ui_border_visible|=1;
-	
+
 	loadfont();
+	if (main_ui_selection >= 0)
+	{
+		int i, y;
+		for (i = 0; i < 6; i++)
+		{
+			u32 *t = (u32*)((u8*)MEM_VRAM + FONT_CHAR_PAGE*16384) + lookup_character(menu_tile_chars[i]) * 8;
+			u32 row = ((10 + i) * 0x11111111u) & 0x0FFFFFFF;
+			for (y = 0; y < 7; y++)
+			{
+				t[y] = row;
+			}
+			t[7] = 0;
+		}
+	}
 	//cls(3);
 	move_ui();
 }
@@ -269,11 +290,11 @@ void scrolll(int doFade)
 	{
 		if (doFade == 1)
 		{
-			setdarkness(i);	//Darken screen
+			setdarkness(i * 2);	//Darken screen, to black
 		}
 		else if (doFade == 2)
 		{
-			setdarkness(8 - i);
+			setdarkness(16 - i * 2);
 		}
 		ui_x=initial_ui_x + i * 32;
 		move_ui_wait();
@@ -289,11 +310,11 @@ void scrollr(int doFade)
 	{
 		if (doFade == 1)
 		{
-			setdarkness(i);	//Darken screen
+			setdarkness(i * 2);	//Darken screen, to black
 		}
 		else if (doFade == 2)
 		{
-			setdarkness(8 - i);
+			setdarkness(16 - i * 2);
 		}
 		ui_x = initial_ui_x - i * 32;
 		move_ui_wait();
@@ -316,20 +337,21 @@ void drawtextl(int row,const char *str,int hilite, int len)
 		int i=0;
 		u16 asterisk;
 		u16 space;
-		int map_add = 0x1000 * FONT_PALETTE_NUMBER;
-		map_add+= hilite * 0x1000;
-		space = lookup_character(' ');
-		asterisk = lookup_character('*') + map_add;
-		
-		if (hilite>=0)
-		{
-			//leading asterisk
-			*here = hilite ? asterisk : space;
-			here++;
-		}
-		else
+		int map_add;
+		int marker = hilite >= 0;	//hilite < 0: no marker column, -1 normal, -2 highlighted
+		if (!marker)
 		{
 			hilite=-hilite-1;
+		}
+		map_add = 0x1000 * FONT_PALETTE_NUMBER + hilite * 0x1000;
+		space = lookup_character(' ');
+		asterisk = lookup_character('>') + map_add;
+		
+		if (marker)
+		{
+			//leading marker
+			*here = hilite ? asterisk : space;
+			here++;
 		}
 		
 		while(str[i]>=' ' && i<29 && i <len)
@@ -345,26 +367,23 @@ void drawtextl(int row,const char *str,int hilite, int len)
 	else
 	{
 		u8 *dest=&TEXTMEM[row&0x1F][0];
-		if (hilite)
+		int hi = 0, n = 29, i = 0;
+		if (hilite >= 0)
 		{
-			hilite=0x80;
-			*dest='*'+0x80;
+			hi = hilite ? 0x80 : 0;
+			*dest++ = hilite ? '>'+0x80 : ' ';
 		}
 		else
 		{
-			*dest=' ';
+			hi = hilite == -2 ? 0x80 : 0;	//no marker column, as above
 		}
-		dest++;
+		while (str[i]>=' ' && i<n)
 		{
-			int i=0;
-			while (str[i]>=' ' && i<29)
-			{
-				*dest++=str[i++]+hilite;
-			}
-			for (;i<29;i++)
-			{
-				*dest=' ';
-			}
+			*dest++=str[i++]+hi;
+		}
+		for (;i<n;i++)
+		{
+			*dest++=' ';
 		}
 	}
 }

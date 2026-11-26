@@ -54,7 +54,7 @@ int strmerge_str(int unused, const char  *src1,const char  *src2) {
 
 int text1_str(int row)
 {
-	drawtext(row+10-mainmenuitems/2,str,selected==row);
+	drawtext(row+7,str,selected==row);
 	return row+1;
 }
 int text2_str(int row)
@@ -290,9 +290,9 @@ void ui2()
 }
 void ui3()
 {
-	setdarkness(0);
+	setdarkness(0);		//Display settings: the game shows, to judge palettes
 	subui(3);
-	setdarkness(8);
+	setdarkness(16);
 }
 void ui4()
 {
@@ -301,7 +301,7 @@ void ui4()
 
 
 int text(int row,char *str) {
-	drawtext(row+10-mainmenuitems/2,str,selected==row);
+	drawtext(row+7,str,selected==row);
 	return row+1;
 }
 int text2(int row,char *str) {
@@ -451,33 +451,39 @@ void drawui1()
 	}
 	selected = main_ui_selection;
 	
-	strmerge(str,EMUNAME " " VERSION " on ",hostname[(u32)gbaversion]);
-	drawtext(17,str,0);
-	drawtext(19,"By Excalica",0);
+	//header: the S logo of menu tiles (pocketnes_text.c: # cyan, $ blue), name and version
+	drawtext(1," ###  " EMUNAME,-1);
+	strmerge(str," #    " VERSION " on ",hostname[(u32)gbaversion]);
+	drawtext(2,str,-1);
+	drawtext(3," ###",-1);
+	drawtext(4,"   $",-1);
+	drawtext(5," $$$",-1);
+	drawtext(19,"                  by Excalica",-1);
 
-	print_1("B autofire: ",autotxt[autoB]);
-	print_1("A autofire: ",autotxt[autoA]);
-	print_1_1("Display->");
-	print_1_1("Other Settings->");
-	print_1_1("Speed Hacks->");
+	//menu tiles: [ orange, # cyan, $ blue, ] violet, % green, _ red
+	print_1("[ B autofire: ",autotxt[autoB]);
+	print_1("[ A autofire: ",autotxt[autoA]);
+	print_1_1("# Display");
+	print_1_1("$ Other Settings");
+	print_1_1("] Speed Hacks");
 #if MULTIBOOT
-	print_1_1("Link Transfer");
+	print_1_1("$ Link Transfer");
 #endif
 	if(mainmenuitems==ARRSIZE(multifnlist)) {
-		print_1_1("Sleep");
+		print_1_1("$ Sleep");
 	} else {
 #if CARTSRAM
-		print_1_1("Save State->");
-		print_1_1("Load State->");
-		print_1_1("Manage SRAM->");
+		print_1_1("% Save State");
+		print_1_1("% Load State");
+		print_1_1("% Manage SRAM");
 #endif
-		print_1_1("Sleep");
+		print_1_1("$ Sleep");
 #if GOMULTIBOOT
-		print_1_1("Go Multiboot");
+		print_1_1("$ Go Multiboot");
 #endif
 	}
-	print_1_1("Restart");
-	print_1_1("Exit");
+	print_1_1("[ Restart");
+	print_1_1("_ Exit");
 	
 	selected = oldsel;
 }
@@ -486,7 +492,7 @@ void drawui2()
 {
 	int row=0;
 	cls(2);
-	drawtext(32,"       Other Settings",0);
+	drawtext(33," $ Other Settings",-2);
 	print_2("VSync: ",vsynctxt[novblankwait]);
 	print_2("FPS-Meter: ",autotxt[fpsenabled]);
 	print_2("Autosleep: ",sleeptxt[stime]);
@@ -501,7 +507,7 @@ void drawui3()
 {
 	int row=0;
 	cls(2);
-	drawtext(32,"      Display Settings",0);
+	drawtext(33," # Display",-2);
 	print_2("Palette: ",paltxt[palettebank]);
 	print_2("Gamma: ",brightxt[gammavalue]);
 	print_2("GBC colors: ",colortxt[colorcorrect!=0]);
@@ -514,7 +520,7 @@ void drawui4()
 	int row=0;
 	cls(2);
 	/////////////0123456789ABCDEF0123456789ABCD
-	drawtext(32, "        Speed Hacks",0);
+	drawtext(33, " ] Speed Hacks",-2);
 #if SPEEDHACKS_OLD
 	if (g_hackflags==0)
 	{
@@ -674,7 +680,7 @@ void sleep_()
 {
 	fadetowhite();
 	suspend();
-	setdarkness(7);				//restore screen
+	setdarkness(16);			//restore screen (black behind the menu)
 	while((~REG_P1)&0x3ff) {
 		waitframe();				//(polling REG_P1 too fast seems to cause problems)
 	}
@@ -682,7 +688,7 @@ void sleep_()
 void fadetowhite()
 {
 	int i;
-	for(i=7;i>=0;i--) {
+	for(i=16;i>=0;i-=2) {
 		setdarkness(i);			//go from dark to normal
 		waitframe();
 	}
@@ -772,7 +778,7 @@ void chpalette()
 		key=~REG_P1;
 	}
 
-	setdarkness(8);
+	setdarkness(0);			//back in Display settings
 }
 
 /*void border() {

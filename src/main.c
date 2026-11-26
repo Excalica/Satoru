@@ -80,6 +80,8 @@ int main()
 		max_multiboot_size=((u32)(MULTIBOOT_LIMIT))-((u32)(ewram_start));
 	}
 	
+	extern int main_ui_selection;
+	main_ui_selection = -1;		//no in-game menu yet (pocketnes_text.c menu tiles)
 	ewram_canary_1 = 0xDEADBEEF;
 	ewram_canary_2 = 0xDEADBEEF;
 
