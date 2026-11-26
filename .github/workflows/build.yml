@@ -1,9 +1,10 @@
 name: Build
 
-# Every push builds the four ROMs as workflow artifacts; a v* tag also publishes them as a release.
+# Every push builds the ROMs as workflow artifacts; a v* tag also publishes them as a release.
+# satoru_*_everdrive_SATR.gba: the EverDrive build with the game code SATR (test build, see README).
 on:
   push:
-    branches: [master]
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -25,8 +26,9 @@ jobs:
           make VARIANT=ezo
           make VARIANT=ezode
           make VARIANT=everdrive
+          make VARIANT=everdrive GAMECODE=SATR
           mkdir out
-          for v in "" _ezo _ezode _everdrive; do
+          for v in "" _ezo _ezode _everdrive _everdrive_SATR; do
             cp "satoru${v}.gba" "out/satoru_${NAME}${v}.gba"
           done
 
