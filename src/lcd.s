@@ -3998,6 +3998,14 @@ FF41_W_:
 	strb r2,[r3]
 	ldr r3,=lcdstat2
 	strb r2,[r3]
+	bic r0,r2,r1			@HBlank interrupt turned on in a visible line before its
+	and r0,r0,#0x08			@HBlank (Rayman 2's LY=LYC handler at line 143): split the
+	tst r1,#0x01			@line so it still comes at this line's HBlank (stat_line_irq)
+	movne r0,#0
+	tst cycles,#CYC_LCD_ENABLED
+	moveq r0,#0
+	cmp r0,#0
+	blne_long hblank_split_now
 	mov r0,#0			@sources active now, as their STAT enable bits
 	ldrb_ r3,gbcmode
 	cmp r3,#0

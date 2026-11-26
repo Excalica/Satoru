@@ -336,31 +336,162 @@ toLineZero_modify2:
 #endif
 
 	.pushsection .text
-vbl_irq:	@line144, LCD on: raise VBlank. With the HBlank STAT interrupt enabled, line 143's HBlank
-	@comes first: Satoru raises a line's HBlank STAT at the start of the next line, which for line
-	@143 is VBlank, where it was dropped and came a frame late (Rayman 2's status bar split). Then
-	@STAT is raised and taken now, and VBlank 24 cycles later (vbl_late), as on hardware.
-	ldr r1,=lcdstat
-	ldrb r1,[r1]
-	ldrb_ r0,gb_if
-	tst r1,#0x08		@HBlank STAT interrupt enabled?
-	orreq r0,r0,#0x01	@1=VBL
-	strb_ r0,gb_if
-	ldreq pc,=vbl_irq_ret
-	orr r0,r0,#0x02		@2=LCD STAT
-	strb_ r0,gb_if
-	mov r0,#24*CYCLE		@the rest of line144 (novbirq)
-	add cycles,cycles,r0
-	mov r1,#144
-	strb_ r1,scanline
-	ldr addy,=vbl_late
-	str_ addy,nexttimeout
-	ldr pc,=checkMasterIRQDelayed
-vbl_late:
+vbl_irq:	@line144, LCD on: raise VBlank. Line 143's HBlank STAT came at its HBlank
+	@(stat_line_irq), before this, as on hardware.
 	ldrb_ r0,gb_if
 	orr r0,r0,#0x01		@1=VBL
 	strb_ r0,gb_if
-	ldr pc,=VBL_Hook
+	mov r0,#0
+	strb_ r0,hblank_inline	@no stale line number into the next frame
+	ldr pc,=vbl_irq_ret
+
+lyc_changed:	@from checkScanlineIRQ: the LY=LYC bit changed (twice a frame at most)
+	strb r2,[r1]
+	strb r2,[r1,#-12] @FIXME
+	@has it turned on, and interrupts are enabled?
+	tst r2,#4
+	tstne r2,#0x40
+	ldreq pc,=lyc_checked
+	ldrb_ r0,gb_if
+	orr r0,r0,#0x02		@2=LCD STAT
+	strb_ r0,gb_if
+	ldr pc,=noScanlineIRQ
+
+stat_line_irq:	@from checkScanlineIRQ at a visible line's start, HBlank or mode 2 STAT interrupt
+	@enabled. r2=lcdstat. Satoru has no mid-line events, so it used to raise a line's HBlank
+	@STAT at the start of the next line, when STAT reads mode 2 and LY=LYC compares the next
+	@line: handlers that check STAT for mode 0 and LY=LYC (Polished Crystal's window split on
+	@its summary screens) never acted. Now the HBlank STAT comes at the line's HBlank: a CPU
+	@waiting in HALT skips there, otherwise the line is split there (hblank_split).
+	ldrb_ r1,scanline
+	tst r2,#0x20			@mode 2 interrupt: at the line start
+	bne 2f
+	@the previous line's HBlank, late, if it was not raised at its HBlank (the interrupt was
+	@enabled during that line, as Rayman 2's LY=LYC handler at line 127 does)
+	ldrb_ r0,hblank_inline
+	cmp r1,#0
+	cmpne r0,r1
+	ldrneb_ r0,gb_if
+	orrne r0,r0,#0x02		@2=LCD STAT
+	strneb_ r0,gb_if
+	movne r2,#1			@r2=1: a STAT interrupt is due now
+	moveq r2,#0
+	ldr r0,=FF41_modify1		@cmp cycles,#T: STAT reads mode 0 below T
+	ldr r0,[r0]
+	and addy,r0,#0xF00
+	and r0,r0,#0xFF
+	mov addy,addy,lsr#7
+	mov r0,r0,ror addy		@T
+	cmp r2,#0
+	bne hblank_split		@a CPU in HALT wakes now: split the line
+	ldrb r2,[gb_pc]
+	cmp r2,#0x76			@HALT?
+	bne hblank_split
+	ldrb_ r2,gb_ie
+	tst r2,#0x02			@and it wakes on STAT
+	beq hblank_split
+	ldr_ r2,cyclesperscanline
+	sub r0,r2,r0
+	sub cycles,cycles,r0		@nothing runs until then: to the start of mode 0
+	add r1,r1,#1
+	b 3f
+2:	mov r1,#0
+3:	ldrb_ r0,gb_if
+	orr r0,r0,#0x02		@2=LCD STAT
+	strb_ r0,gb_if
+	strb_ r1,hblank_inline
+	ldr pc,=noScanlineIRQ
+
+hblank_split:	@r0=T: cycles counts down to T instead of 0 until hblank_irq. Meanwhile
+	@STAT reads come from FF41_R_split and nothing is in HBlank (scanline_oam_position 0)
+	sub cycles,cycles,r0
+	ldr r0,=hblank_irq
+	str_ r0,nexttimeout
+	ldr r0,=FF41_R_split
+	ldr r1,=FF41_R_ptr
+	str r0,[r1]
+	mov r0,#0
+	str_ r0,scanline_oam_position
+	ldr pc,=noScanlineIRQ
+
+hblank_split_now:	@from FF41_W_: HBlank STAT turned on during a visible line. r1=old STAT,
+	@r2=new; r0,r3=?. Splits the line at its HBlank unless that has passed or the line's
+	@timing is taken already (a split, or an interrupt delay hack in nexttimeout)
+	tst r2,#0x20			@mode 2 interrupt on as well: left as it was
+	bxne lr
+	ldr_ r0,nexttimeout
+	ldr r3,=line1_to_71
+	cmp r0,r3
+	ldrne r3,=line72_to_143
+	cmpne r0,r3
+	ldrne r3,=line144
+	cmpne r0,r3
+	bxne lr
+	ldr r0,=FF41_modify1		@T, as in stat_line_irq
+	ldr r0,[r0]
+	and r3,r0,#0xF00
+	and r0,r0,#0xFF
+	mov r3,r3,lsr#7
+	mov r0,r0,ror r3
+	cmp cycles,r0			@HBlank already?
+	bxlt lr
+	sub cycles,cycles,r0
+	ldr r0,=hblank_irq
+	str_ r0,nexttimeout
+	ldr r0,=FF41_R_split
+	ldr r3,=FF41_R_ptr
+	str r0,[r3]
+	mov r0,#0
+	str_ r0,scanline_oam_position
+	bx lr
+
+FF41_R_split:	@STAT before HBlank on a split line: mode 2, then mode 3 (never mode 0)
+	ldr r1,=lcdstat
+	ldrb r0,[r1]
+	orr r0,r0,#0x03
+	ldr_ r1,cyclesperscanline
+	cmp r1,#SINGLE_SPEED
+	moveq r2,#(456-80-204)*CYCLE
+	movne r2,#(456-80-204)*CYCLE*2
+	cmp cycles,r2			@mode 2 (OAM search) the first 80 dots
+	bicge r0,r0,#0x01
+	bx lr
+
+hblank_irq:	@the split line's HBlank: back to the line's timing, raise STAT
+	ldr r0,=FF41_modify1
+	ldr r0,[r0]
+	and r2,r0,#0xF00
+	and r0,r0,#0xFF
+	mov r2,r2,lsr#7
+	mov r0,r0,ror r2		@T
+	add cycles,cycles,r0
+	ldrb_ r1,scanline		@the next line's handler, as the line handlers chain them
+	cmp r1,#75
+	ldrlt r0,=line1_to_71
+	ldrge r0,=line72_to_143
+	cmp r1,#143
+	ldreq r0,=line144
+	str_ r0,nexttimeout
+	adrl_ r2,FF41_R_function
+	ldr r0,[r2]
+	ldr r2,=FF41_R_ptr
+	str r0,[r2]
+	ldr_ r0,cyclesperscanline
+	cmp r0,#SINGLE_SPEED
+	moveq r0,#SINGLE_SPEED_SCANLINE_OAM_POSITION
+	movne r0,#DOUBLE_SPEED_SCANLINE_OAM_POSITION
+	str_ r0,scanline_oam_position
+	add r1,r1,#1
+	strb_ r1,hblank_inline
+	ldr r0,=lcdstat
+	ldrb r0,[r0]
+	tst r0,#0x08			@still enabled, LCD still on?
+	tstne cycles,#CYC_LCD_ENABLED
+	ldreq pc,=_GO
+	ldrb_ r0,gb_if
+	orr r0,r0,#0x02		@2=LCD STAT
+	strb_ r0,gb_if
+	ldr pc,=checkMasterIRQ
 	.ltorg
 	.popsection
 
@@ -419,20 +550,15 @@ _checkScanlineIRQ:
 	orreq r2,r0,#4
 	bicne r2,r0,#4
 	cmp r2,r0
-	@ne if LYC bit has changed (rare: handled out of line)
-	bne lyc_changed
+	@ne if LYC bit has changed (rare: handled out of line, in ROM)
+	ldrne pc,=lyc_changed
 lyc_checked:
 	@in vblank?  no Hblank or Mode 2 IRQ
 	tst r2,#0x01
 	bne noScanlineIRQ
-	@Hblank IRQ or Mode 2 IRQ enabled?
-	@TODO: real Hblank IRQ
+	@Hblank IRQ or Mode 2 IRQ enabled? (stat_line_irq in ROM, comes back to noScanlineIRQ)
 	tst r2,#0x28
-	beq noScanlineIRQ
-ScanlineIRQ:
-	ldrb_ r0,gb_if
-	orr r0,r0,#0x02		@2=LCD STAT
-	strb_ r0,gb_if
+	ldrne pc,=stat_line_irq
 noScanlineIRQ:
 @------------------
 
@@ -496,15 +622,6 @@ checkIRQDelayed:
 	adr r0,checkMasterIRQ_minus12
 	str_ r0,nexttimeout
 	b _GO
-
-lyc_changed:
-	strb r2,[r1]
-	strb r2,[r1,#-12] @FIXME
-	@has it turned on, and interrupts are enabled?
-	tst r2,#4
-	tstne r2,#0x40
-	bne ScanlineIRQ
-	b lyc_checked
 
 serial_internal:
 	ldrb_ r1,gb_if		@IRQ flags

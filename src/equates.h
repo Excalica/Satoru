@@ -541,7 +541,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ sgb_hack_frame,4
  _m_ auto_border_reboot_frame,4
  _m_ lineslow,1
- _m_ ,1
+ _m_ hblank_inline,1	@scanline+1 of the last HBlank STAT raised at its HBlank (stat_line_irq)
  _m_ ,1
  _m_ ,1
 
