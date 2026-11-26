@@ -1,5 +1,9 @@
 # Satoru
 
+<p align="center">
+  <img src="docs/satoru_menu.png" alt="Satoru-Menü" width="480">
+</p>
+
 **Deutsch** | [English](README.md)
 
 Satoru ist ein Game-Boy- und Game-Boy-Color-Emulator für den Game Boy Advance, Version 0.1a. Ziel ist
