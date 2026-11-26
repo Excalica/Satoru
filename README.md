@@ -156,7 +156,7 @@ Basierend auf der Arbeit von:
   (Game-Boy-Typ pro Spiel speichern), **Radimerry** (Fixes für Metal Gear Solid: Ghost Babel, Faceball 2000,
   Super Mario Land DX) und **Therealteamplayer** (Graustufen-Palette als Standard für GB-Spiele)
 - **Michele Primavera (michyprima)** – MiGoomba, Fork von Jagoomba Color mit CPU-, Grafik-, Mapper- und
-  Speicher-Fixes und den Testwerkzeugen in `tools/gbtest`: https://github.com/Excalica/migoomba
+  Speicher-Fixes und den Testwerkzeugen in `tools/gbtest`: https://github.com/michyprima/migoomba
 - **Michele Primavera (michyprima)** – Maelle, aus dem die Rumble-Ausgabe über GPIO-Pin 3
   (`make VARIANT=rumble`) stammt: https://github.com/michyprima/Maelle
 - **Excalica** – Exjagoombacolor (Auto-Save, MBC3-Uhr, EverDrive-Build):
