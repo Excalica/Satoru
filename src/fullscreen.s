@@ -1165,8 +1165,8 @@ vbl_display:	@vblank: the display, normal or full screen
 	stmfd sp!,{lr}
 	ldr r0,=stretchmode
 	ldrb r0,[r0]
-	cmp r0,#2			@2, 3 (4:3)
-	blo 1f
+	cmp r0,#0			@1, 2 (4:3)
+	beq 1f
 	ldrb_ r1,_ui_border_visible
 	tst r1,#1
 	bne 1f
@@ -1336,7 +1336,7 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	strh r1,[r2,#REG_BLDMOD]
 	ldr r0,=stretchmode
 	ldrb r0,[r0]
-	cmp r0,#3			@4:3: 160 -> 213 columns (256/192) in the middle, from column 13
+	cmp r0,#2			@4:3: 160 -> 213 columns (256/192) in the middle, from column 13
 	ldreq r1,=-13*192		@(BG2X; the columns left and right show the backdrop, black)
 	str r1,[r2,#0x28]		@BG2X
 	moveq r1,#192

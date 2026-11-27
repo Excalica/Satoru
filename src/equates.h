@@ -205,17 +205,6 @@ RECENT_TILENUM_SIZE = 128
  COLOR_CACHE = Next - 128
  Next = COLOR_CACHE
 
-@Stretched screen (lcd.s fs_expand): 2 sets of 161 GBA lines (the DMAs read one past line 159) of
-@BG registers (24 bytes), DISPCNT and WIN0H (2 bytes each), made from the 144-line buffers once a
-@GB frame. Display data only: save code may run over it, the next frame rebuilds it.
- FS_LINE_BG	= 0
- FS_LINE_DISPCNT = 161*24
- FS_LINE_WIN0H	= 161*24 + 162*2	@word aligned
- FS_BUFF_SIZE	= 161*24 + 162*4
- FS_BUFF1	= Next - FS_BUFF_SIZE
- FS_BUFF2	= FS_BUFF1 - FS_BUFF_SIZE
- Next = FS_BUFF2
-
 	.if SPEEDHACKS_OLD
  SPEEDHACK_FIND_JR_Z_BUF		= Next - 64
  SPEEDHACK_FIND_JR_NZ_BUF	= SPEEDHACK_FIND_JR_Z_BUF-64

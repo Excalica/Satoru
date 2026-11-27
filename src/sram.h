@@ -20,7 +20,7 @@ typedef struct {
 typedef struct {		//(modified stateheader)
 	u16 size;
 	u16 type;	//=CONFIGSAVE
-	char display;		//bit 0: GBC colours as the GBC's LCD shows them, bit 1: stretched screen, bits 2-4: menu language (0 in older saves), bit 5: full screen
+	char display;		//bit 0: GBC colours as the GBC's LCD shows them, bit 1: stretched screen (no longer: read as normal), bits 2-4: menu language (0 in older saves), bit 5: full screen, bit 6: full screen 4:3
 	char palettebank;
 	char misc;
 	char live_sram;		//1: the owner (sram_checksum) is a 32KB game, its cart RAM lives at 8000-ffff

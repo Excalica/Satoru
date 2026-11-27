@@ -355,7 +355,7 @@ static void RegisterDmaPackets()
 	//full screen draws sprites from GB VRAM: the packets' tiles go there too (normal mode
 	//converts them from their source; Shantae's sprites were missing in full screen). A
 	//packet's dest is in the game's DMA buffer (gamespecific.s), which goes to $8000
-	if (stretchmode >= 2)
+	if (stretchmode != 0)
 	{
 		for (int i = 0; i < MAX_PACKETS && inList[i].dest != 0; i++)
 		{

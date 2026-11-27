@@ -38,9 +38,8 @@ not a goal.
   background, window and sprites.
 - **Display -> GBC colors: GBA / GBC LCD**: GBC colours as the GBC's display shows them (less
   saturated).
-- **Display -> Screen: Normal / Stretched / Full**: *Stretched* puts the 144 GB lines on the GBA's
-  160 lines (160x160); costs 12-14 % CPU time, per-line effects (palettes, sprites) are off. *Full* fills
-  the whole GBA screen (240x160): the picture is drawn in software into a bitmap, double buffered (no
+- **Display -> Screen: Normal / Full / Full 4:3**: *Full* fills the whole GBA screen (240x160);
+  *Full 4:3* is 213x160 in the middle with black bars at the sides. In both the picture is drawn in software into a bitmap, double buffered (no
   tearing), and only lines that changed are drawn again. A note when switching it on says that only some
   games run smoothly with it. Speed in full screen (Auto, measured in intros and title screens): Tetris,
   LEGO Racers, Gex, Croc 100 %; Rayman 2 about 99 %; Mickey's Racing Adventure about 94 %; Pokémon Crystal
@@ -99,7 +98,7 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 | Palette | palette for Game Boy games (automatic, or chosen by hand; pages: Left/Right) |
 | Gamma | brightness of the colours |
 | GBC colors: GBA / GBC LCD | vivid, or as the GBC's screen shows them |
-| Screen: Normal / Stretched / Full | 160x144, 160x160 or 240x160 (see Display above) |
+| Screen: Normal / Full / Full 4:3 | 160x144, 240x160 or 213x160 (see Display above) |
 | Full screen fps: Auto / 60 / 30 / 20 / 15 | how often full screen draws a frame |
 | Full screen line pal.: ON / OFF | per-line palettes in full screen |
 | SGB Palette Number: 0-3 | which of the four SGB palettes colours the screen (0: as the game sets it) |
