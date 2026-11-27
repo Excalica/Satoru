@@ -134,8 +134,9 @@ full_line_hook:	@scanline hook: draw the line that starts now. r0-r2,r12 free
 	cmp r0,r2
 	beq 1f
 	str r0,[r12,#FS_DFRAME]
-	@line 0: draw this frame? Every 2nd one while the game keeps up with real time (GBA vblanks
-	@- GB frames not above the last low), every 4th while it is behind (frame skip)
+	@line 0: draw this frame? Auto (fs_rate 0, ui.c): every 2nd one while the game keeps up
+	@with real time (GBA vblanks - GB frames not above the last low), every 4th while it is
+	@behind (frame skip). Else every fs_rate-th
 	stmfd sp!,{r3}
 	ldr r0,[r12,#FS_VBL]
 	ldr_ r2,frame
@@ -159,14 +160,18 @@ full_line_hook:	@scanline hook: draw the line that starts now. r0-r2,r12 free
 	cmp r2,#0
 	movne r0,#1
 	bne 6f
-	ldr r2,[r12,#FS_FORCE]
+	ldr r2,=fs_rate
+	ldrb r2,[r2]
+	subs r2,r2,#1			@frames skipped between two drawn
+	movpl r3,r2
+	bpl 5f
+	cmp r3,#1			@auto, keeping up (1 frame of lag is the vblank and line 0
+	movgt r3,#3			@not coming at the same time): draw every 2nd frame (30 per
+	movle r3,#1			@second), behind: every 4th
+5:	ldr r2,[r12,#FS_FORCE]
 	cmp r2,#0
 	movne r3,#0
-	movne r2,#1
-	ldreq r2,[r12,#FS_SKIPS]
-	cmp r3,#1			@keeping up (1 frame of lag is the vblank and line 0 not
-	movgt r3,#3			@coming at the same time): draw every 2nd frame (30 per
-	movle r3,#1			@second), behind: every 4th
+	ldr r2,[r12,#FS_SKIPS]
 	cmp r2,r3
 	movhs r2,#0			@draw
 	movhs r0,#0

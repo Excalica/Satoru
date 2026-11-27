@@ -13,6 +13,7 @@ typedef struct {
 	const char *ewramv[2];
 	const char *colorv[2];
 	const char *screenv[3];
+	const char *fsrate;	//full screen frame rate (ui.c fsrateset)
 	const char *fullwarn[8];	//shown when Screen is set to full screen (ui.c screenset)
 } lang_t;
 extern const lang_t langs[LANG_COUNT];

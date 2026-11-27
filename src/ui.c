@@ -127,7 +127,7 @@ const fptr fnlist2[]={vblset,fpsset,sleepset,swapAB,autostateset,
 autodetect_speedhack,
 #endif
 gbtype,changeautoborder,gbatype};
-const fptr fnlist3[]={chpalette,brightset,colorset,screenset,sgbpalnum};
+const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,sgbpalnum};
 
 const fptr fnlist4[]={
 #if SPEEDHACKS_OLD
@@ -473,6 +473,8 @@ char *const paltxt[]=
 
 #define EMUNAME "Satoru"
 char *const palnumtxt[]={"0","1","2","3"};
+EWRAM_BSS u8 fs_rate;	//full screen: 0 auto (every 2nd frame, every 4th while behind), else every fs_rate-th frame (fullscreen.s)
+const char *const fsratetxt[] = {"Auto", "60", "30", "20", "15"};
 EWRAM_BSS u8 stretchmode;	//GB screen stretched to the GBA's 160 lines (lcd.s fs_*)
 EWRAM_BSS u32 fs_ready;	//stretched line buffers of the newest frame (lcd.s fs_expand), 0: none
 EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 on (redo all), 2 on
@@ -561,6 +563,7 @@ void drawui3()
 	print_2(L->gamma,brightxt[gammavalue]);
 	print_2(L->gbccolors,L->colorv[colorcorrect!=0]);
 	print_2(L->screen,L->screenv[stretchmode]);
+	print_2(L->fsrate,fsratetxt[fs_rate]);
 	print_2(L->sgbpalnum,palnumtxt[sgb_palette_number]);
 }
 
@@ -889,6 +892,10 @@ void screenset()
 		}
 		waitkey();
 	}
+}
+void fsrateset()
+{
+	fs_rate = (fs_rate + 1) % 5;
 }
 void sgbpalnum()
 {
