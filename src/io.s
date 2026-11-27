@@ -740,6 +740,21 @@ _FF70R:@		SVBK - CGB Mode Only - WRAM Bank
 	.pushsection .text		@a few times a frame: out of IWRAM
 joy0_W:		@FF00
 @----------------------------------------------------------------------------
+	@the buttons as they are now, not as at the frame's line 0 (line0): a game polling
+	@every few frames sees a short press that starts after line 0 (Moorhuhn 2 skips
+	@its intro video). Same handling as line0 and refreshNESjoypads (L or R alone hides
+	@Select/Start, autofire, swap A-B)
+	stmfd sp!,{r0,lr}
+	ldr r1,=REG_P1
+	ldrh r0,[r1]
+	eor r0,r0,#0xff
+	eor r0,r0,#0x300
+	ands r1,r0,#0x300
+	eornes r1,r1,#0x300
+	bicne r0,r0,#0x0c
+	str_ r0,XGBjoypad
+	bl refreshNESjoypads
+	ldmfd sp!,{r0,lr}
 	orr r0,r0,#0xCF
 	mov r2,#0x0
 	ldrb_ r1,joy0state
@@ -754,6 +769,7 @@ joy0_W:		@FF00
 	strb_ r2,joy0serial
 	
 	bx lr
+	.ltorg
 	.popsection
 @----------------------------------------------------------------------------
 joy0_R_SGB: @FF00
