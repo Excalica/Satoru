@@ -4445,6 +4445,21 @@ FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 
 	
 	b ff41_notsupported
 .L_we_are_and_hl:
+	@and (hl) \ jr nz,-3 with HL = $FF41: a wait for HBlank (A = 2) or mode 0 (A = 3). Fish
+	@Files' and New Addams Family's hi-colour code polls so before each line's palette
+	@writes. 5 M-cycles a pass
+	ldrb r0,[gb_pc]
+	ldrb r1,[gb_pc,#1]
+	cmp r0,#0x20
+	cmpeq r1,#0xFD
+	bne ff41_notsupported
+	mov r0,gb_a,lsr#24
+	cmp r0,#2
+	ldreq r12,=FF41_want_mode01_5
+	beq add_handler
+	cmp r0,#3
+	ldreq r12,=FF41_want_mode0_5
+	beq add_handler
 	b ff41_notsupported
 
 add_wantmode0_handler_8:
@@ -4551,6 +4566,9 @@ FF41_want_mode01_10:
 	b FF41_want_mode01
 FF41_want_mode01_8:
 	ldr r1,=0x00082000
+	b FF41_want_mode01
+FF41_want_mode01_5:
+	ldr r1,=0x00053334
 FF41_want_mode01:
 	@are we mode 0 or 1 already?  Nothing to do if we are.
 	tst r0,#0x02
@@ -4567,6 +4585,9 @@ FF41_hack_setmode0:
 	mul r12,r1,r12
 	sub cycles,cycles,r12,lsl#(2+CYC_SHIFT)
 	bx lr
+FF41_want_mode0_5:
+	ldr r1,=0x00053334
+	b FF41_want_mode0
 FF41_want_mode0_8:
 	ldr r1,=0x00082000
 FF41_want_mode0:
@@ -4648,6 +4669,9 @@ FF41_want_mode01_10:
 	b FF41_want_mode01
 FF41_want_mode01_8:
 	mov r1,#8
+	b FF41_want_mode01
+FF41_want_mode01_5:
+	mov r1,#5
 FF41_want_mode01:
 	@are we mode 0 or 1 already?  Nothing to do if we are.
 	tst r0,#0x02
@@ -4663,6 +4687,9 @@ FF41_modify1b:
 	add cycles,cycles,#204*CYCLE
 @	bic r0,r0,#0x03
 	bx lr
+FF41_want_mode0_5:
+	mov r1,#5
+	b FF41_want_mode0
 FF41_want_mode0_8:
 	mov r1,#8
 FF41_want_mode0:
@@ -4733,6 +4760,7 @@ FF41_null_handler:
 FF41_want_mode01_6:
 FF41_want_mode01_10:
 FF41_want_mode01_8:
+FF41_want_mode01_5:
 FF41_want_mode01:
 	@are we mode 0 or 1 already?  Nothing to do if we are.
 	tst r0,#0x02
@@ -4745,6 +4773,7 @@ FF41_modify1b:
 	bic r0,r0,#0x03
 	bx lr
 FF41_want_mode0_8:
+FF41_want_mode0_5:
 FF41_want_mode0:
 	@in mode 0 already?  Nothing to do if we are
 	ands r2,r0,#3
