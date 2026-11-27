@@ -20,8 +20,8 @@ cmake --build build/mgba -j
 
 EXTRA=""
 [ "$(uname)" = Darwin ] && EXTRA="-framework CoreFoundation"
-cc -O2 -std=c11 -Ibuild/mgba-src/include -Ibuild/mgba/include -DM_CORE_GBA gbaharness.c \
+cc -O2 -std=gnu11 -Ibuild/mgba-src/include -Ibuild/mgba/include -DM_CORE_GBA gbaharness.c \
 	build/mgba/libmgba.a -lz -lpthread -lm $EXTRA -o build/gbaharness
-cc -O2 -std=c11 -Ibuild/mgba-src/include -Ibuild/mgba/include -DM_CORE_GB gbref.c \
+cc -O2 -std=gnu11 -Ibuild/mgba-src/include -Ibuild/mgba/include -DM_CORE_GB gbref.c \
 	build/mgba/libmgba.a -lz -lpthread -lm $EXTRA -o build/gbref
 echo "built build/gbaharness build/gbref"
