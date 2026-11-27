@@ -48,6 +48,15 @@
  FS_DFRAME	= 96		@GB frame the decision was made for (line 0 can come twice)
  FS_EPOCH	= 100		@CGB: the BG palettes changed since line 0 of the frame drawn
  FS_PAL0	= 672		@CGB BG palettes at line 0 (64 bytes)
+ FS_NREC	= 800		@per-line palettes (fs_palrec): entries recorded for the frame drawn
+ FS_NSHOW	= 804		@entries of the frame shown (0: one palette set)
+ FS_HCUR	= 808		@fs_hblank: the next entry to write
+ FS_RECP	= 812		@fs_palrec: end of the entries recorded (FS_PAL1: the palettes
+				@as of the last entry)
+ FS_RECB	= 816		@buffer recorded into
+ FS_SHOWB	= 820		@buffer on screen (FS_NSHOW > 1)
+ FS_SNAPL	= 824		@line (scanline, +1 in HBlank) of the last BG palette write (fs_ff69,
+				@fs_ff47); FS_PAL0: the palettes before its first write
  FS_PAL1	= 736		@and at their first change in the frame (lines from there on use
 				@GBA palette banks 0-7 for the BG: a status bar with its own colours)
  FS_VIS		= 512		@their OAM offsets (40 words)
@@ -70,6 +79,14 @@
 	.if FS_BACK1 + 160*(144 - FS_SPLIT) > objl_state + OL_SIZE
 	.error "the full screen back buffer does not fit the per-line sprite state"
 	.endif
+ FS_LPSIZE	= 68		@per-line palette entry, at most: GB line, mask of the palettes
+				@changed, its size, the GBA line showing the GB line first
+				@(ceil(g*256/231), BG2PD), then those palettes (8 bytes each;
+				@entry 0: all 8). Word access only (VRAM)
+ FS_LPBUF	= 0x06014200	@2 buffers of entries (FS_RECB records, FS_SHOWB is on screen),
+ FS_LPBYTES	= 0x1F00	@GBA sprite tiles past the GB ROM bank 0 copy (cache.c bank_1):
+				@unused in this mode (software sprites), rebuilt by full_leave.
+				@A buffer ends with an entry at GBA line $FF
  FS_READY	= 104		@a finished frame waits in the back buffer
  FS_BASECHG	= 108		@tiles, maps, OAM or palettes changed since the frame in the back
 				@buffer (fs_basecheck, line 0): else lines with the same registers
@@ -192,6 +209,32 @@ full_line_hook:	@scanline hook: draw the line that starts now. r0-r2,r12 free
 fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
 	stmfd sp!,{lr}
+	ldr r0,=fs_linepal_off		@per-line palettes (ui.c), also for lines kept: the line
+	ldrb r0,[r0]			@before's (a game writes a line's palettes in the HBlank
+	cmp r0,#0			@before it and in its mode 2), with the palettes before the
+	bne 0f				@first write for this line (FS_PAL0) if there was one
+	ldr r12,=FS_STATE
+	subs r1,r1,#1
+	mvnmi r0,#0
+	strmi r0,[r12,#FS_SNAPL]	@line 0: no writes seen yet
+	bmi 1f
+	stmfd sp!,{r1}
+	ldr r0,[r12,#FS_SNAPL]
+	add r2,r1,#1
+	cmp r0,r2
+	addeq r0,r12,#FS_PAL0
+	ldrne r0,=gbc_palette
+	bl fs_palrec
+	ldmfd sp!,{r1}
+	cmp r1,#142			@line 143: its own, now
+	bne 1f
+	stmfd sp!,{r1}
+	mov r1,#143
+	ldr r0,=gbc_palette
+	bl fs_palrec
+	ldmfd sp!,{r1}
+1:	add r1,r1,#1
+0:
 	ldr r12,=FS_STATE
 	ldrb_ r9,lcdctrl
 	ldrb_ r0,gbcmode
@@ -359,9 +402,13 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	orr r0,r0,r7
 	str r0,[r2]
 8:
-	@--- CGB: BG palettes changed since line 0? Then this line's BG uses banks 0-7, filled
-	@with the changed palettes (FS_PAL1) by full_vblank (two sets a frame: enough for a
-	@status bar with its own colours)
+	@--- CGB without per-line palettes: BG palettes changed since line 0? Then this line's
+	@BG uses banks 0-7, filled with the changed palettes (FS_PAL1) by full_vblank (two sets
+	@a frame: enough for a status bar with its own colours)
+	ldr r0,=fs_linepal_off
+	ldrb r0,[r0]
+	cmp r0,#0
+	beq 9f
 	ldr r12,=FS_STATE
 	ldr r5,[r12,#FS_FLAGS]
 	tst r5,#1
@@ -845,6 +892,246 @@ fs_sprite:	@one sprite on the line. in: r0 = its OAM entry. Uses r0-r2,r12
 	movne r2,r2,lsr#8
 	b 6b
 0:	ldmfd sp!,{r3-r7,r9,r11,pc}
+
+@----------------------------------------------------------------------------
+fs_palrec:	@per-line palettes: the BG palettes a line is drawn with, a new entry
+	@(FS_RECB) with those that differ from the last entry. in: r0 = the palettes (64
+	@bytes), r1 = line. Uses r0-r9,r11,r12
+@----------------------------------------------------------------------------
+	ldr r12,=FS_STATE
+	add r4,r12,#FS_PAL1		@the palettes as of the last entry
+	cmp r1,#0
+	bne 2f
+	ldr r3,[r12,#FS_RECB]		@line 0: entry 0, all palettes
+	add r5,r3,#4
+	.rept 4
+	ldmia r0!,{r6-r9}
+	stmia r4!,{r6-r9}
+	stmia r5!,{r6-r9}
+	.endr
+	ldr r2,=0x0044FF00		@line 0, all 8, 68 bytes
+	str r2,[r3]
+	str r5,[r12,#FS_RECP]
+	mov r2,#1
+	str r2,[r12,#FS_NREC]
+	bx lr
+2:	ldr r3,[r12,#FS_RECP]
+	ldr r2,[r12,#FS_RECB]
+	add r2,r2,#FS_LPBYTES - 0x100	@room for one more entry and the end
+	cmp r3,r2
+	bxhi lr				@full: the last entry stays on to the end
+	add r5,r3,#4
+	mov r6,#0
+	ldmia r0!,{r7,r8}
+	ldmia r4,{r9,r11}
+	cmp r7,r9
+	cmpeq r8,r11
+	stmneia r4,{r7,r8}
+	stmneia r5!,{r7,r8}
+	orrne r6,r6,#1
+	add r4,r4,#8
+	ldmia r0!,{r7,r8}
+	ldmia r4,{r9,r11}
+	cmp r7,r9
+	cmpeq r8,r11
+	stmneia r4,{r7,r8}
+	stmneia r5!,{r7,r8}
+	orrne r6,r6,#2
+	add r4,r4,#8
+	ldmia r0!,{r7,r8}
+	ldmia r4,{r9,r11}
+	cmp r7,r9
+	cmpeq r8,r11
+	stmneia r4,{r7,r8}
+	stmneia r5!,{r7,r8}
+	orrne r6,r6,#4
+	add r4,r4,#8
+	ldmia r0!,{r7,r8}
+	ldmia r4,{r9,r11}
+	cmp r7,r9
+	cmpeq r8,r11
+	stmneia r4,{r7,r8}
+	stmneia r5!,{r7,r8}
+	orrne r6,r6,#8
+	add r4,r4,#8
+	ldmia r0!,{r7,r8}
+	ldmia r4,{r9,r11}
+	cmp r7,r9
+	cmpeq r8,r11
+	stmneia r4,{r7,r8}
+	stmneia r5!,{r7,r8}
+	orrne r6,r6,#16
+	add r4,r4,#8
+	ldmia r0!,{r7,r8}
+	ldmia r4,{r9,r11}
+	cmp r7,r9
+	cmpeq r8,r11
+	stmneia r4,{r7,r8}
+	stmneia r5!,{r7,r8}
+	orrne r6,r6,#32
+	add r4,r4,#8
+	ldmia r0!,{r7,r8}
+	ldmia r4,{r9,r11}
+	cmp r7,r9
+	cmpeq r8,r11
+	stmneia r4,{r7,r8}
+	stmneia r5!,{r7,r8}
+	orrne r6,r6,#64
+	add r4,r4,#8
+	ldmia r0!,{r7,r8}
+	ldmia r4,{r9,r11}
+	cmp r7,r9
+	cmpeq r8,r11
+	stmneia r4,{r7,r8}
+	stmneia r5!,{r7,r8}
+	orrne r6,r6,#128
+	add r4,r4,#8
+	cmp r6,#0
+	bxeq lr				@the same
+	ldr r2,=1135			@GBA line: (g*1135 + 1013) >> 10
+	mul r2,r1,r2
+	add r2,r2,#1012
+	add r2,r2,#1
+	mov r2,r2,lsr#10
+	mov r2,r2,lsl#24
+	sub r7,r5,r3			@size
+	orr r2,r2,r7,lsl#16
+	orr r2,r2,r6,lsl#8
+	orr r2,r2,r1
+	str r2,[r3]
+	str r5,[r12,#FS_RECP]
+	ldr r2,[r12,#FS_NREC]
+	add r2,r2,#1
+	str r2,[r12,#FS_NREC]
+	bx lr
+
+@----------------------------------------------------------------------------
+fs_ff69:	@FF69 (BCPD) with per-line palettes (io_write_tbl, full_enter): the first write
+	@for a line (scanline, +1 in HBlank, as FF69_W) keeps the palettes before it for the
+	@line above (fs_render). r0 = value, kept; r1,r2,r12 free (r3-r9: the GB registers)
+@----------------------------------------------------------------------------
+	ldrb_ r2,scanline
+	ldr_ r1,scanline_oam_position
+	cmp cycles,r1
+	addmi r2,r2,#1
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_SNAPL]
+	cmp r1,r2
+	ldreq pc,=FF69_W_write
+	adr r1,0f
+	b fs_snap
+0:	ldr pc,=FF69_W_write
+
+fs_ff47:	@FF47 (BGP) with per-line palettes: as fs_ff69 (DMG, SGB: BGP makes the BG
+	@palettes)
+	ldrb_ r2,scanline
+	ldr_ r1,scanline_oam_position
+	cmp cycles,r1
+	addmi r2,r2,#1
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_SNAPL]
+	cmp r1,r2
+	ldreq pc,=FF47_W
+	adr r1,0f
+	b fs_snap
+0:	ldr pc,=FF47_W
+
+fs_snap:	@r2 = line of the write, r12 = FS_STATE: the palettes before it. Returns to r1
+	str r2,[r12,#FS_SNAPL]
+	stmfd sp!,{r3-r6}
+	ldr r2,=gbc_palette
+	add r12,r12,#FS_PAL0
+	.rept 4
+	ldmia r2!,{r3-r6}
+	stmia r12!,{r3-r6}
+	.endr
+	ldmfd sp!,{r3-r6}
+	bx r1
+
+@----------------------------------------------------------------------------
+fs_hblank:	@HBlank interrupt (hblankfptr, lcd.s) before a GBA line whose GB line starts a
+	@per-line palette entry: its changed palettes to banks 8-15 (colours 0-3, and 8-11
+	@for tiles over sprites). Then on for the next line if that one has an entry too,
+	@else a VCOUNT interrupt (bgp_vcount) on the line before the next entry's.
+	@IRQ mode, IRQs off, r0-r3,r12 free; returns to the BIOS
+@----------------------------------------------------------------------------
+	ldr r12,=FS_STATE
+	ldr r3,[r12,#FS_HCUR]
+	ldr r0,[r3],#4			@its GBA line (bits 24-31), palettes changed (8-15)
+	mov r2,#AGB_PALETTE
+	add r2,r2,#0x100
+	tst r0,#256
+	ldmneia r3!,{r1,r12}
+	strne r1,[r2,#0]
+	strne r12,[r2,#4]
+	strne r1,[r2,#16]
+	strne r12,[r2,#20]
+	tst r0,#512
+	ldmneia r3!,{r1,r12}
+	strne r1,[r2,#32]
+	strne r12,[r2,#36]
+	strne r1,[r2,#48]
+	strne r12,[r2,#52]
+	tst r0,#1024
+	ldmneia r3!,{r1,r12}
+	strne r1,[r2,#64]
+	strne r12,[r2,#68]
+	strne r1,[r2,#80]
+	strne r12,[r2,#84]
+	tst r0,#2048
+	ldmneia r3!,{r1,r12}
+	strne r1,[r2,#96]
+	strne r12,[r2,#100]
+	strne r1,[r2,#112]
+	strne r12,[r2,#116]
+	tst r0,#4096
+	ldmneia r3!,{r1,r12}
+	strne r1,[r2,#128]
+	strne r12,[r2,#132]
+	strne r1,[r2,#144]
+	strne r12,[r2,#148]
+	tst r0,#8192
+	ldmneia r3!,{r1,r12}
+	strne r1,[r2,#160]
+	strne r12,[r2,#164]
+	strne r1,[r2,#176]
+	strne r12,[r2,#180]
+	tst r0,#16384
+	ldmneia r3!,{r1,r12}
+	strne r1,[r2,#192]
+	strne r12,[r2,#196]
+	strne r1,[r2,#208]
+	strne r12,[r2,#212]
+	tst r0,#32768
+	ldmneia r3!,{r1,r12}
+	strne r1,[r2,#224]
+	strne r12,[r2,#228]
+	strne r1,[r2,#240]
+	strne r12,[r2,#244]
+	ldr r12,=FS_STATE
+	str r3,[r12,#FS_HCUR]		@the next entry
+	ldrb r1,[r3,#3]			@its GBA line ($FF: none)
+	sub r1,r1,#1			@its HBlank
+	mov r0,r0,lsr#24
+	cmp r1,r0
+	bxeq lr				@the next line: stay on
+fs_hbl_arm:	@r1 = the GBA line whose HBlank writes the next entry ($FE: none): a VCOUNT
+	@interrupt on it, or HBlank on now if that line has begun. r0,r2=?
+	mov r2,#REG_BASE
+	ldrh r0,[r2,#REG_VCOUNT]	@(read late in an HBlank, it may be the next line already)
+	cmp r0,#160			@(vblank: the frame's lines are all to come)
+	bhs 1f
+	cmp r0,r1
+	bxhs lr				@begun: stay on (or on now: the caller enables it)
+1:	ldrb r0,[r2,#REG_IE]
+	bic r0,r0,#2
+	strb r0,[r2,#REG_IE]
+	cmp r1,#0xFE
+	moveq r0,#0x18			@no more: vblank interrupt only
+	movne r0,#0x38			@VCOUNT interrupt on that line
+	orrne r0,r0,r1,lsl#8
+	strh r0,[r2,#REG_DISPSTAT]
+	bx lr
 	.ltorg
 	.popsection
 
@@ -865,12 +1152,14 @@ vbl_display:	@vblank: the display, normal or full screen
 	cmp r0,r1
 	blne full_enter
 	bl full_vblank
+	ldr r0,=bgp_vcount		@VCOUNT interrupt: per-line palettes (fs_hblank)
 	ldmfd sp!,{pc}
 1:	bl_long display_frame
 	bl_long display_sprites_lines
 	bl_long consume_recent_tiles
 	bl_long consume_dirty_tiles
 	bl_long force_ui_at_top
+	ldr r0,=do_gba_hdma		@the VCOUNT interrupt (vblankinterrupt)
 	ldmfd sp!,{pc}
 
 full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
@@ -888,12 +1177,25 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	ldr r0,=objl_learning		@their state's EWRAM holds the back buffer: no learning of
 	ldr r1,=OBJL_LEARN_OFF		@per-line sprites, no recording of per-line CGB palettes
 	str r1,[r0]			@(FF69 straight to FF69_W_write; DMG: FF47_W_ skips
-	ldr r0,=io_write_tbl		@bgp_record)
-	ldr r1,=FF69_W_write
+	ldr r0,=io_write_tbl		@bgp_record); with per-line palettes, FF69 and FF47 note
+	ldr r1,=FF69_W_write		@the palettes before a line's first write (fs_ff69)
+	ldr r2,=fs_linepal_off
+	ldrb r2,[r2]
+	cmp r2,#0
+	ldreq r1,=fs_ff69
 	str r1,[r0,#0x69*4]
+	ldreq r1,=fs_ff47
+	streq r1,[r0,#0x47*4]
 	ldr r1,=FS_STATE
 	mov r0,#0
 	str r0,[r1,#FS_READY]
+	str r0,[r1,#FS_NSHOW]
+	str r0,[r1,#FS_EPOCH]
+	ldr r0,=FS_LPBUF
+	str r0,[r1,#FS_RECB]
+	ldr r0,=fs_hblank		@HBlank interrupt: per-line palettes
+	ldr r2,=hblankfptr
+	str r0,[r2]
 	mov r0,#1			@the back buffer holds nothing yet: draw everything
 	str r0,[r1,#FS_VCHG]
 	ldr r0,=full_line_hook
@@ -909,7 +1211,7 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	ldr r12,=FS_STATE		@a finished frame in the back buffer? Then it and its
 	ldr r0,[r12,#FS_READY]		@palettes go on screen together (no tearing)
 	cmp r0,#0
-	beq 3f
+	beq 7f
 	bl_long transfer_palette_
 	ldr r0,=AGB_PALETTE+0x100	@bank 8+p: OBJ palette p at 4-7, BG colours again at 8-11
 	mov r3,#8
@@ -923,7 +1225,35 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	add r0,r0,#32
 	subs r3,r3,#1
 	bne 1b
-	ldr r12,=FS_STATE		@CGB with two BG palette sets (fs_render): both as the
+	ldr r12,=FS_STATE		@per-line palettes (fs_palrec): the frame's entries for the
+	mov r0,#0			@HBlank interrupts, with the GBA line of their GB line
+	str r0,[r12,#FS_NSHOW]		@(ceil(g*256/231), BG2PD), as the game wrote them (no gamma)
+	ldr r0,=fs_linepal_off
+	ldrb r0,[r0]
+	cmp r0,#0
+	bne 5f
+	ldrb_ r0,sgb_mask		@SGB screen mask or LCD off: not on top of those
+	cmp r0,#2
+	bhs 4f
+	ldrb_ r0,lcdctrl0frame
+	tst r0,#0x80
+	beq 4f
+	ldr r3,[r12,#FS_NREC]
+	cmp r3,#1
+	bls 4f				@one palette set
+	str r3,[r12,#FS_NSHOW]
+	ldr r1,[r12,#FS_RECP]		@the end, then the buffers swap
+	mov r0,#0xFF000000
+	str r0,[r1]
+	ldr r0,[r12,#FS_RECB]
+	str r0,[r12,#FS_SHOWB]
+	ldr r1,=FS_LPBUF
+	cmp r0,r1
+	addeq r0,r0,#FS_LPBYTES
+	movne r0,r1
+	str r0,[r12,#FS_RECB]
+	b 4f
+5:	ldr r12,=FS_STATE		@CGB with two BG palette sets (fs_render): both as the
 	ldr r0,[r12,#FS_EPOCH]		@game wrote them (no gamma), the first in banks 8-15, the
 	cmp r0,#0			@second in banks 0-7 (entries 0-3, and 8-11 for tiles over
 	beq 4f				@sprites)
@@ -934,7 +1264,8 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	add r1,r12,#FS_PAL1
 	ldr r0,=AGB_PALETTE
 	bl fs_palset
-4:	ldr r12,=FS_STATE		@the frame: 144 lines of 160 bytes to the bitmap (240 a line),
+4:	bl fs_lparm
+	ldr r12,=FS_STATE		@the frame: 144 lines of 160 bytes to the bitmap (240 a line),
 	mov r0,#0			@top first: ahead of the display if it runs past vblank. By
 	str r0,[r12,#FS_READY]		@the CPU, so sound DMA keeps running
 	stmfd sp!,{r4-r11}
@@ -953,17 +1284,15 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	b 1b
 2:
 	ldmfd sp!,{r4-r11}
-3:	mov r2,#REG_BASE
+	b 3f
+7:	bl fs_lparm
+3:
+	mov r2,#REG_BASE
 	mov r1,#0
 	strh r1,[r2,#REG_DM0CNT_H]	@no per-line DMAs (do_gba_hdma is not armed)
 	strh r1,[r2,#0xC6]
 	strh r1,[r2,#0xD2]
 	strh r1,[r2,#REG_DM3CNT_H]
-	ldrb r1,[r2,#REG_IE]
-	bic r1,r1,#2			@no HBlank palette changes
-	strb r1,[r2,#REG_IE]
-	mov r1,#0x08			@vblank interrupt only
-	strh r1,[r2,#REG_DISPSTAT]
 	ldr r1,=0x0404			@mode 4, BG2
 	strh r1,[r2,#REG_DISPCNT]
 	mov r1,#0
@@ -977,6 +1306,50 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	strh r1,[r2,#0x20]		@BG2PA
 	mov r1,#231			@144 -> 160 lines
 	strh r1,[r2,#0x26]		@BG2PD
+	ldmfd sp!,{pc}
+
+fs_lparm:	@vblank: per-line palettes on screen? Line 0's back (the HBlank interrupts changed
+	@them), the first change armed (fs_hbl_arm). Before the bitmap copy, which can run
+	@into the first lines. Uses r0-r3,r12
+	stmfd sp!,{lr}
+	mov r2,#REG_BASE
+	ldrb r1,[r2,#REG_IE]
+	bic r1,r1,#2			@no HBlank interrupt until armed
+	strb r1,[r2,#REG_IE]
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_NSHOW]
+	cmp r0,#1
+	movls r0,#0x08			@none: vblank interrupt only
+	strlsh r0,[r2,#REG_DISPSTAT]
+	ldmlsfd sp!,{pc}
+	ldr r1,[r12,#FS_SHOWB]
+	add r1,r1,#4
+	ldr r0,=AGB_PALETTE+0x100
+	bl fs_palset
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_SHOWB]
+	add r1,r1,#FS_LPSIZE
+	str r1,[r12,#FS_HCUR]
+	ldrb r1,[r1,#3]
+	sub r1,r1,#1
+	mov r0,#0x18			@HBlank requests on (IE decides), no VCOUNT yet
+	mov r2,#REG_BASE
+	strh r0,[r2,#REG_DISPSTAT]
+	ldr r0,=fs_hbl_arm
+	mov lr,pc
+	bx r0
+	mov r2,#REG_BASE		@that line has begun (the copy ran late): HBlank on now
+	ldrh r0,[r2,#REG_VCOUNT]
+	cmp r0,#160
+	ldmhsfd sp!,{pc}
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_HCUR]
+	ldrb r1,[r1,#3]
+	sub r1,r1,#1
+	cmp r0,r1
+	ldrhsb r1,[r2,#REG_IE]
+	orrhs r1,r1,#2
+	strhsb r1,[r2,#REG_IE]
 	ldmfd sp!,{pc}
 
 fs_palset:	@8 CGB palettes at r1 to the 8 palette banks at r0 (entries 0-3 and 8-11)
@@ -1001,6 +1374,20 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	bne 9f
 	ldr r1,=default_scanlinehook
 	str_ r1,scanlinehook
+	mov r2,#REG_BASE		@per-line palettes stopped (fs_hblank): no HBlank or VCOUNT
+	ldrb r1,[r2,#REG_IE]		@interrupt until the normal display sets them up again
+	bic r1,r1,#2
+	strb r1,[r2,#REG_IE]
+	mov r1,#0x18
+	strh r1,[r2,#REG_DISPSTAT]
+	ldr r0,=hblank_palette		@HBlank interrupt: the normal per-line palettes
+	ldr r1,=hblankfptr
+	str r0,[r1]
+	ldr r0,=io_write_tbl		@FF47 and FF69 as normal (bgp_reset below: FF69)
+	ldr r1,=FF47_W
+	str r1,[r0,#0x47*4]
+	ldr r1,=FF69_W
+	str r1,[r0,#0x69*4]
 	mov r1,#0xFFFFFFFF
 	ldr r0,=DIRTY_TILE_BITS
 	mov r2,#48

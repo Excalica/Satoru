@@ -1709,6 +1709,7 @@ void writeconfig()
 	cfg->live_sram=sram_live32;
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate;	//full screen frame rate (0 in older saves: auto)
+	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off;	//full screen per-line palettes (0: on)
 	if(i<0) {	//create new config
 		updatestates(0,0,CONFIGSAVE);
 	} else {		//config already exists, update sram directly (faster)
@@ -1742,6 +1743,7 @@ void readconfig() {
 		memcpy(rtc_slots, cfg->reserved4 + 4, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 		fs_rate = cfg->reserved4[4 + RTC_SLOTS_SIZE];	//full screen frame rate
 		if (fs_rate > 4) fs_rate = 0;
+		fs_linepal_off = cfg->reserved4[5 + RTC_SLOTS_SIZE] & 1;
 		sram_owner=cfg->sram_checksum;
 	}
 }

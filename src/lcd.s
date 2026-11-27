@@ -171,6 +171,7 @@
 	global_func vbldummy
 	.global vblankfptr
 	.global vcountfptr
+	.global hblankfptr
 	global_func vblankinterrupt
 	.global gbc_palette
 	global_func vcountinterrupt
@@ -1662,7 +1663,7 @@ irqhandler:	@r0-r3,r12 are safe to use
 		@---this CAN'T be interrupted
 		ands r0,r1,#0x02		@HBlank: per-line BG palette (only enabled when a game changes BGP mid-frame)
 		strneh r0,[r2,#2]		@IF clear
-		ldrne pc,=hblank_palette
+		ldrne pc,hblankfptr		@hblank_palette, or fs_hblank (fullscreen.s)
 		ands r0,r1,#0x80
 		strneh r0,[r2,#2]		@IF clear
 		ldrne r12,serialfptr
@@ -1714,6 +1715,7 @@ serialfptr: .word RumbleInterrupt
 serialfptr: .word vbldummy
  .endif
 vcountfptr: .word vcountinterrupt
+hblankfptr: .word hblank_palette
 vcountstate: .word 0
 vblankinterrupt:@
 @----------------------------------------------------------------------------
@@ -1734,9 +1736,7 @@ vblankinterrupt:@
 	strb_ r0,vblank_happened
 	
 	bl_long vbl_display		@display_frame, sprites, tiles (fullscreen.s: or the full screen)
-	
-	ldr r0,=do_gba_hdma
-	str r0,vcountfptr
+	str r0,vcountfptr		@from vbl_display: do_gba_hdma, or bgp_vcount (full screen)
 
 	bl_long showfps_
 
