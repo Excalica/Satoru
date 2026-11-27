@@ -1144,8 +1144,8 @@ vbl_display:	@vblank: the display, normal or full screen
 	stmfd sp!,{lr}
 	ldr r0,=stretchmode
 	ldrb r0,[r0]
-	cmp r0,#2
-	bne 1f
+	cmp r0,#2			@2, 3 (4:3)
+	blo 1f
 	ldrb_ r1,_ui_border_visible
 	tst r1,#1
 	bne 1f
@@ -1311,13 +1311,34 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	strh r1,[r2,#REG_BG2CNT]
 	strh r1,[r2,#0x22]		@BG2PB
 	strh r1,[r2,#0x24]		@BG2PC
-	str r1,[r2,#0x28]		@BG2X
 	str r1,[r2,#0x2C]		@BG2Y
 	strh r1,[r2,#REG_BLDMOD]
-	mov r1,#171			@160 -> 240 columns (256/171)
+	ldr r0,=stretchmode
+	ldrb r0,[r0]
+	cmp r0,#3			@4:3: 160 -> 213 columns (256/192) in the middle, from column 13
+	ldreq r1,=-13*192		@(BG2X; the columns left and right show the backdrop, black)
+	str r1,[r2,#0x28]		@BG2X
+	moveq r1,#192
+	movne r1,#171			@160 -> 240 columns (256/171)
 	strh r1,[r2,#0x20]		@BG2PA
 	mov r1,#231			@144 -> 160 lines
 	strh r1,[r2,#0x26]		@BG2PD
+	ldmnefd sp!,{pc}
+	@4:3: BG2 in window 0 (columns 13-226). Outside it the backdrop, which is palette entry 0
+	@(a game colour here), darkened to black. The normal display sets these registers again
+	ldrh r1,[r2,#REG_DISPCNT]
+	orr r1,r1,#0x2000
+	strh r1,[r2,#REG_DISPCNT]
+	ldr r1,=(13<<8)|227
+	strh r1,[r2,#REG_WIN0H]
+	mov r1,#160
+	strh r1,[r2,#REG_WIN0V]
+	ldr r1,=0x00200004		@WININ BG2, WINOUT effects only
+	str r1,[r2,#REG_WININ]
+	mov r1,#0xE0			@brightness decrease of the backdrop
+	strh r1,[r2,#REG_BLDMOD]
+	mov r1,#16
+	strh r1,[r2,#REG_BLDY]
 	ldmfd sp!,{pc}
 
 fs_lparm:	@vblank: per-line palettes on screen? Line 0's back (the HBlank interrupts changed

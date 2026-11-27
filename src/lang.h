@@ -12,7 +12,7 @@ typedef struct {
 	const char *lcdv[4];
 	const char *ewramv[2];
 	const char *colorv[2];
-	const char *screenv[3];
+	const char *screenv[4];
 	const char *fsrate;	//full screen frame rate (ui.c fsrateset)
 	const char *credits;	//main menu: who Satoru builds on (ui.c credits)
 	const char *fslinepal;	//full screen per-line palettes (ui.c fslinepalset)
