@@ -16,7 +16,7 @@
 @ - Not shown: DMG BGP changes within a frame (the frame's palettes), more than two CGB BG
 @   palette sets a frame (fs_render: lines after the first change use the second), OBJ palette
 @   changes within a frame, changes within a line.
-@ - Double buffered: lines go to the back buffer (FS_BACK, EWRAM); full_vblank copies a finished frame
+@ - Double buffered: lines go to the back buffer (FS_BACK/FS_BACK1, EWRAM); full_vblank copies a finished frame
 @   and sets its palettes at once, and no frame is started while one waits (no tearing).
 @ - The mode is on while scanlinehook is full_line_hook (a game reset sets the default one; the
 @   next vblank sets it up again).
@@ -55,11 +55,19 @@
  FS_WINBUF	= FS_STATE + 320	@window tiles
 
  FS_ROW		= 240		@bitmap row length
- FS_BACK	= perline_state + BGP_SIZE	@back buffer, 160 bytes a line (EWRAM: the per-line
-				@palette and sprite state, idle in this mode: full_enter stops its
-				@recording). full_vblank copies a finished frame to the bitmap
-	.if FS_BACK + 160*144 > perline_state + PERLINE_STATE_SIZE
-	.error "the full screen back buffer does not fit perline_state"
+ FS_BACK	= cgbp_state + CP_BUFS	@back buffer, 160 bytes a line (EWRAM: the per-line
+				@palette and sprite buffers, idle in this mode: full_enter stops their
+				@recording). full_vblank copies a finished frame to the bitmap. Their
+				@headers stay out of it (cgbp_frame_end still runs at line 144):
+				@lines 0 to FS_SPLIT-1 in the CGB palette buffers, the rest in the
+				@sprite tables
+ FS_SPLIT	= (objl_state - FS_BACK) / 160
+ FS_BACK1	= objl_state + OL_SAMP
+	.if (FS_BACK & 3) || (FS_BACK1 & 3)
+	.error "the full screen back buffer must be word aligned"
+	.endif
+	.if FS_BACK1 + 160*(144 - FS_SPLIT) > objl_state + OL_SIZE
+	.error "the full screen back buffer does not fit the per-line sprite state"
 	.endif
  FS_READY	= 104		@a finished frame waits in the back buffer
  FS_BASECHG	= 108		@tiles, maps, OAM or palettes changed since the frame in the back
@@ -189,6 +197,8 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	add r2,r1,r1,lsl#2		@line * 160
 	mov r2,r2,lsl#5
 	ldr r0,=FS_BACK
+	cmp r1,#FS_SPLIT
+	ldrge r0,=FS_BACK1 - FS_SPLIT*160
 	add r2,r2,r0
 	str r2,[r12,#FS_DST]
 	cmp r1,#0
@@ -902,7 +912,11 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	.endr
 	add r1,r1,#FS_ROW-160
 	subs r2,r2,#1
-	bne 1b
+	beq 2f
+	cmp r2,#144-FS_SPLIT
+	ldreq r0,=FS_BACK1
+	b 1b
+2:
 	ldmfd sp!,{r4-r11}
 3:	mov r2,#REG_BASE
 	mov r1,#0
