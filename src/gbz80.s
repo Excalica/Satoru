@@ -610,6 +610,9 @@ _31:@	LD SP,#nnnn
 @----------------------------------------------------------------------------
 	opLDIM16
 	mov gb_sp,r0,lsl#16
+	mov r1,gb_sp,asr#23		@SP in $FF00-$FF7F (Mortal Kombat 4 pushes into LCDC):
+	cmn r1,#2			@PUSH through the IO handlers (sp_io_on)
+	ldreq pc,=sp_io_on16
 	fetch 16
 @----------------------------------------------------------------------------
 _32:@	LDD (HL),A	write A to (HL), decr HL
@@ -1688,7 +1691,73 @@ _F8:@	LD HL,SP+dd
 _F9:@	LD SP,HL
 @----------------------------------------------------------------------------
 	mov gb_sp,gb_hl
+	mov r1,gb_sp,asr#23		@SP in $FF00-$FF7F: as _31
+	cmn r1,#2
+	ldreq pc,=sp_io_on8
 	fetch 8
+	.pushsection .text
+@----------------------------------------------------------------------------
+@SP in the IO registers. Mortal Kombat 4's LCD interrupt sets SP to $FF44 and pushes
+@its scroll registers and STAT/LCDC for the next line (the fight's map). push16 writes
+@through memmap_tbl, past the IO handlers, so while SP is in $FF00-$FF7F (LD SP only
+@puts it there) the four PUSHes go through writemem; the first PUSH with SP elsewhere
+@puts the normal ones back. Other games never run this.
+@----------------------------------------------------------------------------
+sp_io_on16:
+	bl sp_io_install
+	fetch 16
+sp_io_on8:
+	bl sp_io_install
+	fetch 8
+sp_io_install:
+	ldr r0,=_C5io
+	str r0,[gb_optbl,#0xC5*4]
+	ldr r0,=_D5io
+	str r0,[gb_optbl,#0xD5*4]
+	ldr r0,=_E5io
+	str r0,[gb_optbl,#0xE5*4]
+	ldr r0,=_F5io
+	str r0,[gb_optbl,#0xF5*4]
+	bx lr
+_C5io:
+	mov r0,gb_bc,lsr#16
+	b push_io
+_D5io:
+	mov r0,gb_de,lsr#16
+	b push_io
+_E5io:
+	mov r0,gb_hl,lsr#16
+	b push_io
+_F5io:
+	encodeFLG
+	orr r0,r0,gb_a,lsr#16
+push_io:	@r0 = the 16-bit value
+	mov r1,gb_sp,asr#23
+	cmn r1,#2
+	bne 1f
+	str r0,[sp,#-4]!
+	sub gb_sp,gb_sp,#0x00010000	@high byte to SP-1, low byte to SP-2, as the CPU
+	mov addy,gb_sp,lsr#16
+	mov r0,r0,lsr#8
+	writemem
+	ldr r0,[sp],#4
+	sub gb_sp,gb_sp,#0x00010000
+	mov addy,gb_sp,lsr#16
+	and r0,r0,#0xFF
+	writemem
+	fetch 16
+1:	ldr r1,=_C5			@SP is out of the IO registers again: normal PUSH
+	str r1,[gb_optbl,#0xC5*4]
+	ldr r1,=_D5
+	str r1,[gb_optbl,#0xD5*4]
+	ldr r1,=_E5
+	str r1,[gb_optbl,#0xE5*4]
+	ldr r1,=_F5
+	str r1,[gb_optbl,#0xF5*4]
+	push16
+	fetch 16
+	.ltorg
+	.popsection
 @----------------------------------------------------------------------------
 _FA:@	LD A,(nnnn)	load A from (nnnn)
 @----------------------------------------------------------------------------
