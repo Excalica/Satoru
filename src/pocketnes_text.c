@@ -375,7 +375,7 @@ void drawtextl(int row,const char *str,int hilite, int len)
 		}
 		map_add = 0x1000 * FONT_PALETTE_NUMBER + hilite * 0x1000;
 		space = lookup_character(' ');
-		inner_space = main_ui_selection >= 0 ? lookup_character(BLACK_SPACE_CHAR) : space;
+		inner_space = main_ui_selection >= 0 ? lookup_character(BLACK_SPACE_CHAR) + 0x1000 * FONT_PALETTE_NUMBER : space;
 		asterisk = lookup_character('>') + map_add;
 		
 		if (marker)
