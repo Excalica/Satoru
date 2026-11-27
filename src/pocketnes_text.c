@@ -127,6 +127,26 @@ void loadfont()
 {
 	//memcpy32(FONT_MEM,(const u32*)&font, font_size);
 	LZ77UnCompVram((const u32*)&font_lz77,FONT_MEM);
+	//Every glyph but the empty space tile gets a black background (colour 1 is black in both font
+	//palettes): in Display settings the game shows behind the menu, and the text stays readable
+	//there while empty cells keep showing the game.
+	{
+		u32 *t = (u32*)FONT_MEM;
+		int words = (*(const u32*)&font_lz77 >> 8) / 4;
+		int i, j;
+		for (i = 0; i < words; i += 8)
+		{
+			u32 any = 0;
+			for (j = 0; j < 8; j++) any |= t[i + j];
+			if (!any) continue;
+			for (j = 0; j < 8; j++)
+			{
+				u32 x = t[i + j], z = x | (x >> 1);
+				z |= z >> 2;
+				t[i + j] = x | (~z & 0x11111111u);
+			}
+		}
+	}
 }
 void loadfontpal()
 {
@@ -248,8 +268,10 @@ void drawtext_secondary(int row, const char *str, int hilite)
 //In-game menu (ui.c) tiles: VRAM has no free tiles, so while that menu is open the glyphs of six
 //characters its texts never use are solid squares in palette colours 10-15 (fontpal.bin), with a
 //1-pixel gap right and below. The S logo and the menu icons are made of them. loadfont() brings the
-//glyphs back, and the ROM menu (main_ui_selection -1) never gets them.
-const char menu_tile_chars[6] = { '#', '$', '%', '[', ']', '_' };
+//glyphs back, and the ROM menu (main_ui_selection -1) never gets them. A seventh, '&', becomes a
+//black space: drawtextl() uses it for spaces inside a text, so the text has one black background.
+const char menu_tile_chars[7] = { '#', '$', '%', '[', ']', '_', '&' };
+#define BLACK_SPACE_CHAR '&'
 
 void make_ui_visible()
 {
@@ -263,12 +285,19 @@ void make_ui_visible()
 		for (i = 0; i < 6; i++)
 		{
 			u32 *t = (u32*)((u8*)MEM_VRAM + FONT_CHAR_PAGE*16384) + lookup_character(menu_tile_chars[i]) * 8;
-			u32 row = ((10 + i) * 0x11111111u) & 0x0FFFFFFF;
+			u32 row = (((10 + i) * 0x11111111u) & 0x0FFFFFFF) | 0x10000000;	//gap black, as the glyphs
 			for (y = 0; y < 7; y++)
 			{
 				t[y] = row;
 			}
-			t[7] = 0;
+			t[7] = 0x11111111;
+		}
+		{
+			u32 *t = (u32*)((u8*)MEM_VRAM + FONT_CHAR_PAGE*16384) + lookup_character(BLACK_SPACE_CHAR) * 8;
+			for (y = 0; y < 8; y++)
+			{
+				t[y] = 0x11111111;	//colour 1: black
+			}
 		}
 	}
 	//cls(3);
@@ -336,8 +365,9 @@ void drawtextl(int row,const char *str,int hilite, int len)
 		u16 *here=SCREENBASE+(row&0x1F)*32;
 		int i=0;
 		u16 asterisk;
-		u16 space;
+		u16 space, inner_space;
 		int map_add;
+		extern int main_ui_selection;
 		int marker = hilite >= 0;	//hilite < 0: no marker column, -1 normal, -2 highlighted
 		if (!marker)
 		{
@@ -345,6 +375,7 @@ void drawtextl(int row,const char *str,int hilite, int len)
 		}
 		map_add = 0x1000 * FONT_PALETTE_NUMBER + hilite * 0x1000;
 		space = lookup_character(' ');
+		inner_space = main_ui_selection >= 0 ? lookup_character(BLACK_SPACE_CHAR) : space;
 		asterisk = lookup_character('>') + map_add;
 		
 		if (marker)
@@ -356,7 +387,7 @@ void drawtextl(int row,const char *str,int hilite, int len)
 		
 		while(str[i]>=' ' && i<29 && i <len)
 		{
-			here[i]=(u16)(lookup_character(str[i])+map_add);
+			here[i]=(u16)(str[i] == ' ' ? inner_space : lookup_character(str[i])+map_add);
 			i++;
 		}
 		for(;i<29;i++)
@@ -379,7 +410,9 @@ void drawtextl(int row,const char *str,int hilite, int len)
 		}
 		while (str[i]>=' ' && i<n)
 		{
-			*dest++=str[i++]+hi;
+			extern int main_ui_selection;
+			char c = str[i++];
+			*dest++ = (c == ' ' && main_ui_selection >= 0) ? BLACK_SPACE_CHAR : c+hi;
 		}
 		for (;i<n;i++)
 		{
