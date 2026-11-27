@@ -6,6 +6,40 @@
 
 ## English
 
+### v0.13a (2026-11-27)
+
+**Fixed**
+- **LEGO Racers** hung on the logo screen at start-up.
+- **LEGO Racers:** in races the sky, clouds, road and status bar had wrong colours. Palette writes while the screen is being drawn are now ignored, as on hardware.
+
+**Faster**
+- **LEGO Racers:** races from about 70% to about 85% speed.
+- **Mickey's Racing Adventure:** the overworld from 60% to full speed.
+
+**Tested**
+- **Gex – Enter the Gecko** runs at full speed. Note: the logos at the start only advance with the **B button**. A and Start do nothing there; the game does the same on hardware.
+- **Mickey's Racing Adventure:** intro, menus, cutscenes, overworld and saving work. Races have not been tested yet.
+- Test ROMs: 206 of 916 pass, as before.
+
+**Downloads**
+
+| File | For |
+|---|---|
+| `satoru_v0.13a.gba` | all flash carts |
+| `satoru_v0.13a_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.13a_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.13a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.13a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.13a_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.13a_rumble.gba` | carts with rumble on GPIO pin 3 |
+
+**Known issues**
+- Demanding double-speed GBC games can run slightly below full speed (Rayman 2: about 94%).
+- LEGO Racers' races run at about 85% speed.
+- The menu font has no accents or umlauts, so the translations are written without them.
+- For the safest saving, use a cart with 64 KB of SRAM. With 32 KB, wait a few seconds after saving in a game before switching off.
+- This is an alpha version. Please back up important saves.
+
 ### v0.12a (2026-11-27)
 
 **Fixed**
@@ -78,6 +112,40 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### v0.13a (27.11.2026)
+
+**Behoben**
+- **LEGO Racers** blieb beim Start auf dem Logo hängen.
+- **LEGO Racers:** Im Rennen hatten Himmel, Wolken, Straße und Statusleiste falsche Farben. Palettenschreibzugriffe, während das Bild gezeichnet wird, werden jetzt wie auf echter Hardware ignoriert.
+
+**Schneller**
+- **LEGO Racers:** Rennen von etwa 70 % auf etwa 85 % Geschwindigkeit.
+- **Mickey's Racing Adventure:** Die Oberwelt von 60 % auf volle Geschwindigkeit.
+
+**Getestet**
+- **Gex – Enter the Gecko** läuft mit voller Geschwindigkeit. Hinweis: Die Logos am Anfang lassen sich nur mit der **B-Taste** weiterschalten. A und Start reagieren dort nicht; das Spiel verhält sich auf echter Hardware genauso.
+- **Mickey's Racing Adventure:** Intro, Menüs, Zwischensequenzen, Oberwelt und Speichern funktionieren. Rennen sind noch nicht getestet.
+- Test-ROMs: 206 von 916 bestanden, wie bisher.
+
+**Downloads**
+
+| Datei | Für |
+|---|---|
+| `satoru_v0.13a.gba` | alle Flashmodule |
+| `satoru_v0.13a_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.13a_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.13a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.13a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.13a_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.13a_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+
+**Bekannte Einschränkungen**
+- Anspruchsvolle GBC-Spiele mit doppeltem CPU-Takt laufen teils etwas unter voller Geschwindigkeit (Rayman 2: etwa 94 %).
+- Die Rennen von LEGO Racers laufen mit etwa 85 % Geschwindigkeit.
+- Die Menüschrift hat keine Umlaute und Akzente, daher sind die Übersetzungen ohne sie geschrieben.
+- Für größtmögliche Datensicherheit ein Modul mit 64 KB SRAM verwenden. Bei 32 KB nach dem Speichern im Spiel einige Sekunden warten, bevor ausgeschaltet wird.
+- Alpha-Version: Bitte wichtige Spielstände sichern.
 
 ### v0.12a (27.11.2026)
 
@@ -152,6 +220,40 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### v0.13a (27/11/2026)
+
+**Corregido**
+- **LEGO Racers** se quedaba colgado en la pantalla del logo al arrancar.
+- **LEGO Racers:** en las carreras el cielo, las nubes, la carretera y la barra de estado tenían colores incorrectos. Las escrituras de paleta mientras se dibuja la pantalla ahora se ignoran, como en el hardware.
+
+**Más rápido**
+- **LEGO Racers:** carreras de aproximadamente el 70 % al 85 % de velocidad.
+- **Mickey's Racing Adventure:** el mapa del mundo del 60 % a velocidad completa.
+
+**Probado**
+- **Gex – Enter the Gecko** funciona a velocidad completa. Nota: los logos del principio solo avanzan con el **botón B**. A y Start no hacen nada ahí; el juego se comporta igual en el hardware.
+- **Mickey's Racing Adventure:** la intro, los menús, las escenas, el mapa del mundo y el guardado funcionan. Las carreras aún no se han probado.
+- ROMs de prueba: 206 de 916 superadas, como antes.
+
+**Descargas**
+
+| Archivo | Para |
+|---|---|
+| `satoru_v0.13a.gba` | todos los flashcarts |
+| `satoru_v0.13a_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.13a_everdrive_SATR.gba` | EverDrive GBA con código SATR – versión de prueba |
+| `satoru_v0.13a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.13a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.13a_superchis.gba` | SuperChis / SuperCard (SuperFW) – versión de prueba |
+| `satoru_v0.13a_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
+
+**Problemas conocidos**
+- Algunos juegos de GBC exigentes a doble velocidad pueden ir algo por debajo de la velocidad completa (Rayman 2: alrededor del 94 %).
+- Las carreras de LEGO Racers funcionan a aproximadamente el 85 % de velocidad.
+- La fuente del menú no tiene tildes ni eñes, así que las traducciones se escriben sin ellas.
+- Para guardar con la máxima seguridad, usa un cartucho con 64 KB de SRAM. Con 32 KB, espera unos segundos tras guardar en el juego antes de apagar.
+- Es una versión alpha. Haz copia de seguridad de tus partidas importantes.
+
 ### v0.12a (27/11/2026)
 
 **Corregido**
@@ -225,6 +327,40 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### v0.13a (27/11/2026)
+
+**Corrigé**
+- **LEGO Racers** se bloquait sur l'écran du logo au démarrage.
+- **LEGO Racers :** pendant les courses, le ciel, les nuages, la route et la barre d'état avaient de mauvaises couleurs. Les écritures de palette pendant le dessin de l'écran sont maintenant ignorées, comme sur le matériel.
+
+**Plus rapide**
+- **LEGO Racers :** courses d'environ 70 % à environ 85 % de la vitesse.
+- **Mickey's Racing Adventure :** la carte du monde de 60 % à la pleine vitesse.
+
+**Testé**
+- **Gex – Enter the Gecko** tourne à pleine vitesse. Remarque : les logos du début ne défilent qu'avec le **bouton B**. A et Start n'y réagissent pas ; le jeu fait de même sur le matériel.
+- **Mickey's Racing Adventure :** l'intro, les menus, les cinématiques, la carte du monde et la sauvegarde fonctionnent. Les courses n'ont pas encore été testées.
+- ROM de test : 206 sur 916 réussies, comme avant.
+
+**Téléchargements**
+
+| Fichier | Pour |
+|---|---|
+| `satoru_v0.13a.gba` | tous les linkers |
+| `satoru_v0.13a_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.13a_everdrive_SATR.gba` | EverDrive GBA avec le code SATR – build de test |
+| `satoru_v0.13a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.13a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.13a_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.13a_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+
+**Problèmes connus**
+- Certains jeux GBC exigeants en double vitesse peuvent tourner un peu en dessous de la vitesse normale (Rayman 2 : environ 94 %).
+- Les courses de LEGO Racers tournent à environ 85 % de la vitesse.
+- La police du menu n'a ni accents ni trémas, les traductions sont donc écrites sans.
+- Pour sauvegarder en toute sécurité, utilisez une cartouche avec 64 Ko de SRAM. Avec 32 Ko, attendez quelques secondes après avoir sauvegardé dans un jeu avant d'éteindre.
+- C'est une version alpha. Sauvegardez vos parties importantes.
+
 ### v0.12a (27/11/2026)
 
 **Corrigé**
@@ -297,6 +433,40 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### v0.13a (27/11/2026)
+
+**Corretto**
+- **LEGO Racers** si bloccava sulla schermata del logo all'avvio.
+- **LEGO Racers:** nelle gare il cielo, le nuvole, la strada e la barra di stato avevano colori sbagliati. Le scritture della palette mentre lo schermo viene disegnato ora vengono ignorate, come sull'hardware.
+
+**Più veloce**
+- **LEGO Racers:** gare da circa il 70 % a circa l'85 % della velocità.
+- **Mickey's Racing Adventure:** la mappa del mondo dal 60 % alla piena velocità.
+
+**Testato**
+- **Gex – Enter the Gecko** funziona a piena velocità. Nota: i loghi all'inizio si saltano solo con il **tasto B**. A e Start lì non fanno nulla; il gioco si comporta allo stesso modo sull'hardware.
+- **Mickey's Racing Adventure:** intro, menu, filmati, mappa del mondo e salvataggio funzionano. Le gare non sono ancora state testate.
+- ROM di test: 206 su 916 superate, come prima.
+
+**Download**
+
+| File | Per |
+|---|---|
+| `satoru_v0.13a.gba` | tutte le flashcart |
+| `satoru_v0.13a_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.13a_everdrive_SATR.gba` | EverDrive GBA con codice SATR – build di test |
+| `satoru_v0.13a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.13a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.13a_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.13a_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+
+**Problemi noti**
+- Alcuni giochi GBC impegnativi a doppia velocità possono girare un po' sotto la velocità piena (Rayman 2: circa 94 %).
+- Le gare di LEGO Racers girano a circa l'85 % della velocità.
+- Il font del menu non ha accenti né dieresi, quindi le traduzioni sono scritte senza.
+- Per salvare nel modo più sicuro, usa una cartuccia con 64 KB di SRAM. Con 32 KB, aspetta qualche secondo dopo aver salvato nel gioco prima di spegnere.
+- È una versione alpha. Fai una copia dei salvataggi importanti.
 
 ### v0.12a (27/11/2026)
 
