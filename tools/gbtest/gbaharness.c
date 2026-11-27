@@ -23,6 +23,7 @@
  *                       changed it and r0-r15 before it ran, then "hit" or "timeout"
  *   dma                 per DMA channel: control, next source and next destination
  *   regs                r0-r15 and cpsr
+ *   ssave SLOT / sload SLOT  save / restore the whole machine state in memory slot 0-15 (not the save file)
  *   quit
  */
 #include <mgba/core/core.h>
@@ -317,6 +318,14 @@ int main(int argc, char** argv) {
 			for (int i = 0; i < 4; ++i) {
 				struct GBADMA* d = &gba->memory.dma[i];
 				printf("%04x %08x %08x%c", d->reg, d->nextSource, d->nextDest, i == 3 ? '\n' : ' ');
+			}
+		} else if ((!strcmp(cmd, "ssave") || !strcmp(cmd, "sload")) && n >= 2 && a < 16) {
+			static void* slots[16];
+			if (!slots[a]) {
+				slots[a] = malloc(core->stateSize(core));
+			}
+			if (cmd[1] == 's' ? !core->saveState(core, slots[a]) : !core->loadState(core, slots[a])) {
+				printf("error state\n");
 			}
 		} else if (!strcmp(cmd, "regs")) {
 			for (int i = 0; i < 16; ++i) {
