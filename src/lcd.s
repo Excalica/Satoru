@@ -4150,7 +4150,54 @@ FF41_more:
 	cmp r1,#0xA6
 	beq .L_we_are_and_hl
 	
+	@are we F2 'ld a,(FF00+c)' with c=$41?
+	cmp r1,#0xF2
+	beq .L_we_are_ld_a_c
+	
 	b ff41_notsupported
+
+.L_we_are_ld_a_c:
+	@ld a,(ff00+c) \ and 3 \ dec a \ jr nz/z, back (c=$41; Mickey's Racing Adventure waits
+	@for VBlank so): 8 * 4 cycles per repetition
+	and r0,gb_bc,#0x00FF0000
+	cmp r0,#0x00410000
+	bne ff41_notsupported
+	ldrb r0,[gb_pc]
+	ldrb r1,[gb_pc,#1]
+	ldrb r2,[gb_pc,#2]
+	cmp r0,#0xE6
+	cmpeq r1,#0x03
+	cmpeq r2,#0x3D
+	bne ff41_notsupported
+	ldrb r0,[gb_pc,#3]
+	ldrb r1,[gb_pc,#4]
+	cmp r1,#0xFA
+	bne ff41_notsupported
+	cmp r0,#0x20			@jr nz: until mode 1
+	ldreq r12,=FF41_want_mode1_line
+	beq add_handler
+	cmp r0,#0x28			@jr z: while mode 1
+	ldreq r12,=FF41_want_not_mode1_8
+	beq add_handler
+	b ff41_notsupported
+
+FF41_want_mode1_line:	@ROM: a loop waiting for STAT mode 1 (VBlank) ends this line, except
+	@line 143: skipping that left the loop's last instructions for line 144, where the
+	@VBlank interrupt then came before the loop saw mode 1 (as in ff44_want_ge)
+	and r2,r0,#3
+	cmp r2,#1
+	bxeq lr
+	ldrb_ r2,scanline
+	cmp r2,#143
+	andne cycles,cycles,#CYC_MASK
+	bx lr
+
+FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 8 M-cycles per pass
+	ldr r1,=0x00082000
+	and r2,r0,#3
+	cmp r2,#1
+	ldreq pc,=stealcycles
+	bx lr
 	
 .L_we_are_ld_a:
 	@we are ld a,(FF00+41) ...
