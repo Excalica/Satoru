@@ -36,6 +36,7 @@ void brightset(void);
 void multiboot(void);
 void restart(void);
 void exit_(void);
+void credits(void);
 void sleep_(void);
 void fadetowhite(void);
 void swapAB(void);

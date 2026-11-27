@@ -107,7 +107,7 @@ const fptr multifnlist[]={autoBset,autoAset,langset,ui3,ui2,ui4,
 #if MULTIBOOT
 multiboot,
 #endif
-sleep_,restart,exit_};
+sleep_,restart,exit_,credits};
 
 const fptr fnlist1[]={autoBset,autoAset,langset,ui3,ui2,ui4,
 #if MULTIBOOT
@@ -120,7 +120,7 @@ sleep_,
 #if GOMULTIBOOT
 go_multiboot,
 #endif
-restart,exit_};
+restart,exit_,credits};
 
 const fptr fnlist2[]={vblset,fpsset,sleepset,swapAB,autostateset,
 #if SPEEDHACKS_OLD
@@ -501,15 +501,11 @@ void drawui1()
 	strcat(str,L->on);
 	strcat(str,hostname[(u32)gbaversion]);
 	drawtext(2,str,-1);
-	drawtext(3," ###",-1);
+	strcpy(str," ###  ");
+	strcat(str,L->by);
+	drawtext(3,str,-1);
 	drawtext(4,"   $",-1);
 	drawtext(5," $$$",-1);
-	{	//footer, right-aligned
-		int n = strlen(L->by);
-		memset(str,' ',29 - n);
-		strcpy(str + 29 - n, L->by);
-		drawtext(19,str,-1);
-	}
 
 	//menu tiles: [ orange, # cyan, $ blue, ] violet, % green, _ red
 	row=item1(row,"[ ",L->bauto,L->onoff[autoB]);
@@ -536,6 +532,7 @@ void drawui1()
 	}
 	row=item1(row,"[ ",L->restart,0);
 	row=item1(row,"_ ",L->exit,0);
+	row=item1(row,"# ",L->credits,0);
 	
 	selected = oldsel;
 }
@@ -700,6 +697,81 @@ void multiboot()
 	}
 }
 #endif
+
+//Credits (main menu): the people and projects Satoru builds on, as in the README's list.
+//Pages of up to 16 lines, separated by 0; names and project names are not translated. No #, $, %,
+//[, ], _ or &: menu tiles in this font (pocketnes_text.c)
+static const char *const credits_text[] = {
+	"FluBBa - Goomba",
+	"Dwedit - Goomba Color",
+	"EvilJagaGenius (Jaga) -",
+	"   Jagoomba Color",
+	"Minucce, Sterophonick,",
+	"EZ-Flash, Nuvie, Radimerry,",
+	"Therealteamplayer -",
+	"   Jagoomba Color",
+	"Michele Primavera",
+	"   (michyprima) - MiGoomba,",
+	"   Maelle",
+	"Excalica - Exjagoombacolor,",
+	"   Satoru",
+	"Endrift - mGBA",
+	"Lior Halphon (LIJI32) -",
+	"   SameBoy",
+	0,
+	"Sindre Aamas, libretro -",
+	"   Gambatte",
+	"Nintendo Power 62-83 -",
+	"   Super Game Boy palettes",
+	"gbdev - Pan Docs",
+	"Markus F.X.J. Oberhumer -",
+	"   miniLZO",
+	"c-sp - game-boy-test-roms",
+	"aaaaaa123456789 - rtc3test",
+	"pret - pokecrystal",
+	0,
+};
+
+void credits()
+{
+	const char *const *line = credits_text;
+	const char *const *end = credits_text + ARRSIZE(credits_text);
+	int page = 1, pages = 0, key, row;
+	for (line = credits_text; line < end; line++)
+	{
+		pages += !*line;
+	}
+	line = credits_text;
+	while (line < end)
+	{
+		cls(2);
+		strcpy(str, " # ");
+		strcat(str, L->credits);
+		row = strlen(str);			//" 1/2"
+		str[row] = ' ';
+		str[row + 1] = '0' + page++;
+		str[row + 2] = '/';
+		str[row + 3] = '0' + pages;
+		str[row + 4] = 0;
+		drawtext(33, str, -2);
+		for (row = 35; *line; line++, row++)
+		{
+			drawtext(row, (char *)*line, 0);
+		}
+		line++;
+		if (page == 2)
+		{
+			scrolll(0);
+		}
+		waitkey();
+	}
+	drawui1();
+	scrollr(0);
+	do {				//until the key is let go (as subui)
+		waitframe();
+		key = ~REG_P1;
+	} while (key & (A_BTN + B_BTN + START));
+}
 
 void restart()
 {
