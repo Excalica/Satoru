@@ -96,6 +96,7 @@
  FS_BFRAME	= 120		@GB frame fs_basecheck ran for (line 0 can come twice)
  FS_STALE	= 828		@the bitmap is from before the game's LCD went off: white until
 				@a new frame is ready (Zelda DX: the title, between its white frames)
+ FS_SMH		= 832		@sprite height FS_SMASK was built for, | line of the last DMA << 8
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
  FS_X		= 0x06008800	@more state in page 0's lines 144-159 (never shown): per line the
  FS_LREG	= FS_X		@registers it was drawn with (2 words), the OAM and the palettes
@@ -106,6 +107,10 @@
 				@tile addressing, FS_GEN)
  FS_GEN		= 124		@maps written: the tile row caches are stale
  FS_SMASK	= FS_CWIN + 264	@sprites on each line (fs_render, line 0): 144 x 2 words
+ FS_OAMS	= FS_SMASK + 1152	@the OAM FS_SMASK was built from (160 bytes)
+	.if FS_OAMS + 160 > 0x06000000 + 160*FS_ROW
+	.error "full screen state past page 0"
+	.endif
 
 	.global full_line_hook
 	global_func full_leave
@@ -463,33 +468,48 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	@--- sprites
 	ldr r12,=FS_STATE
 	ldr r9,[r12,#FS_LCDC]
-	ldrb_ r0,gboamdirty		@the OAM the game sees (as OAM_R_rom)
-	tst r0,#0x80
-	ldr_ r6,gb_oam_buffer_writing
-	beq 0f
-	ldr_ r6,gb_oam_buffer_screen
-0:	ldr r11,[r12,#FS_N]
+	ldr r11,[r12,#FS_N]
 	tst r9,#4
 	moveq r7,#8
 	movne r7,#16
-	cmp r11,#0			@line 0: which sprites are on which line (FS_SMASK: 2 words a
-	bne 0f				@line, bit = OAM entry), so a line only reads its own
-	ldr r2,=FS_SMASK
+	ldr r0,=oband_state		@line of the last OAM DMA during the lines (ob_dma; 0: none
+	ldrb r0,[r0,#OB_START]		@this frame)
+	orr r0,r7,r0,lsl#8
+	cmp r11,#0			@line 0: a copy of the OAM (FS_OAMS) and which of its sprites
+	beq 5f				@are on which line (FS_SMASK: 2 words a line, bit = OAM
+	ldr r1,[r12,#FS_SMH]		@entry), so a line only reads its own. Again after a DMA
+	cmp r1,r0			@(Shantae, Moorhuhn 2) or when the sprite height changes
+	beq 0f				@(Dragon Warrior III: 8x8 at line 0, 8x16 below its text box)
+5:	str r0,[r12,#FS_SMH]
+	ldrb_ r0,gboamdirty		@the OAM the game sees (as OAM_R_rom)
+	tst r0,#0x80
+	ldreq_ r1,gb_oam_buffer_writing
+	ldrne_ r1,gb_oam_buffer_screen
+	ldr r6,=FS_OAMS
+	mov r3,#40
+1:	ldr r0,[r1],#4
+	str r0,[r6],#4
+	subs r3,r3,#1
+	bne 1b
+	sub r6,r6,#160
+	ldr r2,=FS_SMASK		@from this line on (the lines before are drawn)
+	add r2,r2,r11,lsl#3
 	mov r0,#0
-	mov r3,#288
-1:	str r0,[r2],#4
+	mov r1,#0
+	rsb r3,r11,#144
+1:	stmia r2!,{r0,r1}
 	subs r3,r3,#1
 	bne 1b
 	mov r5,#0
 1:	ldrb r0,[r6,r5]			@Y
 	subs r0,r0,#16			@top
 	add r1,r0,r7			@bottom
-	cmp r1,#0
+	cmp r1,r11
 	ble 3f
 	cmp r0,#144
 	bge 3f
-	cmp r0,#0
-	movlt r0,#0
+	cmp r0,r11
+	movlt r0,r11
 	cmp r1,#144
 	movgt r1,#144
 	mov r8,r5,lsr#2			@OAM entry
@@ -509,7 +529,8 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 3:	add r5,r5,#4
 	cmp r5,#160
 	bne 1b
-0:	tst r9,#2			@sprites off on this line (the mask is built at line 0
+0:	ldr r6,=FS_OAMS
+	tst r9,#2			@sprites off on this line (the mask is built at line 0
 	beq 4f				@either way: Mortal Kombat 4 turns them on at line 14)
 	ldr r2,=FS_SMASK		@this line's sprites, at most 10 in OAM order
 	add r2,r2,r11,lsl#3
