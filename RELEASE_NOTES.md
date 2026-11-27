@@ -6,6 +6,40 @@
 
 ## English
 
+### v0.15a (2026-11-27)
+
+**New: full screen**
+- **Display Settings -> Screen -> Full**: the Game Boy picture over the whole GBA screen (240x160). It is drawn in software, double buffered (no tearing). A note when switching it on says that only some games run smoothly with it.
+- Speed in full screen (measured in intros and title screens): Tetris, LEGO Racers, Gex, Croc 100%; Rayman 2 about 99%; Mickey's Racing Adventure about 94%; Pokémon Crystal about 87%; Croc 2 about 81%; Pokémon Blue about 80%; Pokémon Gold about 77%; Polished Crystal in the overworld about 70%.
+- **Full screen fps: Auto / 60 / 30 / 20 / 15**: how often full screen draws a frame. Auto: every 2nd frame while the game keeps up, every 4th while it is behind. Fewer frames leave more time to the game.
+- **Full screen line pal.: ON / OFF** (On by default): colours that change from line to line, as in normal mode. LEGO Racers' logos, Mickey's Racing Adventure's intro and Croc 2's cut scenes now look as on hardware. Off: at most two palette sets a frame.
+
+**Menu**
+- New last entry **Credits**: the people and projects Satoru builds on. "by Excalica" moved up beside the logo.
+
+**Fixed**
+- `tools/satorusave.py`: importing a save with a clock (Pokémon Gold/Silver/Crystal and hacks) into a GBA save without settings set the game mode to "GB". GBC-only games such as Polished Crystal then crashed to their error screen. New settings now get Satoru's defaults.
+
+**Downloads**
+
+| File | For |
+|---|---|
+| `satoru_v0.15a.gba` | all flash carts |
+| `satoru_v0.15a_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.15a_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.15a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.15a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.15a_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.15a_rumble.gba` | carts with rumble on GPIO pin 3 |
+
+**Known issues**
+- Demanding double-speed GBC games can run slightly below full speed (Rayman 2: about 94%).
+- Full screen is drawn in software: many games run below full speed with it (see above). Per-line sprite effects are not shown in full screen.
+- LEGO Racers' races run at about 85% speed.
+- The menu font has no accents or umlauts, so the translations are written without them.
+- For the safest saving, use a cart with 64 KB of SRAM. With 32 KB, wait a few seconds after saving in a game before switching off.
+- This is an alpha version. Please back up important saves.
+
 ### v0.14a (2026-11-27)
 
 **New: automatic colours for Game Boy games**
@@ -149,6 +183,40 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### v0.15a (27.11.2026)
+
+**Neu: Vollbild**
+- **Anzeige -> Bild -> Vollbild**: das Game-Boy-Bild über den ganzen GBA-Bildschirm (240x160). Es wird per Software gezeichnet und doppelt gepuffert (kein Bildreißen). Beim Einschalten weist ein Hinweis darauf hin, dass nur einige Spiele damit flüssig laufen.
+- Geschwindigkeit im Vollbild (gemessen in Intros und Titelbildern): Tetris, LEGO Racers, Gex, Croc 100 %; Rayman 2 etwa 99 %; Mickey's Racing Adventure etwa 94 %; Pokémon Kristall etwa 87 %; Croc 2 etwa 81 %; Pokémon Blau etwa 80 %; Pokémon Gold etwa 77 %; Polished Crystal in der Oberwelt etwa 70 %.
+- **Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15**: wie oft das Vollbild ein Bild zeichnet. Auto: jedes 2. Bild, solange das Spiel mithält, jedes 4., wenn es zurückliegt. Weniger Bilder lassen dem Spiel mehr Zeit.
+- **Vollbild, Zeilenpal.: AN / AUS** (standardmäßig an): Farben, die sich von Zeile zu Zeile ändern, wie im Normalmodus. Die Logos von LEGO Racers, das Intro von Mickey's Racing Adventure und die Zwischensequenzen von Croc 2 sehen jetzt aus wie auf echter Hardware. Aus: höchstens zwei Farbsätze pro Bild.
+
+**Menü**
+- Neuer letzter Punkt **Credits**: die Personen und Projekte, auf denen Satoru aufbaut. „von Excalica“ steht jetzt oben neben dem Logo.
+
+**Behoben**
+- `tools/satorusave.py`: Wurde ein Spielstand mit Uhr (Pokémon Gold/Silber/Kristall und Hacks) in eine GBA-Speicherdatei ohne Einstellungen importiert, stand der Spielmodus auf „GB“. Reine GBC-Spiele wie Polished Crystal stürzten dann auf ihren Fehlerbildschirm ab. Neue Einstellungen bekommen jetzt Satorus Standardwerte.
+
+**Downloads**
+
+| Datei | Für |
+|---|---|
+| `satoru_v0.15a.gba` | alle Flashmodule |
+| `satoru_v0.15a_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.15a_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.15a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.15a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.15a_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.15a_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+
+**Bekannte Einschränkungen**
+- Anspruchsvolle GBC-Spiele mit doppeltem CPU-Takt laufen teils etwas unter voller Geschwindigkeit (Rayman 2: etwa 94 %).
+- Das Vollbild wird per Software gezeichnet: Viele Spiele laufen damit unter voller Geschwindigkeit (siehe oben). Sprite-Effekte pro Zeile werden im Vollbild nicht dargestellt.
+- Die Rennen von LEGO Racers laufen mit etwa 85 % Geschwindigkeit.
+- Die Menüschrift hat keine Umlaute und Akzente, daher sind die Übersetzungen ohne sie geschrieben.
+- Für größtmögliche Datensicherheit ein Modul mit 64 KB SRAM verwenden. Bei 32 KB nach dem Speichern im Spiel einige Sekunden warten, bevor ausgeschaltet wird.
+- Alpha-Version: Bitte wichtige Spielstände sichern.
 
 ### v0.14a (27.11.2026)
 
@@ -294,6 +362,40 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### v0.15a (27/11/2026)
+
+**Nuevo: pantalla completa**
+- **Pantalla -> Imagen -> Completa**: la imagen de Game Boy en toda la pantalla de la GBA (240x160). Se dibuja por software, con doble búfer (sin desgarro). Al activarla, un aviso indica que solo algunos juegos van fluidos con ella.
+- Velocidad en pantalla completa (medida en intros y pantallas de título): Tetris, LEGO Racers, Gex, Croc 100 %; Rayman 2 aprox. 99 %; Mickey's Racing Adventure aprox. 94 %; Pokémon Cristal aprox. 87 %; Croc 2 aprox. 81 %; Pokémon Azul aprox. 80 %; Pokémon Oro aprox. 77 %; Polished Crystal en el mapa aprox. 70 %.
+- **Completa, fps: Auto / 60 / 30 / 20 / 15**: cada cuánto dibuja un fotograma la pantalla completa. Auto: uno de cada 2 mientras el juego va a tiempo, uno de cada 4 cuando se retrasa. Menos fotogramas dejan más tiempo al juego.
+- **Completa, pal./linea: SI / NO** (activado por defecto): colores que cambian de una línea a otra, como en el modo normal. Los logos de LEGO Racers, la intro de Mickey's Racing Adventure y las escenas de Croc 2 se ven ahora como en el hardware. Desactivado: como mucho dos juegos de paletas por imagen.
+
+**Menú**
+- Nueva última entrada **Creditos**: las personas y proyectos en los que se basa Satoru. "por Excalica" pasa arriba, junto al logo.
+
+**Corregido**
+- `tools/satorusave.py`: al importar una partida con reloj (Pokémon Oro/Plata/Cristal y hacks) en un archivo de guardado de GBA sin ajustes, el modo de juego quedaba en "GB". Los juegos solo para GBC como Polished Crystal fallaban entonces con su pantalla de error. Los ajustes nuevos reciben ahora los valores por defecto de Satoru.
+
+**Descargas**
+
+| Archivo | Para |
+|---|---|
+| `satoru_v0.15a.gba` | todos los flashcarts |
+| `satoru_v0.15a_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.15a_everdrive_SATR.gba` | EverDrive GBA con código SATR – versión de prueba |
+| `satoru_v0.15a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.15a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.15a_superchis.gba` | SuperChis / SuperCard (SuperFW) – versión de prueba |
+| `satoru_v0.15a_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
+
+**Problemas conocidos**
+- Algunos juegos de GBC exigentes a doble velocidad pueden ir algo por debajo de la velocidad completa (Rayman 2: alrededor del 94 %).
+- La pantalla completa se dibuja por software: muchos juegos van por debajo de la velocidad completa con ella (ver arriba). Los efectos de sprites por línea no se muestran en pantalla completa.
+- Las carreras de LEGO Racers funcionan a aproximadamente el 85 % de velocidad.
+- La fuente del menú no tiene tildes ni eñes, así que las traducciones se escriben sin ellas.
+- Para guardar con la máxima seguridad, usa un cartucho con 64 KB de SRAM. Con 32 KB, espera unos segundos tras guardar en el juego antes de apagar.
+- Es una versión alpha. Haz copia de seguridad de tus partidas importantes.
+
 ### v0.14a (27/11/2026)
 
 **Nuevo: colores automáticos para juegos de Game Boy**
@@ -438,6 +540,40 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### v0.15a (27/11/2026)
+
+**Nouveau : plein écran**
+- **Affichage -> Ecran -> Plein ecran** : l'image Game Boy sur tout l'écran de la GBA (240x160). Elle est dessinée par logiciel, en double tampon (pas de déchirement). A l'activation, un avertissement indique que seuls quelques jeux tournent de façon fluide.
+- Vitesse en plein écran (mesurée dans les intros et écrans titres) : Tetris, LEGO Racers, Gex, Croc 100 % ; Rayman 2 environ 99 % ; Mickey's Racing Adventure environ 94 % ; Pokémon Cristal environ 87 % ; Croc 2 environ 81 % ; Pokémon Bleu environ 80 % ; Pokémon Or environ 77 % ; Polished Crystal sur la carte environ 70 %.
+- **Plein ecran, ips : Auto / 60 / 30 / 20 / 15** : à quelle fréquence le plein écran dessine une image. Auto : une image sur 2 tant que le jeu suit, une sur 4 quand il est en retard. Moins d'images laissent plus de temps au jeu.
+- **Plein ecran, pal./ligne : OUI / NON** (activé par défaut) : les couleurs qui changent d'une ligne à l'autre, comme en mode normal. Les logos de LEGO Racers, l'intro de Mickey's Racing Adventure et les cinématiques de Croc 2 s'affichent maintenant comme sur le matériel. Désactivé : au plus deux jeux de palettes par image.
+
+**Menu**
+- Nouvelle dernière entrée **Credits** : les personnes et projets sur lesquels Satoru s'appuie. « par Excalica » remonte à côté du logo.
+
+**Corrigé**
+- `tools/satorusave.py` : en important une sauvegarde avec horloge (Pokémon Or/Argent/Cristal et hacks) dans une sauvegarde GBA sans réglages, le mode de jeu passait à « GB ». Les jeux uniquement GBC comme Polished Crystal plantaient alors sur leur écran d'erreur. Les nouveaux réglages reçoivent maintenant les valeurs par défaut de Satoru.
+
+**Téléchargements**
+
+| Fichier | Pour |
+|---|---|
+| `satoru_v0.15a.gba` | tous les linkers |
+| `satoru_v0.15a_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.15a_everdrive_SATR.gba` | EverDrive GBA avec le code SATR – build de test |
+| `satoru_v0.15a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.15a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.15a_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.15a_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+
+**Problèmes connus**
+- Certains jeux GBC exigeants en double vitesse peuvent tourner un peu en dessous de la vitesse normale (Rayman 2 : environ 94 %).
+- Le plein écran est dessiné par logiciel : beaucoup de jeux tournent en dessous de la pleine vitesse (voir ci-dessus). Les effets de sprites par ligne ne sont pas affichés en plein écran.
+- Les courses de LEGO Racers tournent à environ 85 % de la vitesse.
+- La police du menu n'a ni accents ni trémas, les traductions sont donc écrites sans.
+- Pour sauvegarder en toute sécurité, utilisez une cartouche avec 64 Ko de SRAM. Avec 32 Ko, attendez quelques secondes après avoir sauvegardé dans un jeu avant d'éteindre.
+- C'est une version alpha. Sauvegardez vos parties importantes.
+
 ### v0.14a (27/11/2026)
 
 **Nouveau : couleurs automatiques pour les jeux Game Boy**
@@ -581,6 +717,40 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### v0.15a (27/11/2026)
+
+**Novità: schermo intero**
+- **Schermo -> Immagine -> Intera**: l'immagine del Game Boy su tutto lo schermo del GBA (240x160). Viene disegnata via software, con doppio buffer (niente tearing). All'attivazione un avviso ricorda che solo alcuni giochi girano fluidi.
+- Velocità a schermo intero (misurata in intro e schermate del titolo): Tetris, LEGO Racers, Gex, Croc 100 %; Rayman 2 circa 99 %; Mickey's Racing Adventure circa 94 %; Pokémon Cristallo circa 87 %; Croc 2 circa 81 %; Pokémon Blu circa 80 %; Pokémon Oro circa 77 %; Polished Crystal nella mappa circa 70 %.
+- **Intera, fps: Auto / 60 / 30 / 20 / 15**: ogni quanto lo schermo intero disegna un fotogramma. Auto: uno ogni 2 finché il gioco tiene il passo, uno ogni 4 quando è in ritardo. Meno fotogrammi lasciano più tempo al gioco.
+- **Intera, pal./riga: SI / NO** (attivo di default): colori che cambiano da una linea all'altra, come in modalità normale. I loghi di LEGO Racers, l'intro di Mickey's Racing Adventure e le scene di Croc 2 ora appaiono come sull'hardware. Disattivato: al massimo due set di palette per immagine.
+
+**Menu**
+- Nuova ultima voce **Crediti**: le persone e i progetti su cui si basa Satoru. "di Excalica" sale accanto al logo.
+
+**Corretto**
+- `tools/satorusave.py`: importando un salvataggio con orologio (Pokémon Oro/Argento/Cristallo e hack) in un salvataggio GBA senza impostazioni, la modalità di gioco diventava "GB". I giochi solo GBC come Polished Crystal finivano allora sulla loro schermata di errore. Le nuove impostazioni ricevono ora i valori predefiniti di Satoru.
+
+**Download**
+
+| File | Per |
+|---|---|
+| `satoru_v0.15a.gba` | tutte le flashcart |
+| `satoru_v0.15a_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.15a_everdrive_SATR.gba` | EverDrive GBA con codice SATR – build di test |
+| `satoru_v0.15a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.15a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.15a_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.15a_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+
+**Problemi noti**
+- Alcuni giochi GBC impegnativi a doppia velocità possono girare un po' sotto la velocità piena (Rayman 2: circa 94 %).
+- Lo schermo intero è disegnato via software: molti giochi girano sotto la piena velocità (vedi sopra). Gli effetti degli sprite per linea non sono mostrati a schermo intero.
+- Le gare di LEGO Racers girano a circa l'85 % della velocità.
+- Il font del menu non ha accenti né dieresi, quindi le traduzioni sono scritte senza.
+- Per salvare nel modo più sicuro, usa una cartuccia con 64 KB di SRAM. Con 32 KB, aspetta qualche secondo dopo aver salvato nel gioco prima di spegnere.
+- È una versione alpha. Fai una copia dei salvataggi importanti.
 
 ### v0.14a (27/11/2026)
 
