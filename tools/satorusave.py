@@ -33,6 +33,8 @@ LIVE32_START = 0x8000           # a 32KB game's live cart RAM (64KB GBA SRAM, co
 TYPES = {STATESAVE: "state", SRAMSAVE: "cart RAM", CONFIGSAVE: "config"}
 CFG_RTC = 20                    # config: MBC3 clock settings (rtc.c rtc_slots), after "CFG\0"
 RTC_SLOT = 13                   # checksum, GBA seconds since 2000 (+1, 0 = no clock), S M H DL DH
+DEFAULT_PALETTEBANK = 1         # config defaults as Satoru starts (lcd.s palettebank, gbz80.s
+DEFAULT_MISC = 2 << 2           # request_gb_type 2 = prefer GBC over SGB; sleep, autostate, gamma 0)
 EPOCH_2000 = 946684800          # 2000-01-01 00:00:00 UTC as a Unix time
 
 
@@ -352,6 +354,10 @@ class SatoruSave:
             raw = bytearray(HEADER)
             struct.pack_into("<HH", raw, 0, HEADER, CONFIGSAVE)
             raw[16:19] = b"CFG"
+            # Satoru's start-up settings (readconfig takes every field): an all-zero config would
+            # set the game mode to GB, and GBC-only games (Polished Crystal) crash in it
+            raw[5] = DEFAULT_PALETTEBANK
+            raw[6] = DEFAULT_MISC
             cfg = Entry(bytes(raw))
             self.entries.insert(0, cfg)
         return cfg
