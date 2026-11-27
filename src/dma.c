@@ -359,7 +359,7 @@ static void RegisterDmaPackets()
 	{
 		for (int i = 0; i < MAX_PACKETS && inList[i].dest != 0; i++)
 		{
-			memcpy32(GetRealAddress(0x8000 + inList[i].dest - dmaBaseAddress), inList[i].source, inList[i].length);
+			memcpy(GetRealAddress(0x8000 + inList[i].dest - dmaBaseAddress), inList[i].source, inList[i].length);	//sources are unaligned (ROM)
 		}
 	}
 
