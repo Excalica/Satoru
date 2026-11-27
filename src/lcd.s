@@ -1862,6 +1862,7 @@ newmode:
 	bgt entermode0
 	cmp r1,#7
 	ble entermode1
+	b_long entermode2_
 
 	@r1=bigbuffer
 	@r2=bg01cnt
@@ -1872,11 +1873,7 @@ newmode:
 	@dispcntdata
 	@windata
 	@dispcntaddr
-entermode2:
-@	ldrb r0,rendermode
-@	cmp r0,#2
-@	moveq r1,pc
-@	bxeq lr
+	.pushsection .text	@a window from the middle of the line: rare (no game measured uses it)
 entermode2_:
 	mov r0,#2
 	strb_ r0,rendermode
@@ -1928,6 +1925,9 @@ entermode2_:
 	bic r1,r1,#0x000C0000
 	.endif
 	str_ r1,bg23cnt
+	b_long mode2_update_scroll
+	.ltorg
+	.popsection
 
 mode2_update_scroll:
 	ldr_ r1,windowyscroll
@@ -2140,7 +2140,8 @@ tobuffer:
 	bl entermode1_
 	cmp r0,r0
 1:
-	blgt entermode2_
+	movgt lr,pc
+	ldrgt pc,=entermode2_
 	ldmfd sp!,{r2,addy,lr}
 
 	subs r0,r2,addy
@@ -2409,9 +2410,8 @@ _add_ui_border_4:
 	bx lr
 	.popsection
 
- .if EZFLASH_DE_BUILD
-	.pushsection .text	@IWRAM is full: this makes room for the Omega DE rumble code in mappers.s
- .endif
+	.pushsection .text	@a few times a frame: out of IWRAM (room for the Omega DE rumble code
+				@in mappers.s and fullscreen.s's fs_tiles_line)
 update_ui_border_masks:
 	ldr_ r1,_ui_border_request
 	str_ r1,_ui_border_buffer
@@ -2471,10 +2471,8 @@ update_ui_border_masks_2:
 	str_ r0,ui_border_scroll2
 
 	bx lr
- .if EZFLASH_DE_BUILD
 	.ltorg
 	.popsection
- .endif
 
 
 display_frame:	@called at vblank
@@ -2821,6 +2819,9 @@ gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in 
 	bx lr
 
 @----------------------------------------------------------------------------
+ .if EZFLASH_DE_BUILD
+	.pushsection .text	@once a frame: out of IWRAM, room for the Omega DE rumble code
+ .endif
 FF46_W:@		sprite DMA transfer
 @----------------------------------------------------------------------------
 	strb_ r0,oamdma_reg		@reads of $FF46 return the last value written
@@ -2857,6 +2858,11 @@ FF46_W:@		sprite DMA transfer
 	mov r0,#1
 	strb_ r0,gboamdirty
 	ldr_ r0,gb_oam_buffer_writing
+ .if EZFLASH_DE_BUILD
+	b_long after_upload_sprites_early
+	.ltorg
+	.popsection
+ .endif
 after_upload_sprites_early:
 	mov r2,#160		@number of sprites on the GB
 	stmfd sp!,{r0,r3,r4,lr}
