@@ -2570,10 +2570,13 @@ sram_W2_instruction_save64:
 emu_reset:	@called by loadcart (r0-r9 are free to use)
 @----------------------------------------------------------------------------
 	str lr,[sp,#-4]!
+	bl_long full_stop		@full screen off first: the reset rebuilds VRAM
 	bl IO_reset
 	bl Sound_reset
 	bl GFX_reset
 	bl sgb_reset
+	bl_long full_stop		@again: a vblank during the reset may have set full screen up
+					@before GFX_reset cleared VRAM
 @---Speed - normal GB
 	@gfx_reset zeroes doublespeed byte, this commits that change
 	bl_long updatespeed

@@ -1365,6 +1365,31 @@ fs_palset:	@8 CGB palettes at r1 to the 8 palette banks at r0 (entries 0-3 and 8
 	bx lr
 	.ltorg
 
+full_stop:	@emu_reset (loadcart, e.g. Auto SGB border's restart in GBC mode), before and after
+	@GFX_reset, which clears VRAM where the renderer and fs_hblank live: no HBlank interrupt
+	@may reach them and the line hook comes off, so vbl_display copies the renderer again.
+	@r0-r2=?
+	mov r2,#REG_BASE
+	ldrb r1,[r2,#REG_IE]
+	bic r1,r1,#2
+	strb r1,[r2,#REG_IE]
+	mov r1,#0x18
+	strh r1,[r2,#REG_DISPSTAT]
+	ldr r0,=hblank_palette
+	ldr r1,=hblankfptr
+	str r0,[r1]
+	ldr r0,=io_write_tbl
+	ldr r1,=FF47_W
+	str r1,[r0,#0x47*4]
+	ldr r1,=FF69_W
+	str r1,[r0,#0x69*4]
+	ldr_ r0,scanlinehook
+	ldr r1,=full_line_hook
+	cmp r0,r1
+	ldreq r1,=default_scanlinehook
+	streq_ r1,scanlinehook
+	bx lr
+
 full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt like a state load
 	stmfd sp!,{r3-r11,lr}
 	ldr r10,=GLOBAL_PTR_BASE
