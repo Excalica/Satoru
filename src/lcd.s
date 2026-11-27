@@ -1248,11 +1248,18 @@ flush_recent_tiles:
 	ldr_ r0,scanlinehook		@full screen (fullscreen.s): the GBA tiles are not kept up, so
 	ldr r1,=full_line_hook		@drop the recent tiles (leaving it rebuilds all of them)
 	cmp r0,r1
-	moveq r0,#0
-	ldreq r1,=RECENT_TILENUM
-	streq r0,[r1]
-	streqb_ r0,consume_buffer
-	bxeq lr
+	bne 0f
+	ldr r1,=RECENT_TILENUM
+	ldr r0,[r1]
+	cmp r0,#0
+	ldrne r0,=FS_VCHG_ADDR		@tiles changed: the full screen (fullscreen.s) draws again
+	strne r1,[r0]
+	ldr r1,=RECENT_TILENUM
+	mov r0,#0
+	str r0,[r1]
+	strb_ r0,consume_buffer
+	bx lr
+0:
 	stmfd sp!,{r3-r11,lr}
 	bl_long render_recent_tiles_
 	ldmfd sp!,{r3-r11,pc}

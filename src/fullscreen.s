@@ -62,6 +62,17 @@
 	.error "the full screen back buffer does not fit perline_state"
 	.endif
  FS_READY	= 104		@a finished frame waits in the back buffer
+ FS_BASECHG	= 108		@tiles, maps, OAM or palettes changed since the frame in the back
+				@buffer (fs_basecheck, line 0): else lines with the same registers
+				@as there are kept
+ FS_DRAWN	= 112		@a line of this frame was drawn
+ FS_VCHG	= 116		@tiles changed (flush_recent_tiles, lcd.s)
+ FS_BFRAME	= 120		@GB frame fs_basecheck ran for (line 0 can come twice)
+ FS_VCHG_ADDR	= FS_STATE + FS_VCHG
+ FS_X		= 0x06008800	@more state in page 0's lines 144-159 (never shown): per line the
+ FS_LREG	= FS_X		@registers it was drawn with (2 words), the OAM and the palettes
+ FS_OAMC	= FS_X + 1152	@of the frame in the back buffer
+ FS_PALC	= FS_X + 1312
 
 	.global full_line_hook
 	global_func full_leave
@@ -192,6 +203,36 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	cmp r0,#166
 	subls r7,r0,#7
 7:	str r7,[r12,#FS_WX0]
+	cmp r1,#0			@line 0: what changed since the frame in the back buffer
+	bleq fs_basecheck
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_N]
+	ldr r9,[r12,#FS_LCDC]
+	ldr r7,[r12,#FS_WX0]
+	ldrb_ r0,scrollX		@this line as drawn there (nothing else changed): keep it
+	ldrb_ r2,scrollY
+	orr r3,r9,r0,lsl#8
+	orr r3,r3,r2,lsl#16
+	ldr r4,[r12,#FS_WINLINE]
+	and r0,r7,#0xFF
+	orr r4,r0,r4,lsl#8
+	ldr r2,=FS_LREG
+	add r2,r2,r1,lsl#3
+	ldr r0,[r12,#FS_BASECHG]
+	cmp r0,#0
+	ldmeqia r2,{r0,r6}
+	cmpeq r0,r3
+	cmpeq r6,r4
+	stmneia r2,{r3,r4}
+	bne 7f
+	cmp r7,#160			@kept: the window's line counter as if drawn
+	ldrlt r0,[r12,#FS_WINLINE]
+	addlt r0,r0,#1
+	strlt r0,[r12,#FS_WINLINE]
+	b fs_done
+7:	mov r0,#1
+	str r0,[r12,#FS_DRAWN]
+	ldr r5,[r12,#FS_FLAGS]
 
 	@--- BG, as far as the window leaves it visible
 	tst r5,#1
@@ -429,12 +470,76 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	add r0,r6,r0
 	bl fs_sprite
 	b 3b
-4:	ldr r12,=FS_STATE		@the last line: the frame is ready for full_vblank
-	ldr r0,[r12,#FS_N]
+4:
+fs_done:
+	ldr r12,=FS_STATE		@the last line: the frame is ready for full_vblank (if a
+	ldr r0,[r12,#FS_N]		@line of it was drawn)
 	cmp r0,#143
-	moveq r0,#1
+	ldreq r0,[r12,#FS_DRAWN]
+	cmpeq r0,#1
 	streq r0,[r12,#FS_READY]
 	ldmfd sp!,{pc}
+
+@----------------------------------------------------------------------------
+fs_basecheck:	@line 0: FS_BASECHG = tiles or maps written (their dirty bits, which this
+	@mode clears itself, or tiles noted by flush_recent_tiles), OAM or palettes changed since
+	@the frame in the back buffer. Keeps their copies. Uses r0-r9,r11,r12
+@----------------------------------------------------------------------------
+	stmfd sp!,{lr}
+	ldr r12,=FS_STATE
+	ldr_ r0,frame
+	ldr r1,[r12,#FS_BFRAME]
+	cmp r0,r1
+	ldmeqfd sp!,{pc}
+	str r0,[r12,#FS_BFRAME]
+	mov r0,#0
+	str r0,[r12,#FS_DRAWN]
+	ldr r11,[r12,#FS_VCHG]
+	str r0,[r12,#FS_VCHG]
+	ldr r1,=RECENT_TILENUM
+	ldr r2,[r1]
+	orr r11,r11,r2
+	str r0,[r1]
+	ldr r1,=DIRTY_TILE_BITS		@48 bytes, then dirty_map_words (64): equates.h
+	mov r3,#12
+0:	ldr r2,[r1]
+	orr r11,r11,r2
+	str r0,[r1],#4
+	subs r3,r3,#1
+	bne 0b
+	ldr r1,=VRAM_chr_lastAddr	@VRAM_chr marks a tile again only after this is reset
+	mov r2,#0xFF			@(as GetNextTileAndLength_dirty_first does)
+	strb r2,[r1]
+	ldr r1,=dirty_map_words
+	mov r3,#16
+0:	ldr r2,[r1]
+	orr r11,r11,r2
+	str r0,[r1],#4
+	subs r3,r3,#1
+	bne 0b
+	ldrb_ r0,gboamdirty		@OAM (the one the game sees, as fs_render)
+	tst r0,#0x80
+	ldr_ r1,gb_oam_buffer_writing
+	beq 0f
+	ldr_ r1,gb_oam_buffer_screen
+0:	ldr r2,=FS_OAMC
+	mov r3,#40
+	bl fs_cmpcopy
+	ldr r1,=gbc_palette		@palettes (DMG and SGB ones too)
+	ldr r2,=FS_PALC
+	mov r3,#32
+	bl fs_cmpcopy
+	str r11,[r12,#FS_BASECHG]
+	ldmfd sp!,{pc}
+fs_cmpcopy:	@r3 words at r1 vs r2, copied there; r11 |= the differences
+1:	ldr r4,[r1],#4
+	ldr r5,[r2]
+	eor r5,r5,r4
+	orr r11,r11,r5
+	str r4,[r2],#4
+	subs r3,r3,#1
+	bne 1b
+	bx lr
 
 @----------------------------------------------------------------------------
 fs_tiles:	@a row of tiles (position independent, called through FS_TILESFN). in: r0 = map row, r1 = first
@@ -716,6 +821,8 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	ldr r1,=FS_STATE
 	mov r0,#0
 	str r0,[r1,#FS_READY]
+	mov r0,#1			@the back buffer holds nothing yet: draw everything
+	str r0,[r1,#FS_VCHG]
 	ldr r0,=fs_tiles
 1:	ldr r1,=FS_STATE
 	str r0,[r1,#FS_TILESFN]
