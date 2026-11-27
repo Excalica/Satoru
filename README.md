@@ -36,9 +36,9 @@ not a goal.
 ### Display
 - **SGB colour areas**: ATTR_BLK, ATTR_LIN, ATTR_DIV and ATTR_CHR; the four SGB palettes show on
   background, window and sprites.
-- **Display Settings -> GBC colors: GBA / GBC LCD**: GBC colours as the GBC's display shows them (less
+- **Display -> GBC colors: GBA / GBC LCD**: GBC colours as the GBC's display shows them (less
   saturated).
-- **Display Settings -> Screen: Normal / Stretched / Full**: *Stretched* puts the 144 GB lines on the GBA's
+- **Display -> Screen: Normal / Stretched / Full**: *Stretched* puts the 144 GB lines on the GBA's
   160 lines (160x160); costs 12-14 % CPU time, per-line effects (palettes, sprites) are off. *Full* fills
   the whole GBA screen (240x160): the picture is drawn in software into a bitmap, double buffered (no
   tearing), and only lines that changed are drawn again. A note when switching it on says that only some
@@ -46,10 +46,10 @@ not a goal.
   LEGO Racers, Gex, Croc 100 %; Rayman 2 about 99 %; Mickey's Racing Adventure about 94 %; Pokémon Crystal
   about 87 %; Croc 2 about 81 %; Pokémon Blue about 80 %; Pokémon Gold about 77 %; Polished Crystal in the
   overworld about 70 %.
-- **Display Settings -> Full screen fps: Auto / 60 / 30 / 20 / 15**: how often full screen draws a frame.
+- **Display -> Full screen fps: Auto / 60 / 30 / 20 / 15**: how often full screen draws a frame.
   Auto draws every 2nd frame while the game keeps up and every 4th while it is behind. Fewer frames leave
   more time to the game (Pokémon Gold: 48 % at 60, 68 % at 30, 77 % at 15).
-- **Display Settings -> Full screen line pal.: On / Off** (On by default): BG palettes that change from line
+- **Display -> Full screen line pal.: ON / OFF** (ON by default): BG palettes that change from line
   to line in full screen, as in normal mode (hi-colour screens such as LEGO Racers' logos, Mickey's
   Racing Adventure's intro, Croc 2's cut scenes). Off: at most two palette sets a frame.
 - **Automatic colours for Game Boy games**, chosen per game like on a real Super Game Boy: the SGB's own
@@ -57,7 +57,7 @@ not a goal.
   the game header, so all versions and regions), else the palette Nintendo Power recommended (21 titles),
   else the Game Boy Color's palette for the game (Nintendo games only, as on a GBC), else the SGB's
   standard palette 1-A. No game starts in greyscale. Games with their own SGB colours send them themselves.
-- **Display Settings -> Palette**: all palettes (e.g. Pea Soup, greyscale, the 32 SGB sets 1-A to 4-H, the GBC
+- **Display -> Palette**: all palettes (e.g. Pea Soup, greyscale, the 32 SGB sets 1-A to 4-H, the GBC
   game palettes) in pages; Left/Right turns the page. The choice overrides the automatic one.
 - Background palette writes while a line is being drawn (mode 3) are ignored, as on hardware (LEGO
   Racers' race colours).
@@ -65,7 +65,7 @@ not a goal.
 
 ### Menu
 Open the menu with L+R. The game fades to black behind it; each entry has a coloured tile, and the
-text has a black background so it stays readable. In Display Settings the game fades in for 2 seconds after each change
+text has a black background so it stays readable. In Display the game fades in for 2 seconds after each change
 (palette, gamma, colours) to show the result. The last entry, **Credits**, lists the people and projects Satoru builds on.
 
 **Languages:** English, Deutsch (German), Espanol (Spanish), Francais (French) and Italiano (Italian).
@@ -76,6 +76,53 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 
 <p align="center">
   <img src="docs/satoru_languages.png" alt="Satoru menu in English, German, Spanish, French and Italian" width="720">
+</p>
+
+### Menu entries
+
+| Main menu | What it does |
+|---|---|
+| B autofire / A autofire: OFF / ON / with R | autofire for the button; *with R*: only while R is held |
+| Language | English, Deutsch, Espanol, Francais, Italiano |
+| Display | submenu, see below |
+| Other Settings | submenu, see below |
+| Speed Hacks | submenu, see below |
+| Save State / Load State | save states (several per game, in the GBA save) |
+| Manage SRAM | the saves in the GBA save; SELECT deletes one |
+| Sleep | GBA sleep mode; Start+Select wakes it up |
+| Restart | restarts the game (with several games: back to the game selection) |
+| Exit | back to the game (B, L or R also close the menu) |
+| Credits | the people and projects Satoru builds on |
+
+| Display | What it does |
+|---|---|
+| Palette | palette for Game Boy games (automatic, or chosen by hand; pages: Left/Right) |
+| Gamma | brightness of the colours |
+| GBC colors: GBA / GBC LCD | vivid, or as the GBC's screen shows them |
+| Screen: Normal / Stretched / Full | 160x144, 160x160 or 240x160 (see Display above) |
+| Full screen fps: Auto / 60 / 30 / 20 / 15 | how often full screen draws a frame |
+| Full screen line pal.: ON / OFF | per-line palettes in full screen |
+| SGB Palette Number: 0-3 | which of the four SGB palettes colours the screen (0: as the game sets it) |
+
+| Other Settings | What it does |
+|---|---|
+| VSync: ON / OFF / SLOWMO | wait for the GBA's frame, run unthrottled, or slow motion |
+| FPS-Meter | frames per second on screen |
+| Autosleep: 5min / 10min / 30min / OFF | sleep mode after that long without input |
+| Swap A-B | A and B swapped |
+| Autoload state | load the last save state when the game starts |
+| Game Boy: GB / Prefer SGB over GBC / Prefer GBC over SGB / GBC+SGB | which Game Boy is emulated for games that support several |
+| Auto SGB border | show a game's Super Game Boy border |
+| Identify as GBA | tell GBC games they run on a GBA (some add features or adjust colours) |
+
+| Speed Hacks | What it does |
+|---|---|
+| Double Speed: Full / Half speed | *Full*: double-speed GBC games get double-speed CPU time; *Half speed*: only their timers run at double speed (less GBA time, the game itself may run slower) |
+| LCD scanline hack: OFF / Low / Medium / High | a game reading LY or STAT moves time forward by 0, 32 or 240 cycles: waiting loops end sooner, less exact |
+| EWRAM (not Micro/DS): Normal / Fast | GBA work RAM with 1 wait state instead of 2 (a few % faster); crashes on GB Micro, DS and DS Lite; not saved |
+
+<p align="center">
+  <img src="docs/satoru_display.png" alt="Satoru's Display menu in English and German" width="640">
 </p>
 
 ### CPU, timers and mappers

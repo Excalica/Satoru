@@ -38,8 +38,8 @@ Pixelgenaue Darstellung ist kein Ziel.
 ### Bild
 - **SGB-Farbbereiche**: ATTR_BLK, ATTR_LIN, ATTR_DIV und ATTR_CHR; die vier SGB-Paletten erscheinen auf
   Hintergrund, Fenster und Sprites.
-- **Display Settings -> GBC colors: GBA / GBC LCD**: GBC-Farben wie auf dem GBC-Display (weniger gesättigt).
-- **Display Settings -> Screen: Normal / Stretched / Full** (Bild: Normal / Gestreckt / Vollbild):
+- **Anzeige -> GBC-Farben: GBA / GBC-LCD**: GBC-Farben wie auf dem GBC-Display (weniger gesättigt).
+- **Anzeige -> Bild: Normal / Gestreckt / Vollbild**:
   *Gestreckt* legt die 144 GB-Zeilen auf die 160 GBA-Zeilen (160x160); kostet 12-14 % Rechenzeit, Effekte
   pro Zeile (Paletten, Sprites) sind dabei aus. *Vollbild* füllt den ganzen GBA-Bildschirm (240x160): Das
   Bild wird per Software in eine Bitmap gezeichnet, doppelt gepuffert (kein Bildreißen), und nur
@@ -48,11 +48,11 @@ Pixelgenaue Darstellung ist kein Ziel.
   Tetris, LEGO Racers, Gex, Croc 100 %; Rayman 2 etwa 99 %; Mickey's Racing Adventure etwa 94 %; Pokémon
   Kristall etwa 87 %; Croc 2 etwa 81 %; Pokémon Blau etwa 80 %; Pokémon Gold etwa 77 %; Polished Crystal
   in der Oberwelt etwa 70 %.
-- **Display Settings -> Full screen fps: Auto / 60 / 30 / 20 / 15** (Vollbild, Bilder/s): wie oft das
+- **Anzeige -> Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15**: wie oft das
   Vollbild ein Bild zeichnet. Auto zeichnet jedes 2. Bild, solange das Spiel mithält, und jedes 4., wenn
   es zurückliegt. Weniger Bilder lassen dem Spiel mehr Zeit (Pokémon Gold: 48 % bei 60, 68 % bei 30, 77 %
   bei 15).
-- **Display Settings -> Full screen line pal.: On / Off** (Vollbild, Zeilenpal.; standardmäßig an):
+- **Anzeige -> Vollbild, Zeilenpal.: AN / AUS** (standardmäßig an):
   Hintergrundpaletten, die sich von Zeile zu Zeile ändern, auch im Vollbild wie im Normalmodus
   (Hi-Colour-Bilder wie die Logos von LEGO Racers, das Intro von Mickey's Racing Adventure, die
   Zwischensequenzen von Croc 2). Aus: höchstens zwei Farbsätze pro Bild.
@@ -61,7 +61,7 @@ Pixelgenaue Darstellung ist kein Ziel.
   Spielkopf, also alle Versionen und Regionen), sonst die Empfehlung aus Nintendo Power (21 Titel), sonst
   die Game-Boy-Color-Palette des Spiels (nur Nintendo-Spiele, wie auf dem GBC), sonst die SGB-Standardpalette
   1-A. Kein Spiel startet in Graustufen. Spiele mit eigenen SGB-Farben senden diese selbst.
-- **Display Settings -> Palette**: alle Paletten (u. a. Pea Soup, Graustufen, die 32 SGB-Sets 1-A bis 4-H, die
+- **Anzeige -> Palette**: alle Paletten (u. a. Pea Soup, Graustufen, die 32 SGB-Sets 1-A bis 4-H, die
   GBC-Spielpaletten) in Seiten; Links/Rechts blättert um. Die Wahl ersetzt die automatische.
 - Schreibzugriffe auf Hintergrundpaletten, während eine Zeile gezeichnet wird (Mode 3), werden wie auf
   echter Hardware ignoriert (Rennfarben von LEGO Racers).
@@ -82,6 +82,53 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
 
 <p align="center">
   <img src="docs/satoru_languages.png" alt="Satoru-Menü auf Englisch, Deutsch, Spanisch, Französisch und Italienisch" width="720">
+</p>
+
+### Menüpunkte
+
+| Hauptmenü | Funktion |
+|---|---|
+| B-Dauerfeuer / A-Dauerfeuer: AUS / AN / mit R | Dauerfeuer für die Taste; *mit R*: nur solange R gehalten wird |
+| Sprache | English, Deutsch, Espanol, Francais, Italiano |
+| Anzeige | Untermenü, siehe unten |
+| Einstellungen | Untermenü, siehe unten |
+| Tempo-Hacks | Untermenü, siehe unten |
+| Zustand speichern / Zustand laden | Savestates (mehrere pro Spiel, in der GBA-Speicherdatei) |
+| SRAM verwalten | die Spielstände in der GBA-Speicherdatei; SELECT löscht einen |
+| Ruhemodus | Ruhemodus des GBA; Start+Select weckt ihn auf |
+| Neustart | startet das Spiel neu (bei mehreren Spielen: zurück zur Spielauswahl) |
+| Zurueck | zurück ins Spiel (B, L oder R schließen das Menü ebenfalls) |
+| Credits | die Personen und Projekte, auf denen Satoru aufbaut |
+
+| Anzeige | Funktion |
+|---|---|
+| Palette | Palette für Game-Boy-Spiele (automatisch oder von Hand; Seiten: Links/Rechts) |
+| Gamma | Helligkeit der Farben |
+| GBC-Farben: GBA / GBC-LCD | kräftig oder wie auf dem GBC-Bildschirm |
+| Bild: Normal / Gestreckt / Vollbild | 160x144, 160x160 oder 240x160 (siehe Bild oben) |
+| Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15 | wie oft das Vollbild ein Bild zeichnet |
+| Vollbild, Zeilenpal.: AN / AUS | Paletten pro Zeile im Vollbild |
+| SGB-Palette Nr.: 0-3 | welche der vier SGB-Paletten das Bild färbt (0: wie vom Spiel gesetzt) |
+
+| Einstellungen | Funktion |
+|---|---|
+| VSync: AN / AUS / ZEITLUPE | auf das GBA-Bild warten, ungebremst laufen oder Zeitlupe |
+| FPS-Anzeige | Bilder pro Sekunde auf dem Bildschirm |
+| Auto-Ruhe: 5min / 10min / 30min / AUS | Ruhemodus nach so langer Zeit ohne Eingabe |
+| A-B tauschen | A und B vertauscht |
+| Zustand autom. laden | beim Spielstart den letzten Savestate laden |
+| Game Boy: GB / SGB vor GBC / GBC vor SGB / GBC+SGB | welcher Game Boy emuliert wird, wenn ein Spiel mehrere unterstützt |
+| Auto-SGB-Rahmen | den Super-Game-Boy-Rahmen eines Spiels anzeigen |
+| Als GBA melden | GBC-Spielen melden, dass sie auf einem GBA laufen (manche bieten dann mehr oder passen die Farben an) |
+
+| Tempo-Hacks | Funktion |
+|---|---|
+| Doppeltempo: Voll / Halb | *Voll*: GBC-Spiele mit doppeltem Takt bekommen doppelte CPU-Zeit; *Halb*: nur ihre Timer laufen doppelt schnell (weniger GBA-Zeit, das Spiel selbst kann langsamer laufen) |
+| LCD-Zeilen-Hack: AUS / Niedrig / Mittel / Hoch | liest ein Spiel LY oder STAT, springt die Zeit um 0, 32 oder 240 Zyklen vor: Warteschleifen enden früher, ungenauer |
+| EWRAM (n. Micro/DS): Normal / Schnell | GBA-Arbeitsspeicher mit 1 statt 2 Wartezyklen (einige % schneller); stürzt auf GB Micro, DS und DS Lite ab; wird nicht gespeichert |
+
+<p align="center">
+  <img src="docs/satoru_display.png" alt="Anzeige-Menü von Satoru auf Englisch und Deutsch" width="640">
 </p>
 
 ### CPU, Timer und Mapper
