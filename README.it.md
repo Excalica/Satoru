@@ -8,7 +8,7 @@
 
 **Versione attuale: v0.14a** – [note di rilascio](RELEASE_NOTES.md#italiano) (English, Deutsch, Español, Français, Italiano)
 
-Satoru è un emulatore di Game Boy e Game Boy Color per Game Boy Advance, versione 0.12a. L'obiettivo
+Satoru è un emulatore di Game Boy e Game Boy Color per Game Boy Advance, versione 0.14a. L'obiettivo
 è un'alta compatibilità senza rallentare il GBA: ogni modifica viene misurata in tempo di CPU. Un output
 perfetto al pixel non è un obiettivo.
 
@@ -44,10 +44,21 @@ perfetto al pixel non è un obiettivo.
 - **Display Settings -> Screen: Normal / Stretched**: le 144 linee GB allungate sulle 160 linee del GBA
   (160x160). Costa il 12-14 % di tempo di CPU; gli effetti per linea (palette, sprite) sono disattivati
   finché è attivo.
+- **Colori automatici per i giochi Game Boy**, scelti per gioco come su un vero Super Game Boy: la palette
+  propria del SGB per il gioco (26 titoli come Tetris 3-A o Link's Awakening 1-E, riconosciuti dal titolo
+  nell'intestazione, quindi tutte le versioni e regioni), altrimenti quella consigliata da Nintendo Power
+  (21 titoli), altrimenti la palette Game Boy Color del gioco (solo giochi Nintendo, come su un GBC),
+  altrimenti la palette standard 1-A del SGB. Nessun gioco parte in scala di grigi. I giochi con colori
+  SGB propri li inviano da soli.
+- **Display Settings -> Palette**: tutte le palette (ad es. Pea Soup, scala di grigi, i 32 set SGB da 1-A a 4-H,
+  le palette dei giochi GBC) in pagine; Sinistra/Destra cambia pagina. La scelta sostituisce quella
+  automatica.
 - Palette per linea per i giochi DMG e GBC, sprite per linea, gli sprite allungano il modo 3.
 
 ### Menu
-Il menu si apre con L+R. Il gioco sfuma nel nero dietro di esso; ogni voce ha una tessera colorata.
+Il menu si apre con L+R. Il gioco sfuma nel nero dietro di esso; ogni voce ha una tessera colorata, e il testo ha uno
+sfondo nero per restare leggibile. In Display Settings il gioco compare per 2 secondi dopo ogni modifica
+(palette, gamma, colori) per mostrare il risultato.
 
 **Lingue:** English (inglese), Deutsch (tedesco), Espanol (spagnolo), Francais (francese) e Italiano.
 Seleziona la terza voce del menu principale (*Language*) e premi A per passare alla lingua successiva. La
@@ -203,14 +214,23 @@ Basato sul lavoro di:
   kernel Simple per EZ-Flash Omega), **EZ-Flash** (sorgenti delle loro build di Goomba Color), **Nuvie**
   (salvataggio del tipo di Game Boy per gioco), **Radimerry** (correzioni per Metal Gear Solid: Ghost
   Babel, Faceball 2000, Super Mario Land DX) e **Therealteamplayer** (palette in scala di grigi come
-  predefinita per i giochi GB)
+  predefinita per i giochi GB; dalla v0.14a i giochi Game Boy partono invece con una palette a colori,
+  vedi Schermo)
 - **Michele Primavera (michyprima)** – MiGoomba, fork di Jagoomba Color con correzioni a CPU, grafica,
   mapper e salvataggi, e gli strumenti di test in `tools/gbtest`: https://github.com/michyprima/migoomba
 - **Michele Primavera (michyprima)** – Maelle, un emulatore per Wii U che vibra quando un gioco pilota il pin GPIO 3;
   la routine relativa (`make VARIANT=rumble`) proviene dalla build di MiGoomba per Maelle: https://github.com/michyprima/Maelle
 - **Excalica** – Exjagoombacolor (salvataggio automatico, orologio MBC3, build EverDrive):
   https://github.com/Excalica/Exjagoombacolor
-- **Endrift** – mGBA, su cui si basano gli strumenti di test: https://mgba.io/
+- **Endrift** – mGBA, su cui si basano gli strumenti di test e con la cui tabella delle palette SGB è
+  stata verificata quella di Satoru: https://mgba.io/
+- **Lior Halphon (LIJI32)** – SameBoy, la tabella del Super Game Boy dei giochi con palette propria e il
+  riconoscimento dal titolo (licenza Expat): https://github.com/LIJI32/SameBoy
+- **Sindre Aamås e il team libretro** – Gambatte (libretro), l'elenco delle palette SGB consigliate da
+  Nintendo Power (GPLv2): https://github.com/libretro/gambatte-libretro
+- **Nintendo Power** (rivista, numeri #62-#83) – le raccomandazioni originali delle palette SGB
+- **gbdev** – Pan Docs, riferimento per la tabella dei colori del Game Boy Color (solo giochi Nintendo):
+  https://gbdev.io/pandocs/
 - **Markus F.X.J. Oberhumer** – miniLZO, compressione dei salvataggi (GPL, vedi `src/minilzo.107/COPYING`):
   http://www.oberhumer.com/opensource/lzo/
 - **c-sp** – raccolta di ROM di test per Game Boy: https://github.com/c-sp/game-boy-test-roms
