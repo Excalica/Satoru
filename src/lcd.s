@@ -1705,21 +1705,15 @@ vblankinterrupt:@
 	stmfd sp!,{r4-addy,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
 	
-	@check canary
+	@check canary: the stack ran into CHR_DECODE (canary_value_doesnt_match, ROM). Not while
+	@the stack is below the canary: then it is live stack data
 	ldr r0,=CANARY2
 	cmp sp,r0
-	ble canary_stack_too_deep
+	bls 0f
 	ldr r1,=0xDEADBEEF
 	ldr r0,[r0]
 	cmp r0,r1
-	bne canary_value_doesnt_match
-	b 0f
-canary_stack_too_deep:
-	mov r11,r11
-	b 0f
-canary_value_doesnt_match:
-	mov r11,r11
-	bl_long build_chr_decode
+	blne_long canary_value_doesnt_match
 0:
 	mov r0,#1
 	strb_ r0,vblank_happened
@@ -1748,6 +1742,10 @@ canary_value_doesnt_match:
 	.ltorg
 
 	.pushsection .text
+canary_value_doesnt_match:	@vblankinterrupt: rebuild what the stack overwrote
+	mov r11,r11
+	b_long build_chr_decode
+
 force_ui_at_top:
 	stmfd sp!,{lr}
 	bl_long fs_active
@@ -6287,6 +6285,17 @@ FF69_W:	@BCPD - BG Color Palette Data
 	cmp r1,r2
 	ldrne pc,=cgbp_newline		@first write for this line: per-line palettes (comes back)
 FF69_W_write:
+	tst cycles,#CYC_LCD_ENABLED	@a write in mode 3 is ignored (ff69_mode3, ROM): not in
+	beq FF69_W_store		@HBlank, nor in the line's first 13/16 (mode 2, 80 dots,
+	ldr_ r1,scanline_oam_position	@plus 5 for the line start Satoru sees late)
+	cmp cycles,r1
+	blt FF69_W_store
+	ldr_ r2,cyclesperscanline
+	sub r1,r2,r2,lsr#3
+	sub r1,r1,r2,lsr#4
+	cmp cycles,r1
+	ldrlt pc,=ff69_mode3
+FF69_W_store:
 	ldrb_ r1,BCPS_index
 	and r2,r1,#0x3F
 	ldr addy,=gbc_palette

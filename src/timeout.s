@@ -445,6 +445,37 @@ hblank_split_now:	@from FF41_W_: HBlank STAT turned on during a visible line. r1
 	str_ r0,scanline_oam_position
 	bx lr
 
+serial_internal:	@from checkTimerIRQ: a transfer on the internal clock ends this line
+	ldrb_ r1,gb_if		@IRQ flags
+	orr r1,r1,#8		@8=Serial
+	strb_ r1,gb_if
+	mov r0,#0xFF		@no GB attached: 1s were shifted in
+	strb_ r0,serialdata
+	ldrb_ r0,stctrl
+	and r0,r0,#0x7F		@Clear Serial Transfer flag.
+	strb_ r0,stctrl
+	ldr pc,=checkMasterIRQDelayed
+
+ff69_mode3:	@FF69_W_write: a BG palette write in the mode 3 part of a line. On hardware it is
+	@ignored and BCPS still counts on (as in mGBA). LEGO Racers' hi-colour loop writes into
+	@mode 3 at times; storing those writes left wrong palettes for its race (sky, clouds,
+	@HUD). Kept: VBlank lines, and split lines (hblank_split), whose mode is only roughly
+	@known (Crystal Clear writes there). r0=value (kept); r1,r2=?
+	ldr r1,=lcdstat
+	ldrb r1,[r1]
+	tst r1,#0x01			@VBlank
+	ldrne pc,=FF69_W_store
+	ldr_ r1,scanline_oam_position
+	cmp r1,#0			@split line
+	ldreq pc,=FF69_W_store
+	ldrb_ r1,BCPS_index		@mode 3: only the index counts on
+	tst r1,#0x80
+	bxeq lr
+	add r1,r1,#1
+	bic r1,r1,#0x40
+	strb_ r1,BCPS_index
+	bx lr
+
 FF41_R_split:	@STAT before HBlank on a split line: mode 2, then mode 3 (never mode 0)
 	ldr r1,=lcdstat
 	ldrb r0,[r1]
@@ -593,7 +624,7 @@ noTimer:
 	ldrb_ r1,stctrl
 	and r1,r1,#0x81
 	cmp r1,#0x81		@Are going to transfer on internal clock?
-	beq serial_internal
+	ldreq pc,=serial_internal	@rare (link transfers): in ROM
 checkMasterIRQDelayed:
 	tst cycles,#CYC_IE
 	beq _GO
@@ -622,19 +653,6 @@ checkIRQDelayed:
 	adr r0,checkMasterIRQ_minus12
 	str_ r0,nexttimeout
 	b _GO
-
-serial_internal:
-	ldrb_ r1,gb_if		@IRQ flags
-	orr r1,r1,#8		@8=Serial
-	strb_ r1,gb_if
-
-	mov r0,#0xFF		@no GB attached: 1s were shifted in
-	strb_ r0,serialdata
-
-	ldrb_ r0,stctrl
-	and r0,r0,#0x7F		@Clear Serial Transfer flag.
-	strb_ r0,stctrl
-	b checkMasterIRQDelayed
 
 tick_hdma:
     @ Decrement _dma_blocks_remaining
