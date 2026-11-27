@@ -4753,6 +4753,8 @@ ff44_ld_a:
 	beq .L_cp_e
 	b ff44_not_supported
 .L_cp_x:
+	cmp r2,#0xDA			@jp c
+	beq .L_cp_x_jpc
 	ldrb r1,[gb_pc,#3]
 	@branch value of -6 (FA)
 	cmp r1,#0xFA
@@ -4768,6 +4770,36 @@ ff44_ld_a:
 	ldreq r1,=ff44_want_ne_x_handler
 	b ff44_install_handler
 
+.L_cp_x_jpc:
+	@ld a,(LY) \ cp xx \ jp c,T, T the STAT poll just before it, ld a,(STAT) \ and 3 \
+	@cp 3 \ jp nz,T: waits for line xx (Antz World Sportz, Alone in the Dark: VBlank). With
+	@HBlank interrupts on, its STAT reads go to FF41_R_split, not to the STAT handlers
+	ldrb r1,[gb_pc,#3]
+	ldrb r2,[gb_pc,#4]
+	orr r1,r1,r2,lsl#8		@T
+	ldr_ r2,lastbank
+	sub r2,gb_pc,r2
+	sub r2,r2,#2+9			@GB address of the poll before
+	cmp r1,r2
+	bne ff44_not_supported
+	sub r2,gb_pc,#2+9
+	ldrb r1,[r2]
+	cmp r1,#0xF0
+	ldreqb r1,[r2,#1]
+	cmpeq r1,#0x41
+	ldreqb r1,[r2,#2]
+	cmpeq r1,#0xE6
+	ldreqb r1,[r2,#3]
+	cmpeq r1,#0x03
+	ldreqb r1,[r2,#4]
+	cmpeq r1,#0xFE
+	ldreqb r1,[r2,#5]
+	cmpeq r1,#0x03
+	ldreqb r1,[r2,#6]
+	cmpeq r1,#0xC2
+	bne ff44_not_supported
+	ldr r1,=ff44_want_ge_x_handler
+	b ff44_install_handler
 ff44_want_ne_x_handler:	@ld a,(LY) / cp xx / jr z: the line ends now, the loop reads the next
 	ldrb r1,[gb_pc,#1]
 	cmp r0,r1
