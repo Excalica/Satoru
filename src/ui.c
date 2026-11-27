@@ -756,10 +756,14 @@ void autostateset()
 	autostate = (autostate^1)&1;
 }
 
+#define PALS_PER_PAGE 15
 void draw_palette_list()
 {
-	int scroll_top,scroll_bottom,row,item,num_pals;
-	
+	//pages of PALS_PER_PAGE palettes: Up/Down select (into the next page at the ends),
+	//Left/Right turn the page; the header shows "Palette: < page/pages >"
+	int row,item,num_pals,page,pages,first;
+	char head[40];
+	char *d;
 	
 	palettebank=selected;
 	paletteinit();
@@ -769,23 +773,34 @@ void draw_palette_list()
 	cls(2);
 	
 	num_pals=ARRSIZE(paltxt);
-
-	scroll_top=selected-10;
-	scroll_bottom=num_pals-20;
-	if (scroll_top<0) scroll_top=0;
-	if (scroll_top > scroll_bottom) scroll_top=scroll_bottom;
+	pages=(num_pals+PALS_PER_PAGE-1)/PALS_PER_PAGE;
+	page=selected/PALS_PER_PAGE;
+	first=page*PALS_PER_PAGE;
 	
-	for (item=scroll_top; item<scroll_top+20; item++)
+	strcpy(head,L->palette);
+	d=head+strlen(head);
+	*d++='<'; *d++=' ';
+	if (page+1>=10) *d++='0'+(page+1)/10;
+	*d++='0'+(page+1)%10;
+	*d++='/';
+	if (pages>=10) *d++='0'+pages/10;
+	*d++='0'+pages%10;
+	*d++=' '; *d++='>'; *d=0;
+	drawtext(32,head,-1);
+	
+	for (row=0; row<PALS_PER_PAGE; row++)
 	{
-		row=item-scroll_top;
-		drawtext(32+row,paltxt[item],selected==item);
+		item=first+row;
+		if (item>=num_pals) break;
+		drawtext(34+row,paltxt[item],selected==item);
 	}
 }
 
 
 void chpalette()
 {
-	int key;//,oldsel;
+	int key,num_pals=ARRSIZE(paltxt);
+	int pages=(num_pals+PALS_PER_PAGE-1)/PALS_PER_PAGE;
 
 	setdarkness(0);
 
@@ -793,8 +808,16 @@ void chpalette()
 	draw_palette_list();
 	oldkey=~REG_P1;			//reset key input
 	do {
-		key=getmenuinput(ARRSIZE(paltxt));
+		key=getmenuinput(0);
 		if(key&(UP+DOWN+LEFT+RIGHT)) {
+			int page=selected/PALS_PER_PAGE, row=selected%PALS_PER_PAGE;
+			if(key&UP) selected=(selected+num_pals-1)%num_pals;
+			if(key&DOWN) selected=(selected+1)%num_pals;
+			if(key&(LEFT+RIGHT)) {
+				page=(page+(key&RIGHT ? 1 : pages-1))%pages;
+				selected=page*PALS_PER_PAGE+row;
+				if(selected>=num_pals) selected=num_pals-1;
+			}
 			draw_palette_list();
 		}
 	} while(!(key&(A_BTN+B_BTN+R_BTN+L_BTN)));
