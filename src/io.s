@@ -1444,10 +1444,26 @@ FF53_R:	@HDMA3
 FF54_R:	@HDMA4
 	ldrb_ r0,dma_dest
 	mov pc,lr
-FF55_R:	@HDMA5
-    ldrb_ r0,dma_blocks_remaining
-    sub r0,r0,#1
-	mov pc,lr
+	.pushsection .text
+FF55_R:	@HDMA5 (in ROM: read rarely, or by a polling loop that this ends early)
+	ldrb_ r0,dma_blocks_remaining
+	sub r0,r0,#1
+	tst r0,#0x80
+	bxne lr				@no HDMA running
+	@HDMA moves on only at line starts (tick_hdma), so a loop polling for its end
+	@("bit 7,a / jr z" back to this read, LEGO Racers) reads the same value until the next
+	@line: end this line now
+	ldrb r1,[gb_pc]
+	cmp r1,#0xCB
+	ldreqb r1,[gb_pc,#1]
+	cmpeq r1,#0x7F
+	ldreqb r1,[gb_pc,#2]
+	cmpeq r1,#0x28
+	ldreqb r1,[gb_pc,#3]
+	cmpeq r1,#0xFA
+	andeq cycles,cycles,#CYC_MASK
+	bx lr
+	.popsection
 
 
 FF51_W:	@HDMA1  Src High
