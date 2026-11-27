@@ -47,11 +47,13 @@ not a goal.
   standard palette 1-A. No game starts in greyscale. Games with their own SGB colours send them themselves.
 - **Display Settings -> Palette**: all palettes (e.g. Pea Soup, greyscale, the 32 SGB sets 1-A to 4-H, the GBC
   game palettes) in pages; Left/Right turns the page. The choice overrides the automatic one.
+- Background palette writes while a line is being drawn (mode 3) are ignored, as on hardware (LEGO
+  Racers' race colours).
 - Per-line palettes for DMG and GBC games, per-line sprites, sprites lengthen mode 3.
 
 ### Menu
-Open the menu with L+R. The game fades to black behind it; each entry has a coloured tile, and the text has a black
-background so it stays readable. In Display Settings the game fades in for 2 seconds after each change
+Open the menu with L+R. The game fades to black behind it; each entry has a coloured tile, and the
+text has a black background so it stays readable. In Display Settings the game fades in for 2 seconds after each change
 (palette, gamma, colours) to show the result.
 
 **Languages:** English, Deutsch (German), Espanol (Spanish), Francais (French) and Italiano (Italian).
@@ -68,6 +70,10 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 - JR across $FFFF/$0000, HALT bug, EI;DI, interrupt dispatch on IE, register start values.
 - Timer interrupt at the next line boundary; DIV runs on within the line, and a DIV write restarts the
   timer tick.
+- HBlank STAT interrupt at the line's HBlank, as on hardware (Rayman 2's status bar, Pokémon Crystal,
+  Croc).
+- Speed hacks skip the waiting in loops that poll LY (also `cp n / jr z`), STAT (also via
+  `ld a,(ff00+c)`, Mickey's Racing Adventure) or a running HDMA (LEGO Racers).
 - MBC1 mode 1 and MBC1M, MBC2 with built-in RAM, HuC-1, HuC-3 with clock, MBC3 clock, MBC30.
 
 ## Compatibility

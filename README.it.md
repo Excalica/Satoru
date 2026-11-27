@@ -53,6 +53,8 @@ perfetto al pixel non è un obiettivo.
 - **Display Settings -> Palette**: tutte le palette (ad es. Pea Soup, scala di grigi, i 32 set SGB da 1-A a 4-H,
   le palette dei giochi GBC) in pagine; Sinistra/Destra cambia pagina. La scelta sostituisce quella
   automatica.
+- Le scritture nelle palette di sfondo mentre una linea viene disegnata (modo 3) vengono ignorate, come
+  sull'hardware (colori delle gare di LEGO Racers).
 - Palette per linea per i giochi DMG e GBC, sprite per linea, gli sprite allungano il modo 3.
 
 ### Menu
@@ -75,6 +77,10 @@ palette restano invariati. Il font del menu non ha dieresi né accenti, quindi v
   registri.
 - Interrupt del timer al successivo confine di linea; DIV continua a contare all'interno della linea, e
   una scrittura su DIV riavvia il tick del timer.
+- Interrupt STAT di HBlank durante l'HBlank della linea, come sull'hardware (barra di stato di
+  Rayman 2, Pokémon Cristallo, Croc).
+- Gli hack di velocità saltano l'attesa nei cicli che interrogano LY (anche `cp n / jr z`), STAT (anche
+  tramite `ld a,(ff00+c)`, Mickey's Racing Adventure) o un HDMA in corso (LEGO Racers).
 - MBC1 modo 1 e MBC1M, MBC2 con RAM integrata, HuC-1, HuC-3 con orologio, orologio MBC3, MBC30.
 
 ## Compatibilità

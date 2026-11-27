@@ -48,6 +48,8 @@ Pixelgenaue Darstellung ist kein Ziel.
   1-A. Kein Spiel startet in Graustufen. Spiele mit eigenen SGB-Farben senden diese selbst.
 - **Display Settings -> Palette**: alle Paletten (u. a. Pea Soup, Graustufen, die 32 SGB-Sets 1-A bis 4-H, die
   GBC-Spielpaletten) in Seiten; Links/Rechts blättert um. Die Wahl ersetzt die automatische.
+- Schreibzugriffe auf Hintergrundpaletten, während eine Zeile gezeichnet wird (Mode 3), werden wie auf
+  echter Hardware ignoriert (Rennfarben von LEGO Racers).
 - Paletten pro Zeile für DMG- und GBC-Spiele, Sprites pro Zeile, Sprites verlängern Mode 3.
 
 ### Menü
@@ -71,6 +73,10 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
 - JR über $FFFF/$0000, HALT-Bug, EI;DI, Interrupt-Dispatch auf IE, Startwerte der Register.
 - Timer-Interrupt zur nächsten Zeilengrenze; DIV läuft innerhalb der Zeile weiter, ein DIV-Schreibzugriff
   startet den Timer-Takt neu.
+- HBlank-STAT-Interrupt im HBlank der Zeile, wie auf echter Hardware (Statusleiste von Rayman 2,
+  Pokémon Kristall, Croc).
+- Tempo-Hacks überspringen das Warten in Schleifen, die LY (auch `cp n / jr z`), STAT (auch über
+  `ld a,(ff00+c)`, Mickey's Racing Adventure) oder ein laufendes HDMA (LEGO Racers) abfragen.
 - MBC1 Mode 1 und MBC1M, MBC2 mit eingebautem RAM, HuC-1, HuC-3 mit Uhr, MBC3-Uhr, MBC30.
 
 ## Kompatibilität
