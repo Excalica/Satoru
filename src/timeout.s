@@ -574,7 +574,7 @@ checkScanlineIRQ:
 default_scanlinehook_nohblank:
     ldrb_ r1,dma_blocks_total
     cmp r1,#0
-    bne tick_hdma  @ Mid-hdma (rare): handled out of line, returns to _checkScanlineIRQ.
+    ldrne pc,=tick_hdma  @ Mid-hdma (rare): handled out of line (ROM), returns to _checkScanlineIRQ.
 _checkScanlineIRQ:
 	tst cycles,#CYC_LCD_ENABLED
 	beq noScanlineIRQ
@@ -662,7 +662,17 @@ checkIRQDelayed:
 	str_ r0,nexttimeout
 	b _GO
 
+	.pushsection .text
 tick_hdma:
+	@HBlank DMA moves on in the HBlank of lines 0-143 only: none during VBlank, so a game
+	@polling FF55 after its VBlank handler still sees the last block (A Bug's Life waits for
+	@"and $7F" = 0 and hung when the last block went in VBlank). LCD off: one a line, as before
+	tst cycles,#CYC_LCD_ENABLED
+	beq 0f
+	ldrb_ r1,scanline
+	cmp r1,#144
+	ldrhs pc,=_checkScanlineIRQ
+0:
     @ Decrement _dma_blocks_remaining
     ldr r1,=_dma_blocks_remaining
     ldrb r2,[r1]
@@ -671,7 +681,7 @@ tick_hdma:
     
     @ If _dma_blocks_remaining == 0, call DoDma
     cmp r2,#0
-    bne _checkScanlineIRQ
+    ldrne pc,=_checkScanlineIRQ
     @ Fall through to call_dodma
 call_dodma:
     @ Call DoDma
@@ -688,9 +698,9 @@ call_dodma:
     strb r2,[r1]
     ldr r1,=_dma_blocks_total
     strb r2,[r1]
-    
-
-    b _checkScanlineIRQ
+    ldr pc,=_checkScanlineIRQ
+	.ltorg
+	.popsection
 
 checkMasterIRQ_minus12:
 	ldrb r0,lcdstat
