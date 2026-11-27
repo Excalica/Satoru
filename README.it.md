@@ -6,9 +6,9 @@
 
 [English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | **Italiano**
 
-**Versione attuale: v0.12-alpha** – [note di rilascio](RELEASE_NOTES.md#italiano) (English, Deutsch, Español, Français, Italiano)
+**Versione attuale: v0.12a** – [note di rilascio](RELEASE_NOTES.md#italiano) (English, Deutsch, Español, Français, Italiano)
 
-Satoru è un emulatore di Game Boy e Game Boy Color per Game Boy Advance, versione 0.12-alpha. L'obiettivo
+Satoru è un emulatore di Game Boy e Game Boy Color per Game Boy Advance, versione 0.12a. L'obiettivo
 è un'alta compatibilità senza rallentare il GBA: ogni modifica viene misurata in tempo di CPU. Un output
 perfetto al pixel non è un obiettivo.
 

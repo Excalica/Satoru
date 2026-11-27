@@ -6,7 +6,7 @@
 
 ## English
 
-### v0.12-alpha (2026-11-26)
+### v0.12a (2026-11-27)
 
 **Fixed**
 - **Pokémon Crystal** (German *Kristall*, Japanese *Crystal* and other versions) hung on a black screen after the copyright screen. This came with v0.11-alpha's Rayman 2 fix: the VBlank interrupt no longer reached the game.
@@ -26,13 +26,13 @@
 
 | File | For |
 |---|---|
-| `satoru_v0.12-alpha.gba` | all flash carts |
-| `satoru_v0.12-alpha_everdrive.gba` | EverDrive GBA (game code RTCX) |
-| `satoru_v0.12-alpha_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
-| `satoru_v0.12-alpha_ezo.gba` | EZ-Flash Omega |
-| `satoru_v0.12-alpha_ezode.gba` | EZ-Flash Omega Definitive Edition |
-| `satoru_v0.12-alpha_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
-| `satoru_v0.12-alpha_rumble.gba` | carts with rumble on GPIO pin 3 |
+| `satoru_v0.12a.gba` | all flash carts |
+| `satoru_v0.12a_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.12a_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.12a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.12a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.12a_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.12a_rumble.gba` | carts with rumble on GPIO pin 3 |
 
 **Known issues**
 - Demanding double-speed GBC games can run slightly below full speed (Rayman 2: about 94%).
@@ -79,7 +79,7 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 
 ## Deutsch
 
-### v0.12-alpha (26.11.2026)
+### v0.12a (27.11.2026)
 
 **Behoben**
 - **Pokémon Kristall** (deutsch, japanisch *Crystal* und weitere Versionen) blieb nach dem Copyright-Bild schwarz hängen. Das kam mit dem Rayman-2-Fix aus v0.11-alpha: Der VBlank-Interrupt erreichte das Spiel nicht mehr.
@@ -99,13 +99,13 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 
 | Datei | Für |
 |---|---|
-| `satoru_v0.12-alpha.gba` | alle Flashmodule |
-| `satoru_v0.12-alpha_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
-| `satoru_v0.12-alpha_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
-| `satoru_v0.12-alpha_ezo.gba` | EZ-Flash Omega |
-| `satoru_v0.12-alpha_ezode.gba` | EZ-Flash Omega Definitive Edition |
-| `satoru_v0.12-alpha_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
-| `satoru_v0.12-alpha_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+| `satoru_v0.12a.gba` | alle Flashmodule |
+| `satoru_v0.12a_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.12a_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.12a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.12a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.12a_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.12a_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
 
 **Bekannte Einschränkungen**
 - Anspruchsvolle GBC-Spiele mit doppeltem CPU-Takt laufen teils etwas unter voller Geschwindigkeit (Rayman 2: etwa 94 %).
@@ -152,7 +152,7 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
-### v0.12-alpha (26/11/2026)
+### v0.12a (27/11/2026)
 
 **Corregido**
 - **Pokémon Cristal** (alemán *Kristall*, japonés *Crystal* y otras versiones) se quedaba en una pantalla negra tras la pantalla de copyright. Llegó con la corrección de Rayman 2 de la v0.11-alpha: la interrupción VBlank ya no llegaba al juego.
@@ -172,13 +172,13 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 | Archivo | Para |
 |---|---|
-| `satoru_v0.12-alpha.gba` | todos los flashcarts |
-| `satoru_v0.12-alpha_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
-| `satoru_v0.12-alpha_everdrive_SATR.gba` | EverDrive GBA con código SATR – versión de prueba |
-| `satoru_v0.12-alpha_ezo.gba` | EZ-Flash Omega |
-| `satoru_v0.12-alpha_ezode.gba` | EZ-Flash Omega Definitive Edition |
-| `satoru_v0.12-alpha_superchis.gba` | SuperChis / SuperCard (SuperFW) – versión de prueba |
-| `satoru_v0.12-alpha_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
+| `satoru_v0.12a.gba` | todos los flashcarts |
+| `satoru_v0.12a_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.12a_everdrive_SATR.gba` | EverDrive GBA con código SATR – versión de prueba |
+| `satoru_v0.12a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.12a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.12a_superchis.gba` | SuperChis / SuperCard (SuperFW) – versión de prueba |
+| `satoru_v0.12a_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
 
 **Problemas conocidos**
 - Algunos juegos de GBC exigentes a doble velocidad pueden ir algo por debajo de la velocidad completa (Rayman 2: alrededor del 94 %).
@@ -225,7 +225,7 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
-### v0.12-alpha (26/11/2026)
+### v0.12a (27/11/2026)
 
 **Corrigé**
 - **Pokémon Cristal** (allemand *Kristall*, japonais *Crystal* et autres versions) restait bloqué sur un écran noir après l'écran de copyright. Cela venait de la correction de Rayman 2 de la v0.11-alpha : l'interruption VBlank n'atteignait plus le jeu.
@@ -245,13 +245,13 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 | Fichier | Pour |
 |---|---|
-| `satoru_v0.12-alpha.gba` | tous les linkers |
-| `satoru_v0.12-alpha_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
-| `satoru_v0.12-alpha_everdrive_SATR.gba` | EverDrive GBA avec le code SATR – build de test |
-| `satoru_v0.12-alpha_ezo.gba` | EZ-Flash Omega |
-| `satoru_v0.12-alpha_ezode.gba` | EZ-Flash Omega Definitive Edition |
-| `satoru_v0.12-alpha_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
-| `satoru_v0.12-alpha_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+| `satoru_v0.12a.gba` | tous les linkers |
+| `satoru_v0.12a_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.12a_everdrive_SATR.gba` | EverDrive GBA avec le code SATR – build de test |
+| `satoru_v0.12a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.12a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.12a_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.12a_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
 
 **Problèmes connus**
 - Certains jeux GBC exigeants en double vitesse peuvent tourner un peu en dessous de la vitesse normale (Rayman 2 : environ 94 %).
@@ -298,7 +298,7 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 
 ## Italiano
 
-### v0.12-alpha (26/11/2026)
+### v0.12a (27/11/2026)
 
 **Corretto**
 - **Pokémon Cristallo** (tedesco *Kristall*, giapponese *Crystal* e altre versioni) restava bloccato su uno schermo nero dopo la schermata del copyright. Era arrivato con la correzione di Rayman 2 della v0.11-alpha: l'interrupt VBlank non raggiungeva più il gioco.
@@ -318,13 +318,13 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 
 | File | Per |
 |---|---|
-| `satoru_v0.12-alpha.gba` | tutte le flashcart |
-| `satoru_v0.12-alpha_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
-| `satoru_v0.12-alpha_everdrive_SATR.gba` | EverDrive GBA con codice SATR – build di test |
-| `satoru_v0.12-alpha_ezo.gba` | EZ-Flash Omega |
-| `satoru_v0.12-alpha_ezode.gba` | EZ-Flash Omega Definitive Edition |
-| `satoru_v0.12-alpha_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
-| `satoru_v0.12-alpha_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+| `satoru_v0.12a.gba` | tutte le flashcart |
+| `satoru_v0.12a_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.12a_everdrive_SATR.gba` | EverDrive GBA con codice SATR – build di test |
+| `satoru_v0.12a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.12a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.12a_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.12a_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
 
 **Problemi noti**
 - Alcuni giochi GBC impegnativi a doppia velocità possono girare un po' sotto la velocità piena (Rayman 2: circa 94 %).
