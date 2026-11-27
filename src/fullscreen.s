@@ -73,6 +73,11 @@
  FS_LREG	= FS_X		@registers it was drawn with (2 words), the OAM and the palettes
  FS_OAMC	= FS_X + 1152	@of the frame in the back buffer
  FS_PALC	= FS_X + 1312
+ FS_CBG		= FS_X + 1448	@tile row caches (fs_call_tiles), BG and window: 32 tiles x 2
+ FS_CWIN	= FS_CBG + 264	@words (address and flips, colour base), key at -8 (map row and
+				@tile addressing, FS_GEN)
+ FS_GEN		= 124		@maps written: the tile row caches are stale
+ FS_SMASK	= FS_CWIN + 264	@sprites on each line (fs_render, line 0): 144 x 2 words
 
 	.global full_line_hook
 	global_func full_leave
@@ -260,6 +265,7 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	ldrne r3,=FS_BGBUF
 	mov r1,r1,lsr#3
 	ldr r6,=0x80808080
+	ldr r7,=FS_CBG
 	bl fs_call_tiles
 	ldr r12,=FS_STATE
 	ldr r0,[r12,#FS_SCX]
@@ -303,6 +309,7 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	mov r1,#0
 	ldr r3,=FS_WINBUF
 	ldr r6,=0x90909090		@DMG: the window's own palette (1)
+	ldr r7,=FS_CWIN
 	bl fs_call_tiles
 	mov r0,#0			@a word after the tiles (read by fs_funnel)
 	str r0,[r3]
@@ -401,41 +408,68 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	beq 0f
 	ldr_ r6,gb_oam_buffer_screen
 0:	ldr r11,[r12,#FS_N]
-	cmp r11,#0			@line 0: the sprites on the screen (Y 1-159), so the other
-	bne 0f				@lines look at those only
-	add r3,r12,#FS_VIS
-	mov r5,#0
-1:	ldrb r0,[r6,r5]
-	sub r0,r0,#1
-	cmp r0,#159
-	strlo r5,[r3],#4
-	add r5,r5,#4
-	cmp r5,#160
-	bne 1b
-	add r0,r12,#FS_VIS
-	sub r3,r3,r0
-	mov r3,r3,lsr#2
-	str r3,[r12,#FS_NVIS]
-0:	add r11,r11,#16
 	tst r9,#4
 	moveq r7,#8
 	movne r7,#16
-	ldr r8,[r12,#FS_NVIS]
-	add r2,r12,#FS_VIS
+	cmp r11,#0			@line 0: which sprites are on which line (FS_SMASK: 2 words a
+	bne 0f				@line, bit = OAM entry), so a line only reads its own
+	ldr r2,=FS_SMASK
+	mov r0,#0
+	mov r3,#288
+1:	str r0,[r2],#4
+	subs r3,r3,#1
+	bne 1b
+	mov r5,#0
+1:	ldrb r0,[r6,r5]			@Y
+	subs r0,r0,#16			@top
+	add r1,r0,r7			@bottom
+	cmp r1,#0
+	ble 3f
+	cmp r0,#144
+	bge 3f
+	cmp r0,#0
+	movlt r0,#0
+	cmp r1,#144
+	movgt r1,#144
+	mov r8,r5,lsr#2			@OAM entry
+	ldr r2,=FS_SMASK
+	add r2,r2,r0,lsl#3
+	cmp r8,#32
+	addhs r2,r2,#4
+	and r8,r8,#31
+	mov r3,#1
+	mov r8,r3,lsl r8
+	sub r1,r1,r0
+2:	ldr r3,[r2]
+	orr r3,r3,r8
+	str r3,[r2],#8
+	subs r1,r1,#1
+	bne 2b
+3:	add r5,r5,#4
+	cmp r5,#160
+	bne 1b
+0:	ldr r2,=FS_SMASK		@this line's sprites, at most 10 in OAM order
+	add r2,r2,r11,lsl#3
+	ldr r8,[r2]			@OAM 0-31
+	ldr r2,[r2,#4]			@OAM 32-39
 	add r3,r12,#FS_SEL
 	mov r4,#0
-	cmp r8,#0
-	beq 2f
-1:	ldr r5,[r2],#4
-	ldrb r0,[r6,r5]			@Y
-	sub r0,r11,r0
-	cmp r0,r7
-	strlo r5,[r3,r4,lsl#2]
-	addlo r4,r4,#1
+	mov r5,#0
+	mov r0,#2
+6:	cmp r8,#0
+	beq 7f
+	movs r8,r8,lsr#1
+	strcs r5,[r3,r4,lsl#2]
+	addcs r4,r4,#1
+	add r5,r5,#4
 	cmp r4,#10
+	bne 6b
+	b 2f
+7:	subs r0,r0,#1
 	beq 2f
-	subs r8,r8,#1
-	bne 1b
+	mov r8,r2
+	mov r5,#128
+	b 6b
 2:	cmp r4,#0
 	beq 4f
 	ldr r0,[r12,#FS_FLAGS]
@@ -510,13 +544,19 @@ fs_basecheck:	@line 0: FS_BASECHG = tiles or maps written (their dirty bits, whi
 	ldr r1,=VRAM_chr_lastAddr	@VRAM_chr marks a tile again only after this is reset
 	mov r2,#0xFF			@(as GetNextTileAndLength_dirty_first does)
 	strb r2,[r1]
-	ldr r1,=dirty_map_words
+	ldr r1,=dirty_map_words		@(maps written: the tile row caches are stale)
 	mov r3,#16
+	mov r6,#0
 0:	ldr r2,[r1]
-	orr r11,r11,r2
+	orr r6,r6,r2
 	str r0,[r1],#4
 	subs r3,r3,#1
 	bne 0b
+	orr r11,r11,r6
+	cmp r6,#0
+	ldrne r1,[r12,#FS_GEN]
+	addne r1,r1,#1
+	strne r1,[r12,#FS_GEN]
 	ldrb_ r0,gboamdirty		@OAM (the one the game sees, as fs_render)
 	tst r0,#0x80
 	ldr_ r1,gb_oam_buffer_writing
@@ -542,94 +582,82 @@ fs_cmpcopy:	@r3 words at r1 vs r2, copied there; r11 |= the differences
 	bx lr
 
 @----------------------------------------------------------------------------
-fs_tiles:	@a row of tiles (position independent, called through FS_TILESFN). in: r0 = map row, r1 = first
-	@column, r2 = count, r3 = out (8 bytes a tile), r4 = XGB_VRAM + row offset in the tile,
-	@r5 = 0x80 for tiles 8800-97FF else 0, r6 = DMG colour base (4 bytes) or the attribute row
-	@(CGB/SGB: palettes in bank 1, see sgbattr.c), r10 = XGB_VRAM + 14 - row offset (V flip),
-	@r12 = fs_tab. Entry +0: attributes, fs_tiles_dmg: none. Uses r7-r9,r11
+fs_call_tiles:	@a row of tiles. in: r0 = map row, r1 = first column, r2 = count, r3 = out (8 bytes
+	@a tile), r4 = row offset in the tile (0-14), r5 = FS_FLAGS, r6 = DMG colour base (4
+	@bytes), r7 = its tile row cache (FS_CBG/FS_CWIN). Uses r0-r9,r11,r12
+	@The cache holds each tile of the map row as its address (VRAM bank included, bit 31 H
+	@flip, bit 30 V flip) and colour base, made again when the map row, the tile addressing
+	@or the maps (FS_GEN) change: the 8 lines of a tile row only read their pixels.
 @----------------------------------------------------------------------------
-	stmfd sp!,{lr}
-1:	and r9,r1,#31
-	ldrb r8,[r0,r9]			@tile
-	ldrb r7,[r6,r9]			@attributes
-	eor r8,r8,r5
-	add r8,r8,r5			@8800 addressing: 0-127 are tiles 256-383
-	tst r7,#0x40
-	moveq r9,r4
-	movne r9,r10			@V flip
-	add r9,r9,r8,lsl#4
-	tst r7,#0x08
-	addne r9,r9,#0x2000		@VRAM bank 1
+	stmfd sp!,{r10,lr}
+	ldr r12,=FS_STATE
+	ldr r8,[r12,#FS_GEN]
+	and r9,r5,#0x10
+	orr r9,r0,r9,lsr#4		@map row | 8800 addressing
+	ldmdb r7,{r10,r11}
+	cmp r10,r9
+	cmpeq r11,r8
+	beq 2f
+	str r9,[r7,#-8]			@new key
+	str r8,[r7,#-4]
+	@make the cache: 32 tiles
+	stmfd sp!,{r1-r4}
+	tst r5,#0x10
+	movne r2,#0x80
+	moveq r2,#0
+	ldr r12,=XGB_VRAM
+	add r3,r0,#0x2000		@attributes
+	ldr r11,=fs_attrbase
+	mov r1,#0
+1:	ldrb r8,[r0,r1]
+	eor r8,r8,r2
+	add r8,r8,r2			@8800 addressing: 0-127 are tiles 256-383
+	add r8,r12,r8,lsl#4
+	mov r9,r6
+	tst r5,#3
+	beq 0f
+	ldrb r10,[r3,r1]		@CGB/SGB: attributes (SGB: palettes in bank 1, sgbattr.c)
+	tst r10,#0x08
+	addne r8,r8,#0x2000		@VRAM bank 1
+	tst r10,#0x20
+	orrne r8,r8,#0x80000000		@H flip
+	tst r10,#0x40
+	orrne r8,r8,#0x40000000		@V flip
+	ldr r9,[r11,r10,lsl#2]		@colour base
+0:	add r10,r7,r1,lsl#3
+	stmia r10,{r8,r9}
+	add r1,r1,#1
+	cmp r1,#32
+	bne 1b
+	ldmfd sp!,{r1-r4}
+2:	@the line: from the cache
+	ldr r12,=fs_tab
+	rsb r10,r4,#14			@row offset with V flip
+1:	and r8,r1,#31
+	add r8,r7,r8,lsl#3
+	ldmia r8,{r8,r11}		@address and flips, colour base
+	bic r9,r8,#0xC0000000
+	tst r8,#0x40000000
+	addeq r9,r9,r4
+	addne r9,r9,r10
 	ldrh r9,[r9]
-	tst r7,#0x20
+	tst r8,#0x80000000
 	moveq lr,r12
-	addne lr,r12,#2048		@H flip
+	addne lr,r12,#2048
 	and r8,r9,#0xFF
 	mov r9,r9,lsr#8
 	add r8,lr,r8,lsl#3
 	add r9,lr,r9,lsl#3
-	ldmia r8,{r8,r11}
+	ldmia r8,{r0,r8}
 	ldmia r9,{r9,lr}
-	orr r8,r8,r9,lsl#1
-	orr r11,r11,lr,lsl#1
-	add r9,r12,#4096
-	ldr r9,[r9,r7,lsl#2]		@colour base (fs_attrbase)
-	add r8,r8,r9
-	add r11,r11,r9
-	stmia r3!,{r8,r11}
+	orr r0,r0,r9,lsl#1
+	orr r8,r8,lr,lsl#1
+	add r0,r0,r11
+	add r8,r8,r11
+	stmia r3!,{r0,r8}
 	add r1,r1,#1
 	subs r2,r2,#1
 	bne 1b
-	ldmfd sp!,{pc}
-fs_tiles_dmg:
-	stmfd sp!,{lr}
-2:	and r9,r1,#31
-	ldrb r8,[r0,r9]
-	eor r8,r8,r5
-	add r8,r8,r5
-	add r9,r4,r8,lsl#4
-	ldrh r9,[r9]
-	and r8,r9,#0xFF
-	mov r9,r9,lsr#8
-	add r8,r12,r8,lsl#3
-	add r9,r12,r9,lsl#3
-	ldmia r8,{r8,r11}
-	ldmia r9,{r9,lr}
-	orr r8,r8,r9,lsl#1
-	orr r11,r11,lr,lsl#1
-	add r8,r8,r6
-	add r11,r11,r6
-	stmia r3!,{r8,r11}
-	add r1,r1,#1
-	subs r2,r2,#1
-	bne 2b
-	ldmfd sp!,{pc}
-fs_tiles_end:
- FS_TILES_SIZE = fs_tiles_end - fs_tiles
- FS_TILES_DMG = fs_tiles_dmg - fs_tiles
-
-@----------------------------------------------------------------------------
-fs_call_tiles:	@fs_tiles with the in registers of fs_tiles except r4, r6, r10, r12: here r4 = row
-	@offset (0-14), r5 = FS_FLAGS, r6 = DMG colour base
-@----------------------------------------------------------------------------
-	stmfd sp!,{r10,lr}
-	ldr r12,=XGB_VRAM
-	add r10,r12,#14
-	sub r10,r10,r4
-	add r4,r12,r4
-	ldr r12,=FS_STATE
-	ldr lr,[r12,#FS_TILESFN]
-	tst r5,#0x10
-	movne r7,#0x80
-	moveq r7,#0
-	tst r5,#3
-	addeq lr,lr,#FS_TILES_DMG
-	addne r6,r0,#0x2000		@attribute row
-	mov r5,r7
-	ldr r12,=fs_tab
-	mov r7,lr
-	mov lr,pc
-	bx r7
 	ldmfd sp!,{r10,pc}
 
 @----------------------------------------------------------------------------
@@ -823,9 +851,6 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r0,[r1,#FS_READY]
 	mov r0,#1			@the back buffer holds nothing yet: draw everything
 	str r0,[r1,#FS_VCHG]
-	ldr r0,=fs_tiles
-1:	ldr r1,=FS_STATE
-	str r0,[r1,#FS_TILESFN]
 	ldr r0,=full_line_hook
 	str_ r0,scanlinehook
 	ldmfd sp!,{r4,pc}
