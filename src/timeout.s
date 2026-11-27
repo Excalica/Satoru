@@ -479,6 +479,7 @@ ff69_mode3:	@FF69_W_write: a BG palette write in the mode 3 part of a line. On h
 	strb_ r1,BCPS_index
 	bx lr
 
+	.pushsection .iwram.3, "ax", %progbits	@STAT polling on split lines (Pokémon Prism)
 FF41_R_split:	@STAT before HBlank on a split line: mode 2, then mode 3 (never mode 0)
 	ldr r1,=lcdstat
 	ldrb r0,[r1]
@@ -490,6 +491,7 @@ FF41_R_split:	@STAT before HBlank on a split line: mode 2, then mode 3 (never mo
 	cmp cycles,r2			@mode 2 (OAM search) the first 80 dots
 	bicge r0,r0,#0x01
 	bx lr
+	.popsection
 
 	.pushsection .iwram.3, "ax", %progbits
 hblank_irq:	@the split line's HBlank: back to the line's timing, raise STAT
