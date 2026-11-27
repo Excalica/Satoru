@@ -213,6 +213,35 @@ static const struct { char title[16]; u8 pal; } sgbDefaultPalettes[] =
 	{ "GBWARS", SGB_PAL(3,'E') },	//Game Boy Wars
 };
 
+//Second tier, used only when the SGB BIOS has none: palettes Nintendo Power recommended for setting
+//by hand (issue numbers below), from Gambatte (libretro, gbcpalettes.h, sgbTitlePalettes: the
+//entries citing an issue, and other titles of those games). Matched like Gambatte: the title up to
+//its first zero byte.
+static const struct { char title[16]; u8 pal; } sgbRecommendedPalettes[] =
+{
+	{ "CASINO FUNPAK", SGB_PAL(1,'A') },	//#67
+	{ "CONTRA ALIEN WAR", SGB_PAL(1,'F') },	//#66
+	{ "CONTRA SPIRITS", SGB_PAL(1,'F') },	//#66 (Japan)
+	{ "PROBOTECTOR 2", SGB_PAL(1,'F') },	//#66 (Europe)
+	{ "CUTTHROAT ISLAND", SGB_PAL(3,'E') },	//#82
+	{ "FRANK THOMAS BB", SGB_PAL(1,'B') },	//#80
+	{ "ITCHY & SCRATCHY", SGB_PAL(4,'B') },	//#63
+	{ "JEOPARDY SPORTS", SGB_PAL(2,'F') },	//#62
+	{ "JUNGLE BOOK", SGB_PAL(4,'B') },	//#62
+	{ "KIRBY BLOCKBALL", SGB_PAL(4,'D') },	//#83
+	{ "MORTAL KOMBAT 3", SGB_PAL(1,'B') },	//#79
+	{ "MORTAL KOMBAT II", SGB_PAL(4,'D') },	//#65
+	{ "NBA JAM", SGB_PAL(2,'F') },	//#68
+	{ "NBA JAM TE", SGB_PAL(2,'F') },	//#68
+	{ "POCAHONTAS", SGB_PAL(4,'D') },	//#83
+	{ "RVT             ", SGB_PAL(4,'B') },	//#63
+	{ "SPACE INVADERS", SGB_PAL(4,'D') },	//#62
+	{ "TARZAN", SGB_PAL(2,'A') },	//#62
+	{ "TAZ-MANIA", SGB_PAL(1,'A') },	//#64
+	{ "THE GETAWAY     ", SGB_PAL(1,'B') },	//#80
+	{ "YOGIS GOLDRUSH", SGB_PAL(3,'B') },	//#65
+};
+
 int GetSgbPaletteNumber(u8 *rom)
 {
 	int i, j;
@@ -224,6 +253,16 @@ int GetSgbPaletteNumber(u8 *rom)
 		if (j == 16)
 		{
 			return sgbDefaultPalettes[i].pal;
+		}
+	}
+	for (i = 0; i < (int)ARRSIZE(sgbRecommendedPalettes); i++)
+	{
+		const char *t = sgbRecommendedPalettes[i].title;
+		for (j = 0; j < 16 && rom[0x134 + j] && rom[0x134 + j] == (u8)t[j]; j++)
+			;
+		if (j == 16 || (!rom[0x134 + j] && !t[j]))
+		{
+			return sgbRecommendedPalettes[i].pal;
 		}
 	}
 	return 0;
