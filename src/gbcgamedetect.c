@@ -178,67 +178,50 @@ int GetGbcPaletteNumber(u8 *rom)
 }
 
 //Super Game Boy: the SGB BIOS colours some Game Boy games released before it with one of its 32
-//built-in palettes (1-A..4-H, palette list entries 17..48). Games are identified by the CRC-32 of
-//the cartridge header (0x100-0x14F). Table from mGBA (src/gb/overrides.c, _sgbOverrides).
+//built-in palettes (1-A..4-H, palette list entries 17..48). Like the SGB, the game is found by the
+//16-byte title in its header (0x134, zero-padded), only for games without SGB support. Table as in
+//SameBoy (Core/sgb.c, palette_assignments), which agrees with mGBA's (by header CRC) where both
+//list a game and also has Yakuman, Yoshi's Cookie and Yossy no Tamago.
 #define SGB_PAL(g,c) (17 + ((g) - 1) * 8 + ((c) - 'A'))
-static const struct { u32 crc; u8 pal; } sgbDefaultPalettes[] =
+static const struct { char title[16]; u8 pal; } sgbDefaultPalettes[] =
 {
-	{ 0xCBAA161B, SGB_PAL(3,'F') },	//Alleyway
-	{ 0xE02904BD, SGB_PAL(2,'G') },	//Baseball
-	{ 0xA3C2C1E9, SGB_PAL(3,'B') },	//Dr. Mario
-	{ 0x69975661, SGB_PAL(3,'B') },	//Dr. Mario (Rev A)
-	{ 0x8434CB2C, SGB_PAL(4,'F') },	//F-1 Race
-	{ 0xBA63383B, SGB_PAL(4,'F') },	//F-1 Race (Rev A)
-	{ 0x03E3ED72, SGB_PAL(3,'E') },	//Game Boy Wars (Japan)
-	{ 0x885C242D, SGB_PAL(3,'H') },	//Golf
-	{ 0x4AA02A13, SGB_PAL(2,'C') },	//Hoshi no Kirby (Japan)
-	{ 0x88D03280, SGB_PAL(2,'C') },	//Hoshi no Kirby (Japan) (Rev A)
-	{ 0x7F805941, SGB_PAL(2,'A') },	//Kaeru no Tame ni Kane wa Naru (Japan)
-	{ 0x5D93DB0F, SGB_PAL(2,'F') },	//Kid Icarus - Of Myths and Monsters
-	{ 0x89239AED, SGB_PAL(1,'C') },	//Kirby no Pinball (Japan)
-	{ 0x302017CC, SGB_PAL(2,'C') },	//Kirby's Dream Land
-	{ 0x9C4AA9D8, SGB_PAL(1,'C') },	//Kirby's Pinball Land
-	{ 0x9F54D47B, SGB_PAL(1,'E') },	//Link's Awakening (Canada)
-	{ 0x441D7FAD, SGB_PAL(1,'E') },	//Link's Awakening (France)
-	{ 0x838D65D6, SGB_PAL(1,'E') },	//Link's Awakening (Germany)
-	{ 0x24CAAB4D, SGB_PAL(1,'E') },	//Link's Awakening (Rev A)
-	{ 0xBCBB6BDB, SGB_PAL(1,'E') },	//Link's Awakening (Rev B)
-	{ 0x9A193109, SGB_PAL(1,'E') },	//Link's Awakening
-	{ 0xEC14B007, SGB_PAL(2,'D') },	//Mario & Yoshi (Europe)
-	{ 0xBDCCC648, SGB_PAL(4,'G') },	//Metroid II - Return of Samus
-	{ 0x5EECB346, SGB_PAL(4,'A') },	//QIX
-	{ 0x981620E7, SGB_PAL(1,'G') },	//SolarStriker
-	{ 0x6C0ACA9F, SGB_PAL(1,'F') },	//Super Mario Land
-	{ 0xCA117ACC, SGB_PAL(1,'F') },	//Super Mario Land (Rev A)
-	{ 0x423E09E6, SGB_PAL(3,'D') },	//Super Mario Land 2 (Rev A)
-	{ 0x445A0358, SGB_PAL(3,'D') },	//Super Mario Land 2 (Rev B)
-	{ 0xDE2960A1, SGB_PAL(3,'D') },	//Super Mario Land 2
-	{ 0xD47CED78, SGB_PAL(3,'D') },	//Super Mario Land 2 (Japan)
-	{ 0xA4B4F9F9, SGB_PAL(3,'D') },	//Super Mario Land 2 (Japan) (Rev A)
-	{ 0x5842F25D, SGB_PAL(3,'D') },	//Super Mario Land 2 (Japan) (Rev B)
-	{ 0xD2BEBF08, SGB_PAL(3,'G') },	//Tennis
-	{ 0xE906C6A6, SGB_PAL(3,'A') },	//Tetris
-	{ 0x4674B43F, SGB_PAL(3,'A') },	//Tetris (Rev A)
-	{ 0xF1EA10E9, SGB_PAL(1,'B') },	//Wario Land - Super Mario Land 3
-	{ 0xFED4C47F, SGB_PAL(4,'D') },	//X (Japan)
+	{ "ZELDA", SGB_PAL(1,'E') },	//Link's Awakening (all versions)
+	{ "SUPER MARIOLAND", SGB_PAL(1,'F') },
+	{ "MARIOLAND2", SGB_PAL(3,'D') },	//Super Mario Land 2 (all versions)
+	{ "SUPERMARIOLAND3", SGB_PAL(1,'B') },	//Wario Land
+	{ "KIRBY DREAM LAND", SGB_PAL(2,'C') },
+	{ "HOSHINOKA-BI", SGB_PAL(2,'C') },	//Hoshi no Kirby
+	{ "KIRBY'S PINBALL", SGB_PAL(1,'C') },	//also Kirby no Pinball
+	{ "YOSSY NO TAMAGO", SGB_PAL(2,'D') },
+	{ "MARIO & YOSHI", SGB_PAL(2,'D') },
+	{ "YOSSY NO COOKIE", SGB_PAL(1,'D') },
+	{ "YOSHI'S COOKIE", SGB_PAL(1,'D') },
+	{ "DR.MARIO", SGB_PAL(3,'B') },
+	{ "TETRIS", SGB_PAL(3,'A') },
+	{ "YAKUMAN", SGB_PAL(3,'C') },
+	{ "METROID2", SGB_PAL(4,'G') },
+	{ "KAERUNOTAMENI", SGB_PAL(2,'A') },	//Kaeru no Tame ni Kane wa Naru
+	{ "GOLF", SGB_PAL(3,'H') },
+	{ "ALLEY WAY", SGB_PAL(3,'F') },
+	{ "BASEBALL", SGB_PAL(2,'G') },
+	{ "TENNIS", SGB_PAL(3,'G') },
+	{ "F1RACE", SGB_PAL(4,'F') },
+	{ "KID ICARUS", SGB_PAL(2,'F') },
+	{ "QIX", SGB_PAL(4,'A') },
+	{ "SOLARSTRIKER", SGB_PAL(1,'G') },
+	{ "X", SGB_PAL(4,'D') },
+	{ "GBWARS", SGB_PAL(3,'E') },	//Game Boy Wars
 };
 
 int GetSgbPaletteNumber(u8 *rom)
 {
-	u32 crc = 0xFFFFFFFF;
-	int i, b;
-	for (i = 0x100; i < 0x150; i++)
-	{
-		crc ^= rom[i];
-		for (b = 0; b < 8; b++)
-		{
-			crc = (crc >> 1) ^ (0xEDB88320 & -(crc & 1));
-		}
-	}
-	crc = ~crc;
+	int i, j;
+	if (rom[0x146] == 3 && rom[0x14B] == 0x33) return 0;	//SGB game: sends its own palettes
 	for (i = 0; i < (int)ARRSIZE(sgbDefaultPalettes); i++)
 	{
-		if (sgbDefaultPalettes[i].crc == crc)
+		for (j = 0; j < 16 && rom[0x134 + j] == (u8)sgbDefaultPalettes[i].title[j]; j++)
+			;
+		if (j == 16)
 		{
 			return sgbDefaultPalettes[i].pal;
 		}
