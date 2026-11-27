@@ -2858,8 +2858,8 @@ FF46_W:@		sprite DMA transfer
 	moveq r0,#0
 	cmp r0,#144
 	movge r0,#0
-	cmp r0,#100
-	bge_long upload_sprites_early
+	cmp r0,#0
+	bne_long ob_dma			@during the lines: sprite bands, or uploaded early
 2:
 	mov r0,#1
 	strb_ r0,gboamdirty
@@ -2905,6 +2905,55 @@ after_upload_sprites_early:
 mode3_count:	.word 0		@most sprites in a band at the last OAM DMA (0 after updatespeed)
 
 .pushsection .text
+ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = source
+	@Moorhuhn 2 loads OAM three times a frame (lines 14, 82, 127: field, crosshair, status
+	@bar and shells). The sprites of the OAM before such a DMA that are on the lines since
+	@the one before go to the band list (oband_state); ob_show puts them after the 40.
+	ldr r2,=oband_state
+	ldrb r12,[r2,#OB_FIRST]
+	cmp r12,#0
+	bne 1f
+	cmp r0,#100			@the first one in this frame, at line 100 or later: the next
+	bge upload_sprites_early	@frame's sprites, uploaded early (Donkey Kong Land)
+	strb r0,[r2,#OB_FIRST]		@lines before it show the frame's last OAM (and so did they
+	strb r0,[r2,#OB_START]		@in the frame before)
+	b 9f
+1:	stmfd sp!,{r1,r3-r7}
+	ldrb r3,[r2,#OB_START]		@lines r3 to r0-1 showed the OAM before this DMA
+	strb r0,[r2,#OB_START]
+	ldrb_ r4,gboamdirty		@the OAM the game sees (as OAM_R)
+	tst r4,#0x80
+	ldreq_ r4,gb_oam_buffer_writing
+	ldrne_ r4,gb_oam_buffer_screen
+	ldrb_ r5,lcdctrl
+	tst r5,#4
+	moveq r5,#8			@sprite height
+	movne r5,#16
+	ldrb r6,[r2,#OB_N]
+	add r12,r2,#OB_ENT
+	add r12,r12,r6,lsl#2
+	add r7,r4,#160
+2:	cmp r6,#OB_MAX
+	bhs 4f
+	ldrb r1,[r4],#4			@Y: lines Y-16 to Y-16+height-1
+	sub r1,r1,#16
+	cmp r1,r0
+	bge 3f				@starts at this line or later
+	add r1,r1,r5
+	cmp r1,r3
+	ble 3f				@ends before the band
+	ldr r1,[r4,#-4]
+	str r1,[r12],#4
+	add r6,r6,#1
+3:	cmp r4,r7
+	bne 2b
+4:	strb r6,[r2,#OB_N]
+	ldmfd sp!,{r1,r3-r7}
+9:	mov r0,#1
+	strb_ r0,gboamdirty
+	ldr_ r0,gb_oam_buffer_writing
+	b_long after_upload_sprites_early
+
 upload_sprites_early:
 	@donkey kong land, beavis and butthead, etc upload sprites early (before vblank time)
 	mov r0,#3
@@ -2972,6 +3021,7 @@ OAMfinish:@		transfer OAM from GB to GBA
 	movne r6,#0x8000
 	mvneq r7,#0
 	mvnne r7,#1
+dm_conv:	@ob_show: addy = GB OAM entries, r9 = their end, r2 = GBA OAM, r5-r7 as here
 dm11:
 	ldr r3,[addy],#4
 	ands r0,r3,#0xff
@@ -3264,8 +3314,9 @@ end_gba_hdma:
 @----------------------------------------------------------------------------
 	.pushsection .text
 sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and window, bufferfinish, and the
-	@stretched copy of the finished line buffers
+	@stretched copy of the finished line buffers. Also the sprite bands (ob_frame)
 	stmfd sp!,{lr}
+	bl ob_frame
 	ldrb_ r0,sgbmode
 	movs r0,r0
 	beq 0f
@@ -3450,9 +3501,12 @@ fs_arm:	@vblank (from force_ui_at_top), stretched: GBA line 0 from the FS buffer
 @----------------------------------------------------------------------------
 fs_sprites:	@after display_sprites, stretched: every sprite 10/9 as tall, as an affine double-size
 @----------------------------------------------------------------------------
-	@sprite (matrices 0-3: no flip, H, V, HV) centred where its centre moves to
+	@sprite (matrices 0-3: no flip, H, V, HV) centred where its centre moves to. Also the
+	@sprite bands (ob_show)
+	ldr r1,=oband_state
+	ldrb r2,[r1,#OB_SHOWN]
+	add r2,r2,#40
 	mov r1,#AGB_OAM
-	mov r2,#40
 0:	ldrh r3,[r1]			@attribute 0
 	tst r3,#0x200			@hidden
 	bne 1f
@@ -5177,6 +5231,11 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	cmp r1,r2
 	ldreq r1,=FF69_W
 	streq r1,[r0,#0x69*4]
+	ldr r2,=oband_state		@no sprite bands; the next ob_show hides any shown
+	mov r1,#0
+	str r1,[r2]
+	mov r1,#OB_MAX<<24
+	str r1,[r2,#4]
 	ldr r0,=bgp_state
 	mov r1,#0
 	str r1,[r0]
@@ -5841,10 +5900,92 @@ objl_wait:	@stop learning or tracking for a while. in: r0=frame, r9=objl_state
 	str r0,[r1]
 	bx lr
 
+ob_frame:	@line 144, as the OAM buffers swap: the frame's sprite bands go to the screen copy,
+	@the next frame starts without. r0-r2,r12=?
+	ldr r2,=oband_state
+	ldrb r0,[r2,#OB_FIRST]
+	ldrb r1,[r2,#OB_SFIRST]
+	orrs r1,r1,r0
+	bxeq lr				@no bands, nor on screen: nothing to do
+	strb r0,[r2,#OB_SFIRST]
+	ldrb r0,[r2,#OB_START]
+	strb r0,[r2,#OB_SLAST]
+	ldrb r0,[r2,#OB_N]
+	strb r0,[r2,#OB_SN]
+	mov r1,#0
+	strb r1,[r2,#OB_FIRST]
+	strb r1,[r2,#OB_START]
+	strb r1,[r2,#OB_N]
+	add r1,r2,#OB_ENT
+	add r2,r2,#OB_SENT
+0:	subs r0,r0,#1
+	ldrpl r12,[r1],#4
+	strpl r12,[r2],#4
+	bpl 0b
+	bx lr
+
+ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen as GBA OAM
+	@40 on, and the 40 hidden where only the bands' lines show them
+	stmfd sp!,{r4-r9,lr}
+	ldr r9,=oband_state
+	ldrb r8,[r9,#OB_SN]
+	ldrb r1,[r9,#OB_SFIRST]
+	ldrb r2,[r9,#OB_SLAST]
+	cmp r1,r2
+	bhs 2f
+	mov r3,#AGB_OAM			@40 sprites: hide those within lines SFIRST to SLAST-1 (the
+	mov r4,#40			@bands show what was there)
+	ldr r5,=0x2a0
+0:	ldrh r0,[r3]
+	tst r0,#0x200
+	bne 1f				@hidden
+	add r6,r0,#16-SCREEN_Y_START
+	and r6,r6,#0xFF
+	sub r6,r6,#16			@top line (-16 to 239)
+	cmp r6,r1
+	blt 1f
+	tst r0,#0x8000
+	addeq r6,r6,#8
+	addne r6,r6,#16
+	cmp r6,r2
+	strle r5,[r3]
+1:	add r3,r3,#8
+	subs r4,r4,#1
+	bne 0b
+2:	cmp r8,#0
+	beq 3f
+	add addy,r9,#OB_SENT		@the bands' sprites: GBA OAM 40 on
+	add r9,addy,r8,lsl#2
+	mov r2,#AGB_OAM
+	add r2,r2,#40*8
+	ldrb_ r5,gbcmode
+	ldrb_ r0,lcdctrl0frame
+	ands r6,r0,#0x04		@8x16: tall shape, even tiles
+	movne r6,#0x8000
+	mvneq r7,#0
+	mvnne r7,#1
+	bl_long dm_conv
+	ldr r9,=oband_state
+3:	ldrb r1,[r9,#OB_SHOWN]		@hide the rest shown last time
+	strb r8,[r9,#OB_SHOWN]
+	mov r3,#AGB_OAM
+	add r3,r3,#40*8
+	add r3,r3,r8,lsl#3
+	ldr r5,=0x2a0
+4:	cmp r8,r1
+	strlo r5,[r3],#8
+	addlo r8,r8,#1
+	blo 4b
+	ldmfd sp!,{r4-r9,pc}
+
 display_sprites_lines:	@vblank: GB sprites, then the per-line ones of the frame on screen
 	stmfd sp!,{lr}
 	bl_long display_sprites
 	bl sgb_attr_sprites
+	ldr r0,=oband_state		@sprite bands, on screen or shown last time?
+	ldr r0,[r0,#OB_SFIRST]
+	cmp r0,#0
+	blne ob_show
 	bl_long fs_active
 	beq not_stretched
 	bl_long fs_sprites
@@ -5979,7 +6120,21 @@ objl_off:
  bgp_state = perline_state	@fixed EWRAM block (equates.h), cleared by bgp_reset
  cgbp_state = perline_state + BGP_SIZE
  objl_state = cgbp_state + CP_SIZE
-	.if BGP_SIZE + CP_SIZE + OL_SIZE > PERLINE_STATE_SIZE
+ OB_FIRST	= 0		@sprite bands (ob_dma): line of the frame's first DMA during the
+				@lines, 0 = none
+ OB_START	= 1		@first line of the band of the current OAM
+ OB_N		= 2		@band sprites of this frame
+ OB_SFIRST	= 4		@the frame on screen (ob_frame): OB_FIRST, OB_START, OB_N
+ OB_SLAST	= 5
+ OB_SN		= 6
+ OB_SHOWN	= 7		@ob_show: GBA OAM entries from 40 on it showed (4-7: one word,
+				@0 = nothing to do)
+ OB_MAX		= 40
+ OB_ENT		= 8		@this frame's band sprites (GB OAM entries)
+ OB_SENT	= OB_ENT + OB_MAX*4	@the frame on screen
+ OB_SIZE	= OB_SENT + OB_MAX*4
+ oband_state = objl_state + OL_SIZE
+	.if BGP_SIZE + CP_SIZE + OL_SIZE + OB_SIZE > PERLINE_STATE_SIZE
 	.error "per-line palette and sprite state does not fit PERLINE_STATE_SIZE"
 	.endif
 	.if perline_state & 3
