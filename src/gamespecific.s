@@ -1,7 +1,6 @@
- .section .iwram.0, "ax", %progbits
-
-rng_hack_ram_address:
-	.word XGB_RAM + 0x381
+ .text	@game speed hacks (Shantae and other WayForward games, Dragon Warrior 3, Bionic
+	@Commando): ROM, IWRAM is needed by every game. What setup patched is in IWRAM (wf_*)
+	.pushsection .iwram.0, "ax", %progbits	@Shantae calls it constantly (17% of its time)
 @----------------------------------------------------------------------------
 _EB:@	Shantae Speed Hack (RNG hack)
 @----------------------------------------------------------------------------
@@ -9,7 +8,8 @@ _EB:@	Shantae Speed Hack (RNG hack)
 	@xx = xx + xx << 4 + 0x5393
 	@[C381] = xx
 	@got +13 FPS from this hack
-	ldr r12,rng_hack_ram_address
+	ldr r12,=wf_rng_addr
+	ldr r12,[r12]
 	ldrb r1,[r12,#0]
 	ldrb r0,[r12,#1]
 	orr r1,r1,r0,lsl#8
@@ -21,6 +21,8 @@ _EB:@	Shantae Speed Hack (RNG hack)
 	strb r2,[r12,#1]
 	add gb_pc,gb_pc,#2
 	fetch 272
+	.ltorg
+	.popsection
 
  @.text
 
@@ -184,8 +186,8 @@ _FC:@	Shantae Speed Hack (off-page call)
 	strb r0,[r1,#-1] @high byte
 	@todo: encode flags and store to r1,#-2
 	
-_FC_modify:
-	mov r0,#0x05	@modified to 0x04 for Zapped
+	ldr r0,=wf_fc_byte	@0x05, 0x04 for Zapped (wayforward_hacks)
+	ldrb r0,[r0]
 	strb r0,[r1,#-3] @high byte
 	mov r0,#0x64
 	strb r0,[r1,#-4] @low byte
@@ -206,7 +208,7 @@ _FC_modify:
 	adr_ r12,xgb_hram
 	strb r0,[r12,#0x11]
 	@bankswitch to page number
-	bl map4567_
+	bl_long map4567_
 	@jump to hl
 	mov gb_pc,gb_hl,lsr#16
 	encodePC
@@ -259,7 +261,9 @@ _F4:@	Shantae Speed Hack (replaces 7 instructions)
 	@pop de		12
 	@dec e		4
 	@total:		44
-	add gb_bc,gb_bc,#0x007E0000
+	ldr r1,=wf_f4_add		@0x7E (Shantae) or 0x7B (wayforward_hacks)
+	ldrb r1,[r1]
+	add gb_bc,gb_bc,r1,lsl#16
 	@SP is in C000-CFFF
 	ldr_ r1,memmap_tbl + 0x0C * 4
 	ldrb r0,[r1,gb_sp,lsr#16]!
@@ -341,7 +345,7 @@ _E4:@	Shantae Speed Hack (replaces 9 instructions)
 	ldrb r2,[r1,#3]
 	orr r2,gb_de,r2,lsl#8
 	mov gb_de,r2,lsl#16
-	bl map4567_
+	bl_long map4567_
 	add gb_pc,gb_pc,#(0x1342 - 0x1334 - 1)  @13
 	@does not care about values of a or hl
 	fetch 84
@@ -893,13 +897,13 @@ wayforward_hacks:
 	@patch _F4 code, either 7E for shantae, or 7B for all other games
 	moveq r1,#0x7E
 	movne r1,#0x7B
-	ldr r2,=_F4
+	ldr r2,=wf_f4_add
 	strb r1,[r2]
 	@patch _FC code, either 04 for zapped, or 05 for all other games
 	cmp r0,#4
 	mov r1,#4
 	movne r1,#5
-	ldr r2,=_FC_modify
+	ldr r2,=wf_fc_byte
 	strb r1,[r2]
 	
 	
@@ -911,7 +915,7 @@ wayforward_hacks:
 	ldrh r1,[r12],#2
 	ldr r2,=XGB_RAM - 0xC000
 	add r1,r1,r2
-	ldr r2,=rng_hack_ram_address
+	ldr r2,=wf_rng_addr
 	str r1,[r2]
 
 	@set DMA MODE to 2 (Wayforward, shantae, etc...)
