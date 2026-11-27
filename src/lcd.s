@@ -344,7 +344,7 @@ GFX_reset:	@called with CPU reset
 	@get GBC palette
 	ldr_ r0,memmap_tbl
 	blx_long GetAutoPaletteNumber	@GBC or SGB built-in palette for this game
-	@if zero, pick greyscale
+	@if zero, pick greyscale (GetAutoPaletteNumber now always returns one: SGB 1-A at least)
 	cmp r0,#0
 	moveq r0,#01
 	ldr r1,=palettebank

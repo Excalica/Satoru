@@ -149,6 +149,11 @@ static const int FIRST_GBC_PALETTE = 49;
 
 int GetGbcPaletteNumber(u8 *rom)
 {
+	//like the GBC boot ROM: only Nintendo games (old licensee $01, or $33 and new licensee "01")
+	if (!(rom[0x14B] == 0x01 || (rom[0x14B] == 0x33 && rom[0x144] == '0' && rom[0x145] == '1')))
+	{
+		return 0;
+	}
 	int entryCount = ARRSIZE(gameHashTable);
 	int nameSum = 0;
 	for (int i = 0; i < 16; i++)
@@ -268,11 +273,13 @@ int GetSgbPaletteNumber(u8 *rom)
 	return 0;
 }
 
-//Palette chosen at reset for a Game Boy game: the Super Game Boy's built-in palette for it, else
-//the Game Boy Color's; 0 if neither. (The "Game Boy" setting only decides how games supporting
-//both SGB and GBC run, so they keep their GBC colours by default.)
+//Palette chosen at reset for a Game Boy game: the Super Game Boy's palette for it (built-in table,
+//then Nintendo Power recommendations), else the Game Boy Color's, else SGB 1-A, which a real SGB
+//shows for every game it has no entry for. (The "Game Boy" setting only decides how games
+//supporting both SGB and GBC run, so they keep their GBC colours by default.)
 int GetAutoPaletteNumber(u8 *rom)
 {
-	int sgb = GetSgbPaletteNumber(rom);
-	return sgb ? sgb : GetGbcPaletteNumber(rom);
+	int pal = GetSgbPaletteNumber(rom);
+	if (!pal) pal = GetGbcPaletteNumber(rom);
+	return pal ? pal : SGB_PAL(1,'A');
 }
