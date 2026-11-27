@@ -180,6 +180,8 @@ void ui()
 	int usefade=1;
 
 	main_ui_selection = 0;
+	ui_border_visible |= 1;			//(the full screen is not set up again meanwhile)
+	full_leave();				//full screen: the menu shows on the GBA tiles (fullscreen.s)
 	make_ui_visible();
 
 	autoA=joycfg&A_BTN?0:1;
@@ -876,7 +878,17 @@ void colorset()
 }
 void screenset()
 {
-	stretchmode = !stretchmode;
+	stretchmode = (stretchmode + 1) % 3;	//normal, stretched, full screen (fullscreen.s)
+	if (stretchmode == 2)
+	{
+		int i;
+		cls(2);
+		for (i = 0; i < 8; i++)
+		{
+			drawtext(32 + 2 + i, L->fullwarn[i], -1);
+		}
+		waitkey();
+	}
 }
 void sgbpalnum()
 {

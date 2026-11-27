@@ -12,7 +12,8 @@ typedef struct {
 	const char *lcdv[4];
 	const char *ewramv[2];
 	const char *colorv[2];
-	const char *screenv[2];
+	const char *screenv[3];
+	const char *fullwarn[8];	//shown when Screen is set to full screen (ui.c screenset)
 } lang_t;
 extern const lang_t langs[LANG_COUNT];
 extern u8 language;

@@ -1245,6 +1245,14 @@ store_dirty_packets_finished:
 	ldmfd sp!,{r3,r4,pc}
 
 flush_recent_tiles:
+	ldr_ r0,scanlinehook		@full screen (fullscreen.s): the GBA tiles are not kept up, so
+	ldr r1,=full_line_hook		@drop the recent tiles (leaving it rebuilds all of them)
+	cmp r0,r1
+	moveq r0,#0
+	ldreq r1,=RECENT_TILENUM
+	streq r0,[r1]
+	streqb_ r0,consume_buffer
+	bxeq lr
 	stmfd sp!,{r3-r11,lr}
 	bl_long render_recent_tiles_
 	ldmfd sp!,{r3-r11,pc}
@@ -1718,12 +1726,7 @@ vblankinterrupt:@
 	mov r0,#1
 	strb_ r0,vblank_happened
 	
-	bl display_frame
-
-	bl_long display_sprites_lines
-	bl consume_recent_tiles
-	bl consume_dirty_tiles
-	bl_long force_ui_at_top
+	bl_long vbl_display		@display_frame, sprites, tiles (fullscreen.s: or the full screen)
 	
 	ldr r0,=do_gba_hdma
 	str r0,vcountfptr
@@ -3268,8 +3271,8 @@ sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and win
 	ldrb r0,[r0]
 	ldrb_ r1,sgb_mask		@SGB mask: no buffer swap (newframe_vblank), nothing new to show
 	cmp r1,#0
-	cmpeq r0,#0
-	blne fs_expand
+	cmpeq r0,#1			@stretched
+	bleq fs_expand
 	ldmfd sp!,{pc}
 @----------------------------------------------------------------------------
 fs_expand:	@the finished frame's line buffers (bigbufferbase, dispcntbase) to 160 GBA lines in the
@@ -3362,8 +3365,8 @@ fs_active:	@Z clear (ne) and r0 = the FS buffer to show if the stretched screen 
 	@is not up); r1=?
 	ldr r1,=stretchmode
 	ldrb r1,[r1]
-	cmp r1,#0
-	bxeq lr
+	cmp r1,#1			@1: stretched (2: full screen, fullscreen.s)
+	bne 9f
 	ldrb_ r1,_ui_border_visible
 	tst r1,#1
 	bne 9f

@@ -194,6 +194,7 @@ void paletteinit(void);		//lcd.s
 void PaletteTxAll(void);	//lcd.s
 void transfer_palette(void);	//lcd.s
 void color_correct_refresh(void);	//lcd.s
+void full_leave(void);	//fullscreen.s: back from the full screen to the GBA tiles (menu)
 void move_ui_asm(void);
 //void makeborder(void);		//lcd.s
 extern u32 FPSValue;		//from lcd.s

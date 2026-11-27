@@ -64,6 +64,7 @@ MEMORY {
 	iwram	: ORIGIN = 0x03000000, LENGTH = 32K
 	ewram	: ORIGIN = 0x02000000, LENGTH = 256K
 	vram1   : ORIGIN = 0x0600F000, LENGTH = 3584
+	vramfs  : ORIGIN = 0x06009600, LENGTH = 0x2A00
 }
 
 
@@ -302,7 +303,17 @@ SECTIONS
 		__vram1_end__ = ABSOLUTE(.);
 	}>vram1 = 0xff
 
-	__pad_lma = __vram1_lma + SIZEOF(.vram1);
+	/* new section: .vramfs, the full screen renderer (fullscreen.s), copied to VRAM when used */
+	__vramfs_lma = __vram1_lma + SIZEOF(.vram1);
+	__vramfs_start = ORIGIN(vramfs);
+	.vramfs __vramfs_start : AT (__vramfs_lma)
+	{
+		*(.vramfs)
+		. = ALIGN(4);
+		__vramfs_end = ABSOLUTE(.);
+	}>vramfs = 0xff
+
+	__pad_lma = __vramfs_lma + SIZEOF(.vramfs);
 
 	/* old line: __pad_lma = __ewram_lma + SIZEOF(.ewram);  */
 

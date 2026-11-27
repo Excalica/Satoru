@@ -62,7 +62,8 @@ const lang_t langs[LANG_COUNT] =
 		.lcdv = { "OFF", "Low", "Medium", "High" },
 		.ewramv = { "Normal", "Fast" },
 		.colorv = { "GBA", "GBC LCD" },
-		.screenv = { "Normal", "Stretched" },
+		.screenv = { "Normal", "Stretched", "Full" },
+		.fullwarn = { "FULL SCREEN 240x160", "", "Drawn in software: only a", "few games run smoothly.", "Most games get slower.", "Normal/Stretched are faster.", "", "Press A" },
 	},
 	{	//DE
 		.bauto = "B-Dauerfeuer: ",
@@ -118,7 +119,8 @@ const lang_t langs[LANG_COUNT] =
 		.lcdv = { "AUS", "Niedrig", "Mittel", "Hoch" },
 		.ewramv = { "Normal", "Schnell" },
 		.colorv = { "GBA", "GBC-LCD" },
-		.screenv = { "Normal", "Gestreckt" },
+		.screenv = { "Normal", "Gestreckt", "Vollbild" },
+		.fullwarn = { "VOLLBILD 240x160", "", "Per Software gezeichnet:", "nur wenige Spiele laufen", "damit fluessig, die meisten", "werden langsamer.", "Normal/Gestreckt: schneller.", "Weiter mit A" },
 	},
 	{	//ES
 		.bauto = "Turbo B: ",
@@ -174,7 +176,8 @@ const lang_t langs[LANG_COUNT] =
 		.lcdv = { "NO", "Bajo", "Medio", "Alto" },
 		.ewramv = { "Normal", "Rapida" },
 		.colorv = { "GBA", "LCD GBC" },
-		.screenv = { "Normal", "Estirada" },
+		.screenv = { "Normal", "Estirada", "Completa" },
+		.fullwarn = { "PANTALLA COMPLETA 240x160", "", "Se dibuja por software: solo", "pocos juegos van fluidos;", "la mayoria va mas lenta.", "Normal/Estirada: mas rapido.", "", "Pulsa A" },
 	},
 	{	//FR
 		.bauto = "Tir auto B: ",
@@ -230,7 +233,8 @@ const lang_t langs[LANG_COUNT] =
 		.lcdv = { "NON", "Bas", "Moyen", "Haut" },
 		.ewramv = { "Normal", "Rapide" },
 		.colorv = { "GBA", "LCD GBC" },
-		.screenv = { "Normal", "Etire" },
+		.screenv = { "Normal", "Etire", "Plein ecran" },
+		.fullwarn = { "PLEIN ECRAN 240x160", "", "Dessine par logiciel : peu", "de jeux restent fluides,", "la plupart ralentissent.", "Normal/Etire : plus rapide.", "", "Appuyez sur A" },
 	},
 	{	//IT
 		.bauto = "Turbo B: ",
@@ -286,6 +290,7 @@ const lang_t langs[LANG_COUNT] =
 		.lcdv = { "NO", "Basso", "Medio", "Alto" },
 		.ewramv = { "Normale", "Veloce" },
 		.colorv = { "GBA", "LCD GBC" },
-		.screenv = { "Normale", "Allungata" },
+		.screenv = { "Normale", "Allungata", "Intera" },
+		.fullwarn = { "SCHERMO INTERO 240x160", "", "Disegnato via software: solo", "pochi giochi restano fluidi,", "la maggior parte rallenta.", "Normale/Allungata: piu", "veloci.", "Premi A" },
 	},
 };
