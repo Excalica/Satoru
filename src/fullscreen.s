@@ -43,7 +43,7 @@
  FS_VBL		= 76		@GBA vblanks (full_vblank)
  FS_BASE	= 80		@GBA vblanks - GB frames when the game last kept up
  FS_SKIPS	= 84		@frames not drawn in a row
- FS_TILESFN	= 88		@fs_tiles
+ FS_FINE	= 88		@fs_call_tiles: first byte of the first tile (fine scroll, 0-7)
  FS_FORCE	= 92		@nonzero: draw every frame (tests: tools/gbtest)
  FS_DFRAME	= 96		@GB frame the decision was made for (line 0 can come twice)
  FS_EPOCH	= 100		@CGB: the BG palettes changed since line 0 of the frame drawn
@@ -51,7 +51,8 @@
  FS_PAL1	= 736		@and at their first change in the frame (lines from there on use
 				@GBA palette banks 0-7 for the BG: a status bar with its own colours)
  FS_VIS		= 512		@their OAM offsets (40 words)
- FS_BGBUF	= FS_STATE + 128	@BG tiles, 21 x 8 (+4 read by fs_funnel)
+ FS_BGBUF	= FS_STATE + 128	@(free: 21 x 8 + 4; its last 8 bytes are before FS_WINBUF, which
+				@fs_call_tiles uses and restores)
  FS_WINBUF	= FS_STATE + 320	@window tiles
 
  FS_ROW		= 240		@bitmap row length
@@ -266,27 +267,15 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	addne r2,r2,#0x400
 	add r0,r2,r0,lsl#5		@map row
 	ldrb_ r1,scrollX
-	str r1,[r12,#FS_SCX]
-	ands r3,r1,#7			@fine scroll 0: straight into the bitmap (the bytes past
-	add r2,r7,r3			@column 160 are unused columns)
-	add r2,r2,#7
-	mov r2,r2,lsr#3			@tiles up to the window
-	ldreq r3,[r12,#FS_DST]
-	ldrne r3,=FS_BGBUF
+	and r3,r1,#7			@fine scroll
+	str r3,[r12,#FS_FINE]
+	add r2,r7,#3
+	mov r2,r2,lsr#2			@words up to the window, straight into the line
+	ldr r3,[r12,#FS_DST]
 	mov r1,r1,lsr#3
 	ldr r6,=0x80808080
 	ldr r7,=FS_CBG
 	bl fs_call_tiles
-	ldr r12,=FS_STATE
-	ldr r0,[r12,#FS_SCX]
-	ands r0,r0,#7
-	beq 6f
-	ldr r1,=FS_BGBUF
-	ldr r2,[r12,#FS_DST]
-	ldr r3,[r12,#FS_WX0]
-	add r3,r3,#3
-	mov r3,r3,lsr#2			@words up to the window
-	bl fs_funnel
 	b 6f
 5:	ldr r2,[r12,#FS_DST]
 	ldr r0,=0x80808080
@@ -315,8 +304,10 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	add r0,r2,r7,lsl#5
 	ldr r2,[r12,#FS_WX0]
 	rsb r2,r2,#167
-	mov r2,r2,lsr#3			@tiles to draw
+	mov r2,r2,lsr#3			@tiles to draw: 2 words each
+	mov r2,r2,lsl#1
 	mov r1,#0
+	str r1,[r12,#FS_FINE]
 	ldr r3,=FS_WINBUF
 	ldr r6,=0x90909090		@DMG: the window's own palette (1)
 	ldr r7,=FS_CWIN
@@ -592,12 +583,14 @@ fs_cmpcopy:	@r3 words at r1 vs r2, copied there; r11 |= the differences
 	bx lr
 
 @----------------------------------------------------------------------------
-fs_call_tiles:	@a row of tiles. in: r0 = map row, r1 = first column, r2 = count, r3 = out (8 bytes
-	@a tile), r4 = row offset in the tile (0-14), r5 = FS_FLAGS, r6 = DMG colour base (4
-	@bytes), r7 = its tile row cache (FS_CBG/FS_CWIN). Uses r0-r9,r11,r12
+fs_call_tiles:	@a row of tiles. in: r0 = map row, r1 = first column, r2 = words out, r3 = out,
+	@r4 = row offset in the tile (0-14), r5 = FS_FLAGS, r6 = DMG colour base (4 bytes), r7 =
+	@its tile row cache (FS_CBG/FS_CWIN), FS_FINE = the first byte of the first tile (0-7).
+	@Out: r3 = past the words. Uses r0-r9,r11,r12
 	@The cache holds each tile of the map row as its address (VRAM bank included, bit 31 H
-	@flip, bit 30 V flip) and colour base, made again when the map row, the tile addressing
-	@or the maps (FS_GEN) change: the 8 lines of a tile row only read their pixels.
+	@flip, bit 30 V flip: then the address of its last row) and colour base, made again
+	@when the map row, the tile addressing or the maps (FS_GEN) change: the 8 lines of a
+	@tile row only read their pixels (fs_tiles_line, IWRAM).
 @----------------------------------------------------------------------------
 	stmfd sp!,{r10,lr}
 	ldr r12,=FS_STATE
@@ -632,7 +625,8 @@ fs_call_tiles:	@a row of tiles. in: r0 = map row, r1 = first column, r2 = count,
 	tst r10,#0x20
 	orrne r8,r8,#0x80000000		@H flip
 	tst r10,#0x40
-	orrne r8,r8,#0x40000000		@V flip
+	orrne r8,r8,#0x40000000		@V flip: the address of its last row
+	addne r8,r8,#14
 	ldr r9,[r11,r10,lsl#2]		@colour base
 0:	add r10,r7,r1,lsl#3
 	stmia r10,{r8,r9}
@@ -640,16 +634,32 @@ fs_call_tiles:	@a row of tiles. in: r0 = map row, r1 = first column, r2 = count,
 	cmp r1,#32
 	bne 1b
 	ldmfd sp!,{r1-r4}
-2:	@the line: from the cache
+2:	b_long fs_tiles_line
+
+	.pushsection .iwram.3, "ax", %progbits	@the renderer's inner loop: twice as fast as from VRAM
+fs_tiles_line:	@fs_call_tiles from its cache, shifted by FS_FINE bytes as it goes: each tile's
+	@8 bytes make 2 words out of the last word and them. The first 1-2 words (before the
+	@first byte wanted) go to the 2 words before the output, which are restored
+	ldr r12,=FS_STATE
+	ldr r6,[r12,#FS_FINE]
+	add r10,r3,r2,lsl#2		@end of the output
+	ldmdb r3,{r0,r8}		@the 2 words before it, and where they go back
+	sub r9,r3,#8
+	stmfd sp!,{r0,r8,r9}
+	mov r5,r6,lsr#2
+	add r5,r5,#1
+	sub r3,r3,r5,lsl#2		@1 word (fine 0-3) or 2 words (4-7) before it
+	and r6,r6,#3
+	mov r5,r6,lsl#3			@right shift (bits)
+	rsb r6,r5,#32			@left shift (32: none, the word is 0)
 	ldr r12,=fs_tab
-	rsb r10,r4,#14			@row offset with V flip
 1:	and r8,r1,#31
 	add r8,r7,r8,lsl#3
 	ldmia r8,{r8,r11}		@address and flips, colour base
 	bic r9,r8,#0xC0000000
 	tst r8,#0x40000000
 	addeq r9,r9,r4
-	addne r9,r9,r10
+	subne r9,r9,r4			@V flip: up from the last row
 	ldrh r9,[r9]
 	tst r8,#0x80000000
 	moveq lr,r12
@@ -662,13 +672,25 @@ fs_call_tiles:	@a row of tiles. in: r0 = map row, r1 = first column, r2 = count,
 	ldmia r9,{r9,lr}
 	orr r0,r0,r9,lsl#1
 	orr r8,r8,lr,lsl#1
-	add r0,r0,r11
+	add r0,r0,r11			@the tile's 8 bytes: r0, r8
 	add r8,r8,r11
-	stmia r3!,{r0,r8}
+	mov r9,r2,lsr r5		@the last word and the first
+	orr r9,r9,r0,lsl r6
+	str r9,[r3],#4
+	cmp r3,r10
+	beq 2f
+	mov r9,r0,lsr r5		@the first and the second
+	orr r9,r9,r8,lsl r6
+	str r9,[r3],#4
+	mov r2,r8
 	add r1,r1,#1
-	subs r2,r2,#1
+	cmp r3,r10
 	bne 1b
+2:	ldmfd sp!,{r0,r8,r9}
+	stmia r9,{r0,r8}
 	ldmfd sp!,{r10,pc}
+	.ltorg
+	.popsection
 
 @----------------------------------------------------------------------------
 fs_funnel:	@r3 words to r2 from byte r0 (0-7) of the words at r1. Uses r4,r5,r12
