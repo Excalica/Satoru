@@ -95,6 +95,8 @@ headless in mGBA (`tools/gbtest/runtests.py`):
 | rtc3test (MBC3 clock) | 1/3 |
 | **Total** | **206/916** |
 
+Measured with v0.14a; the results are the same as in v0.12a and v0.13a.
+
 Blargg cpu_instrs passes. Most other tests need cycle-exact timing within a line, which Satoru doesn't
 emulate in favour of speed. In rtc3test all logic checks pass; the timing measurements are off by one DIV
 period (15.6 ms) because the timer reloads at line boundaries.

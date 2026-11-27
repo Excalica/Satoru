@@ -102,6 +102,8 @@ eseguita senza interfaccia in mGBA (`tools/gbtest/runtests.py`):
 | rtc3test (orologio MBC3) | 1/3 |
 | **Totale** | **206/916** |
 
+Misurato con v0.14a; i risultati sono gli stessi della v0.12a e della v0.13a.
+
 Blargg cpu_instrs viene superato. La maggior parte degli altri test richiede una temporizzazione esatta al
 ciclo all'interno di una linea, che Satoru non emula a favore della velocità. In rtc3test tutti i
 controlli logici vengono superati; le misure di tempo sono sfasate di un periodo di DIV (15,6 ms) perché

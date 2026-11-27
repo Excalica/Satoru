@@ -98,6 +98,8 @@ Bildschirm in mGBA ausgeführt (`tools/gbtest/runtests.py`):
 | rtc3test (MBC3-Uhr) | 1/3 |
 | **Gesamt** | **206/916** |
 
+Gemessen mit v0.14a; die Ergebnisse sind dieselben wie in v0.12a und v0.13a.
+
 Blargg cpu_instrs besteht. Die meisten übrigen Tests brauchen taktgenaues Timing innerhalb einer Zeile,
 das Satoru zugunsten der Geschwindigkeit nicht nachbildet. Bei rtc3test bestehen alle Logikprüfungen;
 die Zeitmessungen liegen um eine DIV-Periode (15,6 ms) daneben, weil der Timer an Zeilengrenzen nachlädt.
