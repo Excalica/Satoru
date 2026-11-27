@@ -4360,9 +4360,60 @@ FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 
 	cmpeq r2,#0x3D
 	cmpeq r12,#0xC8
 	beq .L_dec_a_ret_z_jr_8
-	
-
+.L_andx_jp:
+	@ld a,(ff00+41) \ and 2 \ jp nz,back (9 M-cycles a pass) or ld a,(ff00+41) \ and 3 \
+	@cp 3 \ jp nz,back (11): Alone in the Dark's hi-colour frames wait for mode 3 on every
+	@line, then for HBlank. The jump must go back to the ld
+	ldr_ r0,lastbank
+	sub r0,gb_pc,r0
+	sub r0,r0,#2			@GB address of the ld
+	cmp r2,#0xC2
+	bne 1f
+	ldrb r2,[gb_pc,#4]
+	orr r12,r12,r2,lsl#8
+	cmp r12,r0
+	cmpeq r1,#0x02
+	ldreq r12,=FF41_want_mode01_9
+	beq add_handler
 	b ff41_notsupported
+1:
+	cmp r1,#0x03
+	cmpeq r2,#0xFE
+	cmpeq r12,#0x03
+	bne ff41_notsupported
+	ldrb r2,[gb_pc,#4]
+	cmp r2,#0xC2
+	bne ff41_notsupported
+	ldrb r2,[gb_pc,#5]
+	ldrb r12,[gb_pc,#6]
+	orr r2,r2,r12,lsl#8
+	cmp r2,r0
+	ldreq r12,=FF41_want_mode3_11
+	beq add_handler
+	b ff41_notsupported
+
+FF41_want_mode01_9:	@ROM
+	ldr r1,=0x00091C72
+	ldr pc,=FF41_want_mode01
+FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes to mode 3;
+	@mode 0 and 1 skip to the end of the line (the next line's read sees mode 2)
+	ldr r1,=0x000B1746
+	and r2,r0,#3
+	cmp r2,#3
+	bxeq lr
+	cmp r2,#2
+	ldrne pc,=stealcycles
+	ldr r2,=FF41_modify2
+	ldr r2,[r2]			@cmp cycles,#(start of mode 2): 376 or, in double speed, 752 dots
+	stmfd sp!,{r3}
+	and r3,r2,#0xF00
+	and r2,r2,#0xFF
+	mov r3,r3,lsr#7
+	mov r2,r2,ror r3
+	ldmfd sp!,{r3}
+	subs r2,cycles,r2
+	bxlt lr
+	ldr pc,=FF41_steal_r2
 
 .L_andx_jr_nz_neg5:
 	@ld a,(ff00+41) \ and x \ jr nz, back
@@ -4576,6 +4627,7 @@ FF41_want_mode01:
 FF41_hack_setmode0:
 	subs r2,cycles,#204*CYCLE
 	bxlt lr
+FF41_steal_r2:
 0:
 	bic r12,r1,#0x00FF0000
 	mov r2,r2,asr#(2+CYC_SHIFT)
