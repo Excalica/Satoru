@@ -1717,6 +1717,7 @@ serialfptr: .word vbldummy
 vcountfptr: .word vcountinterrupt
 hblankfptr: .word hblank_palette
 vcountstate: .word 0
+	.pushsection .text		@once a frame: out of IWRAM (room for the HBlank STAT path)
 vblankinterrupt:@
 @----------------------------------------------------------------------------
 	stmfd sp!,{r4-addy,lr}
@@ -1736,11 +1737,14 @@ vblankinterrupt:@
 	strb_ r0,vblank_happened
 	
 	bl_long vbl_display		@display_frame, sprites, tiles (fullscreen.s: or the full screen)
-	str r0,vcountfptr		@from vbl_display: do_gba_hdma, or bgp_vcount (full screen)
+	ldr r1,=vcountfptr		@from vbl_display: do_gba_hdma, or bgp_vcount (full screen)
+	str r0,[r1]
 
 	bl_long showfps_
 
 	ldmfd sp!,{r4-addy,pc}
+	.ltorg
+	.popsection
 
 @@@@@@@
 @@@@@@
@@ -1861,7 +1865,7 @@ newmode:
 	cmp r1,#166
 	bgt entermode0
 	cmp r1,#7
-	ble entermode1
+	ldrle pc,=entermode1_
 	b_long entermode2_
 
 	@r1=bigbuffer
@@ -2024,11 +2028,7 @@ mode0_update_scroll:
 	bx lr
 
 @nobg
-entermode1:
-@	ldrb r0,rendermode
-@	cmp r0,#1
-@	moveq r1,pc
-@	bxeq lr
+	.pushsection .text	@a window from the line start (Pokémon's text boxes): a few times a frame
 entermode1_:
 	mov r0,#1
 	strb_ r0,rendermode
@@ -2066,6 +2066,9 @@ entermode1_:
 	addne r1,r1,#0x0200
 	subne r1,r1,#1
 	str_ r1,bg23cnt
+	b_long mode1_update_scroll
+	.ltorg
+	.popsection
 	
 mode1_update_scroll:
 	ldr_ r1,windowyscroll
@@ -2137,7 +2140,7 @@ tobuffer:
 	ldrb_ r1,windowX
 	cmp r1,#7
 	bgt 1f
-	bl entermode1_
+	bl_long entermode1_
 	cmp r0,r0
 1:
 	movgt lr,pc
@@ -2475,6 +2478,7 @@ update_ui_border_masks_2:
 	.popsection
 
 
+	.pushsection .text		@once a frame: out of IWRAM
 display_frame:	@called at vblank
 	stmfd sp!,{globalptr,lr}
 	@init windows
@@ -2486,14 +2490,16 @@ display_frame:	@called at vblank
 
 	@fill line buffers
 @	bl fill_line_buffers
-	bl add_ui_border
+	bl_long add_ui_border
 	ldrb_ r0,bg_cache_updateok
 	movs r0,r0
-	blne transfer_palette_
+	blne_long transfer_palette_
 
-	bl display_bg
+	bl_long display_bg
 	
 	ldmfd sp!,{globalptr,pc}
+	.ltorg
+	.popsection
 
 display_bg:
 	ldrb_ r0,bg_cache_updateok
@@ -6446,13 +6452,16 @@ FF6B_W:	@OCPD - OBJ Color Palette Data
 @@	strb r0,[addy,r2]
 @@	bx lr
 
+	.pushsection .text		@rare: out of IWRAM
 copyoam:
 	stmfd sp!,{r0,r1,r2,addy,lr}
 	ldr_ r1,gb_oam_buffer_writing
 	ldr_ r0,gb_oam_buffer_screen
 	mov r2,#160
-	bl memcpy32
+	bl_long memcpy32
 	ldmfd sp!,{r0,r1,r2,addy,pc}
+	.ltorg
+	.popsection
 
 OAM_R:
 	ldr pc,=OAM_R_rom		@in ROM: games rarely read OAM or echo RAM

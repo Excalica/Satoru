@@ -219,6 +219,7 @@ RTCLoop3:
  .section .iwram.1, "ax", %progbits
 
 @----------------------------------------------------------------------------
+	.pushsection .text		@once a frame: out of IWRAM (joycfg stays: the menu writes it)
 refreshNESjoypads:	@call every frame
 @exits with Z flag clear if update incomplete (waiting for other player)
 @is my multiplayer code butt-ugly?  yes, I thought so.
@@ -228,18 +229,21 @@ refreshNESjoypads:	@call every frame
 	movs r0,r1,lsr#2 @C=frame&2 (autofire alternates every other frame)
 	ldr_ r1,XGBjoypad
 	and r0,r1,#0xf0
-	ldr r2,joycfg
+	ldr r2,=joycfg
+	ldr r2,[r2]
 	andcs r1,r1,r2
 	movcss addy,r1,lsr#9	@R?
 	andcs r1,r1,r2,lsr#16
 	and r1,r1,#0x0f		@startselectBA
 	tst r2,#0x400			@Swap A/B?
-	adrne addy,ssba2ssab
+	ldrne addy,=ssba2ssab
 	ldrneb r1,[addy,r1]	@startselectBA
 	orr r0,r1,r0		@r0=joypad state
 	
 	str_ r0,joy0state
 	bx lr
+	.ltorg
+	.popsection
 
 joycfg: .word 0x40ff01ff @byte0=auto mask, byte1=(saves R)bit2=SwapAB, byte2=R auto mask
 @bit 31=single/multi, 30,29=1P/2P, 27=(multi) link active, 24=reset signal received
@@ -733,6 +737,7 @@ _FF70R:@		SVBK - CGB Mode Only - WRAM Bank
 	mov pc,lr
 
 @----------------------------------------------------------------------------
+	.pushsection .text		@a few times a frame: out of IWRAM
 joy0_W:		@FF00
 @----------------------------------------------------------------------------
 	orr r0,r0,#0xCF
@@ -749,6 +754,7 @@ joy0_W:		@FF00
 	strb_ r2,joy0serial
 	
 	bx lr
+	.popsection
 @----------------------------------------------------------------------------
 joy0_R_SGB: @FF00
 @----------------------------------------------------------------------------

@@ -357,6 +357,7 @@ lyc_changed:	@from checkScanlineIRQ: the LY=LYC bit changed (twice a frame at mo
 	strb_ r0,gb_if
 	ldr pc,=noScanlineIRQ
 
+	.pushsection .iwram.3, "ax", %progbits	@every line in games with an HBlank STAT interrupt
 stat_line_irq:	@from checkScanlineIRQ at a visible line's start, HBlank or mode 2 STAT interrupt
 	@enabled. r2=lcdstat. Satoru has no mid-line events, so it used to raise a line's HBlank
 	@STAT at the start of the next line, when STAT reads mode 2 and LY=LYC compares the next
@@ -413,6 +414,8 @@ hblank_split:	@r0=T: cycles counts down to T instead of 0 until hblank_irq. Mean
 	mov r0,#0
 	str_ r0,scanline_oam_position
 	ldr pc,=noScanlineIRQ
+	.ltorg
+	.popsection
 
 hblank_split_now:	@from FF41_W_: HBlank STAT turned on during a visible line. r1=old STAT,
 	@r2=new; r0,r3=?. Splits the line at its HBlank unless that has passed or the line's
@@ -488,6 +491,7 @@ FF41_R_split:	@STAT before HBlank on a split line: mode 2, then mode 3 (never mo
 	bicge r0,r0,#0x01
 	bx lr
 
+	.pushsection .iwram.3, "ax", %progbits
 hblank_irq:	@the split line's HBlank: back to the line's timing, raise STAT
 	ldr r0,=FF41_modify1
 	ldr r0,[r0]
@@ -523,6 +527,8 @@ hblank_irq:	@the split line's HBlank: back to the line's timing, raise STAT
 	orr r0,r0,#0x02		@2=LCD STAT
 	strb_ r0,gb_if
 	ldr pc,=checkMasterIRQ
+	.ltorg
+	.popsection
 	.ltorg
 	.popsection
 
