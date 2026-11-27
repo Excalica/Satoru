@@ -6,7 +6,7 @@
 
 [English](README.md) | **Deutsch** | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Aktuell: v0.14a** – [Release-Notes](RELEASE_NOTES.md#deutsch) (English, Deutsch, Español, Français, Italiano)
+**Aktuell: v0.15a** – [Release-Notes](RELEASE_NOTES.md#deutsch) (English, Deutsch, Español, Français, Italiano)
 
 Satoru ist ein Game-Boy- und Game-Boy-Color-Emulator für den Game Boy Advance, Version 0.14a. Ziel ist
 hohe Kompatibilität, ohne den GBA langsamer zu machen: Jede Änderung wird in Rechenzeit gemessen.
@@ -39,8 +39,23 @@ Pixelgenaue Darstellung ist kein Ziel.
 - **SGB-Farbbereiche**: ATTR_BLK, ATTR_LIN, ATTR_DIV und ATTR_CHR; die vier SGB-Paletten erscheinen auf
   Hintergrund, Fenster und Sprites.
 - **Display Settings -> GBC colors: GBA / GBC LCD**: GBC-Farben wie auf dem GBC-Display (weniger gesättigt).
-- **Display Settings -> Screen: Normal / Stretched**: die 144 GB-Zeilen auf die 160 GBA-Zeilen gestreckt
-  (160x160). Kostet 12-14 % Rechenzeit; Effekte pro Zeile (Paletten, Sprites) sind dabei aus.
+- **Display Settings -> Screen: Normal / Stretched / Full** (Bild: Normal / Gestreckt / Vollbild):
+  *Gestreckt* legt die 144 GB-Zeilen auf die 160 GBA-Zeilen (160x160); kostet 12-14 % Rechenzeit, Effekte
+  pro Zeile (Paletten, Sprites) sind dabei aus. *Vollbild* füllt den ganzen GBA-Bildschirm (240x160): Das
+  Bild wird per Software in eine Bitmap gezeichnet, doppelt gepuffert (kein Bildreißen), und nur
+  geänderte Zeilen werden neu gezeichnet. Beim Einschalten weist ein Hinweis darauf hin, dass nur einige
+  Spiele damit flüssig laufen. Geschwindigkeit im Vollbild (Auto, gemessen in Intros und Titelbildern):
+  Tetris, LEGO Racers, Gex, Croc 100 %; Rayman 2 etwa 99 %; Mickey's Racing Adventure etwa 94 %; Pokémon
+  Kristall etwa 87 %; Croc 2 etwa 81 %; Pokémon Blau etwa 80 %; Pokémon Gold etwa 77 %; Polished Crystal
+  in der Oberwelt etwa 70 %.
+- **Display Settings -> Full screen fps: Auto / 60 / 30 / 20 / 15** (Vollbild, Bilder/s): wie oft das
+  Vollbild ein Bild zeichnet. Auto zeichnet jedes 2. Bild, solange das Spiel mithält, und jedes 4., wenn
+  es zurückliegt. Weniger Bilder lassen dem Spiel mehr Zeit (Pokémon Gold: 48 % bei 60, 68 % bei 30, 77 %
+  bei 15).
+- **Display Settings -> Full screen line pal.: On / Off** (Vollbild, Zeilenpal.; standardmäßig an):
+  Hintergrundpaletten, die sich von Zeile zu Zeile ändern, auch im Vollbild wie im Normalmodus
+  (Hi-Colour-Bilder wie die Logos von LEGO Racers, das Intro von Mickey's Racing Adventure, die
+  Zwischensequenzen von Croc 2). Aus: höchstens zwei Farbsätze pro Bild.
 - **Automatische Farben für Game-Boy-Spiele**, pro Spiel gewählt wie auf einem echten Super Game Boy: die
   eigene SGB-Palette des Spiels (26 Titel wie Tetris 3-A oder Link's Awakening 1-E, erkannt am Titel im
   Spielkopf, also alle Versionen und Regionen), sonst die Empfehlung aus Nintendo Power (21 Titel), sonst
@@ -56,7 +71,7 @@ Pixelgenaue Darstellung ist kein Ziel.
 Das Menü öffnet sich mit L+R. Das Spiel wird dahinter schwarz ausgeblendet; jeder Menüpunkt hat eine
 farbige Kachel, und die Schrift hat einen schwarzen Hintergrund, damit sie lesbar bleibt. In den
 Anzeige-Einstellungen blendet das Spiel nach jeder Änderung (Palette, Gamma, Farben) 2 Sekunden lang ein
-und zeigt das Ergebnis.
+und zeigt das Ergebnis. Der letzte Punkt, **Credits**, nennt die Personen und Projekte, auf denen Satoru aufbaut.
 
 **Sprachen:** English (Englisch), Deutsch, Espanol (Spanisch), Francais (Französisch) und Italiano
 (Italienisch). Den dritten Punkt im Hauptmenü (*Language* bzw. *Sprache*) wählen und A drücken, um zur
@@ -98,7 +113,7 @@ Bildschirm in mGBA ausgeführt (`tools/gbtest/runtests.py`):
 | rtc3test (MBC3-Uhr) | 1/3 |
 | **Gesamt** | **206/916** |
 
-Gemessen mit v0.14a; die Ergebnisse sind dieselben wie in v0.12a und v0.13a.
+Gemessen mit v0.15a; die Ergebnisse sind dieselben wie in v0.12a bis v0.14a.
 
 Blargg cpu_instrs besteht. Die meisten übrigen Tests brauchen taktgenaues Timing innerhalb einer Zeile,
 das Satoru zugunsten der Geschwindigkeit nicht nachbildet. Bei rtc3test bestehen alle Logikprüfungen;

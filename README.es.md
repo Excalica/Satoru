@@ -6,7 +6,7 @@
 
 [English](README.md) | [Deutsch](README.de.md) | **Español** | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Versión actual: v0.14a** – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)
+**Versión actual: v0.15a** – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)
 
 Satoru es un emulador de Game Boy y Game Boy Color para Game Boy Advance, versión 0.14a. El objetivo
 es una alta compatibilidad sin hacer más lenta la GBA: cada cambio se mide en tiempo de CPU. La salida
@@ -41,9 +41,23 @@ perfecta al píxel no es un objetivo.
   fondo, ventana y sprites.
 - **Display Settings -> GBC colors: GBA / GBC LCD**: los colores de GBC como los muestra la pantalla de la
   GBC (menos saturados).
-- **Display Settings -> Screen: Normal / Stretched**: las 144 líneas de GB estiradas sobre las 160 líneas
-  de la GBA (160x160). Cuesta un 12-14 % de tiempo de CPU; los efectos por línea (paletas, sprites) se
-  desactivan mientras está activo.
+- **Display Settings -> Screen: Normal / Stretched / Full** (Imagen: Normal / Estirada / Completa):
+  *Estirada* pone las 144 líneas de GB sobre las 160 líneas de la GBA (160x160); cuesta un 12-14 % de
+  tiempo de CPU y los efectos por línea (paletas, sprites) se desactivan. *Completa* llena toda la pantalla
+  de la GBA (240x160): la imagen se dibuja por software en un mapa de bits, con doble búfer (sin
+  desgarro), y solo se vuelven a dibujar las líneas que cambiaron. Al activarla, un aviso indica que solo
+  algunos juegos van fluidos con ella. Velocidad en pantalla completa (Auto, medida en intros y pantallas
+  de título): Tetris, LEGO Racers, Gex, Croc 100 %; Rayman 2 aprox. 99 %; Mickey's Racing Adventure aprox.
+  94 %; Pokémon Cristal aprox. 87 %; Croc 2 aprox. 81 %; Pokémon Azul aprox. 80 %; Pokémon Oro aprox. 77 %;
+  Polished Crystal en el mapa aprox. 70 %.
+- **Display Settings -> Full screen fps: Auto / 60 / 30 / 20 / 15** (Completa, fps): cada cuánto dibuja
+  un fotograma la pantalla completa. Auto dibuja uno de cada 2 mientras el juego va a tiempo y uno de cada
+  4 cuando se retrasa. Menos fotogramas dejan más tiempo al juego (Pokémon Oro: 48 % a 60, 68 % a 30,
+  77 % a 15).
+- **Display Settings -> Full screen line pal.: On / Off** (Completa, pal./linea; activado por defecto):
+  paletas de fondo que cambian de una línea a otra también en pantalla completa, como en el modo normal
+  (imágenes de alto color como los logos de LEGO Racers, la intro de Mickey's Racing Adventure, las
+  escenas de Croc 2). Desactivado: como mucho dos juegos de paletas por imagen.
 - **Colores automáticos para juegos de Game Boy**, elegidos por juego como en un Super Game Boy real: la
   paleta propia del SGB para el juego (26 títulos como Tetris 3-A o Link's Awakening 1-E, reconocidos por
   el título de la cabecera, así que todas las versiones y regiones), si no la recomendada por Nintendo
@@ -60,7 +74,7 @@ perfecta al píxel no es un objetivo.
 ### Menú
 El menú se abre con L+R. El juego se funde a negro detrás de él; cada entrada tiene una casilla de color, y el texto tiene
 fondo negro para que se lea bien. En Display Settings el juego aparece durante 2 segundos tras cada cambio
-(paleta, gamma, colores) para mostrar el resultado.
+(paleta, gamma, colores) para mostrar el resultado. La última entrada, **Creditos**, nombra a las personas y proyectos en los que se basa Satoru.
 
 **Idiomas:** English (inglés), Deutsch (alemán), Espanol, Francais (francés) e Italiano. Selecciona la
 tercera entrada del menú principal (*Language*) y pulsa A para pasar al siguiente idioma. La elección se
@@ -102,7 +116,7 @@ ejecutada sin interfaz en mGBA (`tools/gbtest/runtests.py`):
 | rtc3test (reloj MBC3) | 1/3 |
 | **Total** | **206/916** |
 
-Medido con v0.14a; los resultados son los mismos que en v0.12a y v0.13a.
+Medido con v0.15a; los resultados son los mismos que en v0.12a a v0.14a.
 
 Blargg cpu_instrs se supera. La mayoría de las demás pruebas necesitan una temporización exacta al ciclo
 dentro de una línea, que Satoru no emula en favor de la velocidad. En rtc3test se superan todas las

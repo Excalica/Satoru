@@ -6,7 +6,7 @@
 
 **English** | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Latest: v0.14a** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
+**Latest: v0.15a** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
 
 Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.14a. The goal is high
 compatibility without making the GBA slower: every change is measured in CPU time. Pixel-perfect output is
@@ -38,8 +38,20 @@ not a goal.
   background, window and sprites.
 - **Display Settings -> GBC colors: GBA / GBC LCD**: GBC colours as the GBC's display shows them (less
   saturated).
-- **Display Settings -> Screen: Normal / Stretched**: the 144 GB lines stretched over the GBA's 160 lines
-  (160x160). Costs 12-14 % CPU time; per-line effects (palettes, sprites) are off while it is on.
+- **Display Settings -> Screen: Normal / Stretched / Full**: *Stretched* puts the 144 GB lines on the GBA's
+  160 lines (160x160); costs 12-14 % CPU time, per-line effects (palettes, sprites) are off. *Full* fills
+  the whole GBA screen (240x160): the picture is drawn in software into a bitmap, double buffered (no
+  tearing), and only lines that changed are drawn again. A note when switching it on says that only some
+  games run smoothly with it. Speed in full screen (Auto, measured in intros and title screens): Tetris,
+  LEGO Racers, Gex, Croc 100 %; Rayman 2 about 99 %; Mickey's Racing Adventure about 94 %; Pokémon Crystal
+  about 87 %; Croc 2 about 81 %; Pokémon Blue about 80 %; Pokémon Gold about 77 %; Polished Crystal in the
+  overworld about 70 %.
+- **Display Settings -> Full screen fps: Auto / 60 / 30 / 20 / 15**: how often full screen draws a frame.
+  Auto draws every 2nd frame while the game keeps up and every 4th while it is behind. Fewer frames leave
+  more time to the game (Pokémon Gold: 48 % at 60, 68 % at 30, 77 % at 15).
+- **Display Settings -> Full screen line pal.: On / Off** (On by default): BG palettes that change from line
+  to line in full screen, as in normal mode (hi-colour screens such as LEGO Racers' logos, Mickey's
+  Racing Adventure's intro, Croc 2's cut scenes). Off: at most two palette sets a frame.
 - **Automatic colours for Game Boy games**, chosen per game like on a real Super Game Boy: the SGB's own
   palette for the game (26 titles such as Tetris 3-A or Link's Awakening 1-E, recognised by the title in
   the game header, so all versions and regions), else the palette Nintendo Power recommended (21 titles),
@@ -54,7 +66,7 @@ not a goal.
 ### Menu
 Open the menu with L+R. The game fades to black behind it; each entry has a coloured tile, and the
 text has a black background so it stays readable. In Display Settings the game fades in for 2 seconds after each change
-(palette, gamma, colours) to show the result.
+(palette, gamma, colours) to show the result. The last entry, **Credits**, lists the people and projects Satoru builds on.
 
 **Languages:** English, Deutsch (German), Espanol (Spanish), Francais (French) and Italiano (Italian).
 Select the third entry of the main menu (*Language*) and press A to step to the next language. The
@@ -95,7 +107,7 @@ headless in mGBA (`tools/gbtest/runtests.py`):
 | rtc3test (MBC3 clock) | 1/3 |
 | **Total** | **206/916** |
 
-Measured with v0.14a; the results are the same as in v0.12a and v0.13a.
+Measured with v0.15a; the results are the same as in v0.12a to v0.14a.
 
 Blargg cpu_instrs passes. Most other tests need cycle-exact timing within a line, which Satoru doesn't
 emulate in favour of speed. In rtc3test all logic checks pass; the timing measurements are off by one DIV

@@ -6,7 +6,7 @@
 
 [English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | **Italiano**
 
-**Versione attuale: v0.14a** – [note di rilascio](RELEASE_NOTES.md#italiano) (English, Deutsch, Español, Français, Italiano)
+**Versione attuale: v0.15a** – [note di rilascio](RELEASE_NOTES.md#italiano) (English, Deutsch, Español, Français, Italiano)
 
 Satoru è un emulatore di Game Boy e Game Boy Color per Game Boy Advance, versione 0.14a. L'obiettivo
 è un'alta compatibilità senza rallentare il GBA: ogni modifica viene misurata in tempo di CPU. Un output
@@ -41,9 +41,23 @@ perfetto al pixel non è un obiettivo.
   sfondo, finestra e sprite.
 - **Display Settings -> GBC colors: GBA / GBC LCD**: i colori GBC come li mostra lo schermo del GBC (meno
   saturi).
-- **Display Settings -> Screen: Normal / Stretched**: le 144 linee GB allungate sulle 160 linee del GBA
-  (160x160). Costa il 12-14 % di tempo di CPU; gli effetti per linea (palette, sprite) sono disattivati
-  finché è attivo.
+- **Display Settings -> Screen: Normal / Stretched / Full** (Immagine: Normale / Allungata / Intera):
+  *Allungata* mette le 144 linee GB sulle 160 linee del GBA (160x160); costa il 12-14 % di tempo di CPU e
+  gli effetti per linea (palette, sprite) sono disattivati. *Intera* riempie tutto lo schermo del GBA
+  (240x160): l'immagine viene disegnata via software in una bitmap, con doppio buffer (niente tearing), e
+  solo le linee cambiate vengono ridisegnate. All'attivazione un avviso ricorda che solo alcuni giochi
+  girano fluidi. Velocità a schermo intero (Auto, misurata in intro e schermate del titolo): Tetris, LEGO
+  Racers, Gex, Croc 100 %; Rayman 2 circa 99 %; Mickey's Racing Adventure circa 94 %; Pokémon Cristallo
+  circa 87 %; Croc 2 circa 81 %; Pokémon Blu circa 80 %; Pokémon Oro circa 77 %; Polished Crystal nella
+  mappa circa 70 %.
+- **Display Settings -> Full screen fps: Auto / 60 / 30 / 20 / 15** (Intera, fps): ogni quanto lo
+  schermo intero disegna un fotogramma. Auto ne disegna uno ogni 2 finché il gioco tiene il passo e uno
+  ogni 4 quando è in ritardo. Meno fotogrammi lasciano più tempo al gioco (Pokémon Oro: 48 % a 60, 68 % a
+  30, 77 % a 15).
+- **Display Settings -> Full screen line pal.: On / Off** (Intera, pal./riga; attivo di default): le
+  palette dello sfondo che cambiano da una linea all'altra anche a schermo intero, come in modalità
+  normale (immagini ad alto colore come i loghi di LEGO Racers, l'intro di Mickey's Racing Adventure, le
+  scene di Croc 2). Disattivato: al massimo due set di palette per immagine.
 - **Colori automatici per i giochi Game Boy**, scelti per gioco come su un vero Super Game Boy: la palette
   propria del SGB per il gioco (26 titoli come Tetris 3-A o Link's Awakening 1-E, riconosciuti dal titolo
   nell'intestazione, quindi tutte le versioni e regioni), altrimenti quella consigliata da Nintendo Power
@@ -60,7 +74,7 @@ perfetto al pixel non è un obiettivo.
 ### Menu
 Il menu si apre con L+R. Il gioco sfuma nel nero dietro di esso; ogni voce ha una tessera colorata, e il testo ha uno
 sfondo nero per restare leggibile. In Display Settings il gioco compare per 2 secondi dopo ogni modifica
-(palette, gamma, colori) per mostrare il risultato.
+(palette, gamma, colori) per mostrare il risultato. L'ultima voce, **Crediti**, elenca le persone e i progetti su cui si basa Satoru.
 
 **Lingue:** English (inglese), Deutsch (tedesco), Espanol (spagnolo), Francais (francese) e Italiano.
 Seleziona la terza voce del menu principale (*Language*) e premi A per passare alla lingua successiva. La
@@ -102,7 +116,7 @@ eseguita senza interfaccia in mGBA (`tools/gbtest/runtests.py`):
 | rtc3test (orologio MBC3) | 1/3 |
 | **Totale** | **206/916** |
 
-Misurato con v0.14a; i risultati sono gli stessi della v0.12a e della v0.13a.
+Misurato con v0.15a; i risultati sono gli stessi dalla v0.12a alla v0.14a.
 
 Blargg cpu_instrs viene superato. La maggior parte degli altri test richiede una temporizzazione esatta al
 ciclo all'interno di una linea, che Satoru non emula a favore della velocità. In rtc3test tutti i

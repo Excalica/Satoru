@@ -6,7 +6,7 @@
 
 [English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | **Français** | [Italiano](README.it.md)
 
-**Version actuelle : v0.14a** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
+**Version actuelle : v0.15a** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
 
 Satoru est un émulateur Game Boy et Game Boy Color pour la Game Boy Advance, version 0.14a. L'objectif
 est une compatibilité élevée sans ralentir la GBA : chaque modification est mesurée en temps CPU. Un rendu
@@ -42,9 +42,23 @@ parfait au pixel près n'est pas un objectif.
   s'affichent sur le fond, la fenêtre et les sprites.
 - **Display Settings -> GBC colors: GBA / GBC LCD** : les couleurs GBC telles que les montre l'écran de la
   GBC (moins saturées).
-- **Display Settings -> Screen: Normal / Stretched** : les 144 lignes GB étirées sur les 160 lignes de la
-  GBA (160x160). Coûte 12 à 14 % de temps CPU ; les effets par ligne (palettes, sprites) sont désactivés
-  tant qu'il est actif.
+- **Display Settings -> Screen: Normal / Stretched / Full** (Ecran : Normal / Etire / Plein ecran) :
+  *Etire* place les 144 lignes GB sur les 160 lignes de la GBA (160x160) ; coûte 12 à 14 % de temps CPU,
+  les effets par ligne (palettes, sprites) sont désactivés. *Plein écran* remplit tout l'écran de la GBA
+  (240x160) : l'image est dessinée par logiciel dans un bitmap, en double tampon (pas de déchirement), et
+  seules les lignes qui ont changé sont redessinées. A l'activation, un avertissement indique que seuls
+  quelques jeux tournent de façon fluide. Vitesse en plein écran (Auto, mesurée dans les intros et écrans
+  titres) : Tetris, LEGO Racers, Gex, Croc 100 % ; Rayman 2 environ 99 % ; Mickey's Racing Adventure
+  environ 94 % ; Pokémon Cristal environ 87 % ; Croc 2 environ 81 % ; Pokémon Bleu environ 80 % ; Pokémon
+  Or environ 77 % ; Polished Crystal sur la carte environ 70 %.
+- **Display Settings -> Full screen fps: Auto / 60 / 30 / 20 / 15** (Plein ecran, ips) : à quelle
+  fréquence le plein écran dessine une image. Auto dessine une image sur 2 tant que le jeu suit et une sur
+  4 quand il est en retard. Moins d'images laissent plus de temps au jeu (Pokémon Or : 48 % à 60, 68 % à
+  30, 77 % à 15).
+- **Display Settings -> Full screen line pal.: On / Off** (Plein ecran, pal./ligne ; activé par défaut) :
+  les palettes de fond qui changent d'une ligne à l'autre, aussi en plein écran comme en mode normal
+  (images haute couleur comme les logos de LEGO Racers, l'intro de Mickey's Racing Adventure, les
+  cinématiques de Croc 2). Désactivé : au plus deux jeux de palettes par image.
 - **Couleurs automatiques pour les jeux Game Boy**, choisies par jeu comme sur un vrai Super Game Boy :
   la palette propre du SGB pour le jeu (26 titres comme Tetris 3-A ou Link's Awakening 1-E, reconnus par
   le titre de l'en-tête, donc toutes les versions et régions), sinon celle recommandée par Nintendo Power
@@ -61,7 +75,7 @@ parfait au pixel près n'est pas un objectif.
 ### Menu
 Le menu s'ouvre avec L+R. Le jeu s'assombrit jusqu'au noir derrière lui ; chaque entrée a une tuile de
 couleur, et le texte a un fond noir pour rester lisible. Dans Display Settings, le jeu apparaît pendant
-2 secondes après chaque changement (palette, gamma, couleurs) pour montrer le résultat.
+2 secondes après chaque changement (palette, gamma, couleurs) pour montrer le résultat. La dernière entrée, **Credits**, cite les personnes et projets sur lesquels Satoru s'appuie.
 
 **Langues :** English (anglais), Deutsch (allemand), Espanol (espagnol), Francais et Italiano (italien).
 Sélectionnez la troisième entrée du menu principal (*Language*) et appuyez sur A pour passer à la langue
@@ -104,7 +118,7 @@ exécutée sans interface dans mGBA (`tools/gbtest/runtests.py`) :
 | rtc3test (horloge MBC3) | 1/3 |
 | **Total** | **206/916** |
 
-Mesuré avec v0.14a ; les résultats sont les mêmes qu'en v0.12a et v0.13a.
+Mesuré avec v0.15a ; les résultats sont les mêmes qu'en v0.12a à v0.14a.
 
 Blargg cpu_instrs réussit. La plupart des autres tests demandent une synchronisation exacte au cycle près
 à l'intérieur d'une ligne, que Satoru n'émule pas au profit de la vitesse. Dans rtc3test, toutes les
