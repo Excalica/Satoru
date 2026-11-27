@@ -4828,8 +4828,11 @@ ff44_install_handler:
 
 ff44_want_ge_x_handler:
 	ldrb r1,[gb_pc,#1]
-ff44_want_ge:
-@	mov r11,r11
+ff44_want_ge:	@LY polling loop: skip to the next line until the line before the one it waits for,
+	@which runs normally. Skipping that one too left the loop's last instructions for the
+	@target line, so a loop waiting for LY>=144 never read it before the VBlank interrupt
+	@(LEGO Racers hung on its first logo)
+	sub r1,r1,#1
 	cmp r0,r1
 	andlt cycles,cycles,#CYC_MASK
 	bx lr
