@@ -2371,7 +2371,8 @@ _add_ui_border_2:
 	tst r2,#0x80	@if set the MSBit, brightness up instead of down
 
 	@Set BLDMOD
-	moveq r2,#0x00DF	@brightness down, all layers + obj
+	moveq r2,#0x00FF	@brightness down, all layers + obj + backdrop (the SGB border's
+			@transparent pixels show the backdrop)
 	movne r2,#0x00BF	@brightness up, all layers+obj+backdrop
 	bne 0f			@brightness up applies to all layers
 	cmp r12,#3	@UI and Border visible?
