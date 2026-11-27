@@ -5284,8 +5284,10 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	cmp r2,#0
 	beq 1f
 	@a reused frame (FF69 writes went straight to FF69_W_write): keep showing the
-	@last recorded table and record the next frame
-	strb r0,[r12,#CP_SKIP]
+	@last recorded table; record again once CP_SKIP frames have reused it
+	subs r2,r2,#1
+	strb r2,[r12,#CP_SKIP]
+	bxne lr
 	ldr r1,=io_write_tbl
 	ldr r2,=FF69_W
 	str r2,[r1,#0x69*4]
@@ -5315,6 +5317,7 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	strb r0,[r12,#CP_N]
 	mov r1,#1			@the next frame reuses this result, without the FF69 hook
 	strb r1,[r12,#CP_SKIP]
+	bl cgbp_same_as_shown		@the same table as the one shown: the next 3 frames reuse it
 	ldr r1,=io_write_tbl
 	ldr r2,=FF69_W_write
 	str r2,[r1,#0x69*4]
@@ -5334,6 +5337,53 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	mov r0,#0
 	strb r0,[r4]			@entry 0 starts at line 0
 	ldmfd sp!,{r4-r9,pc}
+
+cgbp_same_as_shown:	@cgbp_frame_end: r4=this frame's buffer, r3=its entries (CP_DISPLAY not yet
+	@updated). A hi-colour screen that stays the same (LEGO Racers' screens) is recorded
+	@only every 4th frame then, as recording costs FF69_W and cgbp_newline on every line.
+	@r1,r5-r9=?
+	ldr r1,[r12,#CP_DISPLAY]
+	cmp r1,#0
+	cmpne r3,#1
+	bxle lr
+	cmp r1,r4
+	bxeq lr
+	ldrb r6,[r1,r3]			@start lines: the shown list ends after r3 entries too
+	cmp r6,#0xFF
+	bxne lr
+	mov r5,#0
+1:	ldrb r6,[r4,r5]
+	ldrb r7,[r1,r5]
+	cmp r6,r7
+	bxne lr
+	add r5,r5,#1
+	cmp r5,r3
+	bne 1b
+	add r5,r4,#CP_MASKS		@masks, r3 bytes
+	add r6,r1,#CP_MASKS
+	mov r7,r3
+2:	ldrb r8,[r5],#1
+	ldrb r9,[r6],#1
+	cmp r8,r9
+	bxne lr
+	subs r7,r7,#1
+	bne 2b
+	add r5,r4,#CP_PALS		@palettes, 64 bytes each, 16 bytes a step
+	add r6,r1,#CP_PALS
+	mov r1,r3,lsl#2
+	stmfd sp!,{r0,r2,r10,r11,lr}
+3:	ldmia r5!,{r0,r2,r7,r8}
+	ldmia r6!,{r9,r10,r11,lr}
+	cmp r0,r9
+	cmpeq r2,r10
+	cmpeq r7,r11
+	cmpeq r8,lr
+	bne 4f
+	subs r1,r1,#1
+	bne 3b
+	mov r5,#3
+	strb r5,[r12,#CP_SKIP]
+4:	ldmfd sp!,{r0,r2,r10,r11,pc}
 
 cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kept), r12 kept
 	ldr r0,=cgbp_state
@@ -6243,10 +6293,7 @@ FF69_W_write:
 	strb r0,[addy,r2]
 	tst r1,#0x80
 	addne r1,r1,#1
-    @Minucce's tweaks
-    andne r1, r1, #0x3F
-    orrne r1, r1, #0x80
-    
+	bicne r1,r1,#0x40		@index $3F wraps to 0 (Minucce), auto-increment stays on
 	strneb_ r1,BCPS_index
 	bx lr
 cgbp_scan: .byte 0xFF		@line (scanline, +1 in HBlank) of the last FF69 write
