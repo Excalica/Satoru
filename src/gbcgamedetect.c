@@ -176,3 +176,85 @@ int GetGbcPaletteNumber(u8 *rom)
 	}
 	return 0;
 }
+
+//Super Game Boy: the SGB BIOS colours some Game Boy games released before it with one of its 32
+//built-in palettes (1-A..4-H, palette list entries 17..48). Games are identified by the CRC-32 of
+//the cartridge header (0x100-0x14F). Table from mGBA (src/gb/overrides.c, _sgbOverrides).
+#define SGB_PAL(g,c) (17 + ((g) - 1) * 8 + ((c) - 'A'))
+static const struct { u32 crc; u8 pal; } sgbDefaultPalettes[] =
+{
+	{ 0xCBAA161B, SGB_PAL(3,'F') },	//Alleyway
+	{ 0xE02904BD, SGB_PAL(2,'G') },	//Baseball
+	{ 0xA3C2C1E9, SGB_PAL(3,'B') },	//Dr. Mario
+	{ 0x69975661, SGB_PAL(3,'B') },	//Dr. Mario (Rev A)
+	{ 0x8434CB2C, SGB_PAL(4,'F') },	//F-1 Race
+	{ 0xBA63383B, SGB_PAL(4,'F') },	//F-1 Race (Rev A)
+	{ 0x03E3ED72, SGB_PAL(3,'E') },	//Game Boy Wars (Japan)
+	{ 0x885C242D, SGB_PAL(3,'H') },	//Golf
+	{ 0x4AA02A13, SGB_PAL(2,'C') },	//Hoshi no Kirby (Japan)
+	{ 0x88D03280, SGB_PAL(2,'C') },	//Hoshi no Kirby (Japan) (Rev A)
+	{ 0x7F805941, SGB_PAL(2,'A') },	//Kaeru no Tame ni Kane wa Naru (Japan)
+	{ 0x5D93DB0F, SGB_PAL(2,'F') },	//Kid Icarus - Of Myths and Monsters
+	{ 0x89239AED, SGB_PAL(1,'C') },	//Kirby no Pinball (Japan)
+	{ 0x302017CC, SGB_PAL(2,'C') },	//Kirby's Dream Land
+	{ 0x9C4AA9D8, SGB_PAL(1,'C') },	//Kirby's Pinball Land
+	{ 0x9F54D47B, SGB_PAL(1,'E') },	//Link's Awakening (Canada)
+	{ 0x441D7FAD, SGB_PAL(1,'E') },	//Link's Awakening (France)
+	{ 0x838D65D6, SGB_PAL(1,'E') },	//Link's Awakening (Germany)
+	{ 0x24CAAB4D, SGB_PAL(1,'E') },	//Link's Awakening (Rev A)
+	{ 0xBCBB6BDB, SGB_PAL(1,'E') },	//Link's Awakening (Rev B)
+	{ 0x9A193109, SGB_PAL(1,'E') },	//Link's Awakening
+	{ 0xEC14B007, SGB_PAL(2,'D') },	//Mario & Yoshi (Europe)
+	{ 0xBDCCC648, SGB_PAL(4,'G') },	//Metroid II - Return of Samus
+	{ 0x5EECB346, SGB_PAL(4,'A') },	//QIX
+	{ 0x981620E7, SGB_PAL(1,'G') },	//SolarStriker
+	{ 0x6C0ACA9F, SGB_PAL(1,'F') },	//Super Mario Land
+	{ 0xCA117ACC, SGB_PAL(1,'F') },	//Super Mario Land (Rev A)
+	{ 0x423E09E6, SGB_PAL(3,'D') },	//Super Mario Land 2 (Rev A)
+	{ 0x445A0358, SGB_PAL(3,'D') },	//Super Mario Land 2 (Rev B)
+	{ 0xDE2960A1, SGB_PAL(3,'D') },	//Super Mario Land 2
+	{ 0xD47CED78, SGB_PAL(3,'D') },	//Super Mario Land 2 (Japan)
+	{ 0xA4B4F9F9, SGB_PAL(3,'D') },	//Super Mario Land 2 (Japan) (Rev A)
+	{ 0x5842F25D, SGB_PAL(3,'D') },	//Super Mario Land 2 (Japan) (Rev B)
+	{ 0xD2BEBF08, SGB_PAL(3,'G') },	//Tennis
+	{ 0xE906C6A6, SGB_PAL(3,'A') },	//Tetris
+	{ 0x4674B43F, SGB_PAL(3,'A') },	//Tetris (Rev A)
+	{ 0xF1EA10E9, SGB_PAL(1,'B') },	//Wario Land - Super Mario Land 3
+	{ 0xFED4C47F, SGB_PAL(4,'D') },	//X (Japan)
+};
+
+int GetSgbPaletteNumber(u8 *rom)
+{
+	u32 crc = 0xFFFFFFFF;
+	int i, b;
+	for (i = 0x100; i < 0x150; i++)
+	{
+		crc ^= rom[i];
+		for (b = 0; b < 8; b++)
+		{
+			crc = (crc >> 1) ^ (0xEDB88320 & -(crc & 1));
+		}
+	}
+	crc = ~crc;
+	for (i = 0; i < (int)ARRSIZE(sgbDefaultPalettes); i++)
+	{
+		if (sgbDefaultPalettes[i].crc == crc)
+		{
+			return sgbDefaultPalettes[i].pal;
+		}
+	}
+	return 0;
+}
+
+//Palette chosen at reset for a Game Boy game: the Game Boy Color's or the Super Game Boy's built-in
+//palette for it, in the order of the "Game Boy" setting (1 = prefer SGB over GBC); 0 if neither.
+int GetAutoPaletteNumber(u8 *rom)
+{
+	int gbc = GetGbcPaletteNumber(rom);
+	int sgb = GetSgbPaletteNumber(rom);
+	if (request_gb_type == 1)
+	{
+		return sgb ? sgb : gbc;
+	}
+	return gbc ? gbc : sgb;
+}
