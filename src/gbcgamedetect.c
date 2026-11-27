@@ -246,15 +246,11 @@ int GetSgbPaletteNumber(u8 *rom)
 	return 0;
 }
 
-//Palette chosen at reset for a Game Boy game: the Game Boy Color's or the Super Game Boy's built-in
-//palette for it, in the order of the "Game Boy" setting (1 = prefer SGB over GBC); 0 if neither.
+//Palette chosen at reset for a Game Boy game: the Super Game Boy's built-in palette for it, else
+//the Game Boy Color's; 0 if neither. (The "Game Boy" setting only decides how games supporting
+//both SGB and GBC run, so they keep their GBC colours by default.)
 int GetAutoPaletteNumber(u8 *rom)
 {
-	int gbc = GetGbcPaletteNumber(rom);
 	int sgb = GetSgbPaletteNumber(rom);
-	if (request_gb_type == 1)
-	{
-		return sgb ? sgb : gbc;
-	}
-	return gbc ? gbc : sgb;
+	return sgb ? sgb : GetGbcPaletteNumber(rom);
 }
