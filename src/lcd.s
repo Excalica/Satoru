@@ -4756,7 +4756,15 @@ ff44_ld_a:
 	ldreq r1,=ff44_want_ge_x_handler
 	cmp r2,#0x30  @jr nc
 	ldreq r1,=ff44_want_lt_x_handler
+	cmp r2,#0x28  @jr z: wait while LY is this line (LEGO Racers' LY=LYC handlers)
+	ldreq r1,=ff44_want_ne_x_handler
 	b ff44_install_handler
+
+ff44_want_ne_x_handler:	@ld a,(LY) / cp xx / jr z: the line ends now, the loop reads the next
+	ldrb r1,[gb_pc,#1]
+	cmp r0,r1
+	andeq cycles,cycles,#CYC_MASK
+	bx lr
 .L_cp_b:
 	ldrb r1,[gb_pc,#2]
 	@branch value of -5 (FB)
