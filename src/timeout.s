@@ -396,7 +396,13 @@ stat_line_irq:	@from checkScanlineIRQ at a visible line's start, HBlank or mode 
 	sub cycles,cycles,r0		@nothing runs until then: to the start of mode 0
 	add r1,r1,#1
 	b 3f
-2:	mov r1,#0
+2:	tst r2,#0x40			@LY=LYC interrupt on and the line before matched: the STAT line
+	beq 4f				@is still high when mode 2 starts (STAT blocking), no rising edge,
+	ldrb_ r0,lcdyc			@no interrupt (Montezuma's Return: its handler then ran a line
+	add r0,r0,#1			@late from line 120 on and the game froze)
+	cmp r0,r1
+	ldreq pc,=noScanlineIRQ
+4:	mov r1,#0
 3:	ldrb_ r0,gb_if
 	orr r0,r0,#0x02		@2=LCD STAT
 	strb_ r0,gb_if
