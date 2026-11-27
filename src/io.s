@@ -1456,19 +1456,23 @@ FF55_R:	@HDMA5 (in ROM: read rarely, or by a polling loop that this ends early)
 	sub r0,r0,#1
 	tst r0,#0x80
 	bxne lr				@no HDMA running
-	@HDMA moves on only at line starts (tick_hdma), so a loop polling for its end
-	@("bit 7,a / jr z" back to this read, LEGO Racers) reads the same value until the next
-	@line: end this line now
+	@HDMA moves on only at line starts (tick_hdma), so a loop polling for its end reads the
+	@same value until the next line: end this line now. The loops: "bit 7,a / jr z" back to
+	@this read (LEGO Racers), "and $7F / jr nz" back to it (Rugrats: Typisch Angelica)
 	ldrb r1,[gb_pc]
-	cmp r1,#0xCB
-	ldreqb r1,[gb_pc,#1]
-	cmpeq r1,#0x7F
-	ldreqb r1,[gb_pc,#2]
-	cmpeq r1,#0x28
-	ldreqb r1,[gb_pc,#3]
-	cmpeq r1,#0xFA
+	ldrb r2,[gb_pc,#1]
+	orr r1,r1,r2,lsl#8
+	ldrb r2,[gb_pc,#2]
+	orr r1,r1,r2,lsl#16
+	ldrb r2,[gb_pc,#3]
+	orr r1,r1,r2,lsl#24
+	ldr r2,=0xFA287FCB
+	cmp r1,r2
+	ldrne r2,=0xFA207FE6
+	cmpne r1,r2
 	andeq cycles,cycles,#CYC_MASK
 	bx lr
+	.ltorg
 	.popsection
 
 
