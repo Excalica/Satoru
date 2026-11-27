@@ -461,8 +461,6 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	@--- sprites
 	ldr r12,=FS_STATE
 	ldr r9,[r12,#FS_LCDC]
-	tst r9,#2
-	beq 4f
 	ldrb_ r0,gboamdirty		@the OAM the game sees (as OAM_R_rom)
 	tst r0,#0x80
 	ldr_ r6,gb_oam_buffer_writing
@@ -509,7 +507,9 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 3:	add r5,r5,#4
 	cmp r5,#160
 	bne 1b
-0:	ldr r2,=FS_SMASK		@this line's sprites, at most 10 in OAM order
+0:	tst r9,#2			@sprites off on this line (the mask is built at line 0
+	beq 4f				@either way: Mortal Kombat 4 turns them on at line 14)
+	ldr r2,=FS_SMASK		@this line's sprites, at most 10 in OAM order
 	add r2,r2,r11,lsl#3
 	ldr r8,[r2]			@OAM 0-31
 	ldr r2,[r2,#4]			@OAM 32-39
