@@ -283,9 +283,30 @@ void ui()
 	main_ui_selection = -1;
 }
 
+//Display settings: the menu background is black; after a change (palette, gamma, colours, ...)
+//the game fades in for 2 seconds to show the result, then fades back to black. Called once per
+//frame (getmenuinput waits a frame); *show counts the frames left.
+#define PREVIEW_FRAMES 120
+static void display_preview(int *show)
+{
+	int d = darkness & 0x7F;
+	if (*show > 0)
+	{
+		(*show)--;
+		d -= 2;
+		if (d < 0) d = 0;
+	}
+	else
+	{
+		d += 2;
+		if (d > 16) d = 16;
+	}
+	setdarkness(d);
+}
+
 void subui(int menunr)
 {
-	int key, oldsel;
+	int key, oldsel, show = 0;
 
 	selected=0;
 	drawuiX[menunr]();
@@ -297,7 +318,9 @@ void subui(int menunr)
 			oldsel=selected;
 			fnlistX[menunr][selected]();
 			selected=oldsel;
+			show=PREVIEW_FRAMES;
 		}
+		if(menunr==3) display_preview(&show);
 		if(key&(A_BTN+UP+DOWN+LEFT+RIGHT+L_BTN+R_BTN)) {
 			drawuiX[menunr]();
 		}
@@ -316,8 +339,7 @@ void ui2()
 }
 void ui3()
 {
-	setdarkness(0);		//Display settings: the game shows, to judge palettes
-	subui(3);
+	subui(3);			//the game shows for a while after each change (display_preview)
 	setdarkness(16);
 }
 void ui4()
@@ -799,10 +821,8 @@ void draw_palette_list()
 
 void chpalette()
 {
-	int key,num_pals=ARRSIZE(paltxt);
+	int key,num_pals=ARRSIZE(paltxt),show=0;
 	int pages=(num_pals+PALS_PER_PAGE-1)/PALS_PER_PAGE;
-
-	setdarkness(0);
 
 	selected=palettebank;
 	draw_palette_list();
@@ -819,14 +839,14 @@ void chpalette()
 				if(selected>=num_pals) selected=num_pals-1;
 			}
 			draw_palette_list();
+			show=PREVIEW_FRAMES;
 		}
+		display_preview(&show);
 	} while(!(key&(A_BTN+B_BTN+R_BTN+L_BTN)));
 	while(key&(B_BTN+L_BTN+R_BTN)) {
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
 		key=~REG_P1;
 	}
-
-	setdarkness(0);			//back in Display settings
 }
 
 /*void border() {
