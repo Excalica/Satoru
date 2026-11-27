@@ -94,6 +94,8 @@
  FS_DRAWN	= 112		@a line of this frame was drawn
  FS_VCHG	= 116		@tiles changed (flush_recent_tiles, lcd.s)
  FS_BFRAME	= 120		@GB frame fs_basecheck ran for (line 0 can come twice)
+ FS_STALE	= 828		@the bitmap is from before the game's LCD went off: white until
+				@a new frame is ready (Zelda DX: the title, between its white frames)
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
  FS_X		= 0x06008800	@more state in page 0's lines 144-159 (never shown): per line the
  FS_LREG	= FS_X		@registers it was drawn with (2 words), the OAM and the palettes
@@ -1189,6 +1191,7 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	ldr r1,=FS_STATE
 	mov r0,#0
 	str r0,[r1,#FS_READY]
+	str r0,[r1,#FS_STALE]
 	str r0,[r1,#FS_NSHOW]
 	str r0,[r1,#FS_EPOCH]
 	ldr r0,=FS_LPBUF
@@ -1268,6 +1271,7 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	ldr r12,=FS_STATE		@the frame: 144 lines of 160 bytes to the bitmap (240 a line),
 	mov r0,#0			@top first: ahead of the display if it runs past vblank. By
 	str r0,[r12,#FS_READY]		@the CPU, so sound DMA keeps running
+	str r0,[r12,#FS_STALE]
 	stmfd sp!,{r4-r11}
 	ldr r0,=FS_BACK
 	mov r1,#0x06000000
@@ -1293,10 +1297,15 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	strh r1,[r2,#0xC6]
 	strh r1,[r2,#0xD2]
 	strh r1,[r2,#REG_DM3CNT_H]
+	ldr r12,=FS_STATE
+	ldrb_ r0,lcdctrl0frame		@the game's LCD off: white, as on hardware (forced blank),
+	tst r0,#0x80			@and on until a new frame is ready
+	moveq r0,#1
+	streq r0,[r12,#FS_STALE]
+	ldr r0,[r12,#FS_STALE]
 	ldr r1,=0x0404			@mode 4, BG2
-	ldrb_ r0,lcdctrl0frame		@the game's LCD off: white, as on hardware (forced blank)
-	tst r0,#0x80
-	orreq r1,r1,#0x80
+	cmp r0,#0
+	orrne r1,r1,#0x80
 	strh r1,[r2,#REG_DISPCNT]
 	mov r1,#0
 	strh r1,[r2,#REG_BG2CNT]
