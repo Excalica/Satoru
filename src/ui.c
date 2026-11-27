@@ -698,7 +698,8 @@ void multiboot()
 }
 #endif
 
-//Credits (main menu): the people and projects Satoru builds on, as in the README's list.
+//Credits (main menu): the people and projects Satoru builds on, as in the README's list
+//(Satoru's own author is in the menu header).
 //Pages of up to 16 lines, separated by 0; names and project names are not translated. No #, $, %,
 //[, ], _ or &: menu tiles in this font (pocketnes_text.c)
 static const char *const credits_text[] = {
@@ -713,8 +714,6 @@ static const char *const credits_text[] = {
 	"Michele Primavera",
 	"   (michyprima) - MiGoomba,",
 	"   Maelle",
-	"Excalica - Exjagoombacolor,",
-	"   Satoru",
 	"Endrift - mGBA",
 	"Lior Halphon (LIJI32) -",
 	"   SameBoy",
