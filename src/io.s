@@ -737,9 +737,6 @@ _FF70R:@		SVBK - CGB Mode Only - WRAM Bank
 	mov pc,lr
 
 @----------------------------------------------------------------------------
- .if EZFLASH_DE_BUILD
-	.pushsection .text	@ROM in this build: IWRAM holds the Omega DE rumble code
- .endif
 joy0_W:		@FF00 (IWRAM: Babe and Friends and Casper write it some 800 times a frame)
 @----------------------------------------------------------------------------
 	@the buttons as they are now, not only as at the frame's line 0 (line0): a game polling
@@ -765,10 +762,6 @@ joy0_W_set:
 	eor r2,r2,r0
 	strb_ r2,joy0serial
 	bx lr
- .if EZFLASH_DE_BUILD
-	.ltorg
-	.popsection
- .endif
 
 	.pushsection .text
 joy0_W_live:	@the buttons now, handled as line0 and refreshNESjoypads do (L or R alone hides
