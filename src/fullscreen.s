@@ -1294,6 +1294,9 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	strh r1,[r2,#0xD2]
 	strh r1,[r2,#REG_DM3CNT_H]
 	ldr r1,=0x0404			@mode 4, BG2
+	ldrb_ r0,lcdctrl0frame		@the game's LCD off: white, as on hardware (forced blank)
+	tst r0,#0x80
+	orreq r1,r1,#0x80
 	strh r1,[r2,#REG_DISPCNT]
 	mov r1,#0
 	strh r1,[r2,#REG_BG2CNT]
