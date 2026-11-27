@@ -5043,7 +5043,10 @@ FF47_W_:
 	bne update_sgb_bg_palette
 
 	str lr,[sp,#-4]!
-	bl_long bgp_record		@remember which lines use which BGP
+	ldr_ r1,scanlinehook		@full screen (fullscreen.s): its back buffer is in bgp_state's
+	ldr r2,=full_line_hook		@EWRAM block (and it shows a frame with one BGP)
+	cmp r1,r2
+	blne_long bgp_record		@remember which lines use which BGP
 	ldr r2,=gbc_palette
 	ldr addy,=SGB_PALETTE
 	bl_long dopalette

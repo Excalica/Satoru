@@ -4,8 +4,7 @@
 @row), which BG2's affine scaling stretches to 240x160 at no cost. Expensive: only a few games keep
 @full speed (the menu says so when it is switched on).
 @
-@ - Drawing straight into the bitmap row; state and tile buffers in free VRAM (FS_STATE): EWRAM
-@   costs 6-9 cycles a word here.
+@ - State and tile buffers in free VRAM (FS_STATE): EWRAM costs 6-9 cycles a word here.
 @ - Drawing: full_line_hook is the scanline hook while the mode is on. At the start of GB line n
 @   (registers as the game left them in the HBlank before) it draws line n.
 @ - Colours: pixel = 128 + palette*16 + c in GBA BG palette RAM, whose banks 8-15 hold the GB BG
@@ -16,8 +15,9 @@
 @   behind (full_line_hook, line 0).
 @ - Not shown: DMG BGP changes within a frame (the frame's palettes), more than two CGB BG
 @   palette sets a frame (fs_render: lines after the first change use the second), OBJ palette
-@   changes within a frame, changes within a line. The bitmap is written while it is on screen
-@   (no double buffer: tearing).
+@   changes within a frame, changes within a line.
+@ - Double buffered: lines go to the back buffer (FS_BACK, EWRAM); full_vblank copies a finished frame
+@   and sets its palettes at once, and no frame is started while one waits (no tearing).
 @ - The mode is on while scanlinehook is full_line_hook (a game reset sets the default one; the
 @   next vblank sets it up again).
 @ - The tile cache (GBA tiles and maps) is not kept up while the mode is on: its VRAM holds the
@@ -36,7 +36,7 @@
  FS_SCX		= 12
  FS_WINLINE	= 16		@window's own line counter
  FS_WX0		= 20		@window's first column (-7..159)
- FS_DST		= 24		@the line in the bitmap
+ FS_DST		= 24		@the line in the back buffer
  FS_SEL		= 28		@sprites on the line: OAM offsets, 10 words
  FS_SKIP	= 68		@this frame is not drawn
  FS_NVIS	= 72		@sprites on the screen at line 0 (Y 1-159)
@@ -55,6 +55,13 @@
  FS_WINBUF	= FS_STATE + 320	@window tiles
 
  FS_ROW		= 240		@bitmap row length
+ FS_BACK	= perline_state + BGP_SIZE	@back buffer, 160 bytes a line (EWRAM: the per-line
+				@palette and sprite state, idle in this mode: full_enter stops its
+				@recording). full_vblank copies a finished frame to the bitmap
+	.if FS_BACK + 160*144 > perline_state + PERLINE_STATE_SIZE
+	.error "the full screen back buffer does not fit perline_state"
+	.endif
+ FS_READY	= 104		@a finished frame waits in the back buffer
 
 	.global full_line_hook
 	global_func full_leave
@@ -115,6 +122,10 @@ full_line_hook:	@scanline hook: draw the line that starts now. r0-r2,r12 free
 	cmp r3,#8			@far behind (the game is too slow even without drawing):
 	subgt r2,r0,#8			@keep the lag at 8
 	strgt r2,[r12,#FS_BASE]
+	ldr r2,[r12,#FS_READY]		@the last frame drawn is not on screen yet: not this one
+	cmp r2,#0
+	movne r0,#1
+	bne 6f
 	ldr r2,[r12,#FS_FORCE]
 	cmp r2,#0
 	movne r3,#0
@@ -129,7 +140,7 @@ full_line_hook:	@scanline hook: draw the line that starts now. r0-r2,r12 free
 	addlo r2,r2,#1			@skip
 	movlo r0,#1
 	str r2,[r12,#FS_SKIPS]
-	str r0,[r12,#FS_SKIP]
+6:	str r0,[r12,#FS_SKIP]
 	ldmfd sp!,{r3}
 1:	ldr r0,[r12,#FS_SKIP]
 	cmp r0,#0
@@ -159,9 +170,10 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	str r1,[r12,#FS_N]
 	str r9,[r12,#FS_LCDC]
 	str r5,[r12,#FS_FLAGS]
-	mov r0,#FS_ROW
-	mul r2,r1,r0
-	add r2,r2,#0x06000000
+	add r2,r1,r1,lsl#2		@line * 160
+	mov r2,r2,lsl#5
+	ldr r0,=FS_BACK
+	add r2,r2,r0
 	str r2,[r12,#FS_DST]
 	cmp r1,#0
 	moveq r0,#0
@@ -417,7 +429,12 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	add r0,r6,r0
 	bl fs_sprite
 	b 3b
-4:	ldmfd sp!,{pc}
+4:	ldr r12,=FS_STATE		@the last line: the frame is ready for full_vblank
+	ldr r0,[r12,#FS_N]
+	cmp r0,#143
+	moveq r0,#1
+	streq r0,[r12,#FS_READY]
+	ldmfd sp!,{pc}
 
 @----------------------------------------------------------------------------
 fs_tiles:	@a row of tiles (position independent, called through FS_TILESFN). in: r0 = map row, r1 = first
@@ -690,6 +707,15 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	ldr r2,=FS_ROW*160
 	bl_long memset32
 	bl_long bgp_reset		@per-line palettes and sprites off (unhooks objl)
+	ldr r0,=objl_learning		@their state's EWRAM holds the back buffer: no learning of
+	ldr r1,=OBJL_LEARN_OFF		@per-line sprites, no recording of per-line CGB palettes
+	str r1,[r0]			@(FF69 straight to FF69_W_write; DMG: FF47_W_ skips
+	ldr r0,=io_write_tbl		@bgp_record)
+	ldr r1,=FF69_W_write
+	str r1,[r0,#0x69*4]
+	ldr r1,=FS_STATE
+	mov r0,#0
+	str r0,[r1,#FS_READY]
 	ldr r0,=fs_tiles
 1:	ldr r1,=FS_STATE
 	str r0,[r1,#FS_TILESFN]
@@ -697,15 +723,17 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str_ r0,scanlinehook
 	ldmfd sp!,{r4,pc}
 
-full_vblank:	@palettes and display registers for the bitmap
+full_vblank:	@a finished frame to the bitmap with its palettes; display registers
 	stmfd sp!,{lr}
 	ldr r1,=FS_STATE+FS_VBL
 	ldr r0,[r1]
 	add r0,r0,#1
 	str r0,[r1]
-	ldrb_ r0,bg_cache_updateok
-	movs r0,r0
-	blne_long transfer_palette_
+	ldr r12,=FS_STATE		@a finished frame in the back buffer? Then it and its
+	ldr r0,[r12,#FS_READY]		@palettes go on screen together (no tearing)
+	cmp r0,#0
+	beq 3f
+	bl_long transfer_palette_
 	ldr r0,=AGB_PALETTE+0x100	@bank 8+p: OBJ palette p at 4-7, BG colours again at 8-11
 	mov r3,#8
 1:	ldr r1,[r0,#0x100]
@@ -721,7 +749,7 @@ full_vblank:	@palettes and display registers for the bitmap
 	ldr r12,=FS_STATE		@CGB with two BG palette sets (fs_render): both as the
 	ldr r0,[r12,#FS_EPOCH]		@game wrote them (no gamma), the first in banks 8-15, the
 	cmp r0,#0			@second in banks 0-7 (entries 0-3, and 8-11 for tiles over
-	beq 3f				@sprites)
+	beq 4f				@sprites)
 	add r1,r12,#FS_PAL0
 	ldr r0,=AGB_PALETTE+0x100
 	bl fs_palset
@@ -729,6 +757,21 @@ full_vblank:	@palettes and display registers for the bitmap
 	add r1,r12,#FS_PAL1
 	ldr r0,=AGB_PALETTE
 	bl fs_palset
+4:	ldr r12,=FS_STATE		@the frame: 144 lines of 160 bytes to the bitmap (240 a line),
+	mov r0,#0			@top first: ahead of the display if it runs past vblank. By
+	str r0,[r12,#FS_READY]		@the CPU, so sound DMA keeps running
+	stmfd sp!,{r4-r11}
+	ldr r0,=FS_BACK
+	mov r1,#0x06000000
+	mov r2,#144
+1:	.rept 5
+	ldmia r0!,{r3-r10}
+	stmia r1!,{r3-r10}
+	.endr
+	add r1,r1,#FS_ROW-160
+	subs r2,r2,#1
+	bne 1b
+	ldmfd sp!,{r4-r11}
 3:	mov r2,#REG_BASE
 	mov r1,#0
 	strh r1,[r2,#REG_DM0CNT_H]	@no per-line DMAs (do_gba_hdma is not armed)
@@ -800,7 +843,8 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	ldr r0,=RECENT_TILENUM
 	str r1,[r0]
 	strb_ r1,consume_buffer
-	bl_long copy_gbc_palette
+	bl_long bgp_reset		@per-line palettes back (and their state cleared: it held the
+	bl_long copy_gbc_palette	@back buffer)
 	bl_long transfer_palette
 	bl_long display_sprites
 	mov r0,#1			@banks 0-7 may hold BG palettes (fs_palset): the SGB
