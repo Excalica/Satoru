@@ -147,6 +147,14 @@ full_line_hook:	@scanline hook: draw the line that starts now. r0-r2,r12 free
 	cmp r3,#8			@far behind (the game is too slow even without drawing):
 	subgt r2,r0,#8			@keep the lag at 8
 	strgt r2,[r12,#FS_BASE]
+	ldr_ r2,frame			@a frame of lag forgiven every 32 GB frames: a game that
+	tst r2,#31			@keeps up again (it never runs ahead to catch up) is drawn
+	bne 4f				@more often again
+	cmp r3,#0
+	ldrgt r2,[r12,#FS_BASE]
+	addgt r2,r2,#1
+	strgt r2,[r12,#FS_BASE]
+4:
 	ldr r2,[r12,#FS_READY]		@the last frame drawn is not on screen yet: not this one
 	cmp r2,#0
 	movne r0,#1
@@ -156,9 +164,9 @@ full_line_hook:	@scanline hook: draw the line that starts now. r0-r2,r12 free
 	movne r3,#0
 	movne r2,#1
 	ldreq r2,[r12,#FS_SKIPS]
-	cmp r3,#0			@keeping up: draw every 2nd frame (30 per second),
-	movne r3,#3			@behind: every 4th
-	moveq r3,#1
+	cmp r3,#1			@keeping up (1 frame of lag is the vblank and line 0 not
+	movgt r3,#3			@coming at the same time): draw every 2nd frame (30 per
+	movle r3,#1			@second), behind: every 4th
 	cmp r2,r3
 	movhs r2,#0			@draw
 	movhs r0,#0
