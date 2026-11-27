@@ -6,6 +6,43 @@
 
 ## English
 
+### v0.14a (2026-11-27)
+
+**New: automatic colours for Game Boy games**
+- Game Boy games now start in colour, chosen by game like on a real Super Game Boy:
+  1. the Super Game Boy's own palette for the game (26 titles, e.g. Tetris 3-A, Super Mario Land 1-F, Link's Awakening 1-E, Metroid II 4-G), recognised by the title in the game, so every version and region is covered;
+  2. otherwise the palette Nintendo Power recommended for the game (21 titles, e.g. Contra: The Alien Wars, NBA Jam, Mortal Kombat II, Space Invaders);
+  3. otherwise the Game Boy Color's palette for the game (Nintendo games only, as on a Game Boy Color);
+  4. otherwise the Super Game Boy's standard palette 1-A, as on a real Super Game Boy. No game starts in greyscale any more.
+- Games with their own Super Game Boy colours (e.g. Pokémon Red/Blue) still send them themselves. Any palette can still be chosen by hand.
+
+**Menu**
+- Menu text has a black background, so it stays readable over the game.
+- Display settings: the menu is black; after a change (palette, gamma, colours) the game fades in for 2 seconds to show the result.
+- The palette list is split into pages: Left/Right turns the page.
+
+**Fixed**
+- With a Super Game Boy border (e.g. Pokémon Blue), parts of the border showed through the black menu.
+
+**Downloads**
+
+| File | For |
+|---|---|
+| `satoru_v0.14a.gba` | all flash carts |
+| `satoru_v0.14a_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.14a_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.14a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.14a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.14a_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.14a_rumble.gba` | carts with rumble on GPIO pin 3 |
+
+**Known issues**
+- Demanding double-speed GBC games can run slightly below full speed (Rayman 2: about 94%).
+- LEGO Racers' races run at about 85% speed.
+- The menu font has no accents or umlauts, so the translations are written without them.
+- For the safest saving, use a cart with 64 KB of SRAM. With 32 KB, wait a few seconds after saving in a game before switching off.
+- This is an alpha version. Please back up important saves.
+
 ### v0.13a (2026-11-27)
 
 **Fixed**
@@ -112,6 +149,43 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### v0.14a (27.11.2026)
+
+**Neu: automatische Farben für Game-Boy-Spiele**
+- Game-Boy-Spiele starten jetzt in Farbe, passend zum Spiel wie auf einem echten Super Game Boy:
+  1. die eigene Super-Game-Boy-Palette des Spiels (26 Titel, z. B. Tetris 3-A, Super Mario Land 1-F, Link's Awakening 1-E, Metroid II 4-G), erkannt am Titel im Spiel, damit sind alle Versionen und Regionen abgedeckt;
+  2. sonst die Palette, die Nintendo Power für das Spiel empfohlen hat (21 Titel, z. B. Contra: The Alien Wars, NBA Jam, Mortal Kombat II, Space Invaders);
+  3. sonst die Game-Boy-Color-Palette des Spiels (nur Nintendo-Spiele, wie auf dem Game Boy Color);
+  4. sonst die Super-Game-Boy-Standardpalette 1-A, wie auf einem echten Super Game Boy. Kein Spiel startet mehr in Graustufen.
+- Spiele mit eigenen Super-Game-Boy-Farben (z. B. Pokémon Rot/Blau) senden diese weiterhin selbst. Jede Palette lässt sich weiterhin von Hand wählen.
+
+**Menü**
+- Die Menüschrift hat einen schwarzen Hintergrund und bleibt über dem Spiel lesbar.
+- Anzeige-Einstellungen: Das Menü ist schwarz; nach einer Änderung (Palette, Gamma, Farben) blendet das Spiel 2 Sekunden lang ein und zeigt das Ergebnis.
+- Die Palettenliste ist in Seiten aufgeteilt: Links/Rechts blättert um.
+
+**Behoben**
+- Mit Super-Game-Boy-Rahmen (z. B. Pokémon Blau) schienen Teile des Rahmens durch das schwarze Menü.
+
+**Downloads**
+
+| Datei | Für |
+|---|---|
+| `satoru_v0.14a.gba` | alle Flashmodule |
+| `satoru_v0.14a_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.14a_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.14a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.14a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.14a_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.14a_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+
+**Bekannte Einschränkungen**
+- Anspruchsvolle GBC-Spiele mit doppeltem CPU-Takt laufen teils etwas unter voller Geschwindigkeit (Rayman 2: etwa 94 %).
+- Die Rennen von LEGO Racers laufen mit etwa 85 % Geschwindigkeit.
+- Die Menüschrift hat keine Umlaute und Akzente, daher sind die Übersetzungen ohne sie geschrieben.
+- Für größtmögliche Datensicherheit ein Modul mit 64 KB SRAM verwenden. Bei 32 KB nach dem Speichern im Spiel einige Sekunden warten, bevor ausgeschaltet wird.
+- Alpha-Version: Bitte wichtige Spielstände sichern.
 
 ### v0.13a (27.11.2026)
 
@@ -220,6 +294,43 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### v0.14a (27/11/2026)
+
+**Nuevo: colores automáticos para juegos de Game Boy**
+- Los juegos de Game Boy ahora arrancan en color, elegido según el juego como en un Super Game Boy real:
+  1. la paleta propia del Super Game Boy para el juego (26 títulos, p. ej. Tetris 3-A, Super Mario Land 1-F, Link's Awakening 1-E, Metroid II 4-G), reconocida por el título del juego, así que cubre todas las versiones y regiones;
+  2. si no, la paleta que recomendó Nintendo Power para el juego (21 títulos, p. ej. Contra: The Alien Wars, NBA Jam, Mortal Kombat II, Space Invaders);
+  3. si no, la paleta de Game Boy Color del juego (solo juegos de Nintendo, como en una Game Boy Color);
+  4. si no, la paleta estándar 1-A del Super Game Boy, como en un Super Game Boy real. Ningún juego arranca ya en escala de grises.
+- Los juegos con colores propios de Super Game Boy (p. ej. Pokémon Rojo/Azul) los siguen enviando ellos mismos. Cualquier paleta se puede seguir eligiendo a mano.
+
+**Menú**
+- El texto del menú tiene fondo negro, así que se lee bien sobre el juego.
+- Ajustes de pantalla: el menú es negro; tras un cambio (paleta, gamma, colores) el juego aparece durante 2 segundos para mostrar el resultado.
+- La lista de paletas está dividida en páginas: Izquierda/Derecha pasa de página.
+
+**Corregido**
+- Con un marco de Super Game Boy (p. ej. Pokémon Azul), partes del marco se veían a través del menú negro.
+
+**Descargas**
+
+| Archivo | Para |
+|---|---|
+| `satoru_v0.14a.gba` | todos los flashcarts |
+| `satoru_v0.14a_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.14a_everdrive_SATR.gba` | EverDrive GBA con código SATR – versión de prueba |
+| `satoru_v0.14a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.14a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.14a_superchis.gba` | SuperChis / SuperCard (SuperFW) – versión de prueba |
+| `satoru_v0.14a_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
+
+**Problemas conocidos**
+- Algunos juegos de GBC exigentes a doble velocidad pueden ir algo por debajo de la velocidad completa (Rayman 2: alrededor del 94 %).
+- Las carreras de LEGO Racers funcionan a aproximadamente el 85 % de velocidad.
+- La fuente del menú no tiene tildes ni eñes, así que las traducciones se escriben sin ellas.
+- Para guardar con la máxima seguridad, usa un cartucho con 64 KB de SRAM. Con 32 KB, espera unos segundos tras guardar en el juego antes de apagar.
+- Es una versión alpha. Haz copia de seguridad de tus partidas importantes.
+
 ### v0.13a (27/11/2026)
 
 **Corregido**
@@ -327,6 +438,43 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### v0.14a (27/11/2026)
+
+**Nouveau : couleurs automatiques pour les jeux Game Boy**
+- Les jeux Game Boy démarrent maintenant en couleur, choisie selon le jeu comme sur un vrai Super Game Boy :
+  1. la palette propre du Super Game Boy pour le jeu (26 titres, p. ex. Tetris 3-A, Super Mario Land 1-F, Link's Awakening 1-E, Metroid II 4-G), reconnue par le titre du jeu, donc pour toutes les versions et régions ;
+  2. sinon la palette recommandée par Nintendo Power pour le jeu (21 titres, p. ex. Contra: The Alien Wars, NBA Jam, Mortal Kombat II, Space Invaders) ;
+  3. sinon la palette Game Boy Color du jeu (jeux Nintendo seulement, comme sur une Game Boy Color) ;
+  4. sinon la palette standard 1-A du Super Game Boy, comme sur un vrai Super Game Boy. Plus aucun jeu ne démarre en niveaux de gris.
+- Les jeux qui ont leurs propres couleurs Super Game Boy (p. ex. Pokémon Rouge/Bleu) les envoient toujours eux-mêmes. Toute palette peut toujours être choisie à la main.
+
+**Menu**
+- Le texte du menu a un fond noir et reste lisible au-dessus du jeu.
+- Réglages d'affichage : le menu est noir ; après un changement (palette, gamma, couleurs), le jeu apparaît pendant 2 secondes pour montrer le résultat.
+- La liste des palettes est découpée en pages : Gauche/Droite change de page.
+
+**Corrigé**
+- Avec un cadre Super Game Boy (p. ex. Pokémon Bleu), des parties du cadre apparaissaient à travers le menu noir.
+
+**Téléchargements**
+
+| Fichier | Pour |
+|---|---|
+| `satoru_v0.14a.gba` | tous les linkers |
+| `satoru_v0.14a_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.14a_everdrive_SATR.gba` | EverDrive GBA avec le code SATR – build de test |
+| `satoru_v0.14a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.14a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.14a_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.14a_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+
+**Problèmes connus**
+- Certains jeux GBC exigeants en double vitesse peuvent tourner un peu en dessous de la vitesse normale (Rayman 2 : environ 94 %).
+- Les courses de LEGO Racers tournent à environ 85 % de la vitesse.
+- La police du menu n'a ni accents ni trémas, les traductions sont donc écrites sans.
+- Pour sauvegarder en toute sécurité, utilisez une cartouche avec 64 Ko de SRAM. Avec 32 Ko, attendez quelques secondes après avoir sauvegardé dans un jeu avant d'éteindre.
+- C'est une version alpha. Sauvegardez vos parties importantes.
+
 ### v0.13a (27/11/2026)
 
 **Corrigé**
@@ -433,6 +581,43 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### v0.14a (27/11/2026)
+
+**Novità: colori automatici per i giochi Game Boy**
+- I giochi Game Boy ora partono a colori, scelti in base al gioco come su un vero Super Game Boy:
+  1. la palette propria del Super Game Boy per il gioco (26 titoli, ad es. Tetris 3-A, Super Mario Land 1-F, Link's Awakening 1-E, Metroid II 4-G), riconosciuta dal titolo del gioco, quindi per tutte le versioni e regioni;
+  2. altrimenti la palette consigliata da Nintendo Power per il gioco (21 titoli, ad es. Contra: The Alien Wars, NBA Jam, Mortal Kombat II, Space Invaders);
+  3. altrimenti la palette Game Boy Color del gioco (solo giochi Nintendo, come su un Game Boy Color);
+  4. altrimenti la palette standard 1-A del Super Game Boy, come su un vero Super Game Boy. Nessun gioco parte più in scala di grigi.
+- I giochi con colori Super Game Boy propri (ad es. Pokémon Rosso/Blu) continuano a inviarli da soli. Ogni palette si può ancora scegliere a mano.
+
+**Menu**
+- Il testo del menu ha uno sfondo nero e resta leggibile sopra il gioco.
+- Impostazioni schermo: il menu è nero; dopo una modifica (palette, gamma, colori) il gioco compare per 2 secondi per mostrare il risultato.
+- L'elenco delle palette è diviso in pagine: Sinistra/Destra cambia pagina.
+
+**Corretto**
+- Con una cornice Super Game Boy (ad es. Pokémon Blu), parti della cornice si vedevano attraverso il menu nero.
+
+**Download**
+
+| File | Per |
+|---|---|
+| `satoru_v0.14a.gba` | tutte le flashcart |
+| `satoru_v0.14a_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.14a_everdrive_SATR.gba` | EverDrive GBA con codice SATR – build di test |
+| `satoru_v0.14a_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.14a_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.14a_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.14a_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+
+**Problemi noti**
+- Alcuni giochi GBC impegnativi a doppia velocità possono girare un po' sotto la velocità piena (Rayman 2: circa 94 %).
+- Le gare di LEGO Racers girano a circa l'85 % della velocità.
+- Il font del menu non ha accenti né dieresi, quindi le traduzioni sono scritte senza.
+- Per salvare nel modo più sicuro, usa una cartuccia con 64 KB di SRAM. Con 32 KB, aspetta qualche secondo dopo aver salvato nel gioco prima di spegnere.
+- È una versione alpha. Fai una copia dei salvataggi importanti.
 
 ### v0.13a (27/11/2026)
 
