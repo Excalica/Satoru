@@ -4189,6 +4189,10 @@ FF41_more:
 	ldrb r1,[gb_pc,#1]
 	ldrb r2,[gb_pc,#2]
 	cmp r0,#0xE6
+	cmpeq r1,#0x02
+	cmpeq r2,#0x28
+	beq .L_ld_a_c_and2
+	cmp r0,#0xE6
 	cmpeq r1,#0x03
 	cmpeq r2,#0x3D
 	bne ff41_notsupported
@@ -4203,6 +4207,40 @@ FF41_more:
 	ldreq r12,=FF41_want_not_mode1_8
 	beq add_handler
 	b ff41_notsupported
+
+.L_ld_a_c_and2:
+	@ld a,(ff00+c) \ and 2 \ jr z,-5 \ ld a,(ff00+c) \ and 2 \ jr nz: waits for the end of
+	@mode 3 (Rugrats: one byte to VRAM a line, at the start of HBlank)
+	ldrb r0,[gb_pc,#3]
+	ldrb r1,[gb_pc,#4]
+	ldrb r2,[gb_pc,#5]
+	cmp r0,#0xFB
+	cmpeq r1,#0xF2
+	cmpeq r2,#0xE6
+	ldrb r0,[gb_pc,#6]
+	ldrb r1,[gb_pc,#7]
+	cmpeq r0,#0x02
+	cmpeq r1,#0x20
+	ldreq r12,=FF41_end_of_mode3
+	beq add_handler
+	b ff41_notsupported
+
+FF41_end_of_mode3:	@ROM: the first read of that loop. The loop catches the change to mode 0
+	@between its two reads; Satoru's LY hack starts it at the same point of every line, so
+	@with mode 3 longer (mode3_sprites) it could miss the change on every line and copy a
+	@byte only now and then (Rugrats stayed black for minutes). A read in the first pass
+	@of mode 0 still sees mode 3, as the read before the change would have.
+	@in: r0 = STAT (mode 0). r1,r2 free
+	ldr r1,=FF41_modify1
+	ldr r1,[r1]			@cmp cycles,#(start of mode 0)
+	and r2,r1,#0xFF
+	and r1,r1,#0xF00
+	mov r1,r1,lsr#7
+	mov r2,r2,ror r1
+	sub r2,r2,#64*CYCLE		@one pass of the loop: 56 dots
+	cmp cycles,r2
+	orrge r0,r0,#3
+	bx lr
 
 FF41_want_mode1_line:	@ROM: a loop waiting for STAT mode 1 (VBlank) ends this line, except
 	@line 143: skipping that left the loop's last instructions for line 144, where the
