@@ -2996,6 +2996,7 @@ XGB_RAM: .skip 0x2000
 XGB_HRAM: .skip 0x80
  .section .bss.end
  .align
+joy_live_at:	.skip 4		@joy0_W: GB frame and line/16 of the last live button read
 CANARY1:	.skip 4
 gbc_palette:	.skip 128	@CGB $FF68-$FF6D???
 gbc_palette2:	.skip 128

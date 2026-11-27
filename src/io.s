@@ -737,13 +737,44 @@ _FF70R:@		SVBK - CGB Mode Only - WRAM Bank
 	mov pc,lr
 
 @----------------------------------------------------------------------------
-	.pushsection .text		@a few times a frame: out of IWRAM
-joy0_W:		@FF00
+ .if EZFLASH_DE_BUILD
+	.pushsection .text	@ROM in this build: IWRAM holds the Omega DE rumble code
+ .endif
+joy0_W:		@FF00 (IWRAM: Babe and Friends and Casper write it some 800 times a frame)
 @----------------------------------------------------------------------------
-	@the buttons as they are now, not as at the frame's line 0 (line0): a game polling
-	@every few frames sees a short press that starts after line 0 (Moorhuhn 2 skips
-	@its intro video). Same handling as line0 and refreshNESjoypads (L or R alone hides
-	@Select/Start, autofire, swap A-B)
+	@the buttons as they are now, not only as at the frame's line 0 (line0): a game polling
+	@every few frames sees a short press that starts after line 0 (Moorhuhn 2 skips its
+	@intro video). Read again at most once every 16 lines (joy0_W_live)
+	ldr_ r1,frame
+	ldrb_ r2,scanline
+	mov r2,r2,lsr#4
+	add r2,r2,r1,lsl#4
+	ldr r1,=joy_live_at
+	ldr r1,[r1]
+	cmp r1,r2
+	ldrne pc,=joy0_W_live
+joy0_W_set:
+	orr r0,r0,#0xCF
+	mov r2,#0x0
+	ldrb_ r1,joy0state
+	tst r0,#0x10		@Direction
+	orreq r2,r2,r1,lsr#4
+	tst r0,#0x20		@Buttons
+	orreq r2,r2,r1
+	and r2,r2,#0x0F
+	eor r2,r2,r0
+	strb_ r2,joy0serial
+	bx lr
+ .if EZFLASH_DE_BUILD
+	.ltorg
+	.popsection
+ .endif
+
+	.pushsection .text
+joy0_W_live:	@the buttons now, handled as line0 and refreshNESjoypads do (L or R alone hides
+	@Select/Start, autofire, swap A-B). in: r0 = value (kept), r2 = frame and line/16
+	ldr r1,=joy_live_at
+	str r2,[r1]
 	stmfd sp!,{r0,lr}
 	ldr r1,=REG_P1
 	ldrh r0,[r1]
@@ -755,20 +786,7 @@ joy0_W:		@FF00
 	str_ r0,XGBjoypad
 	bl refreshNESjoypads
 	ldmfd sp!,{r0,lr}
-	orr r0,r0,#0xCF
-	mov r2,#0x0
-	ldrb_ r1,joy0state
-	tst r0,#0x10		@Direction
-	orreq r2,r2,r1,lsr#4
-	tst r0,#0x20		@Buttons
-	orreq r2,r2,r1
-
-	and r2,r2,#0x0F
-	eor r2,r2,r0
-	ldrb_ r1,joy0serial
-	strb_ r2,joy0serial
-	
-	bx lr
+	ldr pc,=joy0_W_set
 	.ltorg
 	.popsection
 @----------------------------------------------------------------------------
