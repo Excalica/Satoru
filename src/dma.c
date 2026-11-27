@@ -48,7 +48,7 @@ static __inline bool PacketOverlaps(VramPacketData2 *newPacket, VramPacketData2 
 	return newPacket->dest + newPacket->length > oldPacket->dest && newPacket->dest < oldPacket->dest + oldPacket->length;
 }
 
-static void RegisterDmaPackets();
+static void RegisterDmaPackets() __attribute__((noinline, long_call));	//ROM: rarely run
 static void CopyMap(u8 *destAddress, u8 *sourceAddress, int dest, int byteCount) __attribute__((long_call));
 
 static __inline u8* GetRealAddress(int address)
@@ -351,6 +351,17 @@ static void RegisterDmaPackets()
 		outList = vram_packets_registered_bank1;
 	}
 	VramPacketData2 *inList = vram_packets_incoming;
+
+	//full screen draws sprites from GB VRAM: the packets' tiles go there too (normal mode
+	//converts them from their source; Shantae's sprites were missing in full screen). A
+	//packet's dest is in the game's DMA buffer (gamespecific.s), which goes to $8000
+	if (stretchmode >= 2)
+	{
+		for (int i = 0; i < MAX_PACKETS && inList[i].dest != 0; i++)
+		{
+			memcpy32(GetRealAddress(0x8000 + inList[i].dest - dmaBaseAddress), inList[i].source, inList[i].length);
+		}
+	}
 
 	//sanity check outList
 	SanityCheckOutList(outList);
