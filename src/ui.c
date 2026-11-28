@@ -923,7 +923,8 @@ void draw_palette_list()
 
 //Palette editor for the own palettes (sram.c custom_pal): three rows (background, sprites 1,
 //sprites 2) of four colours, drawn as swatches in the menu tile colours (pocketnes_text.c
-//drawswatch); the game shows behind with the palette as it is edited, and every change is saved.
+//drawswatch). As in Display, the background is black and the game fades in for 2 seconds after
+//each change (display_preview); every change is saved.
 //The pad picks a colour; A edits it: Left/Right pick R, G or B, Up/Down change it (0-31, repeats
 //when held), A or B end editing. B (or L+R) goes back.
 extern const u8 GBPalettes[];
@@ -994,7 +995,7 @@ static void draw_palette_editor(int n, const u16 *cols, int cur, int ch)
 static void edit_custom_palette(int n, int from)
 {
 	u16 cols[12];
-	int key, cur = 0, ch = -1, i, rep = 0;
+	int key, cur = 0, ch = -1, i, rep = 0, show = 0;
 	if (!get_custom_palette(n, cols))
 	{
 		palette_colours(from, cols);	//a new one starts as a copy of the palette shown before
@@ -1004,7 +1005,6 @@ static void edit_custom_palette(int n, int from)
 	paletteinit();
 	PaletteTxAll();
 	transfer_palette();
-	setdarkness(0);
 	for (i = 0; i < 12; i++)
 	{
 		set_swatch(i, cols[i]);
@@ -1057,9 +1057,11 @@ static void edit_custom_palette(int n, int from)
 					paletteinit();
 					PaletteTxAll();
 					transfer_palette();
+					show = PREVIEW_FRAMES;	//the game fades in for 2 seconds, as in Display
 				}
 			}
 		}
+		display_preview(&show);
 		if (key & (A_BTN + B_BTN + UP + DOWN + LEFT + RIGHT))
 		{
 			draw_palette_editor(n, cols, cur, ch);
