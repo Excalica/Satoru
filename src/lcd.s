@@ -1258,6 +1258,8 @@ flush_recent_tiles:
 	ldr_ r0,scanlinehook		@full screen (fullscreen.s): the GBA tiles are not kept up, so
 	ldr r1,=full_line_hook		@drop the recent tiles (leaving it rebuilds all of them)
 	cmp r0,r1
+	ldrne r1,=fs_idle_hook
+	cmpne r0,r1
 	bne 0f
 	ldr r1,=RECENT_TILENUM
 	ldr r0,[r1]
@@ -5219,6 +5221,8 @@ FF47_W_:
 	ldr_ r1,scanlinehook		@full screen (fullscreen.s): its back buffer is in bgp_state's
 	ldr r2,=full_line_hook		@EWRAM block (and it shows a frame with one BGP)
 	cmp r1,r2
+	ldrne r2,=fs_idle_hook
+	cmpne r1,r2
 	blne_long bgp_record		@remember which lines use which BGP
 	ldr r2,=gbc_palette
 	ldr addy,=SGB_PALETTE

@@ -12,14 +12,16 @@
 @   (sprites: +4) and the BG colours to entries 8-11 (CGB BG tiles with the priority bit: +8, so
 @   sprites can tell them apart).
 @ - Frames drawn: every 2nd one (30 a second) while the game keeps up, every 4th while it is
-@   behind (full_line_hook, line 0).
+@   behind (full_line_hook, line 0). A frame that is not drawn, or has nothing new (no register
+@   write since the last one checked, same tiles, maps, OAM and palettes at line 0), costs
+@   nothing but fs_idle_hook's test for line 0.
 @ - Not shown: DMG BGP changes within a frame (the frame's palettes), more than two CGB BG
 @   palette sets a frame (fs_render: lines after the first change use the second), OBJ palette
 @   changes within a frame, changes within a line.
 @ - Double buffered: lines go to the back buffer (FS_BACK/FS_BACK1, EWRAM); full_vblank copies a finished frame
 @   and sets its palettes at once, and no frame is started while one waits (no tearing).
-@ - The mode is on while scanlinehook is full_line_hook (a game reset sets the default one; the
-@   next vblank sets it up again).
+@ - The mode is on while scanlinehook is full_line_hook or fs_idle_hook (fs_hooked; a game reset
+@   sets the default one; the next vblank sets it up again).
 @ - The tile cache (GBA tiles and maps) is not kept up while the mode is on: its VRAM holds the
 @   bitmap and this code (.vramfs, copied by full_enter). full_leave (menu) rebuilds it like a
 @   state load does.
@@ -93,10 +95,13 @@
 				@as there are kept
  FS_DRAWN	= 112		@a line of this frame was drawn
  FS_VCHG	= 116		@tiles changed (flush_recent_tiles, lcd.s)
- FS_BFRAME	= 120		@GB frame fs_basecheck ran for (line 0 can come twice)
  FS_STALE	= 828		@the bitmap is from before the game's LCD went off: white until
 				@a new frame is ready (Zelda DX: the title, between its white frames)
  FS_SMH		= 832		@sprite height FS_SMASK was built for, | line of the last DMA << 8
+ FS_REGW	= 836		@LCDC, SCX, SCY, WX or WY changed (fs_w40..) since line 0 of the last
+				@frame checked: with FS_BASECHG clear, a frame has nothing to draw
+ FS_PALW	= 840		@per-line palettes: a BG palette was written (fs_ff69, fs_ff47)
+				@since the last line recorded with the palettes as they are
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
  FS_X		= 0x06008800	@more state in page 0's lines 144-159 (never shown): per line the
  FS_LREG	= FS_X		@registers it was drawn with (2 words), the OAM and the palettes
@@ -204,6 +209,21 @@ full_line_hook:	@scanline hook: draw the line that starts now. r0-r2,r12 free
 	str r2,[r12,#FS_SKIPS]
 6:	str r0,[r12,#FS_SKIP]
 	ldmfd sp!,{r3}
+	cmp r0,#0
+	bne 7f
+	stmfd sp!,{r3-r9,r11,lr}	@a frame to draw: anything new since the last one checked?
+	bl fs_basecheck			@(r0 = FS_BASECHG | FS_REGW)
+	ldmfd sp!,{r3-r9,r11,lr}
+	ldr r12,=FS_STATE
+	cmp r0,#0
+	moveq r0,#1			@no: as a frame that is not drawn
+	streq r0,[r12,#FS_SKIP]
+	movne r0,#0
+7:	cmp r0,#0			@nothing to draw: the lines of this frame only cost
+	ldrne r0,=fs_idle_hook		@fs_idle_hook
+	ldreq r0,=full_line_hook
+	str_ r0,scanlinehook
+	ldrb_ r1,scanline
 1:	ldr r0,[r12,#FS_SKIP]
 	cmp r0,#0
 	bne 9f
@@ -212,6 +232,15 @@ full_line_hook:	@scanline hook: draw the line that starts now. r0-r2,r12 free
 	ldmfd sp!,{r3-r9,r11,lr}
 9:	ldr pc,=default_scanlinehook
 
+	.pushsection .vram1, "ax", %progbits	@(always in VRAM, and short: 2 cycles an instruction)
+fs_idle_hook:	@scanline hook of a frame with nothing to draw: full_line_hook decides again
+	ldrb_ r1,scanline		@at line 0
+	cmp r1,#0
+	ldrne pc,=default_scanlinehook
+	ldr pc,=full_line_hook
+	.ltorg
+	.popsection
+
 @----------------------------------------------------------------------------
 fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
@@ -219,28 +248,17 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	ldr r0,=fs_linepal_off		@per-line palettes (ui.c), also for lines kept: the line
 	ldrb r0,[r0]			@before's (a game writes a line's palettes in the HBlank
 	cmp r0,#0			@before it and in its mode 2), with the palettes before the
-	bne 0f				@first write for this line (FS_PAL0) if there was one
-	ldr r12,=FS_STATE
-	subs r1,r1,#1
+	bne 0f				@first write for this line (FS_PAL0) if there was one.
+	ldr r12,=FS_STATE		@Line 0's (all palettes) at line 1, then only after a write
+	subs r2,r1,#1			@(FS_PALW)
 	mvnmi r0,#0
 	strmi r0,[r12,#FS_SNAPL]	@line 0: no writes seen yet
-	bmi 1f
-	stmfd sp!,{r1}
-	ldr r0,[r12,#FS_SNAPL]
-	add r2,r1,#1
-	cmp r0,r2
-	addeq r0,r12,#FS_PAL0
-	ldrne r0,=gbc_palette
-	bl fs_palrec
-	ldmfd sp!,{r1}
-	cmp r1,#142			@line 143: its own, now
-	bne 1f
-	stmfd sp!,{r1}
-	mov r1,#143
-	ldr r0,=gbc_palette
-	bl fs_palrec
-	ldmfd sp!,{r1}
-1:	add r1,r1,#1
+	bmi 0f
+	ldr r0,[r12,#FS_PALW]
+	cmp r2,#0
+	moveq r0,#1
+	cmp r0,#0
+	blne fs_palline
 0:
 	ldr r12,=FS_STATE
 	ldrb_ r9,lcdctrl
@@ -282,12 +300,6 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	cmp r0,#166
 	subls r7,r0,#7
 7:	str r7,[r12,#FS_WX0]
-	cmp r1,#0			@line 0: what changed since the frame in the back buffer
-	bleq fs_basecheck
-	ldr r12,=FS_STATE
-	ldr r1,[r12,#FS_N]
-	ldr r9,[r12,#FS_LCDC]
-	ldr r7,[r12,#FS_WX0]
 	ldrb_ r0,scrollX		@this line as drawn there (nothing else changed): keep it
 	ldrb_ r2,scrollY
 	orr r3,r9,r0,lsl#8
@@ -599,17 +611,13 @@ fs_done:
 	ldmfd sp!,{pc}
 
 @----------------------------------------------------------------------------
-fs_basecheck:	@line 0: FS_BASECHG = tiles or maps written (their dirty bits, which this
+fs_basecheck:	@line 0 of a frame to draw (full_line_hook): FS_BASECHG = tiles or maps written (their dirty bits, which this
 	@mode clears itself, or tiles noted by flush_recent_tiles), OAM or palettes changed since
-	@the frame in the back buffer. Keeps their copies. Uses r0-r9,r11,r12
+	@the frame in the back buffer. Keeps their copies. Out: r0 = that, or a register written
+	@(FS_REGW, cleared): zero when the frame has nothing to draw. Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
 	stmfd sp!,{lr}
 	ldr r12,=FS_STATE
-	ldr_ r0,frame
-	ldr r1,[r12,#FS_BFRAME]
-	cmp r0,r1
-	ldmeqfd sp!,{pc}
-	str r0,[r12,#FS_BFRAME]
 	mov r0,#0
 	str r0,[r12,#FS_DRAWN]
 	ldr r11,[r12,#FS_VCHG]
@@ -654,6 +662,10 @@ fs_basecheck:	@line 0: FS_BASECHG = tiles or maps written (their dirty bits, whi
 	mov r3,#32
 	bl fs_cmpcopy
 	str r11,[r12,#FS_BASECHG]
+	ldr r0,[r12,#FS_REGW]		@registers written since the last frame checked
+	mov r1,#0
+	str r1,[r12,#FS_REGW]
+	orr r0,r0,r11
 	ldmfd sp!,{pc}
 fs_cmpcopy:	@r3 words at r1 vs r2, copied there; r11 |= the differences
 1:	ldr r4,[r1],#4
@@ -917,6 +929,35 @@ fs_sprite:	@one sprite on the line. in: r0 = its OAM entry. Uses r0-r2,r12
 0:	ldmfd sp!,{r3-r7,r9,r11,pc}
 
 @----------------------------------------------------------------------------
+fs_palline:	@per-line palettes at the start of line r1 (1-143): the palettes of the line above,
+	@which are those before this line's first write if it had one already (FS_PAL0, and the
+	@palettes as they are stay to be recorded: FS_PALW). Line 143's own too. r1 is kept.
+	@Uses r0,r2-r9,r11,r12
+@----------------------------------------------------------------------------
+	stmfd sp!,{r1,lr}
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_SNAPL]
+	cmp r0,r1
+	addeq r0,r12,#FS_PAL0
+	ldrne r0,=gbc_palette
+	movne r2,#0
+	strne r2,[r12,#FS_PALW]
+	sub r1,r1,#1
+	bl fs_palrec
+	ldr r1,[sp]
+	cmp r1,#143
+	ldmnefd sp!,{r1,pc}
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_PALW]
+	cmp r0,#0
+	ldmeqfd sp!,{r1,pc}
+	mov r0,#0
+	str r0,[r12,#FS_PALW]
+	ldr r0,=gbc_palette
+	bl fs_palrec
+	ldmfd sp!,{r1,pc}
+
+@----------------------------------------------------------------------------
 fs_palrec:	@per-line palettes: the BG palettes a line is drawn with, a new entry
 	@(FS_RECB) with those that differ from the last entry. in: r0 = the palettes (64
 	@bytes), r1 = line. Uses r0-r9,r11,r12
@@ -1038,6 +1079,7 @@ fs_ff69:	@FF69 (BCPD) with per-line palettes (io_write_tbl, full_enter): the fir
 	cmp cycles,r1
 	addmi r2,r2,#1
 	ldr r12,=FS_STATE
+	str r12,[r12,#FS_PALW]
 	ldr r1,[r12,#FS_SNAPL]
 	cmp r1,r2
 	ldreq pc,=FF69_W_write
@@ -1052,6 +1094,7 @@ fs_ff47:	@FF47 (BGP) with per-line palettes: as fs_ff69 (DMG, SGB: BGP makes the
 	cmp cycles,r1
 	addmi r2,r2,#1
 	ldr r12,=FS_STATE
+	str r12,[r12,#FS_PALW]
 	ldr r1,[r12,#FS_SNAPL]
 	cmp r1,r2
 	ldreq pc,=FF47_W
@@ -1070,6 +1113,22 @@ fs_snap:	@r2 = line of the write, r12 = FS_STATE: the palettes before it. Return
 	.endr
 	ldmfd sp!,{r3-r6}
 	bx r1
+
+@LCDC, SCY, SCX, WY, WX (io_write_tbl, full_enter): a write that changes one makes the next
+@frame checked draw its lines (FS_REGW). r0 = value, kept; r1,r2,r12 free
+	.macro fs_regw reg entry
+	ldrb_ r1,\reg
+	cmp r0,r1
+	bxeq lr
+	ldr r12,=FS_STATE
+	str r12,[r12,#FS_REGW]
+	ldr pc,=\entry
+	.endm
+fs_w40:	fs_regw lcdctrl FF40W_entry
+fs_w42:	fs_regw scrollY FF42W_entry
+fs_w43:	fs_regw scrollX FF43W_entry
+fs_w4a:	fs_regw windowY FF4A_W_
+fs_w4b:	fs_regw windowX FF4B_W_
 
 @----------------------------------------------------------------------------
 fs_hblank:	@HBlank interrupt (hblankfptr, lcd.s) before a GBA line whose GB line starts a
@@ -1170,10 +1229,8 @@ vbl_display:	@vblank: the display, normal or full screen
 	ldrb_ r1,_ui_border_visible
 	tst r1,#1
 	bne 1f
-	ldr_ r0,scanlinehook		@set up (renderer in VRAM, hook on)? A game reset
-	ldr r1,=full_line_hook		@unhooks it: then again
-	cmp r0,r1
-	blne full_enter
+	bl fs_hooked			@set up (renderer in VRAM, hook on)? A game reset
+	blne full_enter			@unhooks it: then again
 	bl full_vblank
 	ldr r0,=bgp_vcount		@VCOUNT interrupt: per-line palettes (fs_hblank)
 	ldmfd sp!,{pc}
@@ -1209,6 +1266,16 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r1,[r0,#0x69*4]
 	ldreq r1,=fs_ff47
 	streq r1,[r0,#0x47*4]
+	ldr r1,=fs_w40			@register writes noted (FS_REGW)
+	str r1,[r0,#0x40*4]
+	ldr r1,=fs_w42
+	str r1,[r0,#0x42*4]
+	ldr r1,=fs_w43
+	str r1,[r0,#0x43*4]
+	ldr r1,=fs_w4a
+	str r1,[r0,#0x4A*4]
+	ldr r1,=fs_w4b
+	str r1,[r0,#0x4B*4]
 	ldr r1,=FS_STATE
 	mov r0,#0
 	str r0,[r1,#FS_READY]
@@ -1220,6 +1287,8 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	ldr r0,=fs_hblank		@HBlank interrupt: per-line palettes
 	ldr r2,=hblankfptr
 	str r0,[r2]
+	str r0,[r1,#FS_PALW]
+	str r0,[r1,#FS_REGW]
 	mov r0,#1			@the back buffer holds nothing yet: draw everything
 	str r0,[r1,#FS_VCHG]
 	ldr r0,=full_line_hook
@@ -1439,24 +1508,43 @@ full_stop:	@emu_reset (loadcart, e.g. Auto SGB border's restart in GBC mode), be
 	ldr r0,=hblank_palette
 	ldr r1,=hblankfptr
 	str r0,[r1]
+	stmfd sp!,{lr}
+	bl fs_iotbl_off
+	bl fs_hooked
+	ldreq r1,=default_scanlinehook
+	streq_ r1,scanlinehook
+	ldmfd sp!,{pc}
+
+fs_iotbl_off:	@the I/O write handlers as normal. r0,r1=?
 	ldr r0,=io_write_tbl
 	ldr r1,=FF47_W
 	str r1,[r0,#0x47*4]
 	ldr r1,=FF69_W
 	str r1,[r0,#0x69*4]
+	ldr r1,=FF40_W
+	str r1,[r0,#0x40*4]
+	ldr r1,=FF42_W
+	str r1,[r0,#0x42*4]
+	ldr r1,=FF43_W
+	str r1,[r0,#0x43*4]
+	ldr r1,=FF4A_W
+	str r1,[r0,#0x4A*4]
+	ldr r1,=FF4B_W
+	str r1,[r0,#0x4B*4]
+	bx lr
+
+fs_hooked:	@the mode is set up (one of its scanline hooks is on)? eq: yes. r0,r1=?
 	ldr_ r0,scanlinehook
 	ldr r1,=full_line_hook
 	cmp r0,r1
-	ldreq r1,=default_scanlinehook
-	streq_ r1,scanlinehook
+	ldrne r1,=fs_idle_hook
+	cmpne r0,r1
 	bx lr
 
 full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt like a state load
 	stmfd sp!,{r3-r11,lr}
 	ldr r10,=GLOBAL_PTR_BASE
-	ldr_ r0,scanlinehook
-	ldr r1,=full_line_hook
-	cmp r0,r1
+	bl fs_hooked
 	bne 9f
 	ldr r1,=default_scanlinehook
 	str_ r1,scanlinehook
@@ -1469,11 +1557,7 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	ldr r0,=hblank_palette		@HBlank interrupt: the normal per-line palettes
 	ldr r1,=hblankfptr
 	str r0,[r1]
-	ldr r0,=io_write_tbl		@FF47 and FF69 as normal (bgp_reset below: FF69)
-	ldr r1,=FF47_W
-	str r1,[r0,#0x47*4]
-	ldr r1,=FF69_W
-	str r1,[r0,#0x69*4]
+	bl fs_iotbl_off			@the I/O write handlers as normal (bgp_reset below: FF69)
 	mov r1,#0xFFFFFFFF
 	ldr r0,=DIRTY_TILE_BITS
 	mov r2,#48
