@@ -3000,7 +3000,8 @@ joy_live_at:	.skip 4		@joy0_W: GB frame and line/16 of the last live button read
 wf_rng_addr:	.skip 4		@gamespecific.s (wayforward_hacks): RNG address in XGB_RAM,
 wf_fc_byte:	.skip 1		@_FC's stored byte (5, Zapped 4)
 wf_f4_add:	.skip 1		@_F4's add (0x7E Shantae, 0x7B others)
-	.align
+hdma_early:	.skip 1		@io.s FF55_R: line+1 whose HDMA block moved in its HBlank (tick_hdma
+	.align			@then skips it), 0: none
 CANARY1:	.skip 4
 gbc_palette:	.skip 128	@CGB $FF68-$FF6D???
 gbc_palette2:	.skip 128

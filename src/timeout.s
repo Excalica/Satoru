@@ -673,6 +673,12 @@ tick_hdma:
 	@HBlank DMA moves on in the HBlank of lines 0-143 only: none during VBlank, so a game
 	@polling FF55 after its VBlank handler still sees the last block (A Bug's Life waits for
 	@"and $7F" = 0 and hung when the last block went in VBlank). LCD off: one a line, as before
+	ldr r1,=hdma_early		@the line before moved its block already (FF55_R in its HBlank)
+	ldrb r2,[r1]
+	cmp r2,#0
+	movne r2,#0
+	strneb r2,[r1]
+	ldrne pc,=_checkScanlineIRQ
 	tst cycles,#CYC_LCD_ENABLED
 	beq 0f
 	ldrb_ r1,scanline

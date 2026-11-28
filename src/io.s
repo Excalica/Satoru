@@ -872,6 +872,9 @@ start_hdma:
     beq general_dma  @ For compatibility with Shantae and its multitude of speed hacks
 
     @ HDMA code below
+    ldr r1,=hdma_early
+    mov r2,#0
+    strb r2,[r1]
     add r0,r0,#1
     ldr r1,=_dma_blocks_remaining
     ldr r2,=_dma_blocks_total
@@ -1483,10 +1486,48 @@ FF55_R:	@HDMA5 (in ROM: read rarely, or by a polling loop that this ends early)
 	sub r0,r0,#1
 	tst r0,#0x80
 	bxne lr				@no HDMA running
-	@HDMA moves on only at line starts (tick_hdma), so a loop polling for its end reads the
+	@read in the HBlank of a visible line: this line's block moves now, when hardware moves
+	@it (tick_hdma, at the next line start, skips it). Extreme Ghostbusters' VBlank handler
+	@runs one block a line and waits for each: done a line late, the handler ended after the
+	@next line's mode 2 STAT interrupt was raised, which ran its status bar palette handler
+	@at the top (green sky, blue bricks)
+	tst cycles,#CYC_LCD_ENABLED
+	beq 5f
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bhs 5f
+	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
+	bge 5f
+	add r1,r1,#1
+	ldr r2,=hdma_early
+	ldrb r2,[r2]
+	cmp r2,r1
+	beq 5f				@moved already
+	ldr r2,=hdma_early
+	strb r1,[r2]
+	ldr r1,=_dma_blocks_remaining
+	ldrb r0,[r1]
+	subs r0,r0,#1
+	strb r0,[r1]
+	subne r0,r0,#1
+	andne r0,r0,#0x7F
+	bxne lr
+	stmfd sp!,{r0-r12,lr}
+	ldrb_ r0,dma_blocks_total
+	mov r0,r0,lsl#4
+	blx_long DoDma
+	ldmfd sp!,{r0-r12,lr}
+	mov r0,#0
+	ldr r1,=_dma_blocks_total
+	strb r0,[r1]
+	mov r0,#0xFF
+	bx lr
+5:	@HDMA moves on only at line starts (tick_hdma), so a loop polling for its end reads the
 	@same value until the next line: end this line now. The loops: "bit 7,a / jr z" back to
 	@this read (LEGO Racers), "and $7F / jr nz" back to it (Rugrats: Typisch Angelica),
-	@"cp $FF / jr nz" back to it (Supreme Snowboarding)
+	@"cp $FF / jr nz" back to it (Supreme Snowboarding), "rlca / jr nc" back to it (Donkey
+	@Kong Country)
 	ldrb r1,[gb_pc]
 	ldrb r2,[gb_pc,#1]
 	orr r1,r1,r2,lsl#8
@@ -1500,7 +1541,25 @@ FF55_R:	@HDMA5 (in ROM: read rarely, or by a polling loop that this ends early)
 	cmpne r1,r2
 	ldrne r2,=0xFA20FFFE
 	cmpne r1,r2
-	andeq cycles,cycles,#CYC_MASK
+	movne r1,r1,lsl#8
+	ldrne r2,=0xFB300700
+	cmpne r1,r2
+	bxne lr
+	@a visible line before its HBlank: on to the HBlank (the next read moves the block)
+	tst cycles,#CYC_LCD_ENABLED
+	beq 6f
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bhs 6f
+	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
+	blt 6f
+	sub r2,r2,#CYCLE
+	bic r2,r2,#CYC_MASK
+	and r1,cycles,#CYC_MASK
+	orr cycles,r2,r1
+	bx lr
+6:	and cycles,cycles,#CYC_MASK
 	bx lr
 	.ltorg
 	.popsection
