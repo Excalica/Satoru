@@ -1485,7 +1485,8 @@ FF55_R:	@HDMA5 (in ROM: read rarely, or by a polling loop that this ends early)
 	bxne lr				@no HDMA running
 	@HDMA moves on only at line starts (tick_hdma), so a loop polling for its end reads the
 	@same value until the next line: end this line now. The loops: "bit 7,a / jr z" back to
-	@this read (LEGO Racers), "and $7F / jr nz" back to it (Rugrats: Typisch Angelica)
+	@this read (LEGO Racers), "and $7F / jr nz" back to it (Rugrats: Typisch Angelica),
+	@"cp $FF / jr nz" back to it (Supreme Snowboarding)
 	ldrb r1,[gb_pc]
 	ldrb r2,[gb_pc,#1]
 	orr r1,r1,r2,lsl#8
@@ -1496,6 +1497,8 @@ FF55_R:	@HDMA5 (in ROM: read rarely, or by a polling loop that this ends early)
 	ldr r2,=0xFA287FCB
 	cmp r1,r2
 	ldrne r2,=0xFA207FE6
+	cmpne r1,r2
+	ldrne r2,=0xFA20FFFE
 	cmpne r1,r2
 	andeq cycles,cycles,#CYC_MASK
 	bx lr
