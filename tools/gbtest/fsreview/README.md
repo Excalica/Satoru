@@ -35,5 +35,5 @@ Moorhuhn Jagd and Shantae (status screen with the portrait, gameplay checkpoints
     python3 tools/gbtest/fsreview/fsseq.py --emu branch/satoru.gba --rom moorhuhn2.gbc --at 980  --out /tmp/m2_normal
     # sprites: --at 2990
 
-Moorhuhn 2 (G): SHA-1 prefix of the tested file `4f70cd84` is the upload id, not the hash; any German
-Moorhuhn 2 GBC ROM shows the intro at the same frames with this key plan.
+Tested with the German Moorhuhn 2 GBC ROM (Moorhuhn 2 - Die Jagd geht weiter (G)); with this key plan the
+intro shows at GB frames ~980-1020 and the game at ~3000.
