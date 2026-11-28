@@ -831,32 +831,35 @@ fs_cmpcopy:	@r3 words at r1 vs r2, copied there; r11 |= the differences
 fs_call_tiles:	@a row of tiles. in: r0 = map row, r1 = first column, r2 = words out, r3 = out,
 	@r4 = row offset in the tile (0-14), r5 = FS_FLAGS, r6 = DMG colour base (4 bytes), r7 =
 	@its tile row cache (FS_CBG/FS_CWIN), FS_FINE = the first byte of the first tile (0-7).
-	@Out: r3 = past the words. Uses r0-r9,r11,r12
-	@The cache holds each tile of the map row as its address (VRAM bank included, bit 31 H
-	@flip, bit 30 V flip: then the address of its last row) and colour base, made again
-	@when the map row, the tile addressing or the maps (FS_GEN) change: the 8 lines of a
-	@tile row only read their pixels (fs_tiles_line, IWRAM).
+	@Out: r3 = past the words. Uses r0-r9,r11,r12. Writes up to 2 words before the output
+	@and one after it
+	@The cache holds the 22 tiles from the first column on as the address of the tile's row 0
+	@(VRAM bank included; bit 0 H flip, bit 1 V flip) and its colour base, made again when
+	@the map row, the first column, the tile addressing or the maps (FS_GEN) change: the 8
+	@lines of a tile row only read their pixels (fs_tiles_line, IWRAM).
 @----------------------------------------------------------------------------
 	stmfd sp!,{r10,lr}
 	ldr r12,=FS_STATE
 	ldr r8,[r12,#FS_GEN]
-	and r9,r5,#0x10
-	orr r9,r0,r9,lsr#4		@map row | 8800 addressing
+	and r1,r1,#31
+	orr r9,r0,r1			@map row | first column | 8800 addressing
+	tst r5,#0x10
+	orrne r9,r9,#0x80000000
 	ldmdb r7,{r10,r11}
 	cmp r10,r9
 	cmpeq r11,r8
 	beq 2f
 	str r9,[r7,#-8]			@new key
 	str r8,[r7,#-4]
-	@make the cache: 32 tiles
-	stmfd sp!,{r1-r4}
+	stmfd sp!,{r2-r4}
 	tst r5,#0x10
 	movne r2,#0x80
 	moveq r2,#0
 	ldr r12,=XGB_VRAM
 	add r3,r0,#0x2000		@attributes
 	ldr r11,=fs_attrbase
-	mov r1,#0
+	mov r4,#22
+	mov r10,r7
 1:	ldrb r8,[r0,r1]
 	eor r8,r8,r2
 	add r8,r8,r2			@8800 addressing: 0-127 are tiles 256-383
@@ -864,76 +867,104 @@ fs_call_tiles:	@a row of tiles. in: r0 = map row, r1 = first column, r2 = words 
 	mov r9,r6
 	tst r5,#3
 	beq 0f
-	ldrb r10,[r3,r1]		@CGB/SGB: attributes (SGB: palettes in bank 1, sgbattr.c)
-	tst r10,#0x08
+	ldrb lr,[r3,r1]			@CGB/SGB: attributes (SGB: palettes in bank 1, sgbattr.c)
+	tst lr,#0x08
 	addne r8,r8,#0x2000		@VRAM bank 1
-	tst r10,#0x20
-	orrne r8,r8,#0x80000000		@H flip
-	tst r10,#0x40
-	orrne r8,r8,#0x40000000		@V flip: the address of its last row
-	addne r8,r8,#14
-	ldr r9,[r11,r10,lsl#2]		@colour base
-0:	add r10,r7,r1,lsl#3
-	stmia r10,{r8,r9}
+	tst lr,#0x20
+	orrne r8,r8,#1			@H flip
+	tst lr,#0x40
+	orrne r8,r8,#2			@V flip
+	ldr r9,[r11,lr,lsl#2]		@colour base
+0:	stmia r10!,{r8,r9}
 	add r1,r1,#1
-	cmp r1,#32
+	and r1,r1,#31
+	subs r4,r4,#1
 	bne 1b
-	ldmfd sp!,{r1-r4}
+	ldmfd sp!,{r2-r4}
 2:	b_long fs_tiles_line
 
-	.pushsection .iwram.3, "ax", %progbits	@the renderer's inner loop: twice as fast as from VRAM
+	.pushsection .iwram.3, "ax", %progbits	@the renderer's inner loops: twice as fast as from VRAM
 fs_tiles_line:	@fs_call_tiles from its cache, shifted by FS_FINE bytes as it goes: each tile's
 	@8 bytes make 2 words out of the last word and them. The first 1-2 words (before the
-	@first byte wanted) go to the 2 words before the output, which are restored
+	@first byte wanted) go to the 2 words before the output
 	ldr r12,=FS_STATE
 	ldr r6,[r12,#FS_FINE]
-	add r10,r3,r2,lsl#2		@end of the output
-	ldmdb r3,{r0,r8}		@the 2 words before it, and where they go back
-	sub r9,r3,#8
-	stmfd sp!,{r0,r8,r9}
+	add r1,r3,r2,lsl#2		@end of the output
 	mov r5,r6,lsr#2
 	add r5,r5,#1
 	sub r3,r3,r5,lsl#2		@1 word (fine 0-3) or 2 words (4-7) before it
+	add r10,r2,r5
+	add r10,r10,#1
+	mov r10,r10,lsr#1		@tiles: 2 words each
 	and r6,r6,#3
 	mov r5,r6,lsl#3			@right shift (bits)
 	rsb r6,r5,#32			@left shift (32: none, the word is 0)
+	mov r2,#0			@the last word, shifted
 	ldr r12,=fs_tab
-1:	and r8,r1,#31
-	add r8,r7,r8,lsl#3
-	ldmia r8,{r8,r11}		@address and flips, colour base
-	bic r9,r8,#0xC0000000
-	tst r8,#0x40000000
-	addeq r9,r9,r4
-	subne r9,r9,r4			@V flip: up from the last row
-	ldrh r9,[r9]
-	tst r8,#0x80000000
-	moveq lr,r12
-	addne lr,r12,#2048
-	and r8,r9,#0xFF
-	mov r9,r9,lsr#8
-	add r8,lr,r8,lsl#3
-	add r9,lr,r9,lsl#3
+1:	ldmia r7!,{r8,r11}		@row 0 and flips, colour base
+	tst r8,#3
+	bne 5f
+	ldrh r9,[r8,r4]
+4:	and r8,r9,#0xFF
+	add r8,r12,r8,lsl#3
+	bic r9,r9,#0xFF
+	add r9,r12,r9,lsr#5
 	ldmia r8,{r0,r8}
 	ldmia r9,{r9,lr}
+	subne r12,r12,#2048		@(after an H flipped tile: fs_tab again)
 	orr r0,r0,r9,lsl#1
 	orr r8,r8,lr,lsl#1
 	add r0,r0,r11			@the tile's 8 bytes: r0, r8
 	add r8,r8,r11
-	mov r9,r2,lsr r5		@the last word and the first
-	orr r9,r9,r0,lsl r6
-	str r9,[r3],#4
-	cmp r3,r10
-	beq 2f
-	mov r9,r0,lsr r5		@the first and the second
-	orr r9,r9,r8,lsl r6
-	str r9,[r3],#4
-	mov r2,r8
-	add r1,r1,#1
-	cmp r3,r10
+	orr r9,r2,r0,lsl r6		@the last word and the first
+	mov lr,r0,lsr r5		@the first and the second
+	orr lr,lr,r8,lsl r6
+	mov r2,r8,lsr r5
+	stmia r3!,{r9,lr}
+	subs r10,r10,#1
 	bne 1b
-2:	ldmfd sp!,{r0,r8,r9}
-	stmia r9,{r0,r8}
+	mov r3,r1
 	ldmfd sp!,{r10,pc}
+5:	bic r9,r8,#3			@flipped: V from the last row up, H by fs_tabr
+	tst r8,#2
+	rsbne lr,r4,#14
+	moveq lr,r4
+	ldrh r9,[r9,lr]
+	tst r8,#1
+	addne r12,r12,#2048
+	b 4b
+
+fs_spr_put:	@fs_sprite: 3 words of sprite pixels (r2, r11, r9: bytes 0-3) onto the line at r6.
+	@r5 = their colour base (4 bytes), r7 = $01010101, r1 = 0 on top, 1 only over BG
+	@colour 0 and other sprites, 2 the same or over BG tiles without the priority bit.
+	@Uses r0,r2-r4,r6,r8,r11,r12
+	mov r4,#3
+1:	cmp r2,#0
+	beq 3f
+	ldr r12,[r6]
+	add r3,r2,r7
+	add r3,r3,r7,lsl#1
+	and r3,r7,r3,lsr#2		@1 for each pixel of the sprite
+	cmp r1,#1
+	blo 2f
+	orr r0,r12,r12,lsr#1		@(bit 0 of a byte: its BG colour is not 0)
+	mvn r0,r0
+	orr r0,r0,r12,lsr#2		@(a sprite's pixel)
+	mvnhi r8,r12
+	orrhi r0,r0,r8,lsr#3		@(no priority bit)
+	and r3,r3,r0
+2:	rsb r3,r3,r3,lsl#8		@$FF for each pixel drawn
+	add r0,r2,r5
+	eor r0,r0,r12
+	and r0,r0,r3
+	eor r12,r12,r0
+	str r12,[r6]
+3:	add r6,r6,#4
+	mov r2,r11
+	mov r11,r9
+	subs r4,r4,#1
+	bne 1b
+	bx lr
 	.ltorg
 	.popsection
 
@@ -964,7 +995,7 @@ fs_funnel:	@r3 words to r2 from byte r0 (0-7) of the words at r1. Uses r4,r5,r12
 @----------------------------------------------------------------------------
 fs_sprite:	@one sprite on the line. in: r0 = its OAM entry. Uses r0-r2,r12
 @----------------------------------------------------------------------------
-	stmfd sp!,{r3-r7,r9,r11,lr}
+	stmfd sp!,{r3-r9,r11,lr}
 	ldr r12,=FS_STATE
 	ldr r11,[r12,#FS_N]
 	ldr r9,[r12,#FS_LCDC]
@@ -1032,51 +1063,39 @@ fs_sprite:	@one sprite on the line. in: r0 = its OAM entry. Uses r0-r2,r12
 	ldmia r6,{r6,lr}
 	orr r2,r2,r6,lsl#1		@pixels 0-3
 	orr r11,r11,lr,lsl#1		@pixels 4-7
-	ldr r6,=FS_STATE
-	ldr r6,[r6,#FS_DST]
-	sub r4,r4,#8			@screen X of pixel 0
-	mov r0,#8
-6:	ands lr,r2,#0xFF
-	beq 8f
-	cmp r4,#160
-	bhs 8f
-	ldrb r12,[r6,r4]
-	tst r7,#1
+	@onto the line: bitmap column X (the picture is in columns 8-167; a sprite partly off
+	@it writes columns that are never shown)
+	cmp r4,#0
+	cmpne r4,#168
+	bhs 0f				@(X 0 or 168+: not on the screen)
+	mov r1,#0			@on top: DMG without the attribute's bit 7, CGB with the
+	tst r7,#1			@master priority off (LCDC bit 0)
 	beq 7f
-	tst r9,#1			@CGB: master priority off, sprites on top
+	tst r9,#1
 	beq 9f
-	tst r12,#4			@another sprite's pixel
-	bne 9f
-	tst r12,#3			@BG colour 0
-	beq 9f
-	tst r3,#0x80
-	bne 8f
-	tst r12,#8
-	bne 8f
-	b 9f
-7:	tst r3,#0x80			@DMG: behind BG colours 1-3
-	beq 9f
-	tst r12,#4
-	bne 9f
-	tst r12,#3
-	bne 8f
-9:	add lr,lr,r5			@VRAM takes no byte writes: the halfword with it
-	bic r1,r4,#1
-	ldrh r12,[r6,r1]
-	tst r4,#1
-	andeq r12,r12,#0xFF00
-	orreq r12,r12,lr
-	andne r12,r12,#0xFF
-	orrne r12,r12,lr,lsl#8
-	strh r12,[r6,r1]
-8:	add r4,r4,#1
-	subs r0,r0,#1
-	beq 0f
-	cmp r0,#4
-	moveq r2,r11
-	movne r2,r2,lsr#8
-	b 6b
-0:	ldmfd sp!,{r3-r7,r9,r11,pc}
+	mov r1,#2			@CGB: under BG colours 1-3 of tiles with the priority bit,
+7:	tst r3,#0x80			@with bit 7 under all BG colours 1-3 (never under a
+	movne r1,#1			@sprite's pixel)
+9:	ldr r6,=FS_STATE
+	ldr r6,[r6,#FS_DST]
+	sub r6,r6,#8
+	and r0,r4,#3
+	bic r4,r4,#3
+	add r6,r6,r4			@the first word
+	orr r5,r5,r5,lsl#8
+	orr r5,r5,r5,lsl#16
+	mov r9,#0
+	movs r0,r0,lsl#3
+	beq 8f
+	rsb r3,r0,#32
+	mov r9,r11,lsr r3
+	mov r11,r11,lsl r0
+	orr r11,r11,r2,lsr r3
+	mov r2,r2,lsl r0
+8:	ldr r7,=0x01010101
+	mov lr,pc
+	ldr pc,=fs_spr_put
+0:	ldmfd sp!,{r3-r9,r11,pc}
 
 @----------------------------------------------------------------------------
 fs_palline:	@per-line palettes at the start of line r1 (1-143): the palettes of the line above,
