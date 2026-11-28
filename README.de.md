@@ -64,6 +64,11 @@ Pixelgenaue Darstellung ist kein Ziel.
   GBC-Spielpaletten) in Seiten; Links/Rechts blättert um. Die Wahl ersetzt die automatische und wird für
   dieses Spiel im Spielstand gespeichert (für die letzten 8 von Hand gewählten Spiele); wer wieder die
   automatische wählt, entfernt sie.
+- **Eigene Paletten**: Die letzten drei Einträge der Palettenliste, *Eigene 1-3*, gehören dir. A öffnet
+  einen Editor mit den Farben für Hintergrund, Sprites 1 und Sprites 2 (je vier): Mit dem Steuerkreuz eine
+  Farbe wählen, A ändert sie (Links/Rechts: Rot, Grün, Blau; Hoch/Runter: 0-31, gehalten wiederholt), und
+  das Spiel dahinter zeigt das Ergebnis. Eine neue beginnt als Kopie der vorher gezeigten Palette; jede
+  Änderung wird im Spielstand gespeichert.
 - Schreibzugriffe auf Hintergrundpaletten, während eine Zeile gezeichnet wird (Mode 3), werden wie auf
   echter Hardware ignoriert (Rennfarben von LEGO Racers).
 - Paletten pro Zeile für DMG- und GBC-Spiele, Sprites pro Zeile, Sprites verlängern Mode 3.
@@ -106,7 +111,7 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
 
 | Anzeige | Funktion |
 |---|---|
-| Palette | Palette für Game-Boy-Spiele (automatisch oder von Hand, pro Spiel gespeichert; Seiten: Links/Rechts) |
+| Palette | Palette für Game-Boy-Spiele (automatisch oder von Hand, pro Spiel gespeichert; Seiten: Links/Rechts; *Eigene 1-3*: eigene Paletten, A bearbeitet sie) |
 | Gamma | Helligkeit der Farben |
 | GBC-Farben: GBA / GBC-LCD | kräftig oder wie auf dem GBC-Bildschirm |
 | Bild: Normal / Vollbild / Vollbild 4:3 | 160x144, 240x160 oder 213x160 (siehe Bild oben) |

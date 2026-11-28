@@ -61,6 +61,10 @@ not a goal.
 - **Display -> Palette**: all palettes (e.g. Pea Soup, greyscale, the 32 SGB sets 1-A to 4-H, the GBC game
   palettes) in pages; Left/Right turns the page. The choice overrides the automatic one and is kept for that
   game in the save (for the last 8 games chosen by hand); choosing the automatic palette again removes it.
+- **Own palettes**: the last three entries of the palette list, *Custom 1-3*, are your own. A opens an
+  editor with the background, sprites 1 and sprites 2 colours (four each): pick a colour with the pad, A
+  edits it (Left/Right: red, green, blue; Up/Down: 0-31, held repeats), and the game behind shows the
+  result. A new one starts as a copy of the palette shown before; every change is kept in the save.
 - Background palette writes while a line is being drawn (mode 3) are ignored, as on hardware (LEGO
   Racers' race colours).
 - Per-line palettes for DMG and GBC games, per-line sprites, sprites lengthen mode 3.
@@ -101,7 +105,7 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 
 | Display | What it does |
 |---|---|
-| Palette | palette for Game Boy games (automatic, or chosen by hand and kept per game; pages: Left/Right) |
+| Palette | palette for Game Boy games (automatic, or chosen by hand and kept per game; pages: Left/Right; *Custom 1-3*: own palettes, A edits them) |
 | Gamma | brightness of the colours |
 | GBC colors: GBA / GBC LCD | vivid, or as the GBC's screen shows them |
 | Screen: Normal / Full / Full 4:3 | 160x144, 240x160 or 213x160 (see Display above) |

@@ -18,6 +18,7 @@ typedef struct {
 } stateheader;
 
 #define GAME_PAL_SLOTS 8
+#define CUSTOM_PALS 3
 typedef struct {		//(modified stateheader)
 	u16 size;
 	u16 type;	//=CONFIGSAVE
@@ -29,10 +30,14 @@ typedef struct {		//(modified stateheader)
 	u32 zero;	//=0
 	char reserved4[32];  //="CFG"
 	u8 game_pal[GAME_PAL_SLOTS * 5];	//palettes chosen by hand: checksum (LE) + palette per game, newest first (not in older, 48-byte configs)
+	u16 custom_pal[CUSTOM_PALS][12];	//own palettes (ui.c editor): background, sprites 1, sprites 2; bit 15 of [0]: saved
 } configdata;
 
 void bytecopy(u8 *dst,u8 *src,int count);
 int GetGamePaletteNumber(u8 *rom);
+int get_custom_palette(int n, u16 *cols);
+void save_custom_palette(int n, const u16 *cols);
+void custom_paletteinit(u16 *dest, int index);
 void flush_end_sram(void);
 void flush_xgb_sram(void);
 void getsram(void);

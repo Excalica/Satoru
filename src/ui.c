@@ -25,6 +25,8 @@ void quicksave(){} void quickload(){}
 
 EWRAM_BSS char str[32]; //ZOMG global variable!
 int print_2_func(int row, const char *src1, const char *src2);
+const char *palette_name(int index, char *buf);
+int palette_builtin_count(void);
 int print_1_func(int row, const char *src1, const char *src2);
 int strmerge_str(int unused, const char *src1, const char *src2);
 int text2_str(int row);
@@ -556,7 +558,10 @@ void drawui3()
 	int row=0;
 	cls(2);
 	title2(" # ",L->display);
-	print_2(L->palette,paltxt[palettebank]);
+	{
+		char name[24];
+		print_2(L->palette,palette_name(palettebank,name));
+	}
 	print_2(L->gamma,brightxt[gammavalue]);
 	print_2(L->gbccolors,L->colorv[colorcorrect!=0]);
 	print_2(L->screen,L->screenv[stretchmode]);
@@ -855,9 +860,25 @@ void autostateset()
 	autostate = (autostate^1)&1;
 }
 
-int palette_count(void)	//sram.c: palettes kept per game must be one of these
+int palette_builtin_count(void)	//the palettes in GBPalettes (gbpalettes.s); own ones follow
 {
 	return ARRSIZE(paltxt);
+}
+int palette_count(void)	//sram.c: palettes kept per game must be one of these
+{
+	return ARRSIZE(paltxt) + CUSTOM_PALS;
+}
+const char *palette_name(int index, char *buf)	//buf: at least 24 bytes, for an own palette's name
+{
+	if (index < ARRSIZE(paltxt))
+	{
+		return paltxt[index];
+	}
+	strcpy(buf, L->custompal);
+	strcat(buf, " ");
+	buf[strlen(buf) + 1] = 0;
+	buf[strlen(buf)] = '1' + index - ARRSIZE(paltxt);
+	return buf;
 }
 #define PALS_PER_PAGE 15
 void draw_palette_list()
@@ -875,7 +896,7 @@ void draw_palette_list()
 	
 	cls(2);
 	
-	num_pals=ARRSIZE(paltxt);
+	num_pals=palette_count();
 	pages=(num_pals+PALS_PER_PAGE-1)/PALS_PER_PAGE;
 	page=selected/PALS_PER_PAGE;
 	first=page*PALS_PER_PAGE;
@@ -895,14 +916,165 @@ void draw_palette_list()
 	{
 		item=first+row;
 		if (item>=num_pals) break;
-		drawtext(34+row,paltxt[item],selected==item);
+		drawtext(34+row,palette_name(item,head),selected==item);
 	}
 }
 
 
+//Palette editor for the own palettes (sram.c custom_pal): three rows (background, sprites 1,
+//sprites 2) of four colours, drawn as swatches in the menu tile colours (pocketnes_text.c
+//drawswatch); the game shows behind with the palette as it is edited, and every change is saved.
+//The pad picks a colour; A edits it: Left/Right pick R, G or B, Up/Down change it (0-31, repeats
+//when held), A or B end editing. B (or L+R) goes back.
+extern const u8 GBPalettes[];
+static void palette_colours(int index, u16 *cols)	//a palette's 12 colours: background, sprites 1, 2
+{
+	static const u8 groups[3] = { 0, 2, 3 };	//GBPalettes' groups the DMG display uses for them
+	int g, i;
+	if (index >= palette_builtin_count())
+	{
+		if (!get_custom_palette(index - palette_builtin_count(), cols))
+		{
+			index = 1;	//never saved: greyscale
+		}
+		else
+		{
+			return;
+		}
+	}
+	for (g = 0; g < 3; g++)
+	{
+		for (i = 0; i < 4; i++)
+		{
+			const u8 *q = GBPalettes + index * 48 + groups[g] * 12 + i * 3;
+			cols[g * 4 + i] = (q[0] >> 3) | (q[1] >> 3) << 5 | (q[2] >> 3) << 10;
+		}
+	}
+}
+static void draw_palette_editor(int n, const u16 *cols, int cur, int ch)
+{
+	static const char chname[3] = { 'R', 'G', 'B' };
+	int g, i;
+	char *d;
+	cls(2);
+	str[0] = ' ';
+	strcpy(str + 1, L->custompal);
+	d = str + strlen(str);
+	*d++ = ' ';
+	*d++ = '1' + n;
+	*d = 0;
+	drawtext(33, str, -2);
+	for (g = 0; g < 3; g++)
+	{
+		drawtext(35 + g, L->palgroup[g], cur / 4 == g);
+		for (i = 0; i < 4; i++)
+		{
+			drawtile(35 + g, 14 + i * 3, cur == g * 4 + i ? '>' : ' ', ch >= 0);
+			drawswatch(35 + g, 15 + i * 3, g * 4 + i);
+		}
+	}
+	d = str;
+	for (i = 0; i < 3; i++)
+	{
+		int v = (cols[cur] >> (i * 5)) & 31;
+		*d++ = ch == i ? '>' : ' ';
+		*d++ = chname[i];
+		*d++ = ' ';
+		*d++ = '0' + v / 10;
+		*d++ = '0' + v % 10;
+		*d++ = ' ';
+	}
+	*d = 0;
+	drawtext(39, str, ch >= 0 ? -2 : -1);
+	for (i = 0; i < 4; i++)
+	{
+		drawtext(41 + i, L->paledit[i], -1);
+	}
+}
+static void edit_custom_palette(int n, int from)
+{
+	u16 cols[12];
+	int key, cur = 0, ch = -1, i, rep = 0;
+	if (!get_custom_palette(n, cols))
+	{
+		palette_colours(from, cols);	//a new one starts as a copy of the palette shown before
+		save_custom_palette(n, cols);
+	}
+	palettebank = palette_builtin_count() + n;
+	paletteinit();
+	PaletteTxAll();
+	transfer_palette();
+	setdarkness(0);
+	for (i = 0; i < 12; i++)
+	{
+		set_swatch(i, cols[i]);
+	}
+	draw_palette_editor(n, cols, cur, ch);
+	oldkey = ~REG_P1;
+	for (;;)
+	{
+		key = getmenuinput(0);
+		if (ch >= 0 && (oldkey & (UP + DOWN)))	//held Up/Down repeat after a third of a second
+		{
+			if (++rep > 20 && (rep & 3) == 0)
+			{
+				key |= oldkey & (UP + DOWN);
+			}
+		}
+		else
+		{
+			rep = 0;
+		}
+		if ((oldkey & (L_BTN + R_BTN)) == L_BTN + R_BTN)
+		{
+			break;
+		}
+		if (ch < 0)
+		{
+			if (key & B_BTN)
+			{
+				break;
+			}
+			if (key & A_BTN) ch = 0;
+			if (key & UP) cur = (cur + 8) % 12;
+			if (key & DOWN) cur = (cur + 4) % 12;
+			if (key & LEFT) cur = (cur & ~3) | ((cur + 3) & 3);
+			if (key & RIGHT) cur = (cur & ~3) | ((cur + 1) & 3);
+		}
+		else
+		{
+			if (key & (A_BTN + B_BTN)) ch = -1;
+			if (key & LEFT) ch = (ch + 2) % 3;
+			if (key & RIGHT) ch = (ch + 1) % 3;
+			if (key & (UP + DOWN))
+			{
+				int v = ((cols[cur] >> (ch * 5)) & 31) + (key & UP ? 1 : -1);
+				if (v >= 0 && v <= 31)
+				{
+					cols[cur] = (cols[cur] & ~(31 << (ch * 5))) | v << (ch * 5);
+					set_swatch(cur, cols[cur]);
+					save_custom_palette(n, cols);
+					paletteinit();
+					PaletteTxAll();
+					transfer_palette();
+				}
+			}
+		}
+		if (key & (A_BTN + B_BTN + UP + DOWN + LEFT + RIGHT))
+		{
+			draw_palette_editor(n, cols, cur, ch);
+		}
+	}
+	while (~REG_P1 & (B_BTN + L_BTN + R_BTN))
+	{
+		waitframe();
+	}
+	loadfontpal();		//the menu tile colours back
+}
+
 void chpalette()
 {
-	int key,num_pals=ARRSIZE(paltxt),show=0;
+	int key,num_pals=palette_count(),show=0,from=palettebank;
 	int pages=(num_pals+PALS_PER_PAGE-1)/PALS_PER_PAGE;
 
 	selected=palettebank;
@@ -924,6 +1096,10 @@ void chpalette()
 		}
 		display_preview(&show);
 	} while(!(key&(A_BTN+B_BTN+R_BTN+L_BTN)));
+	if ((key&A_BTN) && selected>=palette_builtin_count()) {
+		edit_custom_palette(selected-palette_builtin_count(),from);	//A on an own palette: edit it
+		return;
+	}
 	while(key&(B_BTN+L_BTN+R_BTN)) {
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
 		key=~REG_P1;

@@ -698,9 +698,12 @@ paletteinit:@	r0-r3 modified.
 	ldr globalptr,=GLOBAL_PTR_BASE
 	ldr r7,=GBPalettes
 	ldr_ r1,_palettebank	@Which color set (yellow, grey...)
-	add r1,r1,r1,lsl#1	@r1 x 3
-	add r7,r7,r1,lsl#4	@r7 + r1 x 16
+	add r2,r1,r1,lsl#1	@r1 x 3
+	add r7,r7,r2,lsl#4	@r7 + r1 x 16
 	ldr r6,=SGB_PALETTE
+	ldr r2,=GBPalettes_end	@past the built-in ones: an own palette (sram.c)
+	cmp r7,r2
+	bhs 9f
 @	ldrb r1,gammavalue	;gamma value = 0 -> 4
 	mov r4,#16
 nomap:					@map rrrrrrrrggggggggbbbbbbbb  ->  0bbbbbgggggrrrrr
@@ -723,6 +726,12 @@ nomap:					@map rrrrrrrrggggggggbbbbbbbb  ->  0bbbbbgggggrrrrr
 	subs r4,r4,#1
 	bpl nomap
 
+	ldmfd sp!,{r4-r7,globalptr,lr}
+	bx lr
+9:	mov r0,r6
+	stmfd sp!,{r12}
+	blx_long custom_paletteinit	@(r0 = SGB_PALETTE, r1 = palette number; Thumb C)
+	ldmfd sp!,{r12}
 	ldmfd sp!,{r4-r7,globalptr,lr}
 	bx lr
 

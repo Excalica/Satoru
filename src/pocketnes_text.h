@@ -46,6 +46,9 @@ void waitkey(void);
 void clearoldkey(void);
 
 int lookup_character(int character);
+void drawtile(int row, int col, int c, int pal);
+void drawswatch(int row, int col, int n);
+void set_swatch(int n, u16 colour);
 
 void scrolll(int doFade);
 void scrollr(int doFade);

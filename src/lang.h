@@ -17,6 +17,9 @@ typedef struct {
 	const char *credits;	//main menu: who Satoru builds on (ui.c credits)
 	const char *fslinepal;	//full screen per-line palettes (ui.c fslinepalset)
 	const char *fullwarn[8];	//shown when Screen is set to full screen (ui.c screenset)
+	const char *custompal;		//own palettes in the palette list: "<custompal> 1-3" (ui.c)
+	const char *palgroup[3];	//palette editor rows: background, sprites 1, sprites 2
+	const char *paledit[4];		//palette editor help lines
 } lang_t;
 extern const lang_t langs[LANG_COUNT];
 extern u8 language;

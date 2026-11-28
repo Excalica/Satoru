@@ -67,6 +67,11 @@ perfetto al pixel non è un obiettivo.
   palette dei giochi GBC) in pagine; Sinistra/Destra cambia pagina. La scelta sostituisce quella automatica
   e viene conservata per quel gioco nel salvataggio (per gli ultimi 8 giochi scelti a mano); scegliere di
   nuovo quella automatica la rimuove.
+- **Palette personali**: le ultime tre voci della lista, *Personale 1-3*, sono tue. A apre un editor con i
+  colori dello sfondo, degli sprite 1 e degli sprite 2 (quattro ciascuno): scegli un colore con la croce, A
+  lo modifica (Sinistra/Destra: rosso, verde, blu; Su/Giù: 0-31, tenendo premuto si ripete), e il gioco
+  dietro mostra il risultato. Una nuova parte come copia della palette mostrata prima; ogni modifica resta
+  nel salvataggio.
 - Le scritture nelle palette di sfondo mentre una linea viene disegnata (modo 3) vengono ignorate, come
   sull'hardware (colori delle gare di LEGO Racers).
 - Palette per linea per i giochi DMG e GBC, sprite per linea, gli sprite allungano il modo 3.
@@ -107,7 +112,7 @@ palette restano invariati. Il font del menu non ha dieresi né accenti, quindi v
 
 | Schermo | Funzione |
 |---|---|
-| Tavolozza | palette per i giochi Game Boy (automatica, o scelta a mano e conservata per gioco; pagine: Sinistra/Destra) |
+| Tavolozza | palette per i giochi Game Boy (automatica, o scelta a mano e conservata per gioco; pagine: Sinistra/Destra; *Personale 1-3*: palette personali, A le modifica) |
 | Gamma | luminosità dei colori |
 | Colori GBC: GBA / LCD GBC | vivaci, o come li mostra lo schermo del GBC |
 | Immagine: Normale / Intera / Intera 4:3 | 160x144, 240x160 o 213x160 (vedi Immagine sopra) |

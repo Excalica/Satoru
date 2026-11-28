@@ -67,6 +67,9 @@ const lang_t langs[LANG_COUNT] =
 		.colorv = { "GBA", "GBC LCD" },
 		.screenv = { "Normal", "Full", "Full 4:3" },
 		.fullwarn = { "FULL SCREEN 240x160", "", "Drawn in software: only a", "few games run smoothly.", "Most games get slower.", "Normal is faster.", "", "Press A" },
+		.custompal = "Custom",
+		.palgroup = { "Background", "Sprites 1", "Sprites 2" },
+		.paledit = { "Pad: colour, A: edit", "Left/Right: R G B", "Up/Down: value, A: done", "B: save and back" },
 	},
 	{	//DE
 		.bauto = "B-Dauerfeuer: ",
@@ -127,6 +130,9 @@ const lang_t langs[LANG_COUNT] =
 		.colorv = { "GBA", "GBC-LCD" },
 		.screenv = { "Normal", "Vollbild", "Vollbild 4:3" },
 		.fullwarn = { "VOLLBILD 240x160", "", "Per Software gezeichnet:", "nur wenige Spiele laufen", "damit fluessig, die meisten", "werden langsamer.", "Normal ist schneller.", "Weiter mit A" },
+		.custompal = "Eigene",
+		.palgroup = { "Hintergrund", "Sprites 1", "Sprites 2" },
+		.paledit = { "Pad: Farbe, A: aendern", "Links/Rechts: R G B", "Hoch/Runter: Wert, A: fertig", "B: speichern und zurueck" },
 	},
 	{	//ES
 		.bauto = "Turbo B: ",
@@ -187,6 +193,9 @@ const lang_t langs[LANG_COUNT] =
 		.colorv = { "GBA", "LCD GBC" },
 		.screenv = { "Normal", "Completa", "Completa 4:3" },
 		.fullwarn = { "PANTALLA COMPLETA 240x160", "", "Se dibuja por software: solo", "pocos juegos van fluidos;", "la mayoria va mas lenta.", "Normal es mas rapido.", "", "Pulsa A" },
+		.custompal = "Propia",
+		.palgroup = { "Fondo", "Sprites 1", "Sprites 2" },
+		.paledit = { "Cruceta: color, A: editar", "Izq./Der.: R G B", "Arriba/Abajo: valor, A: ok", "B: guardar y volver" },
 	},
 	{	//FR
 		.bauto = "Tir auto B: ",
@@ -247,6 +256,9 @@ const lang_t langs[LANG_COUNT] =
 		.colorv = { "GBA", "LCD GBC" },
 		.screenv = { "Normal", "Plein ecran", "Plein ecr. 4:3" },
 		.fullwarn = { "PLEIN ECRAN 240x160", "", "Dessine par logiciel : peu", "de jeux restent fluides,", "la plupart ralentissent.", "Normal est plus rapide.", "", "Appuyez sur A" },
+		.custompal = "Perso",
+		.palgroup = { "Fond", "Sprites 1", "Sprites 2" },
+		.paledit = { "Croix: couleur, A: modifier", "Gauche/Droite: R G B", "Haut/Bas: valeur, A: fini", "B: sauver et retour" },
 	},
 	{	//IT
 		.bauto = "Turbo B: ",
@@ -307,5 +319,8 @@ const lang_t langs[LANG_COUNT] =
 		.colorv = { "GBA", "LCD GBC" },
 		.screenv = { "Normale", "Intera", "Intera 4:3" },
 		.fullwarn = { "SCHERMO INTERO 240x160", "", "Disegnato via software: solo", "pochi giochi restano fluidi,", "la maggior parte rallenta.", "Normale e piu veloce.", "", "Premi A" },
+		.custompal = "Personale",
+		.palgroup = { "Sfondo", "Sprite 1", "Sprite 2" },
+		.paledit = { "Croce: colore, A: modifica", "Sin./Des.: R G B", "Su/Giu: valore, A: fatto", "B: salva e torna" },
 	},
 };

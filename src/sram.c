@@ -460,7 +460,7 @@ int GetGamePaletteNumber(u8 *rom)	//GFX_reset: this game's palette chosen by han
 	if (using_flashcart() && !mbc30_raw)
 	{
 		u8 *p = cfg_find(MEM_SRAM, save_start);
-		if (p && (p[0] | p[1] << 8) >= sizeof(configdata))
+		if (p && (p[0] | p[1] << 8) >= CFG_GAMEPAL_OFFSET + GAME_PAL_SLOTS * 5)
 		{
 			u32 sum = checksum_this();
 			int i;
@@ -476,6 +476,74 @@ int GetGamePaletteNumber(u8 *rom)	//GFX_reset: this game's palette chosen by han
 	}
 	return GetAutoPaletteNumber(rom);
 }
+//Own palettes (CUSTOM_PALS, made in the palette editor, ui.c): 12 colours each in the config
+//(custom_pal), bit 15 of the first one set once saved. They follow the built-in ones in the palette
+//list; paletteinit (lcd.s) calls custom_paletteinit for them.
+#define CFG_CUSTOMPAL_OFFSET (CFG_GAMEPAL_OFFSET + GAME_PAL_SLOTS * 5)	//configdata.custom_pal
+int palette_builtin_count(void);	//ui.c
+int get_custom_palette(int n, u16 *cols)	//own palette n into cols[12]; 0 if it was never saved
+{
+	if (using_flashcart() && !mbc30_raw && n >= 0 && n < CUSTOM_PALS)
+	{
+		const u8 *p = cfg_find(MEM_SRAM, save_start);
+		if (p && (p[0] | p[1] << 8) >= CFG_CUSTOMPAL_OFFSET + CUSTOM_PALS * 24)
+		{
+			const u8 *e = p + CFG_CUSTOMPAL_OFFSET + n * 24;
+			int i;
+			if (e[1] & 0x80)
+			{
+				for (i = 0; i < 12; i++)
+				{
+					cols[i] = (e[2 * i] | e[2 * i + 1] << 8) & 0x7FFF;
+				}
+				return 1;
+			}
+		}
+	}
+	return 0;
+}
+void custom_paletteinit(u16 *dest, int index)	//paletteinit: SGB_PALETTE's 4 groups from an own palette
+{
+	static const u16 grey[4] = { 0x7FFF, 0x56B5, 0x294A, 0x0000 };	//never saved: greyscale
+	u16 c[12];
+	int i;
+	if (!get_custom_palette(index - palette_builtin_count(), c))
+	{
+		for (i = 0; i < 12; i++)
+		{
+			c[i] = grey[i & 3];
+		}
+	}
+	for (i = 0; i < 4; i++)	//DMG: group 0 background, 2 sprites 1 (and BGP's second set), 3 sprites 2
+	{
+		dest[i] = c[i];
+		dest[4 + i] = c[i];
+		dest[8 + i] = c[4 + i];
+		dest[12 + i] = c[8 + i];
+	}
+}
+void save_custom_palette(int n, const u16 *cols)	//palette editor: own palette n into the save
+{
+	configdata *cfg;
+	int i;
+	if (!using_flashcart() || mbc30_raw || n < 0 || n >= CUSTOM_PALS)
+	{
+		return;
+	}
+	writeconfig();		//the config at the current size
+	i = findstate(0, CONFIGSAVE, (stateheader**)&cfg);
+	if (i < 0 || cfg->size < sizeof(configdata))
+	{
+		return;
+	}
+	for (i = 0; i < 12; i++)
+	{
+		cfg->custom_pal[n][i] = cols[i] & 0x7FFF;
+	}
+	cfg->custom_pal[n][0] |= 0x8000;
+	bytecopy((u8*)cfg - sram_copy + MEM_SRAM, (u8*)cfg, sizeof(configdata));
+}
+
 static void note_game_palette(configdata *cfg)	//writeconfig: the running game's palette into game_pal
 {
 	u8 *t = cfg->game_pal;

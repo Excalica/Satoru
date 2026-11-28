@@ -353,6 +353,27 @@ void scrollr(int doFade)
 
 
 
+//The palette editor (ui.c): one character at a column of a row, in font palette pal (0 normal,
+//1 highlighted). The menu tile characters (menu_tile_chars) then show colours 10-15 of that palette:
+//swatch n (0-11) is tile n%6 in palette n/6, and set_swatch sets its colour (loadfontpal restores).
+void drawtile(int row, int col, int c, int pal)
+{
+	if ((row >= 32 && (ui_x & 256)) || (row <32 && !(ui_x&256)))
+	{
+		u16 *here=SCREENBASE+(row&0x1F)*32;
+		here[col] = lookup_character(c) + 0x1000 * (FONT_PALETTE_NUMBER + pal);
+	}
+}
+void drawswatch(int row, int col, int n)
+{
+	drawtile(row, col, menu_tile_chars[n % 6], n / 6);
+	drawtile(row, col + 1, menu_tile_chars[n % 6], n / 6);
+}
+void set_swatch(int n, u16 colour)
+{
+	((u16*)0x05000000)[(FONT_PALETTE_NUMBER + n / 6) * 16 + 10 + n % 6] = colour;	//(FONT_PAL)
+}
+
 void drawtext(int row,const char *str,int hilite)
 {
 	drawtextl(row,str,hilite,29);

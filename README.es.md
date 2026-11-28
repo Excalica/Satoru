@@ -67,6 +67,11 @@ perfecta al píxel no es un objetivo.
   las paletas de juegos de GBC) en páginas; Izquierda/Derecha pasa de página. La elección sustituye a la
   automática y se guarda para ese juego en la partida (para los últimos 8 juegos elegidos a mano); elegir de
   nuevo la automática la elimina.
+- **Paletas propias**: las tres últimas entradas de la lista, *Propia 1-3*, son tuyas. A abre un editor con
+  los colores del fondo, los sprites 1 y los sprites 2 (cuatro de cada): elige un color con la cruceta, A lo
+  edita (Izquierda/Derecha: rojo, verde, azul; Arriba/Abajo: 0-31, se repite al mantener), y el juego de
+  detrás muestra el resultado. Una nueva empieza como copia de la paleta mostrada antes; cada cambio se
+  guarda en la partida.
 - Las escrituras en las paletas de fondo mientras se dibuja una línea (modo 3) se ignoran, como en el
   hardware (colores de las carreras de LEGO Racers).
 - Paletas por línea para juegos DMG y GBC, sprites por línea, los sprites alargan el modo 3.
@@ -107,7 +112,7 @@ La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ello
 
 | Pantalla | Función |
 |---|---|
-| Paleta | paleta para juegos de Game Boy (automática, o elegida a mano y guardada por juego; páginas: Izquierda/Derecha) |
+| Paleta | paleta para juegos de Game Boy (automática, o elegida a mano y guardada por juego; páginas: Izquierda/Derecha; *Propia 1-3*: paletas propias, A las edita) |
 | Gamma | brillo de los colores |
 | Colores GBC: GBA / LCD GBC | vivos, o como los muestra la pantalla de la GBC |
 | Imagen: Normal / Completa / Completa 4:3 | 160x144, 240x160 o 213x160 (ver Imagen arriba) |
