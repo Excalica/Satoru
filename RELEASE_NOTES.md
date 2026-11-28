@@ -6,6 +6,52 @@
 
 ## English
 
+### v0.30.0 (2026-11-28)
+
+**New: three more cartridge types**
+- **MBC7** – Kirby Tilt 'n' Tumble and Command Master, with tilt sensor and EEPROM save. The D-pad tilts the Game Boy (gradually, like the sensor), B flicks it (Kirby jumps), and with R held the game gets the D-pad (Kirby's look-around). In Command Master it is the other way round: the D-pad goes to the game, R + D-pad tilts.
+- **MBC6** – Net de Get - Minigame @ 100 starts; menus and minigames run, its cart RAM is saved. The flash for minigames downloaded with the Mobile Adapter reads as empty.
+- **TAMA5** – Tamagotchi 3 with its clock: the pet is kept in the save, and the clock catches up from the GBA cart's clock if it has one.
+
+**New: build for repro carts without a battery**
+- `satoru_v0.30.0_batteryless_carts.gba` keeps the GBA SRAM in the cart's flash ROM as well and copies it back at power-on. It writes when the menu opens or closes (it asks first: A yes, B no), after a quick save and on Sleep, Restart and Exit, each time only if something changed. Select+Up+B at power-on starts without the save.
+- Flash detection and writing come from Lesserkuma's Goomba Color fork, used with permission. The other builds don't contain this code and are unchanged.
+
+**New: screen mode Full 10:9**
+- **Display -> Screen -> Full 10:9**: the Game Boy's own shape, 177x160 in the middle, scaled the same both ways.
+
+**Buttons**
+- **Select+L** opens the menu (hold L first, then the game doesn't see Select). L+R no longer opens it.
+- **L+Left** switches to the next screen mode at once (Normal, Full, Full 4:3, Full 10:9).
+- The full screen note now comes once when Display opens, and "Press A" sits lower.
+
+**Faster**
+- Satoru recognises more wait loops (polling an HRAM byte, LY, STAT or the joypad) and ends the line at once instead of running them. Normal mode, 10,000 frames each: Babe and Friends 81 -> 100 %, Casper 88 -> 99 %, Rugrats 88 -> 98 %, Die Maus 74 -> 95 %, Doug 88 -> 95 %, F1 Championship Season 2000 85 -> 95 %, Evel Knievel 82 -> 92 %, Toy Story Racer 80 -> 90 %, 3D Pocket Pool 69 -> 82 %.
+
+**Fixes**
+- Quick load in Game Boy (non-Color) games switched on double speed and mapped a wrong RAM bank at $D000: Tamagotchi 3 restarted after every quick load, Pokémon Red's sprites came back with wrong colours.
+- Spanish full screen note: a comma instead of a semicolon (the font has none).
+
+**Notes**
+- Test ROMs: 206/916, as before. Saves of older versions are taken over as they are.
+
+**Downloads**
+
+| File | For |
+|---|---|
+| `satoru_v0.30.0.gba` | all flash carts |
+| `satoru_v0.30.0_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.30.0_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.30.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.30.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.30.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.30.0_rumble.gba` | carts with rumble on GPIO pin 3 |
+| `satoru_v0.30.0_batteryless_carts.gba` | repro carts with SRAM but no save battery – **new** |
+
+**Known issues**
+- Batteryless build: writing to a real flash chip has not been tested on hardware yet – please report how it works on your cart.
+- MBC7: tilt strength and speed were tuned in an emulator only; the EverDrive GBA Pro's tilt sensor isn't used yet. Where Command Master uses tilt hasn't been checked.
+
 ### v0.20.2 (2026-11-28)
 
 Also covers v0.20.1, which came out as a bug fix without notes.
@@ -281,6 +327,52 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### v0.30.0 (28.11.2026)
+
+**Neu: drei weitere Modultypen**
+- **MBC7** – Kirby Tilt 'n' Tumble und Command Master, mit Neigungssensor und EEPROM-Spielstand. Das Steuerkreuz neigt den Game Boy (allmählich, wie der Sensor), B gibt einen Stoß (Kirby springt), und mit gehaltenem R bekommt das Spiel das Steuerkreuz (Kirby schaut sich um). In Command Master umgekehrt: das Steuerkreuz geht ans Spiel, R + Steuerkreuz neigt.
+- **MBC6** – Net de Get - Minigame @ 100 startet; Menüs und Minispiele laufen, das Cart-RAM wird gespeichert. Der Flash für über den Mobile Adapter geladene Minispiele liest sich leer.
+- **TAMA5** – Tamagotchi 3 mit Uhr: das Tamagotchi bleibt im Spielstand erhalten, und die Uhr holt beim Einschalten anhand der Uhr des GBA-Moduls nach, falls es eine hat.
+
+**Neu: Build für Repro-Module ohne Batterie**
+- `satoru_v0.30.0_batteryless_carts.gba` legt das GBA-SRAM zusätzlich im Flash-ROM des Moduls ab und kopiert es beim Einschalten zurück. Er schreibt beim Öffnen und Schließen des Menüs (mit Nachfrage: A ja, B nein), nach einem Quicksave sowie bei Ruhemodus, Neustart und Beenden, jeweils nur wenn sich etwas geändert hat. Select+Hoch+B beim Einschalten startet ohne den Spielstand.
+- Flash-Erkennung und -Schreiben stammen aus Lesserkumas Goomba-Color-Fork und werden mit Erlaubnis verwendet. Die anderen Builds enthalten diesen Code nicht und sind unverändert.
+
+**Neu: Bildmodus Vollbild 10:9**
+- **Anzeige -> Bild -> Vollbild 10:9**: die eigene Form des Game Boy, 177x160 in der Mitte, in beide Richtungen gleich skaliert.
+
+**Tasten**
+- **Select+L** öffnet das Menü (zuerst L halten, dann sieht das Spiel kein Select). L+R öffnet es nicht mehr.
+- **L+Links** schaltet sofort zum nächsten Bildmodus (Normal, Vollbild, Vollbild 4:3, Vollbild 10:9).
+- Der Vollbild-Hinweis erscheint jetzt einmal beim Öffnen der Anzeige, „Weiter mit A“ steht weiter unten.
+
+**Schneller**
+- Satoru erkennt mehr Warteschleifen (Abfrage eines HRAM-Bytes, von LY, STAT oder dem Joypad) und beendet die Zeile sofort, statt sie durchlaufen zu lassen. Normalmodus, je 10.000 Bilder: Babe and Friends 81 -> 100 %, Casper 88 -> 99 %, Rugrats 88 -> 98 %, Die Maus 74 -> 95 %, Doug 88 -> 95 %, F1 Championship Season 2000 85 -> 95 %, Evel Knievel 82 -> 92 %, Toy Story Racer 80 -> 90 %, 3D Pocket Pool 69 -> 82 %.
+
+**Fehlerbehebungen**
+- Quickload in Game-Boy-Spielen (ohne Color) schaltete doppeltes Tempo ein und blendete bei $D000 eine falsche RAM-Bank ein: Tamagotchi 3 startete nach jedem Quickload neu, in Pokémon Rot kamen die Figuren mit falschen Farben zurück.
+- Spanischer Vollbild-Hinweis: Komma statt Semikolon (die Schrift hat keines).
+
+**Hinweise**
+- Test-ROMs: 206/916, wie bisher. Spielstände älterer Versionen werden unverändert übernommen.
+
+**Downloads**
+
+| Datei | Für |
+|---|---|
+| `satoru_v0.30.0.gba` | alle Flash-Module |
+| `satoru_v0.30.0_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.30.0_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.30.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.30.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.30.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.30.0_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+| `satoru_v0.30.0_batteryless_carts.gba` | Repro-Module mit SRAM, aber ohne Batterie – **neu** |
+
+**Bekannte Probleme**
+- Batteryless-Build: Das Schreiben auf einen echten Flash-Chip ist auf Hardware noch nicht getestet – bitte melden, wie es auf eurem Modul läuft.
+- MBC7: Stärke und Tempo der Neigung wurden nur im Emulator abgestimmt; der Neigungssensor des EverDrive GBA Pro wird noch nicht genutzt. Wo Command Master die Neigung nutzt, ist nicht geprüft.
 
 ### v0.20.2 (28.11.2026)
 
@@ -558,6 +650,52 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### v0.30.0 (28/11/2026)
+
+**Nuevo: tres tipos de cartucho más**
+- **MBC7** – Kirby Tilt 'n' Tumble y Command Master, con sensor de inclinación y guardado en EEPROM. La cruceta inclina la Game Boy (poco a poco, como el sensor), B da un golpe (Kirby salta) y, manteniendo R, el juego recibe la cruceta (Kirby mira alrededor). En Command Master es al revés: la cruceta va al juego y R + cruceta inclina.
+- **MBC6** – Net de Get - Minigame @ 100 arranca; los menús y los minijuegos funcionan y la RAM del cartucho se guarda. La flash para minijuegos descargados con el Mobile Adapter se lee vacía.
+- **TAMA5** – Tamagotchi 3 con su reloj: la mascota se conserva en la partida y el reloj se pone al día con el reloj del cartucho GBA, si lo tiene.
+
+**Nuevo: build para cartuchos repro sin pila**
+- `satoru_v0.30.0_batteryless_carts.gba` guarda la SRAM de la GBA también en la flash ROM del cartucho y la copia de vuelta al encender. Escribe al abrir y cerrar el menú (pregunta antes: A sí, B no), tras un guardado rápido y en Suspender, Reiniciar y Salir, cada vez solo si algo cambió. Select+Arriba+B al encender arranca sin la partida.
+- La detección y escritura de la flash proceden del fork de Goomba Color de Lesserkuma y se usan con permiso. Los demás builds no contienen este código y no cambian.
+
+**Nuevo: modo de pantalla Completa 10:9**
+- **Pantalla -> Imagen -> Completa 10:9**: la forma propia de la Game Boy, 177x160 en el centro, escalada igual en ambas direcciones.
+
+**Botones**
+- **Select+L** abre el menú (mantén L primero, así el juego no ve Select). L+R ya no lo abre.
+- **L+Izquierda** pasa al instante al siguiente modo de pantalla (Normal, Completa, Completa 4:3, Completa 10:9).
+- El aviso de pantalla completa aparece ahora una vez al abrir Pantalla, y "Pulsa A" está más abajo.
+
+**Más rápido**
+- Satoru reconoce más bucles de espera (consulta de un byte de HRAM, de LY, de STAT o del mando) y termina la línea al momento en lugar de ejecutarlos. Modo normal, 10.000 fotogramas cada uno: Babe and Friends 81 -> 100 %, Casper 88 -> 99 %, Rugrats 88 -> 98 %, Die Maus 74 -> 95 %, Doug 88 -> 95 %, F1 Championship Season 2000 85 -> 95 %, Evel Knievel 82 -> 92 %, Toy Story Racer 80 -> 90 %, 3D Pocket Pool 69 -> 82 %.
+
+**Correcciones**
+- La carga rápida en juegos de Game Boy (sin Color) activaba la doble velocidad y mapeaba un banco de RAM equivocado en $D000: Tamagotchi 3 se reiniciaba tras cada carga rápida y en Pokémon Rojo los sprites volvían con colores erróneos.
+- Aviso de pantalla completa en español: coma en lugar de punto y coma (la fuente no lo tiene).
+
+**Notas**
+- ROMs de prueba: 206/916, como antes. Las partidas de versiones anteriores se mantienen tal cual.
+
+**Descargas**
+
+| Archivo | Para |
+|---|---|
+| `satoru_v0.30.0.gba` | todos los cartuchos flash |
+| `satoru_v0.30.0_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.30.0_everdrive_SATR.gba` | EverDrive GBA con código de juego SATR – build de prueba |
+| `satoru_v0.30.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.30.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.30.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de prueba |
+| `satoru_v0.30.0_rumble.gba` | cartuchos con vibración en el pin GPIO 3 |
+| `satoru_v0.30.0_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila – **nuevo** |
+
+**Problemas conocidos**
+- Build sin pila: la escritura en un chip flash real aún no se ha probado en hardware; contad cómo funciona en vuestro cartucho.
+- MBC7: la fuerza y la velocidad de la inclinación solo se ajustaron en un emulador; el sensor de inclinación del EverDrive GBA Pro aún no se usa. No se ha comprobado dónde usa Command Master la inclinación.
+
 ### v0.20.2 (28/11/2026)
 
 Incluye también v0.20.1, que salió como corrección sin notas.
@@ -834,6 +972,52 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### v0.30.0 (28/11/2026)
+
+**Nouveau : trois types de cartouche de plus**
+- **MBC7** – Kirby Tilt 'n' Tumble et Command Master, avec capteur d'inclinaison et sauvegarde en EEPROM. La croix incline la Game Boy (progressivement, comme le capteur), B donne une secousse (Kirby saute) et, en maintenant R, le jeu reçoit la croix (Kirby regarde autour de lui). Dans Command Master c'est l'inverse : la croix va au jeu, R + croix incline.
+- **MBC6** – Net de Get - Minigame @ 100 démarre ; les menus et les mini-jeux fonctionnent, la RAM de la cartouche est sauvegardée. La flash des mini-jeux téléchargés avec le Mobile Adapter se lit vide.
+- **TAMA5** – Tamagotchi 3 avec son horloge : l'animal est gardé dans la sauvegarde et l'horloge rattrape le temps grâce à l'horloge de la cartouche GBA, si elle en a une.
+
+**Nouveau : build pour cartouches repro sans pile**
+- `satoru_v0.30.0_batteryless_carts.gba` garde la SRAM de la GBA aussi dans la flash ROM de la cartouche et la recopie à l'allumage. Il écrit à l'ouverture et à la fermeture du menu (il demande d'abord : A oui, B non), après une sauvegarde rapide et avec Veille, Redémarrer et Quitter, chaque fois seulement si quelque chose a changé. Select+Haut+B à l'allumage démarre sans la sauvegarde.
+- La détection et l'écriture de la flash viennent du fork de Goomba Color de Lesserkuma, utilisées avec permission. Les autres builds ne contiennent pas ce code et ne changent pas.
+
+**Nouveau : mode d'écran Plein ecr. 10:9**
+- **Affichage -> Ecran -> Plein ecr. 10:9** : la forme propre de la Game Boy, 177x160 au milieu, mise à l'échelle de la même façon dans les deux sens.
+
+**Boutons**
+- **Select+L** ouvre le menu (maintenez d'abord L, ainsi le jeu ne voit pas Select). L+R ne l'ouvre plus.
+- **L+Gauche** passe tout de suite au mode d'écran suivant (Normal, Plein ecran, Plein ecr. 4:3, Plein ecr. 10:9).
+- La note sur le plein écran s'affiche maintenant une fois à l'ouverture d'Affichage, et « Appuyez sur A » est plus bas.
+
+**Plus rapide**
+- Satoru reconnaît davantage de boucles d'attente (lecture d'un octet HRAM, de LY, de STAT ou de la manette) et termine la ligne aussitôt au lieu de les exécuter. Mode normal, 10 000 images chacun : Babe and Friends 81 -> 100 %, Casper 88 -> 99 %, Rugrats 88 -> 98 %, Die Maus 74 -> 95 %, Doug 88 -> 95 %, F1 Championship Season 2000 85 -> 95 %, Evel Knievel 82 -> 92 %, Toy Story Racer 80 -> 90 %, 3D Pocket Pool 69 -> 82 %.
+
+**Corrections**
+- Le chargement rapide dans les jeux Game Boy (sans Color) activait la double vitesse et plaçait une mauvaise banque de RAM en $D000 : Tamagotchi 3 redémarrait après chaque chargement rapide, dans Pokémon Rouge les sprites revenaient avec de mauvaises couleurs.
+- Note plein écran en espagnol : une virgule au lieu d'un point-virgule (la police n'en a pas).
+
+**Remarques**
+- ROM de test : 206/916, comme avant. Les sauvegardes des versions précédentes sont reprises telles quelles.
+
+**Téléchargements**
+
+| Fichier | Pour |
+|---|---|
+| `satoru_v0.30.0.gba` | toutes les cartouches flash |
+| `satoru_v0.30.0_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.30.0_everdrive_SATR.gba` | EverDrive GBA avec le code de jeu SATR – build de test |
+| `satoru_v0.30.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.30.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.30.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.30.0_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+| `satoru_v0.30.0_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile – **nouveau** |
+
+**Problèmes connus**
+- Build sans pile : l'écriture sur une vraie puce flash n'a pas encore été testée sur le matériel ; dites-nous comment cela marche sur votre cartouche.
+- MBC7 : la force et la vitesse de l'inclinaison n'ont été réglées que dans un émulateur ; le capteur d'inclinaison de l'EverDrive GBA Pro n'est pas encore utilisé. L'usage de l'inclinaison dans Command Master n'a pas été vérifié.
+
 ### v0.20.2 (28/11/2026)
 
 Comprend aussi v0.20.1, publiée comme correctif sans notes.
@@ -1109,6 +1293,52 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### v0.30.0 (28/11/2026)
+
+**Novità: altri tre tipi di cartuccia**
+- **MBC7** – Kirby Tilt 'n' Tumble e Command Master, con sensore di inclinazione e salvataggio in EEPROM. La croce direzionale inclina il Game Boy (gradualmente, come il sensore), B dà un colpo (Kirby salta) e, tenendo premuto R, il gioco riceve la croce (Kirby si guarda intorno). In Command Master è il contrario: la croce va al gioco, R + croce inclina.
+- **MBC6** – Net de Get - Minigame @ 100 si avvia; menu e minigiochi funzionano, la RAM della cartuccia viene salvata. La flash per i minigiochi scaricati con il Mobile Adapter risulta vuota.
+- **TAMA5** – Tamagotchi 3 con il suo orologio: l'animale resta nel salvataggio e l'orologio recupera il tempo con l'orologio della cartuccia GBA, se ne ha uno.
+
+**Novità: build per cartucce repro senza batteria**
+- `satoru_v0.30.0_batteryless_carts.gba` tiene la SRAM della GBA anche nella flash ROM della cartuccia e la ricopia all'accensione. Scrive all'apertura e alla chiusura del menu (chiede prima: A sì, B no), dopo un salvataggio rapido e con Sospendi, Riavvia ed Esci, ogni volta solo se qualcosa è cambiato. Select+Su+B all'accensione parte senza il salvataggio.
+- Il rilevamento e la scrittura della flash vengono dal fork di Goomba Color di Lesserkuma, usati con permesso. Gli altri build non contengono questo codice e restano invariati.
+
+**Novità: modalità schermo Intera 10:9**
+- **Schermo -> Immagine -> Intera 10:9**: la forma propria del Game Boy, 177x160 al centro, scalata allo stesso modo in entrambe le direzioni.
+
+**Tasti**
+- **Select+L** apre il menu (prima tieni premuto L, così il gioco non vede Select). L+R non lo apre più.
+- **L+Sinistra** passa subito alla modalità schermo successiva (Normale, Intera, Intera 4:3, Intera 10:9).
+- L'avviso sullo schermo intero compare ora una volta all'apertura di Schermo, e "Premi A" è più in basso.
+
+**Più veloce**
+- Satoru riconosce più cicli di attesa (lettura di un byte HRAM, di LY, di STAT o del joypad) e termina subito la linea invece di eseguirli. Modalità normale, 10.000 fotogrammi ciascuno: Babe and Friends 81 -> 100 %, Casper 88 -> 99 %, Rugrats 88 -> 98 %, Die Maus 74 -> 95 %, Doug 88 -> 95 %, F1 Championship Season 2000 85 -> 95 %, Evel Knievel 82 -> 92 %, Toy Story Racer 80 -> 90 %, 3D Pocket Pool 69 -> 82 %.
+
+**Correzioni**
+- Il caricamento rapido nei giochi Game Boy (senza Color) attivava la doppia velocità e mappava un banco di RAM sbagliato in $D000: Tamagotchi 3 ripartiva dopo ogni caricamento rapido, in Pokémon Rosso gli sprite tornavano con colori sbagliati.
+- Avviso schermo intero in spagnolo: una virgola al posto del punto e virgola (il font non ce l'ha).
+
+**Note**
+- ROM di test: 206/916, come prima. I salvataggi delle versioni precedenti vengono mantenuti così come sono.
+
+**Download**
+
+| File | Per |
+|---|---|
+| `satoru_v0.30.0.gba` | tutte le cartucce flash |
+| `satoru_v0.30.0_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.30.0_everdrive_SATR.gba` | EverDrive GBA con codice gioco SATR – build di test |
+| `satoru_v0.30.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.30.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.30.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.30.0_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+| `satoru_v0.30.0_batteryless_carts.gba` | cartucce repro con SRAM ma senza batteria – **nuovo** |
+
+**Problemi noti**
+- Build senza batteria: la scrittura su un vero chip flash non è ancora stata provata sull'hardware; fateci sapere come funziona sulla vostra cartuccia.
+- MBC7: forza e velocità dell'inclinazione sono state regolate solo in un emulatore; il sensore di inclinazione dell'EverDrive GBA Pro non viene ancora usato. Dove Command Master usa l'inclinazione non è stato verificato.
 
 ### v0.20.2 (28/11/2026)
 
