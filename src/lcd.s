@@ -4779,9 +4779,13 @@ ff44_ld_a:
 	cmpne r2,#0xD2
 	beq .L_cp_x_jp
 	ldrb r1,[gb_pc,#3]
+	cmp r2,#0x20
+	bne 1f
 	cmp r1,#0xE7			@jr nz,-25 (Pooh and Tigger)
-	cmpeq r2,#0x20
 	beq .L_cp_x_pooh
+	cmp r1,#0xEB			@jr nz,-21 (Tarzan: the same without the LCDC check)
+	beq .L_cp_x_tarzan
+1:
 	@branch value of -6 (FA)
 	cmp r1,#0xFA
 	bne ff44_not_supported
@@ -4819,6 +4823,12 @@ ff44_ld_a:
 	cmp r2,#0xD2
 	ldreq r1,=ff44_want_lt_x_handler
 	b ff44_install_handler
+.L_cp_x_tarzan:
+	sub r1,gb_pc,#2+0x0F		@T
+	stmfd sp!,{r3-r5}
+	adr r3,.L_pooh_bytes+4
+	mov r4,#18-4
+	b 0f
 .L_cp_x_pooh:
 	@T: ld a,(LCDC) \ add a \ ret nc \ ld a,1 \ ld (VBK),a \ ld a,(nn) \ ld c,a \ ld hl,nn \
 	@cp 0 \ jr z,out \ ld a,(LY) \ cp xx \ jr nz,T (Pooh and Tigger's Hunny Safari): each pass
@@ -4826,15 +4836,17 @@ ff44_ld_a:
 	sub r1,gb_pc,#2+0x13		@T
 	stmfd sp!,{r3-r5}
 	adr r3,.L_pooh_bytes
-	mov r4,#0
-1:	ldrb r2,[r3,r4]
+	mov r4,#18
+0:	sub r1,r1,r3			@r1+r3 = T, counting r3 up to the end
+	add r4,r3,r4
+1:	ldrb r2,[r3]
 	cmp r2,#0xFF			@any byte
-	ldrneb r2,[r1,r4]
-	ldrneb r5,[r3,r4]
+	ldrneb r2,[r1,r3]
+	ldrneb r5,[r3]
 	cmpne r2,r5
 	bne 2f
-	add r4,r4,#1
-	cmp r4,#18
+	add r3,r3,#1
+	cmp r3,r4
 	bne 1b
 	ldmfd sp!,{r3-r5}
 	ldr r1,=ff44_want_eq_x_handler
