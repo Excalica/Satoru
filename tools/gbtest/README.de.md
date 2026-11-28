@@ -153,3 +153,8 @@ Exaktes Taktprofil (jeder ARM-Befehl einzeln ausgeführt und gemessen):
 
 `build/gbaharness ROM.gba` liest Befehle von stdin und beantwortet jeden mit Ausgabezeilen, gefolgt von `ok`.
 Siehe den Kommentar am Anfang von `gbaharness.c`; `harness.py` stellt es für Python bereit.
+
+Neben Frames, Tasten, Speicherlesen und Bildschirmfotos führt es einzelne Befehle aus (`step`, `until`,
+`trace`, `watch`) und hält bis zu 16 Maschinenzustände im Speicher (`ssave N` / `sload N`; die
+Batterie-Speicherdatei gehört nicht dazu). So kann ein Test für einen Tastendruck mehrere Frames
+ausprobieren und zum besten zurückgehen.

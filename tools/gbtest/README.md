@@ -146,3 +146,7 @@ Exact cycle profile (every ARM instruction stepped and timed):
 
 `build/gbaharness ROM.gba` reads commands on stdin and answers each with output lines followed by `ok`.
 See the comment at the top of `gbaharness.c`; `harness.py` wraps it for Python.
+
+Besides frames, keys, memory reads and screenshots it steps single instructions (`step`, `until`, `trace`,
+`watch`) and keeps up to 16 machine states in memory (`ssave N` / `sload N`; the battery save file is not
+part of them), so a test can try several frames for a key press and go back to the best one.
