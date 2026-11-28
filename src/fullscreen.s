@@ -14,7 +14,7 @@
 @   can tear once.
 @ - That draws with the tiles and maps of line 144. A game that writes them during the lines
 @   (Moorhuhn 2 moves its intro's words by rewriting their tiles ahead of the display) gets its
-@   lines drawn as they start instead, as long as it does so and 60 frames more (FS_SYNC): into
+@   lines drawn as they start instead, as long as it does so and 8 frames more (FS_SYNC): into
 @   a back buffer in EWRAM (FS_BK0/FS_BK1), which full_vblank copies to the bitmap with the
 @   frame's palettes; no frame is started while one waits there. The frame in which the writes
 @   are first seen is not drawn.
@@ -119,6 +119,7 @@
  FS_DMAL	= 880		@oband_state's OB_START (line of the last sprite DMA that started
 				@a band) as of the last OAM kept
  FS_SYNC	= 884		@frames to go with the lines drawn as they start (0: fs_burst)
+ FS_MIDW	= 888		@tiles written by the CPU since line 0 (full_line_hook)
  FS_READY	= 104		@FS_SYNC: a finished frame waits in the back buffer
  FS_BKROW	= 176		@back buffer: a line with 8 bytes before and after it, which
  FS_BK0		= cgbp_state + CP_BUFS	@fs_tiles_line writes too. In EWRAM: the per-line
@@ -193,6 +194,10 @@ full_line_hook:	@scanline hook of a frame to draw. r0-r2,r12 free. Lines 0-143: 
 	cmp r1,#0
 	ldreq pc,=fs_line0		@the frame's decision; back at fs_rec
 fs_rec:	ldr r12,=FS_STATE
+	ldr r0,=VRAM_chr_lastAddr	@a tile written since line 0 (VRAM_chr: not $FF): this game
+	ldrb r0,[r0]			@writes tiles during the lines (fs_line144)
+	cmp r0,#0xFF
+	strne r12,[r12,#FS_MIDW]
 	ldr r0,[r12,#FS_EVT]		@a palette write or a sprite DMA since the last line, and
 	cmp r1,#1			@at line 1 line 0's palettes: fs_rec_slow first
 	orreq r0,r0,#1
@@ -355,6 +360,7 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	mov r0,#0
 	str r0,[r12,#FS_WINREC]
 	str r0,[r12,#FS_DMAW]		@(the OAM of line 0 is fs_basecheck's copy)
+	str r0,[r12,#FS_MIDW]
 	ldr r0,=oband_state
 	ldrb r0,[r0,#OB_START]
 	str r0,[r12,#FS_DMAL]
@@ -499,21 +505,20 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r0,=fs_idle_hook		@(nothing more until line 0)
 	str_ r0,scanlinehook
 	stmfd sp!,{r3-r9,r11,lr}
-	ldr r1,=FS_VCHG_ADDR		@tiles or maps written during the lines (fs_basecheck took
-	ldr r0,[r1]			@those before them)? Then the next 60 frames' lines are drawn
-	ldr r1,=RECENT_TILENUM		@as they start (FS_SYNC)
-	ldr r2,[r1]
-	orr r0,r0,r2
-	ldr r1,=dirty_map_words		@(then DIRTY_TILE_BITS: equates.h)
-	mov r3,#28
-0:	ldr r2,[r1],#4
-	orr r0,r0,r2
-	subs r3,r3,#1
-	bne 0b
+	ldr r12,=FS_STATE		@tiles (FS_MIDW) or maps (their dirty bits, which fs_dirtyscan
+	ldr r0,[r12,#FS_MIDW]		@cleared at line 0) written by the CPU during the lines, or
+	ldrb_ r2,dma_blocks_total	@an HBlank DMA still going on? Then the lines of the next 8
+	orr r0,r0,r2			@frames are drawn as they start (FS_SYNC). An HBlank DMA
+	ldr r1,=dirty_map_words		@that is through by now (Donkey Kong Country: 38 lines of
+	mov r3,#16			@tiles every frame) has left whole tiles: drawn with them,
+0:	ldr r2,[r1],#4			@the lines above it show them a frame early. Not the tiles'
+	orr r0,r0,r2			@dirty bits: store_recent_tiles or store_dirty_packets
+	subs r3,r3,#1			@(lcd.s) have taken them at line 144, with those of the
+	bne 0b				@vblank before
 	ldr r12,=FS_STATE
 	ldr r1,[r12,#FS_SYNC]
 	cmp r0,#0
-	movne r2,#60
+	movne r2,#8
 	bne 5f
 	subs r2,r1,#1
 	movmi r2,#0
