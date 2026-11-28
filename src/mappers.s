@@ -16,6 +16,7 @@
 	global_func mbc4init
 	global_func mbc5init
 	global_func mbc6init
+	global_func mbc6_restore
 	global_func mbc7init
 	global_func mmm01init
 	global_func huc1init
@@ -688,9 +689,171 @@ huc3_R:	@$A000-$BFFF read in modes $0B-$0D
 	mov pc,lr
 
 @----------------------------------------------------------------------------
+mbc6init:	@MBC6 (Net de Get): two 8KB ROM/flash windows, two 4KB cart RAM windows
+@----------------------------------------------------------------------------
+	@mapperdata: 0/1 ROM/flash bank of $4000/$6000 (8KB), 2 RAM enable, 3 flash enable,
+	@4/5 RAM bank of $A000/$B000 (4KB), 6/7 $4000/$6000 select (bit 3: flash), 8 flash write enable.
+	@The 1MB flash is not kept: it reads as erased ($FF), writes are ignored (as in mGBA).
+	@Everything runs from ROM: the game switches banks some 10-20 times a frame.
+	.word mbc6_W,mbc6_W,empty_W,empty_W
+
+	mov r0,#2			@power on: ROM banks 2 and 3, as on a 16KB-banked cart
+	strb_ r0,mapperdata
+	mov r0,#3
+	strb_ r0,mapperdata+1
+	str lr,[sp,#-4]!
+	bl mbc6_romA
+	bl mbc6_romB
+	ldr lr,[sp],#4
+	b mbc6_ram			@(disabled)
+@----------------------------------------------------------------------------
+mbc6_restore:	@after a state load: the windows from mapperdata
+@----------------------------------------------------------------------------
+	str lr,[sp,#-4]!
+	bl mbc6_romA
+	bl mbc6_romB
+	ldr lr,[sp],#4
+	b mbc6_ram
+@----------------------------------------------------------------------------
+mbc6_W:		@$0000-$3FFF: register (address bits 10-13), r0 = value
+@----------------------------------------------------------------------------
+	and r0,r0,#0xFF
+	and r1,addy,#0x3C00
+	ldr pc,[pc,r1,lsr#8]
+	.word 0
+	.word mbc6_ramen,mbc6_rambA,mbc6_rambB,mbc6_flashen
+	.word mbc6_flashwe,empty_W,empty_W,empty_W
+	.word mbc6_bankA,mbc6_bankA,mbc6_selA,mbc6_selA
+	.word mbc6_bankB,mbc6_bankB,mbc6_selB,mbc6_selB
+mbc6_ramen:	@$0000-$03FF
+	str lr,[sp,#-4]!
+	bl RamEnable			@(auto save when it is disabled after writes)
+	ldr lr,[sp],#4
+	b mbc6_ram
+mbc6_rambA:	@$0400-$07FF
+	strb_ r0,mapperdata+4
+	b mbc6_ram
+mbc6_rambB:	@$0800-$0BFF
+	strb_ r0,mapperdata+5
+	b mbc6_ram
+mbc6_flashen:	@$0C00-$0FFF
+	strb_ r0,mapperdata+3
+	mov pc,lr
+mbc6_flashwe:	@$1000-$13FF
+	strb_ r0,mapperdata+8
+	mov pc,lr
+mbc6_bankA:	@$2000-$27FF
+	strb_ r0,mapperdata
+	b mbc6_romA
+mbc6_selA:	@$2800-$2FFF: $00 ROM, $08 flash
+	strb_ r0,mapperdata+6
+mbc6_romA:
+	ldrb_ r0,mapperdata
+	ldrb_ r2,mapperdata+6
+	mov addy,#0
+	b mbc6_rom
+mbc6_bankB:	@$3000-$37FF
+	strb_ r0,mapperdata+1
+	b mbc6_romB
+mbc6_selB:	@$3800-$3FFF
+	strb_ r0,mapperdata+7
+mbc6_romB:
+	ldrb_ r0,mapperdata+1
+	ldrb_ r2,mapperdata+7
+	mov addy,#8
+mbc6_rom:	@r0 = 8KB bank, r2 = select, addy = 0 ($4000) or 8 ($6000)
+	ldrb_ r1,dma_blocks_total
+	cmp r1,#0
+	bne mbc6_hdma
+mbc6_rom_:
+	tst r2,#8
+	ldrne r0,=mbc6_erased		@flash: reads as erased, also for DMA and instruction fetch
+	bne 0f
+	ldr_ r1,rommask
+	and r1,r1,r0,lsl#13
+	ldr r2,=INSTANT_PAGES
+	mov r0,r1,lsr#14
+	ldr r0,[r2,r0,lsl#2]
+	and r1,r1,#0x2000
+	add r0,r0,r1
+0:	sub r0,r0,#0x4000
+	sub r0,r0,addy,lsl#10		@$6000 window: 8 << 10 = $2000
+	add r1,globalptr,addy
+	str r0,[r1,#memmap_tbl+16]
+	str r0,[r1,#memmap_tbl+20]
+	b_long flush
+mbc6_hdma:	@an HBlank DMA from this window is pending: the game starts it in HBlank, where the
+	@first block moves at once, and maps the old bank back right after (the font in the minigame
+	@list). Satoru moves HBlank DMA blocks at line starts later: move them now, from this bank.
+	ldr r1,=_dma_src
+	ldrh r1,[r1]
+	mov r1,r1,lsr#13
+	sub r1,r1,#2
+	cmp r1,addy,lsr#3
+	bne mbc6_rom_
+	stmfd sp!,{r0-r3,addy,lr}
+	mov r1,#0
+	strb_ r1,dma_blocks_remaining
+	ldrb_ r0,dma_blocks_total
+	strb_ r1,dma_blocks_total
+	mov r0,r0,lsl#4
+	blx_long DoDma
+	ldmfd sp!,{r0-r3,addy,lr}
+	b mbc6_rom_
+@----------------------------------------------------------------------------
+mbc6_ram:	@cart RAM: enable (mapperdata+2), 4KB banks of $A000 and $B000 (mapperdata+4/5)
+@----------------------------------------------------------------------------
+	ldrb_ r0,mapperdata+2
+	and r0,r0,#0x0F
+	cmp r0,#0x0A
+	ldrne r1,=empty_W
+	ldrne r2,=empty_W
+	ldreq_ r1,sramwptr
+	ldreq r2,=mbc6_WB0
+	str_ r1,writemem_tbl+40
+	str_ r2,writemem_tbl+44
+	ldrne r1,=empty_R
+	ldrne r2,=empty_R
+	ldreq r1,=mem_RA0
+	ldreq r2,=mbc6_RB0
+	str_ r1,readmem_tbl_-40
+	str_ r2,readmem_tbl_-44
+	ldr r2,=XGB_SRAM-0xA000
+	ldrb_ r0,mapperdata+4
+	and r0,r0,#7
+	add r0,r2,r0,lsl#12
+	str_ r0,memmap_tbl+40
+	ldrb_ r0,mapperdata+5
+	and r0,r0,#7
+	add r0,r2,r0,lsl#12
+	sub r0,r0,#0x1000
+	str_ r0,memmap_tbl+44
+	b_long flush
+@----------------------------------------------------------------------------
+mbc6_RB0:	@$B000-$BFFF read
+@----------------------------------------------------------------------------
+	ldr_ r1,memmap_tbl+44
+	ldrb r0,[r1,addy]
+	mov pc,lr
+@----------------------------------------------------------------------------
+mbc6_WB0:	@$B000-$BFFF write: the address as seen from the $A000 window's pointer, then
+@----------------------------------------------------------------------------
+	@the cart RAM writer of $A000 (sram_W, or sram_W3/sram_W4, which also keep the save)
+	ldr_ r1,memmap_tbl+44
+	ldr_ r2,memmap_tbl+40
+	sub r1,r1,r2
+	add addy,addy,r1
+	ldr_ pc,sramwptr
+	.ltorg
+	.pushsection .rodata
+	.balign 4
+mbc6_erased:	@an 8KB flash bank, erased
+	.fill 0x2000,1,0xFF
+	.popsection
+
+@----------------------------------------------------------------------------
 mmm01init:
 mbc4init:
-mbc6init:
 @----------------------------------------------------------------------------
 	.word RamEnable,map4567_,void,void
 

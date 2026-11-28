@@ -164,21 +164,21 @@ sram_W4:	@32KB cart RAM write while it is not written through (32K GBA SRAM, or 
 set_sram_writer:	@void set_sram_writer(int mode): cart RAM writes of a 32KB game
 @----------------------------------------------------------------------------
 	@go to sram_W (0), sram_W3 (1: live32) or sram_W4 (2: auto save)
-	stmfd sp!,{globalptr,lr}
-	ldr globalptr,=GLOBAL_PTR_BASE
+	ldr r12,=GLOBAL_PTR_BASE	@(r12 for globalptr: called from C only)
 	ldr r1,=sram_W
 	cmp r0,#1
 	ldreq r1,=sram_W3
 	cmp r0,#2
 	ldreq r1,=sram_W4
-	ldr_ r0,sramwptr
-	str_ r1,sramwptr
-	ldr_ r2,writemem_tbl+40
+	ldr r0,[r12,#sramwptr]
+	str r1,[r12,#sramwptr]
+	ldr r2,[r12,#writemem_tbl+40]
 	cmp r2,r0			@cart RAM enabled right now: switch its handler too
 	bne 0f
-	str_ r1,writemem_tbl+40
-	str_ r1,writemem_tbl+44
-0:	ldmfd sp!,{globalptr,lr}
+	str r1,[r12,#writemem_tbl+40]
+0:	ldr r2,[r12,#writemem_tbl+44]	@$B000 on its own: MBC6 has a handler there that calls sramwptr
+	cmp r2,r0
+	streq r1,[r12,#writemem_tbl+44]
 	bx lr
 	.ltorg
 

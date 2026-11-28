@@ -113,8 +113,8 @@ void VRAM_CODE DoDma(int byteCountRemaining)
 		
 		if (src < 0x8000)
 		{
-			srcBlock &= 0xC000;
-			srcEndBlock &= 0xC000;
+			srcBlock &= 0xE000;	//8KB: MBC6 maps $4000 and $6000 separately
+			srcEndBlock &= 0xE000;
 		}
 		
 		if (srcEndBlock != srcBlock)

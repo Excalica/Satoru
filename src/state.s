@@ -276,6 +276,10 @@ AfterLoadState:
 	ldrb_ r0,cartflags
 	tst r0,#MBC_TIL
 	blne_long MBC7restore	@MBC7: its registers, not cart RAM
+	ldr_ r0,rombase
+	ldrb r0,[r0,#0x147]
+	cmp r0,#0x20			@MBC6: its two ROM and two RAM windows
+	bleq_long mbc6_restore
 	
 	adr_ r2,cpuregs
 	stmia r2,{gb_flg-gb_pc,gb_sp}

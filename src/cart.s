@@ -88,6 +88,7 @@ mappertbl:
 	.word 0x1C,mbc5init
 	.word 0x1D,mbc5init
 	.word 0x1E,mbc5init
+	.word 0x20,mbc6init
 	.word 0x22,mbc7init
 
 @	DCD 0xFC,camerainit
@@ -129,7 +130,7 @@ mbcflagstbl:
 	.byte MBC_RUM|MBC_RAM
 	.byte MBC_RUM+MBC_RAM+MBC_SAV
 	.byte 0
-	.byte 0				@0x20
+	.byte MBC_RAM|MBC_SAV		@0x20 MBC6
 	.byte 0
 	.byte MBC_RAM|MBC_SAV
 	.byte 0
