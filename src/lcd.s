@@ -4765,6 +4765,10 @@ ff44_ld_a_c:
 ff44_ld_a:
 	ldrb r1,[gb_pc,#0]
 	ldrb r2,[gb_pc,#2]
+	@or a / and a  B7 / A7
+	cmp r1,#0xB7
+	cmpne r1,#0xA7
+	beq .L_or_a
 	@cp xx  FE xx
 	cmp r1,#0xFE
 	beq .L_cp_x
@@ -4808,6 +4812,26 @@ ff44_ld_a:
 	cmp r2,#0x28  @jr z: wait while LY is this line (LEGO Racers' LY=LYC handlers)
 	ldreq r1,=ff44_want_ne_x_handler
 	b ff44_install_handler
+
+.L_or_a:
+	@ld a,(LY) \ or a \ jr nz,-5: waits for line 0 (Doug's Big Game); jr z,-5: while line 0
+	cmp r2,#0xFB
+	bne ff44_not_supported
+	ldrb r1,[gb_pc,#1]
+	cmp r1,#0x20
+	ldreq r1,=ff44_want_eq_0_handler
+	beq ff44_install_handler
+	cmp r1,#0x28
+	ldreq r1,=ff44_want_ne_0_handler
+	beq ff44_install_handler
+	b ff44_not_supported
+ff44_want_eq_0_handler:
+	mov r1,#0
+	b_long ff44_want_eq
+ff44_want_ne_0_handler:
+	cmp r0,#0
+	andeq cycles,cycles,#CYC_MASK
+	bx lr
 
 .L_cp_x_jp:
 	@ld a,(LY) \ cp xx \ jp cc,T with T this ld: as jr cc,-6 (Bibi Blocksberg: jp nz)
