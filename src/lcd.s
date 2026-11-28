@@ -4731,7 +4731,28 @@ FF44_analyze_code:
 	@cp (hl)  BE
 	cmp r2,#0xBE
 	beq ff44_cp_hl
+	@ld a,(FF00+c)  F2, c = $44
+	cmp r2,#0xF2
+	beq ff44_ld_a_c
 	b ff44_not_supported
+ff44_ld_a_c:
+	@ld a,(c) \ cp xx \ jr nc,+2 \ jr nz,-7: waits for LY >= xx (Gold and Glory)
+	and r1,gb_bc,#0x00FF0000
+	cmp r1,#0x00440000
+	bne ff44_not_supported
+	ldrb r1,[gb_pc]
+	ldrb r2,[gb_pc,#2]
+	cmp r1,#0xFE
+	cmpeq r2,#0x30
+	ldreqb r1,[gb_pc,#3]
+	ldreqb r2,[gb_pc,#4]
+	cmpeq r1,#0x02
+	cmpeq r2,#0x20
+	ldreqb r1,[gb_pc,#5]
+	cmpeq r1,#0xF9
+	bne ff44_not_supported
+	ldr r1,=ff44_want_ge_x_handler
+	b ff44_install_handler
 ff44_ld_a:
 	ldrb r1,[gb_pc,#0]
 	ldrb r2,[gb_pc,#2]
@@ -4753,8 +4774,10 @@ ff44_ld_a:
 	beq .L_cp_e
 	b ff44_not_supported
 .L_cp_x:
-	cmp r2,#0xDA			@jp c
-	beq .L_cp_x_jpc
+	cmp r2,#0xC2			@jp nz / jp c / jp nc
+	cmpne r2,#0xDA
+	cmpne r2,#0xD2
+	beq .L_cp_x_jp
 	ldrb r1,[gb_pc,#3]
 	@branch value of -6 (FA)
 	cmp r1,#0xFA
@@ -4770,6 +4793,29 @@ ff44_ld_a:
 	ldreq r1,=ff44_want_ne_x_handler
 	b ff44_install_handler
 
+.L_cp_x_jp:
+	@ld a,(LY) \ cp xx \ jp cc,T with T this ld: as jr cc,-6 (Bibi Blocksberg: jp nz)
+	stmfd sp!,{r3}
+	ldrb r1,[gb_pc,#3]
+	ldrb r3,[gb_pc,#4]
+	orr r1,r1,r3,lsl#8		@T
+	ldr_ r3,lastbank
+	sub r3,gb_pc,r3
+	sub r3,r3,#2			@GB address of the ld
+	cmp r1,r3
+	ldmfd sp!,{r3}
+	beq 0f
+	cmp r2,#0xDA
+	beq .L_cp_x_jpc
+	b ff44_not_supported
+0:	ldr r1,=ff44_null_handler
+	cmp r2,#0xC2
+	ldreq r1,=ff44_want_eq_x_handler
+	cmp r2,#0xDA
+	ldreq r1,=ff44_want_ge_x_handler
+	cmp r2,#0xD2
+	ldreq r1,=ff44_want_lt_x_handler
+	b ff44_install_handler
 .L_cp_x_jpc:
 	@ld a,(LY) \ cp xx \ jp c,T, T the STAT poll just before it, ld a,(STAT) \ and 3 \
 	@cp 3 \ jp nz,T: waits for line xx (Antz World Sportz, Alone in the Dark: VBlank). With
