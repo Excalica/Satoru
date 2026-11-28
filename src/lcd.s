@@ -4018,6 +4018,9 @@ FF41_more:
 	ldrb r0,[gb_pc]
 	ldrb r1,[gb_pc,#1]
 	ldrb r2,[gb_pc,#2]
+	cmp r0,#0xCB			@bit 0,a \ jr z|nz,-5 (Barbie Pet Rescue: mode 3, then HBlank)
+	cmpeq r1,#0x47
+	beq .L_ld_a_c_bit0
 	cmp r0,#0xE6
 	cmpeq r1,#0x02
 	cmpeq r2,#0x28
@@ -4037,6 +4040,47 @@ FF41_more:
 	ldreq r12,=FF41_want_not_mode1_8
 	beq add_handler
 	b ff41_notsupported
+
+.L_ld_a_c_bit0:
+	ldrb r0,[gb_pc,#3]
+	cmp r0,#0xFB
+	bne ff41_notsupported
+	cmp r2,#0x28			@jr z: until bit 0 (mode 3 or 1)
+	ldreq r12,=FF41_want_bit0_7
+	beq add_handler
+	cmp r2,#0x20			@jr nz: while bit 0 (until mode 0 or 2)
+	ldreq r12,=FF41_want_nobit0_7
+	beq add_handler
+	b ff41_notsupported
+FF41_want_bit0_7:	@ROM: ld a,(c) \ bit 0,a \ jr z,-5 (7 M-cycles a pass) waits for mode 3 (or 1):
+	@mode 2 skips whole passes to mode 3, mode 0 to the end of the line
+	ldr r1,=0x00072493
+	and r2,r0,#3
+	tst r2,#1
+	bxne lr
+	cmp r2,#2
+	ldrne pc,=stealcycles
+	ldr r2,=FF41_modify2
+	ldr r2,[r2]			@cmp cycles,#(start of mode 2), as FF41_want_mode3_11
+	stmfd sp!,{r3}
+	and r3,r2,#0xF00
+	and r2,r2,#0xFF
+	mov r3,r3,lsr#7
+	mov r2,r2,ror r3
+	ldmfd sp!,{r3}
+	subs r2,cycles,r2
+	bxlt lr
+	ldr pc,=FF41_steal_r2
+FF41_want_nobit0_7:	@ROM: ld a,(c) \ bit 0,a \ jr nz,-5 waits while mode 3 (or 1): mode 3 skips
+	@whole passes to mode 0, mode 1 to the end of the line
+	ldr r1,=0x00072493
+	and r2,r0,#3
+	cmp r2,#3
+	ldreq pc,=FF41_hack_setmode0
+	cmp r2,#1
+	ldreq pc,=stealcycles
+	bx lr
+	.ltorg
 
 .L_ld_a_c_and2:
 	@ld a,(ff00+c) \ and 2 \ jr z,-5 \ ld a,(ff00+c) \ and 2 \ jr nz: waits for the end of
