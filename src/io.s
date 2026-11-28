@@ -266,6 +266,10 @@ _HRAM_R:@		(FF80-FFFF)
 @----------------------------------------------------------------------------
 	adr_ r1,xgb_hram-0x80
 	ldrb r0,[r1,r2]
+	ldrb r1,[gb_pc]			@and a / or a next: maybe a loop waiting for an interrupt
+	cmp r1,#0xA7			@to change this byte (hram_poll)
+	cmpne r1,#0xB7
+	bleq_long hram_poll
 _after_IO_High_R:
 	mov gb_a,r0,lsl#24
 	fetch 12
@@ -287,10 +291,41 @@ _HRAM_R_2:@		(FF80-FFFF)
 @----------------------------------------------------------------------------
 	adr_ r1,xgb_hram-0x80
 	ldrb r0,[r1,r2]
+	ldrb r1,[gb_pc]			@as _HRAM_R, for ld a,($FF00+c)
+	cmp r1,#0xA7
+	cmpne r1,#0xB7
+	bleq_long hram_poll_c
 _after_IO_High_R_2:
 	mov gb_a,r0,lsl#24
 	fetch 8
 
+
+	.pushsection .text
+@----------------------------------------------------------------------------
+hram_poll:	@ldh a,(n) of HRAM followed by and a / or a: a loop that only waits for an
+	@interrupt to change the byte ("ldh a,(n) / and a / jr z|nz,-5", 3D Pocket Pool's vblank flag
+	@with ld a,($FF00+c): hram_poll_c, jr -4) ends the line, as interrupts only come between
+	@lines. in: r0 = the byte, gb_pc at the and/or. Changes r1, r2
+@----------------------------------------------------------------------------
+	mov r2,#0xFB
+	b 0f
+hram_poll_c:
+	mov r2,#0xFC
+0:	ldrb r1,[gb_pc,#2]		@the jr back to the read?
+	cmp r1,r2
+	bxne lr
+	ldrb r1,[gb_pc,#1]
+	cmp r1,#0x28			@jr z: loops while the byte is 0
+	cmpeq r0,#0
+	beq 1f
+	cmp r1,#0x20			@jr nz: loops while it is not 0
+	bxne lr
+	cmp r0,#0
+	bxeq lr
+1:	and cycles,cycles,#CYC_MASK	@end the line
+	bx lr
+	.ltorg
+	.popsection
 
 @----------------------------------------------------------------------------
 IO_R:		@I/O read
