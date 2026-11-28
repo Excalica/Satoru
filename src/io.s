@@ -301,23 +301,52 @@ _after_IO_High_R_2:
 	.pushsection .text
 @----------------------------------------------------------------------------
 hram_poll:	@ldh a,(n) of HRAM with a jr -5 two bytes on (ld a,($FF00+c): jr -4): a loop
-	@"ldh a,(n) / and a|or a / jr z|nz" that only waits for an interrupt to change the byte
-	@(3D Pocket Pool's vblank flag) ends the line, as interrupts only come between lines.
-	@in: r0 = the byte, gb_pc after the read. Changes r1
+	@"ldh a,(n) / and a|or a|cp r / jr cc" that only waits for an interrupt to change the byte
+	@(3D Pocket Pool's vblank flag; Rugrats: cp b / jr c, a frame counter) ends the line while
+	@the jr is taken, as interrupts only come between lines and nothing else in the loop changes.
+	@in: r0 = the byte, gb_pc after the read. Changes r1, r2
 @----------------------------------------------------------------------------
 hram_poll_check:
-	ldrb r1,[gb_pc]			@and a / or a
-	cmp r1,#0xA7
+	ldrb r1,[gb_pc]
+	cmp r1,#0xA7			@and a / or a: test A against 0
 	cmpne r1,#0xB7
+	moveq r2,#0
+	beq 2f
+	sub r2,r1,#0xB8			@cp r (not cp (hl)): B C D E H L - A
+	cmp r2,#7
+	cmpne r2,#6
+	bhs 3f
+	mov r1,gb_hl
+	cmp r2,#4
+	movlo r1,gb_de
+	cmp r2,#2
+	movlo r1,gb_bc
+	tst r2,#1
+	movne r1,r1,lsl#8
+	mov r2,r1,lsr#24
+2:	ldrb r1,[gb_pc,#1]		@the jr: is it taken? (A = r0, compared with r2)
+	cmp r1,#0x28			@jr z
+	beq 4f
+	cmp r1,#0x20			@jr nz
+	beq 5f
+	cmp r1,#0x38			@jr c: A < r
+	beq 6f
+	cmp r1,#0x30			@jr nc
 	bxne lr
-	ldrb r1,[gb_pc,#1]
-	cmp r1,#0x28			@jr z: loops while the byte is 0
-	cmpeq r0,#0
-	beq 1f
-	cmp r1,#0x20			@jr nz: loops while it is not 0
+	cmp r0,r2
+	bxlo lr
+	b 1f
+3:	bxne lr				@cp a: always z, nc
+	mov r2,r0
+	b 2b
+4:	cmp r0,r2
 	bxne lr
-	cmp r0,#0
+	b 1f
+5:	cmp r0,r2
 	bxeq lr
+	b 1f
+6:	cmp r0,r2
+	bxhs lr
 1:	and cycles,cycles,#CYC_MASK	@end the line
 	bx lr
 @----------------------------------------------------------------------------
