@@ -3607,7 +3607,18 @@ gb_oam_is_clean:
 	cmp r0,#1
 	@fast mode overrides vblank system
 	ldrneb_ r0,vblank_happened
-	movs r0,r0
+	ldr_ r1,scanlinehook		@full screen (fullscreen.s) reads the tiles' dirty bits itself
+	ldr r2,=full_line_hook		@(fs_vramcheck): nothing here takes them, only the wait
+	cmp r1,r2
+	ldrne r2,=fs_idle_hook
+	cmpne r1,r2
+	bne 0f
+	cmp r0,#0
+	beq reenable_vblank
+	mov r0,#0
+	strb_ r0,vblank_happened
+	b after_wait
+0:	movs r0,r0
 	beq dirty_ok_and_wait
 	
 	@dma mode 2 (SHANTAE): store dma tiles as recent tiles
