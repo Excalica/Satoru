@@ -273,8 +273,8 @@ def rom_title(rom):
 
 def cart_ram_size(rom):
     """Bytes Satoru keeps for this cart's RAM (save_new_sram), or 0."""
-    if rom[0x147] in (5, 6):
-        return 512                      # MBC2: 512 x 4 bits
+    if rom[0x147] in (5, 6, 0x22):
+        return 512                      # MBC2: 512 x 4 bits; MBC7: 256 or 512-byte EEPROM
     return {1: 0x2000, 2: 0x2000, 3: 0x8000, 4: 0x8000}.get(rom[0x149], 0)
 
 
