@@ -4779,6 +4779,9 @@ ff44_ld_a:
 	cmpne r2,#0xD2
 	beq .L_cp_x_jp
 	ldrb r1,[gb_pc,#3]
+	cmp r1,#0xE7			@jr nz,-25 (Pooh and Tigger)
+	cmpeq r2,#0x20
+	beq .L_cp_x_pooh
 	@branch value of -6 (FA)
 	cmp r1,#0xFA
 	bne ff44_not_supported
@@ -4816,6 +4819,31 @@ ff44_ld_a:
 	cmp r2,#0xD2
 	ldreq r1,=ff44_want_lt_x_handler
 	b ff44_install_handler
+.L_cp_x_pooh:
+	@T: ld a,(LCDC) \ add a \ ret nc \ ld a,1 \ ld (VBK),a \ ld a,(nn) \ ld c,a \ ld hl,nn \
+	@cp 0 \ jr z,out \ ld a,(LY) \ cp xx \ jr nz,T (Pooh and Tigger's Hunny Safari): each pass
+	@the same, the flag at nn changes in its interrupts (at line ends here)
+	sub r1,gb_pc,#2+0x13		@T
+	stmfd sp!,{r3-r5}
+	adr r3,.L_pooh_bytes
+	mov r4,#0
+1:	ldrb r2,[r3,r4]
+	cmp r2,#0xFF			@any byte
+	ldrneb r2,[r1,r4]
+	ldrneb r5,[r3,r4]
+	cmpne r2,r5
+	bne 2f
+	add r4,r4,#1
+	cmp r4,#18
+	bne 1b
+	ldmfd sp!,{r3-r5}
+	ldr r1,=ff44_want_eq_x_handler
+	b ff44_install_handler
+2:	ldmfd sp!,{r3-r5}
+	b ff44_not_supported
+.L_pooh_bytes:
+	.byte 0xF0,0x40,0x87,0xD0,0x3E,0x01,0xE0,0x4F,0xFA,0xFF,0xFF,0x4F,0x21,0xFF,0xFF,0xFE,0x00,0x28
+	.align 2
 .L_cp_x_jpc:
 	@ld a,(LY) \ cp xx \ jp c,T, T the STAT poll just before it, ld a,(STAT) \ and 3 \
 	@cp 3 \ jp nz,T: waits for line xx (Antz World Sportz, Alone in the Dark: VBlank). With
