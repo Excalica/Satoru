@@ -122,9 +122,11 @@ class Session:
         return d
 
     def menu(self):
-        """Open Satoru's menu (L+R) and close it again (B)."""
+        """Open Satoru's menu (hold L, then Select) and close it again (B)."""
         self.h.frames(60)
-        self.press(KEY_L | KEY_R, hold=6, after=90)
+        self.h.cmd("keys %x" % KEY_L)
+        self.h.frames(4)
+        self.press(KEY_L | KEY_SELECT, hold=6, after=90)
         self.press(KEY_B, hold=6, after=90)
 
     def hotkey(self, second, shot=None):
