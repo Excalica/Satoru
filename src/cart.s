@@ -92,7 +92,7 @@ mappertbl:
 	.word 0x22,mbc7init
 
 @	DCD 0xFC,camerainit
-@	DCD 0xFD,tama5init
+	.word 0xFD,tama5init
 	.word 0xFE,huc3init
 	.word 0xFF,huc1init
 @	DCD 0x00,mbc6init
@@ -265,6 +265,9 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	moveq r0,#5 @invalid value used just for mbc2 and mbc7
 	
 	ldrneb r0,[r3,#0x149]	@get ram size.
+	ldrb r1,[r3,#0x147]
+	cmp r1,#0xFD		@TAMA5: its 32 bytes of RAM and the clock are kept as 2KB of cart RAM (tama5.c)
+	moveq r0,#1
 	strb_ r0,sramsize		@(5 for mbc2 and mbc7, which the save code sizes as 512 bytes)
 	
 	adr r1,rammasktbl

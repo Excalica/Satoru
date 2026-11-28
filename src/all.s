@@ -11,6 +11,7 @@
 	#include "memory.s"
 	#include "cart.s"
 	#include "mappers.s"
+	#include "tama5.s"
 	#include "lcd.s"
 	#include "io.s"
 	#include "sound.s"

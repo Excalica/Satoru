@@ -161,6 +161,10 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
   Game Boy (it leans in gradually, like the sensor) and B flicks it (Kirby jumps); hold R to give the
   game the D-pad instead (Kirby looks around the stage). In Command Master it is the other way round: the
   D-pad goes to the game, and R + D-pad tilts.
+- MBC6 (Net de Get - Minigame @ 100): two ROM and two RAM windows; its flash (downloaded minigames)
+  reads as empty.
+- TAMA5 (Tamagotchi 3) with its clock: kept in the save, and caught up from the GBA cart's clock if
+  there is one.
 
 ## Compatibility
 

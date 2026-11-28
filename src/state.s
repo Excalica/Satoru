@@ -287,6 +287,7 @@ AfterLoadState:
 	ldrb r0,[r0,#0x147]
 	cmp r0,#0x20			@MBC6: its two ROM and two RAM windows
 	bleq_long mbc6_restore
+	bl_long tama5_afterload	@(TAMA5: its own $A000-$BFFF handlers)
 	
 	adr_ r2,cpuregs
 	stmia r2,{gb_flg-gb_pc,gb_sp}
