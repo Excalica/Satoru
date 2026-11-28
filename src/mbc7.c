@@ -12,8 +12,8 @@
 //dumps of the cart and in mGBA. The save is XGB_SRAM (sramsize 5, 512 bytes, as MBC2's RAM).
 //
 //Tilt: the GBA has no accelerometer. The D-pad tilts the cart and is hidden from the game, unless
-//L or R is held, which gives the game the D-pad (Kirby looks around the stage with it, and picks a
-//file). Command Master is a D-pad game: there the D-pad goes to the game, and L or R + D-pad tilts.
+//R is held, which gives the game the D-pad (Kirby looks around the stage with it, and picks a
+//file). Command Master is a D-pad game: there the D-pad goes to the game, and R + D-pad tilts.
 //The tilt ramps towards the D-pad's direction (TILT_STEP per frame) so that it acts like an analog
 //sensor; it is sampled whenever the game latches it. While the D-pad tilts, B also flicks the cart
 //(a short jolt towards the player, FLICK_FRAMES latches): that makes Kirby jump. B still goes to the

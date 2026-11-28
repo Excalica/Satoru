@@ -78,11 +78,16 @@ Pixelgenaue Darstellung ist kein Ziel.
   wurden (Moorhuhn 2 lädt seine Sprites dreimal pro Bild).
 
 ### Menü
-Das Menü öffnet sich mit L+R; B oder L+R schließen es wieder. Das Spiel wird dahinter schwarz ausgeblendet;
+Das Menü öffnet sich mit Select+L (zuerst L halten, dann sieht das Spiel kein Select); B schließt es wieder. Das Spiel wird dahinter schwarz ausgeblendet;
 jeder Menüpunkt hat eine farbige Kachel, und die Schrift hat einen schwarzen Hintergrund, damit sie lesbar
 bleibt. In den Anzeige-Einstellungen blendet das Spiel nach jeder Änderung (Palette, Gamma, Farben) 2
 Sekunden lang ein und zeigt das Ergebnis. Der letzte Punkt, **Credits**, nennt die Personen und Projekte,
 auf denen Satoru aufbaut.
+
+**Tasten im Spiel:** Select+L öffnet das Menü; L+Links schaltet sofort zum nächsten Bildmodus (Normal, Full,
+Full 4:3, Full 10:9); R+Select legt einen Quicksave an, R+Start lädt ihn; L+Start schaltet das Tempo
+(normal, ohne Bildbremse, Zeitlupe). Solange nur L oder nur R gehalten wird, sieht das Spiel kein Select
+und Start, und solange L gehalten wird, kein Links.
 
 **Sprachen:** English (Englisch), Deutsch, Espanol (Spanisch), Francais (Französisch) und Italiano
 (Italienisch). Den dritten Punkt im Hauptmenü (*Language* bzw. *Sprache*) wählen und A drücken, um zur
@@ -239,7 +244,7 @@ jedes Spiels, LZO-gepackt und über eine Prüfsumme der ersten 16 KB des ROMs ge
 | Cart-RAM des Spiels | 64 KB GBA-SRAM | 32 KB GBA-SRAM |
 |---|---|---|
 | bis 8 KB | direkt geschrieben | direkt geschrieben |
-| 32 KB | direkt geschrieben, wenn Savestates und andere Spielstände in die ersten 32 KB passen | beim Öffnen des Menüs (L+R) gepackt, und durch den Auto-Save, wenn das Spiel sein Cart-RAM abschaltet |
+| 32 KB | direkt geschrieben, wenn Savestates und andere Spielstände in die ersten 32 KB passen | beim Öffnen des Menüs (Select+L) gepackt, und durch den Auto-Save, wenn das Spiel sein Cart-RAM abschaltet |
 | 64 KB (MBC30) | eigener Modus, siehe oben | nicht unterstützt |
 
 **SuperChis / SuperCard (SuperFW)**: noch nicht auf Hardware getestet. SuperFW hält den Spielstand im SRAM des Moduls und

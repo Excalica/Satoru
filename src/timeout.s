@@ -40,13 +40,19 @@ line0:
 
 	adr lr,line0x		@return here after doing L/R + SEL/START
 
-	tst r1,#0x300		@if L or R was pressed
-	tstne r0,#0x100
-	tstne r0,#0x200		@and both L+R are held..
+	tst r1,#0x204		@if L or SELECT was pressed
+	tstne r0,#0x200
+	tstne r0,#0x004		@and both L+SELECT are held..
 	ldrne r1,=ui
 	bxne r1			@do menu
 
+	tst r1,#0x20		@LEFT pressed while L is held:
+	tstne r0,#0x200
+	ldrne r1,=display_hotkey	@next screen mode (ui.c)
+	bxne r1
 
+	tst r0,#0x200
+	bicne r0,r0,#0x20		@L: hide LEFT (L+LEFT: screen mode)
 	ands r3,r0,#0x300		@if either L or R is pressed (not both)
 	eornes r3,r3,#0x300
 	bicne r0,r0,#0x0c		@	hide sel,start from NES

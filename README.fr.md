@@ -83,10 +83,15 @@ parfait au pixel près n'est pas un objectif.
   lesquelles elle a été chargée (Moorhuhn 2 charge ses sprites trois fois par image).
 
 ### Menu
-Le menu s'ouvre avec L+R ; B ou L+R le referment. Le jeu s'assombrit jusqu'au noir derrière lui ; chaque
+Le menu s'ouvre avec Select+L (maintenez d'abord L, ainsi le jeu ne voit pas Select) ; B le referme. Le jeu s'assombrit jusqu'au noir derrière lui ; chaque
 entrée a une tuile de couleur, et le texte a un fond noir pour rester lisible. Dans Affichage, le jeu
 apparaît pendant 2 secondes après chaque changement (palette, gamma, couleurs) pour montrer le résultat. La
 dernière entrée, **Credits**, cite les personnes et projets sur lesquels Satoru s'appuie.
+
+**Boutons en jeu :** Select+L ouvre le menu ; L+Gauche passe tout de suite au mode d'écran suivant
+(Normal, Full, Full 4:3, Full 10:9) ; R+Select fait une sauvegarde rapide et R+Start la charge ; L+Start
+change la vitesse (normale, sans limite d'images, ralenti). Tant que seul L ou seul R est maintenu, le jeu
+ne voit ni Select ni Start, et tant que L est maintenu, il ne voit pas Gauche.
 
 **Langues :** English (anglais), Deutsch (allemand), Espanol (espagnol), Francais et Italiano (italien).
 Sélectionnez la troisième entrée du menu principal (*Language*) et appuyez sur A pour passer à la langue
@@ -248,7 +253,7 @@ et la RAM de cartouche de chaque jeu, compressés avec LZO et retrouvés grâce 
 | RAM de cartouche du jeu | SRAM GBA de 64 Ko | SRAM GBA de 32 Ko |
 |---|---|---|
 | jusqu'à 8 Ko | écrite directement | écrite directement |
-| 32 Ko | écrite directement, si les états de sauvegarde et les autres sauvegardes tiennent dans les 32 premiers Ko | compressée à l'ouverture du menu (L+R) et par la sauvegarde automatique quand le jeu désactive sa RAM de cartouche |
+| 32 Ko | écrite directement, si les états de sauvegarde et les autres sauvegardes tiennent dans les 32 premiers Ko | compressée à l'ouverture du menu (Select+L) et par la sauvegarde automatique quand le jeu désactive sa RAM de cartouche |
 | 64 Ko (MBC30) | mode propre, voir plus haut | non pris en charge |
 
 **SuperChis / SuperCard (SuperFW)** : pas encore testé sur du matériel. SuperFW garde la sauvegarde dans la

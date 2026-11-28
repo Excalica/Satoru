@@ -73,10 +73,15 @@ not a goal.
   loads its sprites three times a frame).
 
 ### Menu
-Open the menu with L+R; B or L+R close it again. The game fades to black behind it; each entry has a
+Open the menu with Select+L (hold L first, so the game doesn't see Select); B closes it again. The game fades to black behind it; each entry has a
 coloured tile, and the text has a black background so it stays readable. In Display the game fades in for 2
 seconds after each change (palette, gamma, colours) to show the result. The last entry, **Credits**, lists
 the people and projects Satoru builds on.
+
+**Buttons in a game:** Select+L opens the menu; L+Left switches to the next screen mode (Normal, Full,
+Full 4:3, Full 10:9) at once; R+Select makes a quick save and R+Start loads it; L+Start steps the speed
+(normal, no frame limit, slow motion). While L or R is held alone, the game doesn't see Select and Start,
+and while L is held it doesn't see Left.
 
 **Languages:** English, Deutsch (German), Espanol (Spanish), Francais (French) and Italiano (Italian).
 Select the third entry of the main menu (*Language*) and press A to step to the next language. The
@@ -153,9 +158,9 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 - MBC1 mode 1 and MBC1M, MBC2 with built-in RAM, HuC-1, HuC-3 with clock, MBC3 clock, MBC30; MBC5 starts
   with ROM bank 1 (Fort Boyard).
 - MBC7 (Kirby Tilt 'n' Tumble, Command Master): accelerometer and EEPROM save. The D-pad tilts the
-  Game Boy (it leans in gradually, like the sensor) and B flicks it (Kirby jumps); hold L or R to give the
+  Game Boy (it leans in gradually, like the sensor) and B flicks it (Kirby jumps); hold R to give the
   game the D-pad instead (Kirby looks around the stage). In Command Master it is the other way round: the
-  D-pad goes to the game, and L or R + D-pad tilts.
+  D-pad goes to the game, and R + D-pad tilts.
 
 ## Compatibility
 
@@ -236,7 +241,7 @@ game's cart RAM, LZO-packed and found by a checksum of the ROM's first 16 KB.
 | Game's cart RAM | 64 KB GBA SRAM | 32 KB GBA SRAM |
 |---|---|---|
 | up to 8 KB | written directly | written directly |
-| 32 KB | written directly, if save states and other saves fit in the first 32 KB | packed when the menu opens (L+R), and by the auto-save when the game switches its cart RAM off |
+| 32 KB | written directly, if save states and other saves fit in the first 32 KB | packed when the menu opens (Select+L), and by the auto-save when the game switches its cart RAM off |
 | 64 KB (MBC30) | own mode, see above | not supported |
 
 **SuperChis / SuperCard (SuperFW)**: not tested on hardware yet. SuperFW keeps the save in the cart's SRAM and writes it to

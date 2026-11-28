@@ -879,6 +879,8 @@ joy0_W_live:	@the buttons now, handled as line0 and refreshNESjoypads do (L or R
 	ldrh r0,[r1]
 	eor r0,r0,#0xff
 	eor r0,r0,#0x300
+	tst r0,#0x200
+	bicne r0,r0,#0x20
 	ands r1,r0,#0x300
 	eornes r1,r1,#0x300
 	bicne r0,r0,#0x0c

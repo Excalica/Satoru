@@ -81,10 +81,15 @@ perfecta al píxel no es un objetivo.
   que se cargó (Moorhuhn 2 carga sus sprites tres veces por fotograma).
 
 ### Menú
-El menú se abre con L+R; B o L+R lo cierran. El juego se funde a negro detrás de él; cada entrada tiene una
+El menú se abre con Select+L (primero mantén L, así el juego no ve Select); B lo cierra. El juego se funde a negro detrás de él; cada entrada tiene una
 casilla de color, y el texto tiene fondo negro para que se lea bien. En Pantalla el juego aparece durante 2
 segundos tras cada cambio (paleta, gamma, colores) para mostrar el resultado. La última entrada,
 **Creditos**, nombra a las personas y proyectos en los que se basa Satoru.
+
+**Botones en un juego:** Select+L abre el menú; L+Izquierda pasa al siguiente modo de pantalla (Normal,
+Full, Full 4:3, Full 10:9) al instante; R+Select hace un guardado rápido y R+Start lo carga; L+Start cambia
+la velocidad (normal, sin límite de fotogramas, cámara lenta). Mientras solo L o solo R estén pulsados, el
+juego no ve Select ni Start, y mientras L esté pulsado no ve Izquierda.
 
 **Idiomas:** English (inglés), Deutsch (alemán), Espanol, Francais (francés) e Italiano. Selecciona la
 tercera entrada del menú principal (*Language*) y pulsa A para pasar al siguiente idioma. La elección se
@@ -242,7 +247,7 @@ RAM de cartucho de cada juego, comprimidos con LZO e identificados por una suma 
 | RAM de cartucho del juego | SRAM de GBA de 64 KB | SRAM de GBA de 32 KB |
 |---|---|---|
 | hasta 8 KB | escritura directa | escritura directa |
-| 32 KB | escritura directa, si los estados guardados y las demás partidas caben en los primeros 32 KB | se empaqueta al abrir el menú (L+R) y con el autoguardado cuando el juego desactiva la RAM del cartucho |
+| 32 KB | escritura directa, si los estados guardados y las demás partidas caben en los primeros 32 KB | se empaqueta al abrir el menú (Select+L) y con el autoguardado cuando el juego desactiva la RAM del cartucho |
 | 64 KB (MBC30) | modo propio, ver arriba | no compatible |
 
 **SuperChis / SuperCard (SuperFW)**: aún no probado en hardware. SuperFW guarda la partida en la SRAM del

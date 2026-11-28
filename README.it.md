@@ -81,10 +81,15 @@ perfetto al pixel non è un obiettivo.
   stata caricata (Moorhuhn 2 carica i suoi sprite tre volte per fotogramma).
 
 ### Menu
-Il menu si apre con L+R; B o L+R lo chiudono. Il gioco sfuma nel nero dietro di esso; ogni voce ha una
+Il menu si apre con Select+L (prima tieni premuto L, così il gioco non vede Select); B lo chiude. Il gioco sfuma nel nero dietro di esso; ogni voce ha una
 tessera colorata, e il testo ha uno sfondo nero per restare leggibile. In Schermo il gioco compare per 2
 secondi dopo ogni modifica (palette, gamma, colori) per mostrare il risultato. L'ultima voce, **Crediti**,
 elenca le persone e i progetti su cui si basa Satoru.
+
+**Tasti in gioco:** Select+L apre il menu; L+Sinistra passa subito alla modalità schermo successiva
+(Normal, Full, Full 4:3, Full 10:9); R+Select fa un salvataggio rapido e R+Start lo carica; L+Start cambia
+la velocità (normale, senza limite di fotogrammi, rallentatore). Finché è premuto solo L o solo R, il
+gioco non vede Select e Start, e finché è premuto L non vede Sinistra.
 
 **Lingue:** English (inglese), Deutsch (tedesco), Espanol (spagnolo), Francais (francese) e Italiano.
 Seleziona la terza voce del menu principale (*Language*) e premi A per passare alla lingua successiva. La
@@ -242,7 +247,7 @@ RAM della cartuccia di ogni gioco, compressi con LZO e riconosciuti tramite un c
 | RAM della cartuccia del gioco | SRAM GBA da 64 KB | SRAM GBA da 32 KB |
 |---|---|---|
 | fino a 8 KB | scritta direttamente | scritta direttamente |
-| 32 KB | scritta direttamente, se i salvataggi di stato e gli altri salvataggi stanno nei primi 32 KB | compressa all'apertura del menu (L+R) e dal salvataggio automatico quando il gioco disattiva la RAM della cartuccia |
+| 32 KB | scritta direttamente, se i salvataggi di stato e gli altri salvataggi stanno nei primi 32 KB | compressa all'apertura del menu (Select+L) e dal salvataggio automatico quando il gioco disattiva la RAM della cartuccia |
 | 64 KB (MBC30) | modalità propria, vedi sopra | non supportato |
 
 **SuperChis / SuperCard (SuperFW)**: non ancora testato su hardware. SuperFW tiene il salvataggio nella

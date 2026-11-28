@@ -1184,6 +1184,12 @@ void colorset()
 	color_correct_refresh();
 	transfer_palette();				//make new palette visible
 }
+void display_hotkey()	//L+Left in a game (timeout.s): the next screen mode, at once. Between full
+{				//screen modes only the scaling changes (full_vblank sets it every frame)
+	stretchmode = (stretchmode + 1) % 4;
+	if (stretchmode == 0)
+		full_leave();		//back to the tile display
+}
 void screenset()
 {
 	stretchmode = (stretchmode + 1) % 4;	//normal, full screen, 4:3, 10:9 (fullscreen.s; the note
