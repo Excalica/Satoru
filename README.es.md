@@ -250,7 +250,8 @@ En Windows: `copy /b satoru.gba + game.gbc game.gba`.
     make path/to/game.gbc [OUT=name.gba]                # -> game.gba
     make game1.gbc game2.gb game3.gbc [OUT=name.gba]    # -> compilation.gba
 
-Cada ROM se rellena o se recorta al tamaño de su cabecera; el resultado debe caber en 32 MB. Renombra
+Una ROM con la cabecera de 512 bytes de una copiadora delante se reconoce y arranca como sin ella
+(también cuando la carga el menú de un cartucho flash). Cada ROM se rellena o se recorta al tamaño de su cabecera; el resultado debe caber en 32 MB. Renombra
 antes los archivos con espacios en el nombre.
 
 ## Partidas

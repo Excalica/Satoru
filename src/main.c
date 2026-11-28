@@ -41,6 +41,18 @@ EWRAM_BSS u32 max_multiboot_size;		//largest possible multiboot transfer (init'd
 
 #define TRIM 0x4D495254
 
+//A Game Boy ROM dumped with a copier keeps the copier's 512-byte header in front of it (Battle Arena
+//Toshinden, FIFA Soccer '97, Home Alone 2, Mini 4 Boy in some sets): the cartridge header, with the
+//Nintendo logo at $104, then sits 512 bytes later. Only looked at when the ROMs are found (start,
+//ROM menu), also for a ROM a flash cart's menu put behind Satoru (EverDrive, EZ-Flash).
+#define GB_LOGO_ID 0x6666edce
+static u8 *skip_copier_header(u8 *p)
+{
+	if (*(u32*)(p+0x104)!=GB_LOGO_ID && *(u32*)(p+0x304)==GB_LOGO_ID)
+		return p+512;
+	return p;
+}
+
 //82048 is an upper bound on the save state size
 //The formula is an upper bound LZO estimate on worst case compression
 //#define WORSTCASE ((82048)+(82048)/64+16+4+64)
@@ -290,7 +302,7 @@ void C_entry()
 		#if USETRIM
 		if(*((u32*)p)==TRIM) p+=((u32*)p)[2];
 		#endif
-		if(*(u32*)(p+0x104)!=gbx_id) {
+		if(*(u32*)(skip_copier_header(p)+0x104)!=gbx_id) {
 			wantToSplash = true;
 			splashImage = (const u16*)textstart;
 			//splash();
@@ -312,6 +324,7 @@ void C_entry()
 			else
 			#endif
 			{
+				p=skip_copier_header(p);
 				q=p;
 				p+=(0x8000<<(*(p+0x148)));
 			}
@@ -651,7 +664,7 @@ u8 *findrom2(int n)
 {
 	u8 *p=textstart;
 #if POGOSHELL
-	if (pogoshell) return p;
+	if (pogoshell) return skip_copier_header(p);
 #endif
 	while(n--)
 	{
@@ -662,12 +675,18 @@ u8 *findrom2(int n)
 		}
 		else
 		{
+			p=skip_copier_header(p);
 			p+=(0x8000<<(*(p+0x148)));
 		}
 #else
+		p=skip_copier_header(p);
 		p+=(0x8000<<(*(p+0x148)));
 #endif
 	}
+#if USETRIM
+	if (*((u32*)p)!=TRIM)
+#endif
+		p=skip_copier_header(p);
 	return p;
 }
 

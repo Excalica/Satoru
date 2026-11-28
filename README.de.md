@@ -247,7 +247,8 @@ Unter Windows: `copy /b satoru.gba + spiel.gbc spiel.gba`.
     make pfad/zu/spiel.gbc [OUT=name.gba]               # -> spiel.gba
     make spiel1.gbc spiel2.gb spiel3.gbc [OUT=name.gba]  # -> compilation.gba
 
-Jedes ROM wird auf die Größe aus seinem Header aufgefüllt oder gekürzt; das Ergebnis muss in 32 MB passen.
+Ein ROM mit dem 512-Byte-Header eines Kopierers davor wird erkannt und startet wie ohne ihn (auch
+wenn das Menü eines Flash-Moduls es lädt). Jedes ROM wird auf die Größe aus seinem Header aufgefüllt oder gekürzt; das Ergebnis muss in 32 MB passen.
 Dateinamen mit Leerzeichen vorher umbenennen.
 
 ## Spielstände

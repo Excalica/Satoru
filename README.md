@@ -240,7 +240,8 @@ On Windows: `copy /b satoru.gba + game.gbc game.gba`.
     make path/to/game.gbc [OUT=name.gba]                # -> game.gba
     make game1.gbc game2.gb game3.gbc [OUT=name.gba]    # -> compilation.gba
 
-Each ROM is padded or cut to the size in its header; the result must fit in 32 MB. Rename files with
+A ROM with a copier's 512-byte header in front of it is recognised and starts as without it (also
+when a flash cart's menu loads it). Each ROM is padded or cut to the size in its header; the result must fit in 32 MB. Rename files with
 spaces in their names first.
 
 ## Saves

@@ -255,7 +255,8 @@ Sous Windows : `copy /b satoru.gba + game.gbc game.gba`.
     make path/to/game.gbc [OUT=name.gba]                # -> game.gba
     make game1.gbc game2.gb game3.gbc [OUT=name.gba]    # -> compilation.gba
 
-Chaque ROM est complétée ou tronquée à la taille indiquée dans son en-tête ; le résultat doit tenir dans
+Une ROM précédée de l'en-tête de 512 octets d'un copieur est reconnue et démarre comme sans lui
+(aussi quand le menu d'une cartouche flash la charge). Chaque ROM est complétée ou tronquée à la taille indiquée dans son en-tête ; le résultat doit tenir dans
 32 Mo. Renommez d'abord les fichiers dont le nom contient des espaces.
 
 ## Sauvegardes

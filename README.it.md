@@ -250,7 +250,8 @@ Anche `make` lo fa, pure per più giochi con un menu di selezione:
     make path/to/game.gbc [OUT=name.gba]                # -> game.gba
     make game1.gbc game2.gb game3.gbc [OUT=name.gba]    # -> compilation.gba
 
-Ogni ROM viene riempita o tagliata alla dimensione indicata nella sua intestazione; il risultato deve
+Una ROM preceduta dall'intestazione di 512 byte di un copiatore viene riconosciuta e parte come senza
+(anche quando la carica il menu di una cartuccia flash). Ogni ROM viene riempita o tagliata alla dimensione indicata nella sua intestazione; il risultato deve
 stare in 32 MB. Rinomina prima i file con spazi nel nome.
 
 ## Salvataggi
