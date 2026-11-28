@@ -47,10 +47,10 @@ Pixelgenaue Darstellung ist kein Ziel.
   Awakening DX 100 %; Super Mario Land 2 95 %; Pokémon Gold, Silber und Kristall etwa 93 %; Super Mario
   Bros. Deluxe 93 %; Pokémon Rot und Blau 91 %; LEGO Racers, Polished Crystal etwa 89 %; Gex 88 %; Mickey's
   Racing Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. Über 224 Spiele im Mittel 81 % (Normalmodus: 94 %).
-- **Anzeige -> Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15**: wie oft das
-  Vollbild ein Bild zeichnet. Auto zeichnet jedes 2. Bild, solange das Spiel mithält, und jedes 4., wenn
-  es zurückliegt. Weniger Bilder lassen dem Spiel mehr Zeit (Pokémon Gold: 48 % bei 60, 68 % bei 30, 77 %
-  bei 15).
+- **Anzeige -> Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15**: wie oft das Vollbild ein Bild zeichnet. Auto
+  zeichnet jedes 2. Bild, solange das Spiel mithält, und jedes 4., wenn es zurückliegt. Weniger Bilder
+  lassen dem Spiel mehr Zeit (Pokémon Gold beim Spielen: 67 % bei 60, 88 % bei 30, 92 % bei 20, 93 % bei 15
+  und mit Auto; Normalmodus 98 %).
 - **Anzeige -> Vollbild, Zeilenpal.: AN / AUS** (standardmäßig an):
   Hintergrundpaletten, die sich von Zeile zu Zeile ändern, auch im Vollbild wie im Normalmodus
   (Hi-Colour-Bilder wie die Logos von LEGO Racers, das Intro von Mickey's Racing Adventure, die

@@ -51,10 +51,10 @@ parfait au pixel près n'est pas un objectif.
   Cristal environ 93 % ; Super Mario Bros. Deluxe 93 % ; Pokémon Rouge et Bleu 91 % ; LEGO Racers, Polished
   Crystal environ 89 % ; Gex 88 % ; Mickey's Racing Adventure 85 % ; Croc 2 84 % ; Rayman 2 75 %. Sur 224
   jeux, 81 % en moyenne (mode normal : 94 %).
-- **Affichage -> Plein ecran, ips : Auto / 60 / 30 / 20 / 15** : à quelle
-  fréquence le plein écran dessine une image. Auto dessine une image sur 2 tant que le jeu suit et une sur
-  4 quand il est en retard. Moins d'images laissent plus de temps au jeu (Pokémon Or : 48 % à 60, 68 % à
-  30, 77 % à 15).
+- **Affichage -> Plein ecran, ips : Auto / 60 / 30 / 20 / 15** : à quelle fréquence le plein écran dessine
+  une image. Auto dessine une image sur 2 tant que le jeu suit et une sur 4 quand il est en retard. Moins
+  d'images laissent plus de temps au jeu (Pokémon Or en jeu : 67 % à 60, 88 % à 30, 92 % à 20, 93 % à 15 et
+  en Auto ; mode normal 98 %).
 - **Affichage -> Plein ecran, pal./ligne : OUI / NON** (activé par défaut) :
   les palettes de fond qui changent d'une ligne à l'autre, aussi en plein écran comme en mode normal
   (images haute couleur comme les logos de LEGO Racers, l'intro de Mickey's Racing Adventure, les

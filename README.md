@@ -46,9 +46,10 @@ not a goal.
   and Crystal about 93 %; Super Mario Bros. Deluxe 93 %; Pokémon Red and Blue 91 %; LEGO Racers, Polished
   Crystal about 89 %; Gex 88 %; Mickey's Racing Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. Over 224 games:
   81 % on average (normal mode: 94 %).
-- **Display -> Full screen fps: Auto / 60 / 30 / 20 / 15**: how often full screen draws a frame.
-  Auto draws every 2nd frame while the game keeps up and every 4th while it is behind. Fewer frames leave
-  more time to the game (Pokémon Gold: 48 % at 60, 68 % at 30, 77 % at 15).
+- **Display -> Full screen fps: Auto / 60 / 30 / 20 / 15**: how often full screen draws a frame. Auto draws
+  every 2nd frame while the game keeps up and every 4th while it is behind. Fewer frames leave more time to
+  the game (Pokémon Gold while playing: 67 % at 60, 88 % at 30, 92 % at 20, 93 % at 15 and with Auto; normal
+  mode 98 %).
 - **Display -> Full screen line pal.: ON / OFF** (ON by default): BG palettes that change from line
   to line in full screen, as in normal mode (hi-colour screens such as LEGO Racers' logos, Mickey's
   Racing Adventure's intro, Croc 2's cut scenes). Off: at most two palette sets a frame.

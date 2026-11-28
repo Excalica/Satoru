@@ -49,10 +49,10 @@ perfecta al píxel no es un objetivo.
   Link's Awakening DX 100 %; Super Mario Land 2 95 %; Pokémon Oro, Plata y Cristal aprox. 93 %; Super Mario
   Bros. Deluxe 93 %; Pokémon Rojo y Azul 91 %; LEGO Racers, Polished Crystal aprox. 89 %; Gex 88 %; Mickey's
   Racing Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. En 224 juegos, 81 % de media (modo normal: 94 %).
-- **Pantalla -> Completa, fps: Auto / 60 / 30 / 20 / 15**: cada cuánto dibuja
-  un fotograma la pantalla completa. Auto dibuja uno de cada 2 mientras el juego va a tiempo y uno de cada
-  4 cuando se retrasa. Menos fotogramas dejan más tiempo al juego (Pokémon Oro: 48 % a 60, 68 % a 30,
-  77 % a 15).
+- **Pantalla -> Completa, fps: Auto / 60 / 30 / 20 / 15**: cada cuánto dibuja un fotograma la pantalla
+  completa. Auto dibuja uno de cada 2 mientras el juego va a tiempo y uno de cada 4 cuando se retrasa. Menos
+  fotogramas dejan más tiempo al juego (Pokémon Oro jugando: 67 % a 60, 88 % a 30, 92 % a 20, 93 % a 15 y
+  con Auto; modo normal 98 %).
 - **Pantalla -> Completa, pal./linea: SI / NO** (activado por defecto):
   paletas de fondo que cambian de una línea a otra también en pantalla completa, como en el modo normal
   (imágenes de alto color como los logos de LEGO Racers, la intro de Mickey's Racing Adventure, las

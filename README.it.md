@@ -49,10 +49,10 @@ perfetto al pixel non è un obiettivo.
   Super Mario Land 2 95 %; Pokémon Oro, Argento e Cristallo circa 93 %; Super Mario Bros. Deluxe 93 %;
   Pokémon Rosso e Blu 91 %; LEGO Racers, Polished Crystal circa 89 %; Gex 88 %; Mickey's Racing Adventure 85
   %; Croc 2 84 %; Rayman 2 75 %. Su 224 giochi, 81 % in media (modalità normale: 94 %).
-- **Schermo -> Intera, fps: Auto / 60 / 30 / 20 / 15**: ogni quanto lo
-  schermo intero disegna un fotogramma. Auto ne disegna uno ogni 2 finché il gioco tiene il passo e uno
-  ogni 4 quando è in ritardo. Meno fotogrammi lasciano più tempo al gioco (Pokémon Oro: 48 % a 60, 68 % a
-  30, 77 % a 15).
+- **Schermo -> Intera, fps: Auto / 60 / 30 / 20 / 15**: ogni quanto lo schermo intero disegna un fotogramma.
+  Auto ne disegna uno ogni 2 finché il gioco tiene il passo e uno ogni 4 quando è in ritardo. Meno
+  fotogrammi lasciano più tempo al gioco (Pokémon Oro durante il gioco: 67 % a 60, 88 % a 30, 92 % a 20, 93
+  % a 15 e con Auto; modalità normale 98 %).
 - **Schermo -> Intera, pal./riga: SI / NO** (attivo di default): le
   palette dello sfondo che cambiano da una linea all'altra anche a schermo intero, come in modalità
   normale (immagini ad alto colore come i loghi di LEGO Racers, l'intro di Mickey's Racing Adventure, le
