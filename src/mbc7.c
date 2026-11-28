@@ -93,7 +93,7 @@ static void latch(u32 keys, u32 frame)
 	}
 	int step = TILT_STEP * frames;
 	int tx = 0, ty = 0, jolt = 0;
-	int other = (keys & (L_BTN + R_BTN)) != 0;
+	int other = (keys & R_BTN) != 0;	//R: the D-pad goes to the game (L+Left is the screen mode)
 	if (other == (st->flags & FLAG_CMASTER))
 	{
 		tx = (keys & RIGHT) ? TILT_MAX : (keys & LEFT) ? -TILT_MAX : 0;
