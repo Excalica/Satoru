@@ -464,9 +464,27 @@ no_Rumble:
 
 	.pushsection .text
 @----------------------------------------------------------------------------
-mbc7init:
+mbc7init:	@MBC7 (Kirby Tilt 'n' Tumble, Command Master): MBC5-like ROM banking, a 2-axis
 @----------------------------------------------------------------------------
-	.word void,MBC7map,MBC7RAMB,void
+	@accelerometer and a 93LC56/66 serial EEPROM at $A000-$AFFF (mbc7.c). The EEPROM is the
+	@cart's battery save: it lives in XGB_SRAM (512 bytes, sramsize 5 as for MBC2) and is
+	@written through sramwptr like cart RAM. mapperdata: see mbc7.c
+	.word MBC7ramen,MBC7map,MBC7ramb,void
+
+	ldr r0,=empty_W			@registers off until $0A to $0000 and $40 to $4000
+	str_ r0,writemem_tbl+40
+	str_ r0,writemem_tbl+44
+	ldr r0,=empty_R
+	str_ r0,readmem_tbl_-40
+	str_ r0,readmem_tbl_-44
+	ldrb_ r0,cartflags
+	orr r0,r0,#MBC_TIL		@refreshNESjoypads: the D-pad also tilts (mbc7_joypad)
+	strb_ r0,cartflags
+	stmfd sp!,{r3,r12,lr}
+	ldr r0,=INSTANT_PAGES
+	ldr r0,[r0]			@bank 0: the header
+	blx_long mbc7_reset
+	ldmfd sp!,{r3,r12,lr}
 	mov pc,lr
 	.popsection
 @----------------------------------------------------------------------------
@@ -478,15 +496,111 @@ MBC7map:
 	b map4567_
 	.pushsection .text
 @----------------------------------------------------------------------------
-MBC7RAMB:
+MBC7ramen:	@$0000-$1FFF: $0A is half of the register enable, anything else clears both
 @----------------------------------------------------------------------------
-	strb_ r0,mapperdata+4
-	cmp r0,#9
-	movmi r0,#0xA
-	movpl r0,#0
-	strb_ r0,mapperdata+2
-	b RamSelect
+	ldrb_ r1,mapperdata+1
+	cmp r0,#0x0A
+	orreq r1,r1,#1
+	movne r1,#0
+	b MBC7select
+@----------------------------------------------------------------------------
+MBC7ramb:	@$4000-$5FFF: $40 is the other half
+@----------------------------------------------------------------------------
+	ldrb_ r1,mapperdata+1
+	cmp r0,#0x40
+	orreq r1,r1,#2
+	bicne r1,r1,#2
+MBC7select:
+	strb_ r1,mapperdata+1
+	cmp r1,#3
+	ldreq r1,=MBC7_W
+	ldrne r1,=empty_W
+	str_ r1,writemem_tbl+40
+	str_ r1,writemem_tbl+44
+	ldreq r1,=MBC7_R
+	ldrne r1,=empty_R
+	str_ r1,readmem_tbl_-40
+	str_ r1,readmem_tbl_-44
+	mov pc,lr
+@----------------------------------------------------------------------------
+MBC7restore:	@after a state is loaded (AfterLoadState)
+@----------------------------------------------------------------------------
+	ldrb_ r1,mapperdata+1
+	b MBC7select
+@----------------------------------------------------------------------------
+MBC7_R:	@$A000-$BFFF read, registers enabled: address bits 4-7 select the register
+@----------------------------------------------------------------------------
+	tst addy,#0x1000
+	and r1,addy,#0xF0
+	movne r1,#0xF0			@$B000-$BFFF: $FF
+	subs r1,r1,#0x20
+	bcc 1f				@$Ax0x, $Ax1x: $FF
+	cmp r1,#0x30
+	bls 2f				@$Ax2x-$Ax5x: the latched X lo, X hi, Y lo, Y hi
+	cmp r1,#0x40
+	moveq r0,#0			@$Ax6x
+	moveq pc,lr
+	cmp r1,#0x60
+	ldreqb_ r0,mapperdata+2		@$Ax8x: EEPROM pins (DO in bit 0)
+	moveq pc,lr
+1:	mov r0,#0xFF
+	mov pc,lr
+2:	ldr r2,=mapperdata+20
+	add r2,r2,r1,lsr#4
+	ldrb r0,[globalptr,r2]
+	mov pc,lr
+@----------------------------------------------------------------------------
+MBC7_W:	@$A000-$BFFF write, registers enabled: r0 = value
+@----------------------------------------------------------------------------
+	tst addy,#0x1000
+	movne pc,lr
+	and r1,addy,#0xF0
+	cmp r1,#0x80
+	cmpne r1,#0x10
+	cmpne r1,#0x00
+	movne pc,lr
+	stmfd sp!,{r3-r5,addy,lr}
+	and r0,r0,#0xFF
+	ldr_ r2,XGBjoypad
+	ldr_ r3,frame
+	ldr_ r4,memmap_tbl+40
+	add r4,r4,#0xA000		@the EEPROM: XGB_SRAM
+	stmfd sp!,{r4}			@(fifth argument)
+	blx_long mbc7_write		@(r0 value, r1 register, r2 GBA keys, r3 frame, eeprom)
+	add sp,sp,#4
+	movs r5,r0			@-1, or bytes changed << 16 | first byte
+	bmi 9f
+	mov r4,r5,lsl#16
+	mov r4,r4,lsr#16		@first byte
+	add r5,r4,r5,lsr#16		@end
+3:	ldr_ r1,memmap_tbl+40
+	add addy,r4,#0xA000
+	ldrb r0,[r1,addy]
+	mov lr,pc
+	ldr_ pc,sramwptr		@XGB_SRAM and its live copy in GBA SRAM, as for cart RAM
+	add r4,r4,#1
+	cmp r4,r5
+	bcc 3b
+9:	ldmfd sp!,{r3-r5,addy,lr}
+	mov pc,lr
+@----------------------------------------------------------------------------
+mbc7_joypad:	@from refreshNESjoypads with MBC_TIL: r0 = GB joypad state
+@----------------------------------------------------------------------------
+	@The D-pad tilts the cart (mbc7.c) and is hidden from the game, except while L or R is
+	@held; in Command Master (mapperdata+10 bit 0) the other way round
+	ldr_ r1,XGBjoypad
+	ands r1,r1,#0x300
+	movne r1,#1
+	ldrb_ r2,mapperdata+10
+	and r2,r2,#1
+	cmp r1,r2
+	biceq r0,r0,#0xF0
+	str_ r0,joy0state
+	bx lr
+	.ltorg
+	.popsection
 
+	.pushsection .text
 @----------------------------------------------------------------------------
 huc1init:
 @----------------------------------------------------------------------------

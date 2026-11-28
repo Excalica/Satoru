@@ -152,6 +152,10 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
   Return).
 - MBC1 mode 1 and MBC1M, MBC2 with built-in RAM, HuC-1, HuC-3 with clock, MBC3 clock, MBC30; MBC5 starts
   with ROM bank 1 (Fort Boyard).
+- MBC7 (Kirby Tilt 'n' Tumble, Command Master): accelerometer and EEPROM save. The D-pad tilts the
+  Game Boy (it leans in gradually, like the sensor) and B flicks it (Kirby jumps); hold L or R to give the
+  game the D-pad instead (Kirby looks around the stage). In Command Master it is the other way round: the
+  D-pad goes to the game, and L or R + D-pad tilts.
 
 ## Compatibility
 

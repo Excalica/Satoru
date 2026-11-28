@@ -239,6 +239,9 @@ refreshNESjoypads:	@call every frame
 	ldrne addy,=ssba2ssab
 	ldrneb r1,[addy,r1]	@startselectBA
 	orr r0,r1,r0		@r0=joypad state
+	ldrb_ r1,cartflags
+	tst r1,#MBC_TIL
+	bne mbc7_joypad		@MBC7: the D-pad may tilt the cart instead (mappers.s)
 	
 	str_ r0,joy0state
 	bx lr

@@ -576,7 +576,7 @@ RECENT_TILENUM_SIZE = 128
  MBC_SAV		= 0x02 @battery in cart
  MBC_TIM		= 0x04 @timer in cart
  MBC_RUM		= 0x08 @rumble in cart
- MBC_TIL		= 0x10 @tilt in cart
+ MBC_TIL		= 0x10 @tilt in cart (MBC7: the D-pad tilts, refreshNESjoypads)
 
 @-----------------------------------------------------------hackflags
  USEPPUHACK	= 1	@use $2002 hack

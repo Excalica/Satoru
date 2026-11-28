@@ -28,6 +28,7 @@
  .endif
 	.global g_emuflags
 	.global g_sramsize
+	.global mapperstate
 	.global g_rammask
 	.if RESIZABLE
 	.else
@@ -259,10 +260,11 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldrb r0,[r3,#0x147]
 	cmp r0,#5 @mbc2 has that funky 512 nibbles of ram
 	cmpne r0,#6
-	moveq r0,#5 @invalid value used just for mbc2
+	cmpne r0,#0x22 @MBC7: its 256 or 512-byte EEPROM is kept like MBC2's RAM (mbc7.c)
+	moveq r0,#5 @invalid value used just for mbc2 and mbc7
 	
 	ldrneb r0,[r3,#0x149]	@get ram size.
-	strb_ r0,sramsize		@(5 for mbc2, which the save code sizes as 512 bytes)
+	strb_ r0,sramsize		@(5 for mbc2 and mbc7, which the save code sizes as 512 bytes)
 	
 	adr r1,rammasktbl
 	ldr r0,[r1,r0,lsl#2]
