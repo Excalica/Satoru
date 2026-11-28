@@ -723,6 +723,10 @@ game_specific_hacks_reset:
 	ldr r1,=_dmamode
 	strb r0,[r1]
 
+	@ld a,(nnnn) without the RAM wait check (hack_rampoll)
+	ldr r1,=_FA
+	str r1,[r10,#0xFA*4]
+
 	@clear wayforward hacks
 	adr r12,wayforward_hack_bytes
 	ldr r1,=_xx
@@ -753,6 +757,7 @@ hack_table:
 	.word hack_conker		@conker
 	@.word hack_done			@donkey kong land
 	.word hack_bionic
+	.word hack_rampoll		@die maus
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -771,6 +776,7 @@ hack_game_names:
 	.asciz "CONKER CGB"	@JR Z hack (ram, and a / or a / cp)
 	@.asciz "DONKEYKONGLAND9"	@JR NZ hack cp (hl)
 	.asciz "BIONIC-COMMAV4E"  @speed hack
+	.asciz "DIE MAUS VEBVOD"	@waits for $C7E7 with ld a,(nnnn) / or a / jr z,-6
 	.byte 0
 	.align 2
 	
@@ -882,6 +888,12 @@ hack_bionic:
 	b hack_done
 0:
 	.byte 0xC3,0x13,0x38,0xFA,0x4A,0xC1,0xA7,0x20,0x05,0xFB,0x76,0x00,0x18,0xF5,0xC9,0x00
+
+hack_rampoll:	@ld a,(nnnn) with the RAM wait check (_FA_poll, io.s): only for games that need it,
+	@as it costs every ld a,(nnnn) a few cycles (Freestyle Scooter 3.5 points with it everywhere)
+	ldr r1,=_FA_poll
+	str r1,[r10,#0xFA*4]
+	b hack_done
 
 hack_conker:
 	@enable RAM address mode for speed hacks
