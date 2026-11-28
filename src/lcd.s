@@ -5451,7 +5451,7 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	strb r0,[r12,#CP_N]
 	mov r1,#1			@the next frame reuses this result, without the FF69 hook
 	strb r1,[r12,#CP_SKIP]
-	bl cgbp_same_as_shown		@the same table as the one shown: the next 3 frames reuse it
+	bl_long cgbp_same_as_shown	@the same table as the one shown: the next 3 frames reuse it
 	ldr r1,=io_write_tbl
 	ldr r2,=FF69_W_write
 	str r2,[r1,#0x69*4]
@@ -5472,6 +5472,7 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	strb r0,[r4]			@entry 0 starts at line 0
 	ldmfd sp!,{r4-r9,pc}
 
+	.pushsection .vram1, "ax", %progbits	@VRAM: it compares whole tables (ROM: 13 cycles an instruction)
 cgbp_same_as_shown:	@cgbp_frame_end: r4=this frame's buffer, r3=its entries (CP_DISPLAY not yet
 	@updated). A hi-colour screen that stays the same (LEGO Racers' screens) is recorded
 	@only every 4th frame then, as recording costs FF69_W and cgbp_newline on every line.
@@ -5518,6 +5519,7 @@ cgbp_same_as_shown:	@cgbp_frame_end: r4=this frame's buffer, r3=its entries (CP_
 	mov r5,#3
 	strb r5,[r12,#CP_SKIP]
 4:	ldmfd sp!,{r0,r2,r10,r11,pc}
+	.popsection
 
 cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kept), r12 kept
 	ldr r0,=cgbp_state
