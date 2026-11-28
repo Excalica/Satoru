@@ -393,6 +393,8 @@ mbc5init:
 @----------------------------------------------------------------------------
 	.word RamEnable,MBC5map0,MBC5RAMB,void
 
+	mov r0,#1			@ROM bank 1 at power on: a write to $3000 alone (bit 8) keeps it
+	strb_ r0,mapperdata		@(Fort Boyard writes $3000 first: bank 0 there crashed it)
 	ldr r0,=empty_W					@ Disable RAM = $00
 	str_ r0,writemem_tbl+40
 	str_ r0,writemem_tbl+44
