@@ -634,6 +634,10 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	mov r0,#1
 	strb r0,[r2,#REG_IME]
 0:	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_ANY]		@no line noted and no sprites to draw again: it was for
+	ldr r1,[r12,#FS_OAMCHG]		@the palettes only (Godzilla: per-line ones on a still
+	orrs r0,r0,r1			@picture, every frame)
+	ldmeqfd sp!,{pc}
 	mov r0,#0
 	str r0,[r12,#FS_WINLINE]
 	mvn r0,#0
