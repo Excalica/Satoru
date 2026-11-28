@@ -190,8 +190,14 @@ LoadIo:
 	
 	@double speed
 	ldrb r0,[r3,#0x4D]
+	ldrb_ r1,gbcmode		@a DMG game's state holds $FF for the CGB-only registers:
+	cmp r1,#0			@as written, they gave it double speed and a CGB WRAM bank
+	moveq r0,#0			@at $D000 (Tamagotchi 3 restarted after a quick load)
 	strb_ r0,doublespeed
 	bl updatespeed
+	ldrb_ r0,gbcmode
+	cmp r0,#0
+	beq 1f
 	
 	@vram bank
 	ldrb r0,[r3,#0x4F]
@@ -216,6 +222,7 @@ LoadIo:
 	@ram bank
 	ldrb r0,[r3,#0x70]
 	bl_long _FF70W
+1:
 	
 	@HRAM and IE
 	mov r4,#0x80
