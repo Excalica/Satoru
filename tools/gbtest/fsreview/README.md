@@ -53,3 +53,11 @@ intro shows at GB frames ~980-1020 and the game at ~3000.
   96.1 %, Tintin Prisoners of the Sun 84.4 -> 86.6 %, Lemmings (Rev 1) 86.1 -> 96.0 %, Lingo 86.7 -> 92.5 %,
   Moorhuhn 2 74.1 -> 80.5 %, Moorhuhn Jagd 71.7 -> 77.3 %, Shantae 67.4 -> 72.9 %. No hangs; the checkpoint
   comparison with the reference (near matches) is unchanged for all 12 GB games.
+
+## Re-test of a1bebc5 (dc9c2b7, b2d5534)
+
+- **Intro "A GAME BY": fixed.** `fsseq.py --at 980 --full --force` shows "GAME" clean in every frame.
+- **Sprites in the game: missing again.** At GB frames 2990-3014 (`--at 2990 --full --force`) the Moorhuhn
+  and the red hit effect at the bottom left and some of the flying Moorhuhns in the sky are gone in every
+  frame; ec30bec drew them, as `main` does. Probably b2d5534 ("sprites come off and onto a line without its
+  BG drawn again"): sprites that a later OAM DMA of the frame puts on a line seem not to be drawn there.
