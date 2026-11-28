@@ -59,8 +59,8 @@ not a goal.
   else the Game Boy Color's palette for the game (Nintendo games only, as on a GBC), else the SGB's
   standard palette 1-A. No game starts in greyscale. Games with their own SGB colours send them themselves.
 - **Display -> Palette**: all palettes (e.g. Pea Soup, greyscale, the 32 SGB sets 1-A to 4-H, the GBC game
-  palettes) in pages; Left/Right turns the page. The choice overrides the automatic one until the game is
-  restarted: every game start picks the automatic palette again.
+  palettes) in pages; Left/Right turns the page. The choice overrides the automatic one and is kept for that
+  game in the save (for the last 8 games chosen by hand); choosing the automatic palette again removes it.
 - Background palette writes while a line is being drawn (mode 3) are ignored, as on hardware (LEGO
   Racers' race colours).
 - Per-line palettes for DMG and GBC games, per-line sprites, sprites lengthen mode 3.
@@ -101,7 +101,7 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 
 | Display | What it does |
 |---|---|
-| Palette | palette for Game Boy games (automatic, or chosen by hand until the game is restarted; pages: Left/Right) |
+| Palette | palette for Game Boy games (automatic, or chosen by hand and kept per game; pages: Left/Right) |
 | Gamma | brightness of the colours |
 | GBC colors: GBA / GBC LCD | vivid, or as the GBC's screen shows them |
 | Screen: Normal / Full / Full 4:3 | 160x144, 240x160 or 213x160 (see Display above) |

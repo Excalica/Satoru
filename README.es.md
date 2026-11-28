@@ -65,7 +65,8 @@ perfecta al píxel no es un objetivo.
   colores SGB propios los envían ellos mismos.
 - **Pantalla -> Paleta**: todas las paletas (p. ej. Pea Soup, escala de grises, los 32 sets SGB 1-A a 4-H,
   las paletas de juegos de GBC) en páginas; Izquierda/Derecha pasa de página. La elección sustituye a la
-  automática hasta reiniciar el juego: cada arranque vuelve a elegir la paleta automática.
+  automática y se guarda para ese juego en la partida (para los últimos 8 juegos elegidos a mano); elegir de
+  nuevo la automática la elimina.
 - Las escrituras en las paletas de fondo mientras se dibuja una línea (modo 3) se ignoran, como en el
   hardware (colores de las carreras de LEGO Racers).
 - Paletas por línea para juegos DMG y GBC, sprites por línea, los sprites alargan el modo 3.
@@ -106,7 +107,7 @@ La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ello
 
 | Pantalla | Función |
 |---|---|
-| Paleta | paleta para juegos de Game Boy (automática, o elegida a mano hasta reiniciar el juego; páginas: Izquierda/Derecha) |
+| Paleta | paleta para juegos de Game Boy (automática, o elegida a mano y guardada por juego; páginas: Izquierda/Derecha) |
 | Gamma | brillo de los colores |
 | Colores GBC: GBA / LCD GBC | vivos, o como los muestra la pantalla de la GBC |
 | Imagen: Normal / Completa / Completa 4:3 | 160x144, 240x160 o 213x160 (ver Imagen arriba) |

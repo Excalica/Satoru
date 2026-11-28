@@ -419,7 +419,7 @@ void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirt
 
 //MBC3 clock settings (rtc.c rtc_slots) live in the config's spare bytes, after "CFG\0"
 #define CFG_RTC_OFFSET (16 + 4)	//configdata.reserved4 + 4
-static u8 *cfg_rtc_bytes(u8 *base, u32 limit)	//the config's clock bytes in a copy of GBA SRAM
+static u8 *cfg_find(u8 *base, u32 limit)	//the config in GBA SRAM or a copy of it (byte reads)
 {
 	u8 *p = base + 4;
 	u32 id = base[0] | base[1] << 8 | base[2] << 16 | base[3] << 24;	//byte reads: GBA SRAM
@@ -436,11 +436,80 @@ static u8 *cfg_rtc_bytes(u8 *base, u32 limit)	//the config's clock bytes in a co
 		}
 		if (type == CONFIGSAVE)
 		{
-			return p + CFG_RTC_OFFSET;
+			return p;
 		}
 		p += size;
 	}
 	return NULL;
+}
+static u8 *cfg_rtc_bytes(u8 *base, u32 limit)	//the config's clock bytes
+{
+	u8 *p = cfg_find(base, limit);
+	return p ? p + CFG_RTC_OFFSET : NULL;
+}
+
+//Palettes chosen by hand for Game Boy games, kept per game in the config (game_pal): writeconfig
+//notes the running game's palette when it differs from the automatic one, and every game start
+//(GFX_reset, lcd.s) takes it from there. Read straight from GBA SRAM, so no RAM is needed for it.
+#define CFG_GAMEPAL_OFFSET 48	//configdata.game_pal
+static u32 get32le(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
+int palette_count(void);	//ui.c
+int GetAutoPaletteNumber(u8 *rom);	//gbcgamedetect.c
+int GetGamePaletteNumber(u8 *rom)	//GFX_reset: this game's palette chosen by hand, else the automatic one
+{
+	if (using_flashcart() && !mbc30_raw)
+	{
+		u8 *p = cfg_find(MEM_SRAM, save_start);
+		if (p && (p[0] | p[1] << 8) >= sizeof(configdata))
+		{
+			u32 sum = checksum_this();
+			int i;
+			for (i = 0; i < GAME_PAL_SLOTS; i++)
+			{
+				const u8 *e = p + CFG_GAMEPAL_OFFSET + i * 5;
+				if (sum != 0 && get32le(e) == sum && e[4] < palette_count())
+				{
+					return e[4];
+				}
+			}
+		}
+	}
+	return GetAutoPaletteNumber(rom);
+}
+static void note_game_palette(configdata *cfg)	//writeconfig: the running game's palette into game_pal
+{
+	u8 *t = cfg->game_pal;
+	u32 sum;
+	int i, found = -1;
+	if (gbc_mode)
+	{
+		return;	//GBC games have their own colours
+	}
+	sum = checksum_this();
+	if (sum == 0)
+	{
+		return;
+	}
+	for (i = 0; i < GAME_PAL_SLOTS; i++)
+	{
+		if (get32le(t + i * 5) == sum)
+		{
+			found = i;
+			break;
+		}
+	}
+	if ((int)palettebank == GetAutoPaletteNumber(g_memmap_tbl[0]))
+	{
+		if (found >= 0)	//automatic again: the entry goes
+		{
+			memmove(t + found * 5, t + (found + 1) * 5, (GAME_PAL_SLOTS - 1 - found) * 5);
+			memset(t + (GAME_PAL_SLOTS - 1) * 5, 0, 5);
+		}
+		return;
+	}
+	memmove(t + 5, t, (found >= 0 ? found : GAME_PAL_SLOTS - 1) * 5);	//newest first, the oldest drops out
+	t[0] = sum; t[1] = sum >> 8; t[2] = sum >> 16; t[3] = sum >> 24;
+	t[4] = palettebank;
 }
 
 void rtc_store_config(void)	//rtc.c: the clock settings straight into GBA SRAM's config
@@ -1695,9 +1764,15 @@ void writeconfig()
 	if(i<0) {//make new config
 		memcpy(compressed_save,&configtemplate,sizeof(configdata));
 		cfg=(configdata*)current_save_file;
+	} else if(cfg->size<sizeof(configdata)) {	//older, smaller config: rewritten at the full size
+		memcpy(compressed_save,&configtemplate,sizeof(configdata));
+		memcpy(compressed_save+4,(u8*)cfg+4,cfg->size-4);
+		cfg=(configdata*)current_save_file;
+		i=-2;
 	}
 //	cfg->bordercolor=bcolor;					//store current border type
 	cfg->palettebank=palettebank;				//store current DMG palette
+	note_game_palette(cfg);
 	j = stime & 0x3;							//store current autosleep time
 //	j |= (gbadetect & 0x1)<<3;					//store current gbadetect setting
 	j |= (request_gb_type & 0x3)<<2;			//store current request_gb_type setting
@@ -1710,7 +1785,7 @@ void writeconfig()
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate;	//full screen frame rate (0 in older saves: auto)
 	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off;	//full screen per-line palettes (0: on)
-	if(i<0) {	//create new config
+	if(i<0) {	//create new config (or replace an older, smaller one)
 		updatestates(0,0,CONFIGSAVE);
 	} else {		//config already exists, update sram directly (faster)
 		bytecopy((u8*)cfg-sram_copy+MEM_SRAM,(u8*)cfg,sizeof(configdata));

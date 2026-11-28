@@ -65,7 +65,8 @@ perfetto al pixel non è un obiettivo.
   SGB propri li inviano da soli.
 - **Schermo -> Tavolozza**: tutte le palette (ad es. Pea Soup, scala di grigi, i 32 set SGB da 1-A a 4-H, le
   palette dei giochi GBC) in pagine; Sinistra/Destra cambia pagina. La scelta sostituisce quella automatica
-  fino al riavvio del gioco: ogni avvio sceglie di nuovo la palette automatica.
+  e viene conservata per quel gioco nel salvataggio (per gli ultimi 8 giochi scelti a mano); scegliere di
+  nuovo quella automatica la rimuove.
 - Le scritture nelle palette di sfondo mentre una linea viene disegnata (modo 3) vengono ignorate, come
   sull'hardware (colori delle gare di LEGO Racers).
 - Palette per linea per i giochi DMG e GBC, sprite per linea, gli sprite allungano il modo 3.
@@ -106,7 +107,7 @@ palette restano invariati. Il font del menu non ha dieresi né accenti, quindi v
 
 | Schermo | Funzione |
 |---|---|
-| Tavolozza | palette per i giochi Game Boy (automatica, o scelta a mano fino al riavvio del gioco; pagine: Sinistra/Destra) |
+| Tavolozza | palette per i giochi Game Boy (automatica, o scelta a mano e conservata per gioco; pagine: Sinistra/Destra) |
 | Gamma | luminosità dei colori |
 | Colori GBC: GBA / LCD GBC | vivaci, o come li mostra lo schermo del GBC |
 | Immagine: Normale / Intera / Intera 4:3 | 160x144, 240x160 o 213x160 (vedi Immagine sopra) |

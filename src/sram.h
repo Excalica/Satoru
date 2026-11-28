@@ -17,6 +17,7 @@ typedef struct {
 	char title[32];
 } stateheader;
 
+#define GAME_PAL_SLOTS 8
 typedef struct {		//(modified stateheader)
 	u16 size;
 	u16 type;	//=CONFIGSAVE
@@ -27,9 +28,11 @@ typedef struct {		//(modified stateheader)
 	u32 sram_checksum;	//checksum of rom using SRAM e000-ffff (8000-ffff with live_sram)
 	u32 zero;	//=0
 	char reserved4[32];  //="CFG"
+	u8 game_pal[GAME_PAL_SLOTS * 5];	//palettes chosen by hand: checksum (LE) + palette per game, newest first (not in older, 48-byte configs)
 } configdata;
 
 void bytecopy(u8 *dst,u8 *src,int count);
+int GetGamePaletteNumber(u8 *rom);
 void flush_end_sram(void);
 void flush_xgb_sram(void);
 void getsram(void);

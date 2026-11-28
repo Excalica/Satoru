@@ -855,6 +855,10 @@ void autostateset()
 	autostate = (autostate^1)&1;
 }
 
+int palette_count(void)	//sram.c: palettes kept per game must be one of these
+{
+	return ARRSIZE(paltxt);
+}
 #define PALS_PER_PAGE 15
 void draw_palette_list()
 {

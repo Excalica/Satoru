@@ -61,8 +61,9 @@ Pixelgenaue Darstellung ist kein Ziel.
   die Game-Boy-Color-Palette des Spiels (nur Nintendo-Spiele, wie auf dem GBC), sonst die SGB-Standardpalette
   1-A. Kein Spiel startet in Graustufen. Spiele mit eigenen SGB-Farben senden diese selbst.
 - **Anzeige -> Palette**: alle Paletten (u. a. Pea Soup, Graustufen, die 32 SGB-Sets 1-A bis 4-H, die
-  GBC-Spielpaletten) in Seiten; Links/Rechts blättert um. Die Wahl ersetzt die automatische bis zum Neustart
-  des Spiels: Jeder Spielstart wählt wieder die automatische Palette.
+  GBC-Spielpaletten) in Seiten; Links/Rechts blättert um. Die Wahl ersetzt die automatische und wird für
+  dieses Spiel im Spielstand gespeichert (für die letzten 8 von Hand gewählten Spiele); wer wieder die
+  automatische wählt, entfernt sie.
 - Schreibzugriffe auf Hintergrundpaletten, während eine Zeile gezeichnet wird (Mode 3), werden wie auf
   echter Hardware ignoriert (Rennfarben von LEGO Racers).
 - Paletten pro Zeile für DMG- und GBC-Spiele, Sprites pro Zeile, Sprites verlängern Mode 3.
@@ -100,12 +101,12 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
 | SRAM verwalten | die Spielstände in der GBA-Speicherdatei; SELECT löscht einen |
 | Ruhemodus | Ruhemodus des GBA; Start+Select weckt ihn auf |
 | Neustart | startet das Spiel neu (bei mehreren Spielen: zurück zur Spielauswahl) |
-| Zurueck | setzt den GBA zurück und verlässt Satoru: zurück ins Menü des Flashmoduls, wo das Modul es unterstützt, sonst startet Satoru neu |
+| Beenden | setzt den GBA zurück und verlässt Satoru: zurück ins Menü des Flashmoduls, wo das Modul es unterstützt, sonst startet Satoru neu |
 | Credits | die Personen und Projekte, auf denen Satoru aufbaut |
 
 | Anzeige | Funktion |
 |---|---|
-| Palette | Palette für Game-Boy-Spiele (automatisch oder von Hand bis zum Neustart des Spiels; Seiten: Links/Rechts) |
+| Palette | Palette für Game-Boy-Spiele (automatisch oder von Hand, pro Spiel gespeichert; Seiten: Links/Rechts) |
 | Gamma | Helligkeit der Farben |
 | GBC-Farben: GBA / GBC-LCD | kräftig oder wie auf dem GBC-Bildschirm |
 | Bild: Normal / Vollbild / Vollbild 4:3 | 160x144, 240x160 oder 213x160 (siehe Bild oben) |
@@ -193,7 +194,7 @@ geschriebenen Spielstände laden in mGBA.
 | Befehl | Ausgabe | Für | Unterschied |
 |---|---|---|---|
 | `make` | `satoru.gba` | alle Module | |
-| `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | Uhr angenommen statt erkannt; Einstellungen werden beim Schließen des Menüs und mit Zurueck nicht gespeichert (Neustart speichert sie) |
+| `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | Uhr angenommen statt erkannt; Einstellungen werden beim Schließen des Menüs und mit Beenden nicht gespeichert (Neustart speichert sie) |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | Uhr angenommen; Rumble über das Modul |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | Uhr angenommen; ROM-Header SATORU / RTCX |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | Module mit Rumble über GPIO | Rumble zusätzlich über GPIO-Pin 3 |
