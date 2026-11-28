@@ -6,6 +6,45 @@
 
 ## English
 
+### v0.20.2 (2026-11-28)
+
+Also covers v0.20.1, which came out as a bug fix without notes.
+
+**New: own palettes**
+- **Display -> Palette -> Custom 1-3**: three palettes of your own at the end of the palette list. A opens an editor with the colours of the background, sprites 1 and sprites 2 (four each): pick a colour with the pad, A edits it (Left/Right: red, green, blue; Up/Down: 0-31, held repeats). As elsewhere in Display, the background is black and the game fades in for 2 seconds after each change.
+- A new palette starts as a copy of the palette shown before; every change is kept in the save.
+
+**Palettes per game** (since v0.20.1)
+- A palette chosen by hand is now kept for that game (for the last 8 games), also after Restart and after switching off. Before, every restart brought back the automatic palette, and at power-on the last palette chosen showed in whichever game started. Choosing the automatic palette again removes it.
+
+**Menu** (since v0.20.1)
+- German: the entry that leaves Satoru is now called "Beenden" (was "Zurueck", which sounded like "back to the game").
+
+**Notes**
+- The settings in the save grow by 112 bytes for this; saves of older versions are taken over automatically.
+- Test ROMs: 206/916, as in v0.20.
+
+**Downloads**
+
+| File | For |
+|---|---|
+| `satoru_v0.20.2.gba` | all flash carts |
+| `satoru_v0.20.2_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.20.2_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.20.2_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.20.2_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.20.2_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.20.2_rumble.gba` | carts with rumble on GPIO pin 3 |
+
+**Known issues**
+- Own palettes and palettes per game apply to Game Boy games without their own colours; GBC games and SGB games that send their own colours keep them.
+- Hi-colour games (The Fish Files, Deadly Skies, The New Addams Family) run at about 57-60 %.
+- Full screen is drawn in software; many games run below full speed with it (81 % on average).
+- Rayman 2 runs at about 92 %, LEGO Racers' races at about 85 %.
+- In one of 83 test scenarios Polished Crystal showed its error screen (stack) after about 31,000 frames; the cause is still open.
+- The menu font has no accents or umlauts, so the translations are written without them.
+- For the safest saving, use a cart with 64 KB of SRAM. Please back up important saves.
+
 ### v0.20 (2026-11-28)
 
 **Highlights**
@@ -242,6 +281,45 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### v0.20.2 (28.11.2026)
+
+Enthält auch v0.20.1, das als Bugfix ohne Release-Notes erschienen ist.
+
+**Neu: eigene Paletten**
+- **Anzeige -> Palette -> Eigene 1-3**: drei eigene Paletten am Ende der Palettenliste. A öffnet einen Editor mit den Farben für Hintergrund, Sprites 1 und Sprites 2 (je vier): Mit dem Steuerkreuz eine Farbe wählen, A ändert sie (Links/Rechts: Rot, Grün, Blau; Hoch/Runter: 0-31, gehalten wiederholt). Wie sonst in der Anzeige ist der Hintergrund schwarz, und das Spiel blendet nach jeder Änderung 2 Sekunden lang ein.
+- Eine neue Palette beginnt als Kopie der vorher gezeigten; jede Änderung wird im Spielstand gespeichert.
+
+**Paletten pro Spiel** (seit v0.20.1)
+- Eine von Hand gewählte Palette bleibt jetzt für dieses Spiel erhalten (für die letzten 8 Spiele), auch nach Neustart und nach dem Ausschalten. Vorher brachte jeder Neustart die automatische Palette zurück, und nach dem Einschalten galt die zuletzt gewählte Palette für das Spiel, das gerade startete. Wer wieder die automatische Palette wählt, entfernt den Eintrag.
+
+**Menü** (seit v0.20.1)
+- Der Menüpunkt, der Satoru verlässt, heißt jetzt „Beenden“ (vorher „Zurueck“, was nach „zurück ins Spiel“ klang).
+
+**Hinweise**
+- Die Einstellungen im Spielstand werden dafür 112 Bytes größer; Spielstände älterer Versionen werden automatisch übernommen.
+- Test-ROMs: 206/916, wie in v0.20.
+
+**Downloads**
+
+| Datei | Für |
+|---|---|
+| `satoru_v0.20.2.gba` | alle Flashmodule |
+| `satoru_v0.20.2_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.20.2_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.20.2_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.20.2_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.20.2_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.20.2_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+
+**Bekannte Einschränkungen**
+- Eigene Paletten und Paletten pro Spiel gelten für Game-Boy-Spiele ohne eigene Farben; GBC-Spiele und SGB-Spiele, die ihre Farben selbst senden, behalten diese.
+- Hi-Colour-Spiele (The Fish Files, Deadly Skies, The New Addams Family) laufen mit etwa 57-60 %.
+- Das Vollbild wird per Software gezeichnet; viele Spiele laufen damit unter voller Geschwindigkeit (im Mittel 81 %).
+- Rayman 2 läuft mit etwa 92 %, die Rennen von LEGO Racers mit etwa 85 %.
+- Polished Crystal zeigte in einem von 83 Testszenarien nach etwa 31.000 Bildern seinen Fehlerbildschirm (Stack); die Ursache ist noch offen.
+- Die Menüschrift hat keine Umlaute und Akzente, daher sind die Übersetzungen ohne sie geschrieben.
+- Für größtmögliche Datensicherheit ein Modul mit 64 KB SRAM verwenden. Bitte wichtige Spielstände sichern.
 
 ### v0.20 (28.11.2026)
 
@@ -480,6 +558,45 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### v0.20.2 (28/11/2026)
+
+Incluye también v0.20.1, que salió como corrección sin notas.
+
+**Nuevo: paletas propias**
+- **Pantalla -> Paleta -> Propia 1-3**: tres paletas propias al final de la lista. A abre un editor con los colores del fondo, los sprites 1 y los sprites 2 (cuatro de cada): elige un color con la cruceta, A lo edita (Izquierda/Derecha: rojo, verde, azul; Arriba/Abajo: 0-31, se repite al mantener). Como en el resto de Pantalla, el fondo es negro y el juego aparece durante 2 segundos tras cada cambio.
+- Una paleta nueva empieza como copia de la mostrada antes; cada cambio se guarda en la partida.
+
+**Paletas por juego** (desde v0.20.1)
+- Una paleta elegida a mano se mantiene ahora para ese juego (para los últimos 8 juegos), también tras Reiniciar y tras apagar. Antes, cada reinicio volvía a la paleta automática, y al encender la última paleta elegida se aplicaba al juego que arrancara. Elegir de nuevo la paleta automática la elimina.
+
+**Menú** (desde v0.20.1)
+- Alemán: la entrada que sale de Satoru se llama ahora "Beenden" (antes "Zurueck", que sonaba a "volver al juego").
+
+**Notas**
+- Los ajustes de la partida crecen 112 bytes por esto; las partidas de versiones anteriores se adoptan automáticamente.
+- ROMs de prueba: 206/916, como en v0.20.
+
+**Descargas**
+
+| Archivo | Para |
+|---|---|
+| `satoru_v0.20.2.gba` | todos los flashcarts |
+| `satoru_v0.20.2_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.20.2_everdrive_SATR.gba` | EverDrive GBA con código SATR – versión de prueba |
+| `satoru_v0.20.2_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.20.2_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.20.2_superchis.gba` | SuperChis / SuperCard (SuperFW) – versión de prueba |
+| `satoru_v0.20.2_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
+
+**Problemas conocidos**
+- Las paletas propias y por juego valen para juegos de Game Boy sin colores propios; los juegos de GBC y los de SGB que envían sus colores los conservan.
+- Los juegos hi-colour (The Fish Files, Deadly Skies, The New Addams Family) van a un 57-60 % aprox.
+- La pantalla completa se dibuja por software; muchos juegos van con ella por debajo de la velocidad completa (81 % de media).
+- Rayman 2 va a un 92 % aprox., las carreras de LEGO Racers a un 85 % aprox.
+- En uno de los 83 escenarios de prueba, Polished Crystal mostró su pantalla de error (pila) tras unos 31.000 fotogramas; la causa sigue sin conocerse.
+- La fuente del menú no tiene acentos ni diéresis, por eso las traducciones están escritas sin ellos.
+- Para guardar con la mayor seguridad, usa un cartucho con 64 KB de SRAM. Haz copia de seguridad de las partidas importantes.
+
 ### v0.20 (28/11/2026)
 
 **Lo más importante**
@@ -717,6 +834,45 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### v0.20.2 (28/11/2026)
+
+Comprend aussi v0.20.1, publiée comme correctif sans notes.
+
+**Nouveau : palettes perso**
+- **Affichage -> Palette -> Perso 1-3** : trois palettes à vous à la fin de la liste. A ouvre un éditeur avec les couleurs du fond, des sprites 1 et des sprites 2 (quatre chacun) : choisissez une couleur avec la croix, A la modifie (Gauche/Droite : rouge, vert, bleu ; Haut/Bas : 0-31, répété en maintenant). Comme ailleurs dans Affichage, le fond est noir et le jeu apparaît 2 secondes après chaque changement.
+- Une nouvelle palette commence comme copie de celle affichée avant ; chaque changement est conservé dans la sauvegarde.
+
+**Palettes par jeu** (depuis v0.20.1)
+- Une palette choisie à la main est maintenant conservée pour ce jeu (pour les 8 derniers jeux), aussi après Redémarrer et après l'extinction. Avant, chaque redémarrage ramenait la palette automatique, et à l'allumage la dernière palette choisie s'appliquait au jeu qui démarrait. Choisir de nouveau la palette automatique la supprime.
+
+**Menu** (depuis v0.20.1)
+- Allemand : l'entrée qui quitte Satoru s'appelle maintenant « Beenden » (avant « Zurueck », qui évoquait un retour au jeu).
+
+**Remarques**
+- Les réglages dans la sauvegarde grandissent de 112 octets pour cela ; les sauvegardes des versions précédentes sont reprises automatiquement.
+- ROMs de test : 206/916, comme en v0.20.
+
+**Téléchargements**
+
+| Fichier | Pour |
+|---|---|
+| `satoru_v0.20.2.gba` | tous les linkers |
+| `satoru_v0.20.2_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.20.2_everdrive_SATR.gba` | EverDrive GBA avec le code SATR – build de test |
+| `satoru_v0.20.2_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.20.2_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.20.2_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.20.2_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+
+**Problèmes connus**
+- Les palettes perso et par jeu valent pour les jeux Game Boy sans couleurs propres ; les jeux GBC et les jeux SGB qui envoient leurs couleurs les gardent.
+- Les jeux hi-colour (The Fish Files, Deadly Skies, The New Addams Family) tournent à environ 57-60 %.
+- Le plein écran est dessiné par logiciel ; beaucoup de jeux tournent alors en dessous de la pleine vitesse (81 % en moyenne).
+- Rayman 2 tourne à environ 92 %, les courses de LEGO Racers à environ 85 %.
+- Dans l'un des 83 scénarios de test, Polished Crystal a affiché son écran d'erreur (pile) après environ 31 000 images ; la cause reste inconnue.
+- La police du menu n'a ni accents ni trémas, les traductions sont donc écrites sans eux.
+- Pour sauvegarder en toute sécurité, utilisez une cartouche avec 64 Ko de SRAM. Pensez à sauvegarder vos parties importantes.
+
 ### v0.20 (28/11/2026)
 
 **L'essentiel**
@@ -953,6 +1109,45 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### v0.20.2 (28/11/2026)
+
+Comprende anche la v0.20.1, uscita come correzione senza note.
+
+**Nuovo: palette personali**
+- **Schermo -> Tavolozza -> Personale 1-3**: tre palette tue alla fine della lista. A apre un editor con i colori dello sfondo, degli sprite 1 e degli sprite 2 (quattro ciascuno): scegli un colore con la croce, A lo modifica (Sinistra/Destra: rosso, verde, blu; Su/Giù: 0-31, tenendo premuto si ripete). Come nel resto di Schermo, lo sfondo è nero e il gioco compare per 2 secondi dopo ogni modifica.
+- Una palette nuova parte come copia di quella mostrata prima; ogni modifica resta nel salvataggio.
+
+**Palette per gioco** (dalla v0.20.1)
+- Una palette scelta a mano ora resta per quel gioco (per gli ultimi 8 giochi), anche dopo Riavvia e dopo lo spegnimento. Prima ogni riavvio riportava la palette automatica, e all'accensione l'ultima palette scelta valeva per il gioco che partiva. Scegliere di nuovo quella automatica la rimuove.
+
+**Menu** (dalla v0.20.1)
+- Tedesco: la voce che esce da Satoru ora si chiama "Beenden" (prima "Zurueck", che sembrava "torna al gioco").
+
+**Note**
+- Le impostazioni nel salvataggio crescono di 112 byte; i salvataggi delle versioni precedenti vengono ripresi automaticamente.
+- ROM di test: 206/916, come nella v0.20.
+
+**Download**
+
+| File | Per |
+|---|---|
+| `satoru_v0.20.2.gba` | tutte le flashcart |
+| `satoru_v0.20.2_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.20.2_everdrive_SATR.gba` | EverDrive GBA con codice SATR – build di test |
+| `satoru_v0.20.2_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.20.2_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.20.2_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.20.2_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+
+**Problemi noti**
+- Le palette personali e per gioco valgono per i giochi Game Boy senza colori propri; i giochi GBC e i giochi SGB che inviano i propri colori li mantengono.
+- I giochi hi-colour (The Fish Files, Deadly Skies, The New Addams Family) girano a circa il 57-60 %.
+- Lo schermo intero è disegnato via software; molti giochi girano così sotto la velocità piena (81 % in media).
+- Rayman 2 gira a circa il 92 %, le gare di LEGO Racers a circa l'85 %.
+- In uno degli 83 scenari di test Polished Crystal ha mostrato la sua schermata di errore (stack) dopo circa 31.000 fotogrammi; la causa è ancora aperta.
+- Il font del menu non ha accenti né dieresi, quindi le traduzioni sono scritte senza.
+- Per salvare nel modo più sicuro, usa una cartuccia con 64 KB di SRAM. Fai una copia dei salvataggi importanti.
 
 ### v0.20 (28/11/2026)
 
