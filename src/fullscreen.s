@@ -104,7 +104,7 @@
 				@since the last line recorded with the palettes as they are
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
  FS_X		= 0x06008800	@more state in page 0's lines 144-159 (never shown): per line the
- FS_LREG	= FS_X		@registers it was drawn with (2 words), the OAM and the palettes
+ FS_LREG	= FS_X		@registers it was drawn with (2 words: fs_render), the OAM and the palettes
  FS_OAMC	= FS_X + 1152	@of the frame in the back buffer
  FS_PALC	= FS_X + 1312
  FS_CBG		= FS_X + 1448	@tile row caches (fs_call_tiles), BG and window: 32 tiles x 2
@@ -147,17 +147,59 @@ fs_attrbase:	@BG attribute byte -> colour base of its 4 pixels: 128 + palette*16
 	.set fsb,fsb+1
 	.endr
 
+	.pushsection .iwram.3, "ax", %progbits
 @----------------------------------------------------------------------------
-full_line_hook:	@scanline hook: draw the line that starts now. r0-r2,r12 free
+full_line_hook:	@scanline hook of a frame being drawn: draw the line that starts now.
+	@r0-r2,r12 free. A line whose registers are those it was drawn with (FS_LREG), with
+	@nothing else new (FS_BASECHG, FS_PALW), is done here; the rest in VRAM (fs_slow)
 @----------------------------------------------------------------------------
 	ldrb_ r1,scanline
 	cmp r1,#144
-	bhs 9f
+	bhs default_scanlinehook
 	tst cycles,#CYC_LCD_ENABLED
-	beq 9f
+	beq default_scanlinehook
+	cmp r1,#1			@line 0: the frame's decision. Line 1: line 0's palettes
+	ldrlo pc,=fs_line0
 	ldr r12,=FS_STATE
-	cmp r1,#0
+	ldr r0,[r12,#FS_BASECHG]
+	ldr r2,[r12,#FS_PALW]
+	orreq r0,r0,#1
+	orrs r0,r0,r2
+	ldrne pc,=fs_slow
+	stmfd sp!,{r3,r4}
+	ldr r2,=FS_LREG
+	add r2,r2,r1,lsl#3
+	ldmia r2,{r3,r4}
+	ldrb_ r0,lcdctrl
+	ldrb_ r2,scrollX
+	orr r0,r0,r2,lsl#8
+	ldrb_ r2,scrollY
+	orr r0,r0,r2,lsl#16
+	ldrb_ r2,windowX
+	orr r0,r0,r2,lsl#24
+	cmp r0,r3
+	ldrb_ r0,windowY
+	ldr r2,[r12,#FS_WINLINE]
+	orr r0,r0,r2,lsl#16
+	biceq r3,r4,#0x100
+	cmpeq r0,r3
 	bne 1f
+	tst r4,#0x100			@kept: the window's line counter as if drawn
+	addne r2,r2,#1
+	strne r2,[r12,#FS_WINLINE]
+	ldmfd sp!,{r3,r4}
+	cmp r1,#143
+	bne default_scanlinehook
+	ldr pc,=fs_frame_end
+1:	ldmfd sp!,{r3,r4}
+	ldr pc,=fs_slow
+	.ltorg
+	.popsection
+
+@----------------------------------------------------------------------------
+fs_line0:	@full_line_hook at line 0: draw this frame? r1 = 0, r0-r2,r12 free
+@----------------------------------------------------------------------------
+	ldr r12,=FS_STATE
 	ldr_ r0,frame			@once a GB frame (LY reads 0 early in line 153 too)
 	ldr r2,[r12,#FS_DFRAME]
 	cmp r0,r2
@@ -227,10 +269,17 @@ full_line_hook:	@scanline hook: draw the line that starts now. r0-r2,r12 free
 1:	ldr r0,[r12,#FS_SKIP]
 	cmp r0,#0
 	bne 9f
+fs_slow:	@draw line r1 (or keep it: fs_render)
 	stmfd sp!,{r3-r9,r11,lr}
 	bl fs_render
 	ldmfd sp!,{r3-r9,r11,lr}
 9:	ldr pc,=default_scanlinehook
+fs_frame_end:	@line 143 kept: the frame is ready if a line of it was drawn
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_DRAWN]
+	cmp r0,#1
+	streq r0,[r12,#FS_READY]
+	ldr pc,=default_scanlinehook
 
 	.pushsection .vram1, "ax", %progbits	@(always in VRAM, and short: 2 cycles an instruction)
 fs_idle_hook:	@scanline hook of a frame with nothing to draw: full_line_hook decides again
@@ -301,12 +350,16 @@ fs_render:	@in: r1 = line (0-143). Uses r0-r9,r11,r12
 	subls r7,r0,#7
 7:	str r7,[r12,#FS_WX0]
 	ldrb_ r0,scrollX		@this line as drawn there (nothing else changed): keep it
-	ldrb_ r2,scrollY
-	orr r3,r9,r0,lsl#8
-	orr r3,r3,r2,lsl#16
+	ldrb_ r2,scrollY		@(FS_LREG: LCDC, SCX, SCY, WX; WY, bit 8 the window is on
+	orr r3,r9,r0,lsl#8		@this line, the window's line from bit 16. As
+	orr r3,r3,r2,lsl#16		@full_line_hook compares them)
+	ldrb_ r0,windowX
+	orr r3,r3,r0,lsl#24
 	ldr r4,[r12,#FS_WINLINE]
-	and r0,r7,#0xFF
-	orr r4,r0,r4,lsl#8
+	ldrb_ r0,windowY
+	orr r4,r0,r4,lsl#16
+	cmp r7,#160
+	orrlt r4,r4,#0x100
 	ldr r2,=FS_LREG
 	add r2,r2,r1,lsl#3
 	ldr r0,[r12,#FS_BASECHG]
@@ -1291,7 +1344,8 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r0,[r1,#FS_REGW]
 	mov r0,#1			@the back buffer holds nothing yet: draw everything
 	str r0,[r1,#FS_VCHG]
-	ldr r0,=full_line_hook
+	str r0,[r1,#FS_SKIP]		@(nothing drawn before the next line 0 decides)
+	ldr r0,=fs_idle_hook
 	str_ r0,scanlinehook
 	ldmfd sp!,{r4,pc}
 
