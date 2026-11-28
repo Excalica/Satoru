@@ -6,9 +6,9 @@
 
 [English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | **Français** | [Italiano](README.it.md)
 
-**Version actuelle : v0.20.2** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
+**Version actuelle : v0.30.0** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
 
-Satoru est un émulateur Game Boy et Game Boy Color pour la Game Boy Advance, version 0.20.2. L'objectif
+Satoru est un émulateur Game Boy et Game Boy Color pour la Game Boy Advance, version 0.30.0. L'objectif
 est une compatibilité élevée sans ralentir la GBA : chaque modification est mesurée en temps CPU. Un rendu
 parfait au pixel près n'est pas un objectif.
 
@@ -28,6 +28,11 @@ parfait au pixel près n'est pas un objectif.
 - **`tools/satorusave.py`** transfère les sauvegardes entre la sauvegarde GBA de Satoru et des sauvegardes
   Game Boy ordinaires (vraies cartouches, EverDrive GB, émulateurs), y compris l'horloge MBC3 pour les
   cartouches qui en ont une (bloc de 48 octets au format BGB/VBA-M/mGBA).
+- **Cartouches repro sans pile** : le build séparé `satoru_batteryless_carts.gba` garde la SRAM de la GBA
+  aussi dans la flash ROM de la cartouche et la recopie à l'allumage. Il écrit à l'ouverture et à la
+  fermeture du menu (il demande d'abord : A oui, B non), après une sauvegarde rapide et avec Veille,
+  Redémarrer et Quitter, chaque fois seulement si quelque chose a changé. Select+Haut+B à l'allumage démarre
+  sans la sauvegarde. Sans puce flash, il sauvegarde comme le build normal.
 
 ### Horloge MBC3 (Pokémon Or, Argent, Cristal et hacks comme Prism)
 - Horloge complète : réglable et arrêtable, avec les retenues du vrai matériel, compteur de jours sur 9
@@ -89,7 +94,7 @@ apparaît pendant 2 secondes après chaque changement (palette, gamma, couleurs)
 dernière entrée, **Credits**, cite les personnes et projets sur lesquels Satoru s'appuie.
 
 **Boutons en jeu :** Select+L ouvre le menu ; L+Gauche passe tout de suite au mode d'écran suivant
-(Normal, Full, Full 4:3, Full 10:9) ; R+Select fait une sauvegarde rapide et R+Start la charge ; L+Start
+(Normal, Plein ecran, Plein ecr. 4:3, Plein ecr. 10:9) ; R+Select fait une sauvegarde rapide et R+Start la charge ; L+Start
 change la vitesse (normale, sans limite d'images, ralenti). Tant que seul L ou seul R est maintenu, le jeu
 ne voit ni Select ni Start, et tant que L est maintenu, il ne voit pas Gauche.
 
@@ -169,6 +174,14 @@ donc omis.
   égalité LY=LYC (Montezuma's Return).
 - MBC1 mode 1 et MBC1M, MBC2 avec RAM intégrée, HuC-1, HuC-3 avec horloge, horloge MBC3, MBC30 ; le MBC5
   démarre avec la banque ROM 1 (Fort Boyard).
+- MBC7 (Kirby Tilt 'n' Tumble, Command Master) : accéléromètre et sauvegarde en EEPROM. La croix
+  directionnelle incline la Game Boy (progressivement, comme le capteur) et B donne une secousse (Kirby
+  saute) ; en maintenant R, le jeu reçoit la croix (Kirby regarde autour de lui). Dans Command Master c'est
+  l'inverse : la croix va au jeu et R + croix incline.
+- MBC6 (Net de Get - Minigame @ 100) : deux fenêtres ROM et deux fenêtres RAM ; sa flash (mini-jeux
+  téléchargés) se lit vide.
+- TAMA5 (Tamagotchi 3) avec horloge : gardée dans la sauvegarde et rattrapée au démarrage avec l'horloge de
+  la cartouche GBA, si elle en a une.
 
 ## Compatibilité
 
@@ -189,7 +202,7 @@ exécutée sans interface dans mGBA (`tools/gbtest/runtests.py`) :
 | rtc3test (horloge MBC3) | 1/3 |
 | **Total** | **206/916** |
 
-Mesuré avec v0.20.2 ; les résultats sont les mêmes qu'en v0.12a à v0.20.1.
+Mesuré avec v0.30.0 ; les résultats sont les mêmes qu'en v0.12a à v0.20.2.
 
 Blargg cpu_instrs réussit. La plupart des autres tests demandent une synchronisation exacte au cycle près
 à l'intérieur d'une ligne, que Satoru n'émule pas au profit de la vitesse. Dans rtc3test, toutes les
@@ -218,6 +231,7 @@ mode normal, 89 % en plein écran ; les sauvegardes qu'il a écrites se chargent
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | horloge supposée ; vibration via la cartouche |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | horloge supposée ; en-tête de ROM SATORU / RTCX |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | cartouches avec vibration sur GPIO | vibration aussi sur la broche GPIO 3 |
+| `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile | la sauvegarde est aussi gardée dans la flash ROM (voir Sauvegarde) ; seul ce build contient ce code |
 | `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard avec SuperFW | **build de test** : pour l'instant identique au build standard (horloge détectée, code de jeu GMBC) |
 
 L'en-tête de la ROM a le titre `SATORU` et le code de jeu `GMBC` (build EverDrive : `RTCX`).
@@ -327,6 +341,8 @@ Basé sur le travail de :
   mappers et sauvegarde, et les outils de test de `tools/gbtest` : https://github.com/michyprima/migoomba
 - **Michele Primavera (michyprima)** – Maelle, un émulateur Wii U qui vibre quand un jeu pilote la broche GPIO 3 ;
   la routine correspondante (`make VARIANT=rumble`) vient du build de MiGoomba pour Maelle : https://github.com/michyprima/Maelle
+- **Lesserkuma** – sauvegarde sans pile dans Goomba Color (détection et écriture de la flash des cartouches
+  repro, utilisées avec permission dans `make VARIANT=batteryless_carts`) : https://github.com/lesserkuma/goombacolor
 - **Excalica** – Exjagoombacolor (sauvegarde automatique, horloge MBC3, build EverDrive) :
   https://github.com/Excalica/Exjagoombacolor
 - **Endrift** – mGBA, sur lequel reposent les outils de test, et dont la table de palettes SGB a servi à

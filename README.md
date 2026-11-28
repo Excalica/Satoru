@@ -6,9 +6,9 @@
 
 **English** | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Latest: v0.20.2** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
+**Latest: v0.30.0** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
 
-Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.20.2. The goal is high
+Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.30.0. The goal is high
 compatibility without making the GBA slower: every change is measured in CPU time. Pixel-perfect output is
 not a goal.
 
@@ -26,6 +26,11 @@ not a goal.
 - **`tools/satorusave.py`** moves saves between Satoru's GBA save and plain Game Boy saves (real carts,
   EverDrive GB, emulators), including the MBC3 clock for carts with one (48-byte block in the
   BGB/VBA-M/mGBA format).
+- **Repro carts without a save battery**: the separate build `satoru_batteryless_carts.gba` keeps the GBA SRAM
+  in the cart's flash ROM as well and copies it back at power-on. It writes when the menu opens or closes
+  (it asks first: A yes, B no), after a quick save and on Sleep, Restart and Exit, each time only if
+  something changed. Select+Up+B at power-on starts without the save. Without a flash chip it saves as the
+  normal build does.
 
 ### MBC3 clock (Pokémon Gold, Silver, Crystal and hacks such as Prism)
 - Complete clock: can be set and halted, with real hardware's carries, 9-bit day counter and overflow bit.
@@ -185,7 +190,7 @@ headless in mGBA (`tools/gbtest/runtests.py`):
 | rtc3test (MBC3 clock) | 1/3 |
 | **Total** | **206/916** |
 
-Measured with v0.20.2; the results are the same as in v0.12a to v0.20.1.
+Measured with v0.30.0; the results are the same as in v0.12a to v0.20.2.
 
 Blargg cpu_instrs passes. Most other tests need cycle-exact timing within a line, which Satoru doesn't
 emulate in favour of speed. In rtc3test all logic checks pass; the timing measurements are off by one DIV
@@ -211,6 +216,7 @@ load in mGBA.
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | clock assumed; rumble through the cart |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | clock assumed; ROM header SATORU / RTCX |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | carts with rumble on GPIO | rumble also on GPIO pin 3 |
+| `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | repro carts with SRAM but no battery | the save is also kept in the flash ROM (see Saving); only this build has that code |
 | `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard with SuperFW | **test build**: for now the same as the standard build (clock detected, game code GMBC) |
 
 The ROM header has the title `SATORU` and the game code `GMBC` (EverDrive build: `RTCX`).
@@ -315,6 +321,8 @@ Based on the work of:
   save fixes and the test tools in `tools/gbtest`: https://github.com/michyprima/migoomba
 - **Michele Primavera (michyprima)** – Maelle, a Wii U emulator that rumbles when a game drives GPIO pin 3; the
   routine for it (`make VARIANT=rumble`) comes from MiGoomba's build for Maelle: https://github.com/michyprima/Maelle
+- **Lesserkuma** – batteryless saving in Goomba Color (flash detection and writing for repro carts, used
+  with permission in `make VARIANT=batteryless_carts`): https://github.com/lesserkuma/goombacolor
 - **Excalica** – Exjagoombacolor (auto-save, MBC3 clock, EverDrive build):
   https://github.com/Excalica/Exjagoombacolor
 - **Endrift** – mGBA, which the test tools build on, and whose SGB palette table was used to cross-check
