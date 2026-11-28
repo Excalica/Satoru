@@ -6,13 +6,11 @@
 Plays the fixed key plan of the 10k-frame game runs (Start at 300, 360, ...; A 30 frames later; from frame
 3000 A, a direction, B and A+direction every 120 frames) up to GB frame --at, then takes --count shots
 --step GB frames apart (DIR/shot_NN.png). --full switches to full screen 2 frames after boot (stretchmode 1),
---force sets FS_FORCE so every frame is drawn. Screenshots of commercial games stay local (AGENTS.md).
+--force sets fs_rate to 60 so every frame is drawn. Screenshots of commercial games stay local (AGENTS.md).
 """
 import argparse, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from harness import Harness, symbols, Satoru
-
-FS_STATE, FS_FORCE = 0x0600BC00, 92
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--emu", required=True); ap.add_argument("--rom", required=True)
@@ -27,7 +25,7 @@ sy = symbols(a.emu[:-4] + ".elf"); h = Harness(img); s = Satoru(h, sy)
 h.frames(120)
 if a.full:
     h.write(sy["stretchmode"], bytes([1])); h.frames(2)
-    if a.force: h.write(FS_STATE + FS_FORCE, b"\1\0\0\0")
+    if a.force: h.write(sy["fs_rate"], bytes([1]))   # (FS_FORCE is in VRAM, which takes no byte writes)
 ev = []
 for f in range(300, 3000, 60): ev += [(f, 8, 5), (f + 30, 1, 5)]
 dirs = [0x10, 0x10, 0x20, 0x40, 0x80, 0x10, 0x80, 0x40]
