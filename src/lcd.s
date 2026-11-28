@@ -4154,7 +4154,17 @@ FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 
 	@'and c'
 	cmp r0,#0xA1
 	beq .L_and_c
-	
+
+	@'rra' \ jr c|nc,-5: STAT bit 0 (Austin Powers: jr c, while mode 3 or 1)
+	cmp r0,#0x1F
+	cmpeq r2,#0xFB
+	bne ff41_notsupported
+	cmp r1,#0x38
+	ldreq r12,=FF41_want_nobit0_7	@(ldh + rra + jr: 7 M-cycles, as ld a,(c) / bit 0,a / jr)
+	beq add_handler
+	cmp r1,#0x30
+	ldreq r12,=FF41_want_bit0_7
+	beq add_handler
 	b ff41_notsupported
 	
 .L_ld_a_and_x:	
