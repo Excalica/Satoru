@@ -18,6 +18,7 @@
 - **Display -> Screen -> Full 4:3**: the full screen picture in 4:3 (213x160), centred with black bars at the sides. Same speed as Full.
 - **Stretched** (160x160) was removed; Full and Full 4:3 replace it. A saved Stretched setting starts as Normal.
 - Several OAM DMAs in one frame show their sprites in bands, each on the lines it was loaded for.
+- The full screen note now has a fully black background and stays at least 2 seconds before A closes it.
 
 **Faster** (normal mode, the same game scenes before and after)
 - Bibi Blocksberg 82 -> 100 %, Dracula 83 -> 100 %, Pooh and Tigger's Hunny Safari 77 -> 100 %, Disney's Tarzan 74 -> 100 %, Flipper & Lopaka 81 -> 98 %, Benjamin Blümchen 84 -> 97 %, Gold and Glory 83 -> 97 %, Gremlins 85 -> 97 %, Montezuma's Return 72 -> 97 %.
@@ -254,6 +255,7 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 - **Anzeige -> Bild -> Vollbild 4:3**: das Vollbild im Format 4:3 (213x160), mittig mit schwarzen Rändern an den Seiten. Gleiches Tempo wie Vollbild.
 - **Gestreckt** (160x160) wurde entfernt; Vollbild und Vollbild 4:3 ersetzen es. Eine gespeicherte Einstellung „Gestreckt“ startet als Normal.
 - Mehrere OAM-DMAs in einem Bild zeigen ihre Sprites in Bändern, jeweils auf den Zeilen, für die sie geladen wurden.
+- Der Vollbild-Hinweis hat jetzt einen ganz schwarzen Hintergrund und bleibt mindestens 2 Sekunden stehen, bevor A ihn schließt.
 
 **Schneller** (Normalmodus, dieselben Spielszenen vorher und nachher)
 - Bibi Blocksberg 82 -> 100 %, Dracula 83 -> 100 %, Pooh and Tigger's Hunny Safari 77 -> 100 %, Disneys Tarzan 74 -> 100 %, Flipper & Lopaka 81 -> 98 %, Benjamin Blümchen 84 -> 97 %, Gold and Glory 83 -> 97 %, Gremlins 85 -> 97 %, Montezuma's Return 72 -> 97 %.
@@ -490,6 +492,7 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 - **Pantalla -> Imagen -> Completa 4:3**: la imagen de pantalla completa en 4:3 (213x160), centrada con franjas negras a los lados. La misma velocidad que Completa.
 - Se ha eliminado **Estirada** (160x160); Completa y Completa 4:3 la sustituyen. Un ajuste Estirada guardado arranca como Normal.
 - Varias DMA de OAM en un mismo fotograma muestran sus sprites por franjas, cada una en las líneas para las que se cargó.
+- El aviso de la pantalla completa tiene ahora un fondo totalmente negro y se queda al menos 2 segundos antes de que A lo cierre.
 
 **Más rápido** (modo normal, las mismas escenas antes y después)
 - Bibi Blocksberg 82 -> 100 %, Dracula 83 -> 100 %, Pooh and Tigger's Hunny Safari 77 -> 100 %, Tarzan de Disney 74 -> 100 %, Flipper & Lopaka 81 -> 98 %, Benjamin Blümchen 84 -> 97 %, Gold and Glory 83 -> 97 %, Gremlins 85 -> 97 %, Montezuma's Return 72 -> 97 %.
@@ -726,6 +729,7 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 - **Affichage -> Ecran -> Plein ecr. 4:3** : l'image plein écran en 4:3 (213x160), centrée avec des bandes noires sur les côtés. Même vitesse que Plein écran.
 - **Etiré** (160x160) a été supprimé ; Plein écran et Plein écran 4:3 le remplacent. Un réglage Etiré sauvegardé démarre en Normal.
 - Plusieurs DMA d'OAM dans une même image affichent leurs sprites par bandes, chacune sur les lignes pour lesquelles elle a été chargée.
+- L'avertissement du plein écran a maintenant un fond entièrement noir et reste au moins 2 secondes avant que A le ferme.
 
 **Plus rapide** (mode normal, les mêmes scènes avant et après)
 - Bibi Blocksberg 82 -> 100 %, Dracula 83 -> 100 %, Pooh and Tigger's Hunny Safari 77 -> 100 %, Tarzan de Disney 74 -> 100 %, Flipper & Lopaka 81 -> 98 %, Benjamin Blümchen 84 -> 97 %, Gold and Glory 83 -> 97 %, Gremlins 85 -> 97 %, Montezuma's Return 72 -> 97 %.
@@ -962,6 +966,7 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 - **Schermo -> Immagine -> Intera 4:3**: l'immagine a schermo intero in 4:3 (213x160), centrata con bande nere ai lati. Stessa velocità di Intera.
 - **Allungata** (160x160) è stata rimossa; Intera e Intera 4:3 la sostituiscono. Un'impostazione Allungata salvata parte come Normale.
 - Più DMA di OAM nello stesso fotogramma mostrano i loro sprite a fasce, ciascuna sulle linee per cui è stata caricata.
+- L'avviso dello schermo intero ha ora uno sfondo completamente nero e resta almeno 2 secondi prima che A lo chiuda.
 
 **Più veloce** (modalità normale, le stesse scene prima e dopo)
 - Bibi Blocksberg 82 -> 100 %, Dracula 83 -> 100 %, Pooh and Tigger's Hunny Safari 77 -> 100 %, Tarzan Disney 74 -> 100 %, Flipper & Lopaka 81 -> 98 %, Benjamin Blümchen 84 -> 97 %, Gold and Glory 83 -> 97 %, Gremlins 85 -> 97 %, Montezuma's Return 72 -> 97 %.

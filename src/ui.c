@@ -957,11 +957,17 @@ void screenset()
 	if (stretchmode == 1)
 	{
 		int i;
+		setdarkness(16);		//the game fully black behind the note (a preview may have faded it in)
 		cls(2);
-		for (i = 0; i < 8; i++)
+		for (i = 0; i < 7; i++)
 		{
 			drawtext(32 + 2 + i, L->fullwarn[i], -1);
 		}
+		for (i = 0; i < 120; i++)	//the note stays at least 2 seconds; keys meanwhile do nothing
+		{
+			waitframe();
+		}
+		drawtext(32 + 2 + 7, L->fullwarn[7], -1);	//"Press A" only then
 		waitkey();
 	}
 }
