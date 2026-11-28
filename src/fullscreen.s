@@ -218,8 +218,8 @@ fs_rec:	ldr r12,=FS_STATE
 	cmp r0,#0xFF
 	strne r12,[r12,#FS_MIDW]
 	strne r12,[r12,#FS_BASECHG]	@(and the lines from here on may show them: all noted)
-	ldrb_ r0,dma_blocks_total	@the same while an HBlank DMA goes on
-	cmp r0,#0
+	ldr r0,fs_dmachg		@the same for tiles an HBlank DMA has changed (not for one
+	cmp r0,#0			@that writes what is there: Hugo's, every frame)
 	strne r12,[r12,#FS_BASECHG]
 	ldr r0,[r12,#FS_EVT]		@a palette write or a sprite DMA since the last line, and
 	cmp r1,#1			@at line 1 line 0's palettes: fs_rec_slow first
@@ -274,6 +274,9 @@ fs_rec2:	stmfd sp!,{r3-r5}
 	beq 1b
 	ldmfd sp!,{r3-r5}
 	ldr pc,=fs_sync_line
+	.global fs_dmachg
+fs_dmachg:	.word 0			@a DMA has changed tiles (CopyTiles, dma.c) since line 0 of
+					@the last frame checked (fs_basecheck)
 	.ltorg
 	.popsection
 
@@ -1123,6 +1126,8 @@ fs_basecheck:	@line 0 of a frame to draw (fs_line0): what is new since the last 
 	orr r7,r7,r11
 	mov r0,#0
 	str r0,[r12,#FS_BASECHG]
+	ldr r1,=fs_dmachg		@(tiles changed up to here: their dirty bits, fs_vramcheck)
+	str r0,[r1]
 	stmfd sp!,{r7}
 	bl fs_vramcheck
 	ldmfd sp!,{r7}
@@ -1794,10 +1799,8 @@ fs_w46:	@FF46 (sprite DMA): the lines after it get the OAM as it is then (fs_rec
 	str r12,[r12,#FS_EVT]
 	ldr pc,=FF46_W
 
-fs_w55:	@FF55 (HDMA5, CGB): a transfer writes tiles or maps; the lines from here on are
-	@all noted
-	ldr r12,=FS_STATE
-	str r12,[r12,#FS_BASECHG]
+fs_w55:	@FF55 (HDMA5, CGB): a transfer writes tiles or maps. What it changes is seen at the
+	@next line (fs_dmachg, full_line_hook)
 	ldr pc,=FF55_W
 
 fs_w4f:	@FF4F (VBK, CGB): the VRAM bank switch resets VRAM_chr_lastAddr, by which

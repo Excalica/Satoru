@@ -51,6 +51,8 @@ static __inline bool PacketOverlaps(VramPacketData2 *newPacket, VramPacketData2 
 static void RegisterDmaPackets() __attribute__((noinline, long_call));	//ROM: rarely run
 static void CopyMap(u8 *destAddress, u8 *sourceAddress, int dest, int byteCount) __attribute__((long_call));
 
+extern u32 fs_dmachg;	//fullscreen.s: a DMA changed tiles or wrote a map, for the lines that follow in this frame
+
 static __inline u8* GetRealAddress(int address)
 {
 	return (u8*)(g_memmap_tbl[address >> 12] + address);
@@ -86,6 +88,7 @@ static __inline VRAM_CODE void SetDirtyTiles(int dest, int byteCount)
 {
 	if (dest < 0x9800)
 	{
+		fs_dmachg = 1;
 		//mark tiles as dirty
 		int firstTileNumber = (dest - 0x8000) >> 4;
 		int lastTileNumber = (dest - 0x8000 + byteCount + 15) >> 4;
@@ -239,6 +242,7 @@ int incoming_packet_cursor;
 static void CopyMap(u8 *destAddress, u8 *sourceAddress, int dest, int byteCount)
 {
 	u8 *dirty = &dirty_map_words[(dest - 0x9800) / 32];
+	fs_dmachg = 1;
 	if ((dest & 16) && byteCount > 0)
 	{
 		u8 bits = 0;
