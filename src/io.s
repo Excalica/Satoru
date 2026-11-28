@@ -807,6 +807,8 @@ _FF70R:@		SVBK - CGB Mode Only - WRAM Bank
 	mov pc,lr
 
 @----------------------------------------------------------------------------
+JOY_POLL_LIMIT = 24		@joy0_R_subsequent_check: FF00 reads between two live button reads
+@----------------------------------------------------------------------------
 joy0_W:		@FF00 (IWRAM: Babe and Friends and Casper write it some 800 times a frame)
 @----------------------------------------------------------------------------
 	@the buttons as they are now, not only as at the frame's line 0 (line0): a game polling
@@ -838,6 +840,8 @@ joy0_W_live:	@the buttons now, handled as line0 and refreshNESjoypads do (L or R
 	@Select/Start, autofire, swap A-B). in: r0 = value (kept), r2 = frame and line/16
 	ldr r1,=joy_live_at
 	str r2,[r1]
+	mov r1,#0
+	strb_ r1,joy_read_count		@(joy0_R_subsequent_check)
 	stmfd sp!,{r0,lr}
 	ldr r1,=REG_P1
 	ldrh r0,[r1]
@@ -865,6 +869,15 @@ joy0_R:		@FF00
 	ldrb_ r0,joy0serial
 
 joy0_R_subsequent_check:
+	@a game reading FF00 more than JOY_POLL_LIMIT times between two live button reads (one
+	@every 16 lines, joy0_W_live clears the count) is polling in a loop: it cannot see a
+	@change before the next one, so each further read ends the line (Toy Story Racer waits for
+	@Start so, calling its joypad routine over and over). Runs of ldh a,($00) count once
+	ldrb_ r1,joy_read_count
+	cmp r1,#JOY_POLL_LIMIT
+	addlo r1,r1,#1
+	strlob_ r1,joy_read_count
+	andhs cycles,cycles,#CYC_MASK
 	
 	#if JOYSTICK_READ_HACKS
 	@joystick polling speed hack
