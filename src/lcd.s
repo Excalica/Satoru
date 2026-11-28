@@ -4071,6 +4071,12 @@ FF41_want_bit0_7:	@ROM: ld a,(c) \ bit 0,a \ jr z,-5 (7 M-cycles a pass) waits f
 	subs r2,cycles,r2
 	bxlt lr
 	ldr pc,=FF41_steal_r2
+FF41_want_mode23_8:	@ROM: ld a,(ff00+41) \ and 2 \ jr z,-6 waits for mode 2 or 3: mode 0 and 1
+	@skip to the end of the line (the next line starts in mode 2, VBlank lines go by)
+	ldr r1,=0x00082000
+	tst r0,#2
+	bxne lr
+	ldr pc,=stealcycles
 FF41_want_nobit0_7:	@ROM: ld a,(c) \ bit 0,a \ jr nz,-5 waits while mode 3 (or 1): mode 3 skips
 	@whole passes to mode 0, mode 1 to the end of the line
 	ldr r1,=0x00072493
@@ -4261,6 +4267,9 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	@8 * 4 cycles per repetition
 	cmp r1,#0x03
 	beq add_wantmode123_handler_8
+	cmp r1,#0x02			@and 2: waits for mode 2 or 3 (3D Pocket Pool, Freestyle Scooter)
+	ldreq r12,=FF41_want_mode23_8
+	beq add_handler
 	
 	b ff41_notsupported
 
