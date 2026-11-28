@@ -39,14 +39,16 @@ Pixelgenaue Darstellung ist kein Ziel.
 - **SGB-Farbbereiche**: ATTR_BLK, ATTR_LIN, ATTR_DIV und ATTR_CHR; die vier SGB-Paletten erscheinen auf
   Hintergrund, Fenster und Sprites.
 - **Anzeige -> GBC-Farben: GBA / GBC-LCD**: GBC-Farben wie auf dem GBC-Display (weniger gesättigt).
-- **Anzeige -> Bild: Normal / Vollbild / Vollbild 4:3**: *Vollbild* füllt den ganzen GBA-Bildschirm
-  (240x160); *Vollbild 4:3* ist 213x160 in der Mitte mit schwarzen Rändern an den Seiten. In beiden wird das
-  Bild per Software in eine Bitmap gezeichnet, doppelt gepuffert (kein Bildreißen), und nur geänderte Zeilen
-  werden neu gezeichnet. Beim Einschalten weist ein Hinweis darauf hin, dass nur einige Spiele damit flüssig
-  laufen. Geschwindigkeit im Vollbild (Auto, je Spiel 10.000 Bilder mit festem Tastenplan): Tetris, Link's
-  Awakening DX 100 %; Super Mario Land 2 95 %; Pokémon Gold, Silber und Kristall etwa 93 %; Super Mario
-  Bros. Deluxe 93 %; Pokémon Rot und Blau 91 %; LEGO Racers, Polished Crystal etwa 89 %; Gex 88 %; Mickey's
-  Racing Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. Über 224 Spiele im Mittel 81 % (Normalmodus: 94 %).
+- **Anzeige -> Bild: Normal / Vollbild / Vollbild 4:3 / Vollbild 10:9**: *Vollbild* füllt den ganzen
+  GBA-Bildschirm (240x160); *Vollbild 4:3* ist 213x160 in der Mitte mit schwarzen Rändern an den Seiten;
+  *Vollbild 10:9* hat die Form des Game-Boy-Bildschirms, 177x160, in beide Richtungen gleich skaliert. In
+  allen dreien wird das Bild per Software in eine Bitmap gezeichnet, doppelt gepuffert (kein Bildreißen),
+  und nur geänderte Zeilen werden neu gezeichnet. Beim Einschalten weist ein Hinweis darauf hin, dass nur
+  einige Spiele damit flüssig laufen. Geschwindigkeit im Vollbild (Auto, je Spiel 10.000 Bilder mit festem
+  Tastenplan): Tetris, Link's Awakening DX 100 %; Super Mario Land 2 95 %; Pokémon Gold, Silber und Kristall
+  etwa 93 %; Super Mario Bros. Deluxe 93 %; Pokémon Rot und Blau 91 %; LEGO Racers, Polished Crystal etwa 89
+  %; Gex 88 %; Mickey's Racing Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. Über 224 Spiele im Mittel 81 %
+  (Normalmodus: 94 %).
 - **Anzeige -> Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15**: wie oft das Vollbild ein Bild zeichnet. Auto
   zeichnet jedes 2. Bild, solange das Spiel mithält, und jedes 4., wenn es zurückliegt. Weniger Bilder
   lassen dem Spiel mehr Zeit (Pokémon Gold beim Spielen: 67 % bei 60, 88 % bei 30, 92 % bei 20, 93 % bei 15
@@ -114,7 +116,7 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
 | Palette | Palette für Game-Boy-Spiele (automatisch oder von Hand, pro Spiel gespeichert; Seiten: Links/Rechts; *Eigene 1-3*: eigene Paletten, A bearbeitet sie) |
 | Gamma | Helligkeit der Farben |
 | GBC-Farben: GBA / GBC-LCD | kräftig oder wie auf dem GBC-Bildschirm |
-| Bild: Normal / Vollbild / Vollbild 4:3 | 160x144, 240x160 oder 213x160 (siehe Bild oben) |
+| Bild: Normal / Vollbild / Vollbild 4:3 / Vollbild 10:9 | 160x144, 240x160, 213x160 oder 177x160 (siehe Bild oben) |
 | Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15 | wie oft das Vollbild ein Bild zeichnet |
 | Vollbild, Zeilenpal.: AN / AUS | Paletten pro Zeile im Vollbild |
 | SGB-Palette Nr.: 0-3 | nur SGB-Spiele: 1-3 setzen SGB-Palette 1-3 an die Stelle von Palette 0 (0: wie vom Spiel gesetzt) |

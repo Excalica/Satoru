@@ -42,15 +42,16 @@ parfait au pixel près n'est pas un objectif.
   s'affichent sur le fond, la fenêtre et les sprites.
 - **Affichage -> Couleurs GBC : GBA / LCD GBC** : les couleurs GBC telles que les montre l'écran de la
   GBC (moins saturées).
-- **Affichage -> Ecran : Normal / Plein ecran / Plein ecr. 4:3** : *Plein écran* remplit tout l'écran de la
-  GBA (240x160) ; *Plein écran 4:3* occupe 213x160 au centre avec des bandes noires sur les côtés. Dans les
-  deux cas l'image est dessinée par logiciel dans un bitmap, en double tampon (pas de déchirement), et
-  seules les lignes qui ont changé sont redessinées. A l'activation, un avertissement indique que seuls
-  quelques jeux tournent de façon fluide. Vitesse en plein écran (Auto, 10 000 images par jeu avec un plan
-  de touches fixe) : Tetris, Link's Awakening DX 100 % ; Super Mario Land 2 95 % ; Pokémon Or, Argent et
-  Cristal environ 93 % ; Super Mario Bros. Deluxe 93 % ; Pokémon Rouge et Bleu 91 % ; LEGO Racers, Polished
-  Crystal environ 89 % ; Gex 88 % ; Mickey's Racing Adventure 85 % ; Croc 2 84 % ; Rayman 2 75 %. Sur 224
-  jeux, 81 % en moyenne (mode normal : 94 %).
+- **Affichage -> Ecran : Normal / Plein ecran / Plein ecr. 4:3 / Plein ecr. 10:9** : *Plein écran* remplit
+  tout l'écran de la GBA (240x160) ; *Plein écran 4:3* occupe 213x160 au centre avec des bandes noires sur
+  les côtés ; *Plein écran 10:9* a la forme de l'écran de la Game Boy, 177x160, mis à l'échelle de la même
+  façon dans les deux sens. Dans les trois cas l'image est dessinée par logiciel dans un bitmap, en double
+  tampon (pas de déchirement), et seules les lignes qui ont changé sont redessinées. A l'activation, un
+  avertissement indique que seuls quelques jeux tournent de façon fluide. Vitesse en plein écran (Auto, 10
+  000 images par jeu avec un plan de touches fixe) : Tetris, Link's Awakening DX 100 % ; Super Mario Land 2
+  95 % ; Pokémon Or, Argent et Cristal environ 93 % ; Super Mario Bros. Deluxe 93 % ; Pokémon Rouge et Bleu
+  91 % ; LEGO Racers, Polished Crystal environ 89 % ; Gex 88 % ; Mickey's Racing Adventure 85 % ; Croc 2 84
+  % ; Rayman 2 75 %. Sur 224 jeux, 81 % en moyenne (mode normal : 94 %).
 - **Affichage -> Plein ecran, ips : Auto / 60 / 30 / 20 / 15** : à quelle fréquence le plein écran dessine
   une image. Auto dessine une image sur 2 tant que le jeu suit et une sur 4 quand il est en retard. Moins
   d'images laissent plus de temps au jeu (Pokémon Or en jeu : 67 % à 60, 88 % à 30, 92 % à 20, 93 % à 15 et
@@ -118,7 +119,7 @@ donc omis.
 | Palette | palette des jeux Game Boy (automatique, ou choisie à la main et conservée par jeu ; pages : Gauche/Droite ; *Perso 1-3* : palettes perso, A les modifie) |
 | Gamma | luminosité des couleurs |
 | Couleurs GBC : GBA / LCD GBC | vives, ou telles que les montre l'écran de la GBC |
-| Ecran : Normal / Plein ecran / Plein ecr. 4:3 | 160x144, 240x160 ou 213x160 (voir Ecran plus haut) |
+| Ecran : Normal / Plein ecran / Plein ecr. 4:3 / Plein ecr. 10:9 | 160x144, 240x160, 213x160 ou 177x160 (voir Ecran plus haut) |
 | Plein ecran, ips : Auto / 60 / 30 / 20 / 15 | à quelle fréquence le plein écran dessine une image |
 | Plein ecran, pal./ligne : OUI / NON | palettes par ligne en plein écran |
 | Palette SGB no : 0-3 | jeux SGB seulement : 1-3 mettent la palette SGB 1-3 à la place de la palette 0 (0 : celle que fixe le jeu) |

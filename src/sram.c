@@ -1847,7 +1847,7 @@ void writeconfig()
 	j |= (autostate & 0x1)<<4;					//store current autostate setting
 	j |= (gammavalue & 0x7)<<5;					//store current gamma setting
 	cfg->misc = j;
-	cfg->display = (colorcorrect != 0) | (language << 2) | ((stretchmode != 0) << 5) | ((stretchmode == 2) << 6);	//store GBC colour, screen (bit 5 full, bit 6 4:3; bit 1 was stretched) and menu language settings
+	cfg->display = (colorcorrect != 0) | (language << 2) | ((stretchmode != 0) << 5) | ((stretchmode == 2) << 6) | ((stretchmode == 3) << 7);	//store GBC colour, screen (bit 5 full, bit 6 4:3, bit 7 10:9; bit 1 was stretched) and menu language settings
 	cfg->sram_checksum=sram_owner;
 	cfg->live_sram=sram_live32;
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
@@ -1880,7 +1880,7 @@ void readconfig() {
 		autostate = (i & 0x10)>>4;				//restore current autostate setting
 		gammavalue = (i & 0xE0)>>5;				//restore current gamma setting
 		colorcorrect = cfg->display & 1;		//restore GBC colour setting (1: redo all)
-		stretchmode = (cfg->display & 0x20) ? 1 + ((cfg->display >> 6) & 1) : 0;	//restore screen setting (stretched, gone: normal)
+		stretchmode = !(cfg->display & 0x20) ? 0 : (cfg->display & 0x80) ? 3 : 1 + ((cfg->display >> 6) & 1);	//restore screen setting (stretched, gone: normal; older builds read 10:9 as full)
 		language = (cfg->display >> 2) & 7;	//restore menu language (lang.c)
 		if (language >= LANG_COUNT) language = 0;
 		memcpy(rtc_slots, cfg->reserved4 + 4, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)

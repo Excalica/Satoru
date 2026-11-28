@@ -478,7 +478,7 @@ char *const palnumtxt[]={"0","1","2","3"};
 EWRAM_BSS u8 fs_rate;	//full screen: 0 auto (every 2nd frame, every 4th while behind), else every fs_rate-th frame (fullscreen.s)
 EWRAM_BSS u8 fs_linepal_off;	//full screen: 1 = no per-line palettes (fullscreen.s fs_palrec)
 const char *const fsratetxt[] = {"Auto", "60", "30", "20", "15"};
-EWRAM_BSS u8 stretchmode;	//screen: 0 normal, 1 full screen, 2 full screen 4:3 (fullscreen.s)
+EWRAM_BSS u8 stretchmode;	//screen: 0 normal, 1 full screen, 2 full screen 4:3, 3 full screen 10:9 (fullscreen.s)
 EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 on (redo all), 2 on
 
 #if SPEEDHACKS_OLD
@@ -1135,7 +1135,7 @@ void colorset()
 }
 void screenset()
 {
-	stretchmode = (stretchmode + 1) % 3;	//normal, full screen, full screen 4:3 (fullscreen.s)
+	stretchmode = (stretchmode + 1) % 4;	//normal, full screen, 4:3, 10:9 (fullscreen.s)
 	if (stretchmode == 1)
 	{
 		int i;

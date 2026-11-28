@@ -1165,7 +1165,7 @@ vbl_display:	@vblank: the display, normal or full screen
 	stmfd sp!,{lr}
 	ldr r0,=stretchmode
 	ldrb r0,[r0]
-	cmp r0,#0			@1, 2 (4:3)
+	cmp r0,#0			@1, 2 (4:3), 3 (10:9)
 	beq 1f
 	ldrb_ r1,_ui_border_visible
 	tst r1,#1
@@ -1338,19 +1338,26 @@ full_vblank:	@a finished frame to the bitmap with its palettes; display register
 	ldrb r0,[r0]
 	cmp r0,#2			@4:3: 160 -> 213 columns (256/192) in the middle, from column 13
 	ldreq r1,=-13*192		@(BG2X; the columns left and right show the backdrop, black)
+	cmp r0,#3			@10:9 (the GB's own shape): 160 -> 177 columns, scaled as the
+	ldreq r1,=-31*231		@lines (256/231), from column 31
 	str r1,[r2,#0x28]		@BG2X
+	cmp r0,#2
 	moveq r1,#192
-	movne r1,#171			@160 -> 240 columns (256/171)
+	movlo r1,#171			@160 -> 240 columns (256/171)
+	movhi r1,#231
 	strh r1,[r2,#0x20]		@BG2PA
 	mov r1,#231			@144 -> 160 lines
 	strh r1,[r2,#0x26]		@BG2PD
-	ldmnefd sp!,{pc}
-	@4:3: BG2 in window 0 (columns 13-226). Outside it the backdrop, which is palette entry 0
-	@(a game colour here), darkened to black. The normal display sets these registers again
+	ldmlofd sp!,{pc}
+	@4:3 and 10:9: BG2 in window 0 (columns 13-226 or 31-207). Outside it the backdrop, which is
+	@palette entry 0 (a game colour here), darkened to black. The normal display sets these
+	@registers again
 	ldrh r1,[r2,#REG_DISPCNT]
 	orr r1,r1,#0x2000
 	strh r1,[r2,#REG_DISPCNT]
-	ldr r1,=(13<<8)|227
+	cmp r0,#2
+	ldreq r1,=(13<<8)|227
+	ldrne r1,=(31<<8)|208
 	strh r1,[r2,#REG_WIN0H]
 	mov r1,#160
 	strh r1,[r2,#REG_WIN0V]

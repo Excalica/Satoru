@@ -41,14 +41,15 @@ perfetto al pixel non è un obiettivo.
   sfondo, finestra e sprite.
 - **Schermo -> Colori GBC: GBA / LCD GBC**: i colori GBC come li mostra lo schermo del GBC (meno
   saturi).
-- **Schermo -> Immagine: Normale / Intera / Intera 4:3**: *Intera* riempie tutto lo schermo del GBA
-  (240x160); *Intera 4:3* occupa 213x160 al centro con bande nere ai lati. In entrambe l'immagine viene
-  disegnata via software in una bitmap, con doppio buffer (niente tearing), e solo le linee cambiate vengono
-  ridisegnate. All'attivazione un avviso ricorda che solo alcuni giochi girano fluidi. Velocità a schermo
-  intero (Auto, 10.000 fotogrammi per gioco con un piano di tasti fisso): Tetris, Link's Awakening DX 100 %;
-  Super Mario Land 2 95 %; Pokémon Oro, Argento e Cristallo circa 93 %; Super Mario Bros. Deluxe 93 %;
-  Pokémon Rosso e Blu 91 %; LEGO Racers, Polished Crystal circa 89 %; Gex 88 %; Mickey's Racing Adventure 85
-  %; Croc 2 84 %; Rayman 2 75 %. Su 224 giochi, 81 % in media (modalità normale: 94 %).
+- **Schermo -> Immagine: Normale / Intera / Intera 4:3 / Intera 10:9**: *Intera* riempie tutto lo schermo
+  del GBA (240x160); *Intera 4:3* occupa 213x160 al centro con bande nere ai lati; *Intera 10:9* ha la forma
+  dello schermo del Game Boy, 177x160, scalata allo stesso modo nei due sensi. In tutte e tre l'immagine
+  viene disegnata via software in una bitmap, con doppio buffer (niente tearing), e solo le linee cambiate
+  vengono ridisegnate. All'attivazione un avviso ricorda che solo alcuni giochi girano fluidi. Velocità a
+  schermo intero (Auto, 10.000 fotogrammi per gioco con un piano di tasti fisso): Tetris, Link's Awakening
+  DX 100 %; Super Mario Land 2 95 %; Pokémon Oro, Argento e Cristallo circa 93 %; Super Mario Bros. Deluxe
+  93 %; Pokémon Rosso e Blu 91 %; LEGO Racers, Polished Crystal circa 89 %; Gex 88 %; Mickey's Racing
+  Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. Su 224 giochi, 81 % in media (modalità normale: 94 %).
 - **Schermo -> Intera, fps: Auto / 60 / 30 / 20 / 15**: ogni quanto lo schermo intero disegna un fotogramma.
   Auto ne disegna uno ogni 2 finché il gioco tiene il passo e uno ogni 4 quando è in ritardo. Meno
   fotogrammi lasciano più tempo al gioco (Pokémon Oro durante il gioco: 67 % a 60, 88 % a 30, 92 % a 20, 93
@@ -115,7 +116,7 @@ palette restano invariati. Il font del menu non ha dieresi né accenti, quindi v
 | Tavolozza | palette per i giochi Game Boy (automatica, o scelta a mano e conservata per gioco; pagine: Sinistra/Destra; *Personale 1-3*: palette personali, A le modifica) |
 | Gamma | luminosità dei colori |
 | Colori GBC: GBA / LCD GBC | vivaci, o come li mostra lo schermo del GBC |
-| Immagine: Normale / Intera / Intera 4:3 | 160x144, 240x160 o 213x160 (vedi Immagine sopra) |
+| Immagine: Normale / Intera / Intera 4:3 / Intera 10:9 | 160x144, 240x160, 213x160 o 177x160 (vedi Immagine sopra) |
 | Intera, fps: Auto / 60 / 30 / 20 / 15 | ogni quanto lo schermo intero disegna un fotogramma |
 | Intera, pal./riga: SI / NO | palette per linea a schermo intero |
 | Tavolozza SGB n.: 0-3 | solo giochi SGB: 1-3 mettono la palette SGB 1-3 al posto della palette 0 (0: quella impostata dal gioco) |
