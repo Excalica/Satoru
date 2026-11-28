@@ -308,6 +308,7 @@ SECTIONS
 		. = ALIGN(4);
 		__vramfs_end = ABSOLUTE(.);
 	}>vramfs = 0xff
+	ASSERT(__vramfs_end <= FS_STATE, "the full screen renderer (.vramfs) runs into its state (FS_STATE, fullscreen.s)")
 
 	__append_lma = __vramfs_lma + SIZEOF(.vramfs);
 	__append_start = __append_lma;

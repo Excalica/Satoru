@@ -18,6 +18,11 @@
 @   a back buffer in EWRAM (FS_BK0/FS_BK1), which full_vblank copies to the bitmap with the
 @   frame's palettes; no frame is started while one waits there. The frame in which the writes
 @   are first seen is not drawn.
+@ - Sprites are drawn onto a line after its BG and window. When only the OAM changes, a line
+@   with sprites is taken back from a copy without them (back buffer, FS_BK0/FS_BK1) and gets
+@   its sprites again; the BG is not drawn again (fs_burst). The copy is made when sprites
+@   come onto a line whose BG is not new; a line that gets a new BG and sprites has none,
+@   and gets its BG once more the first time only its sprites change.
 @ - The OAM is the one of line 0, or of the line after a sprite DMA during the lines that
 @   starts a band (ob_dma; 3 a frame: fs_oamsnap. Moorhuhn 2: lines 14, 82, 127).
 @ - Colours: pixel = 128 + palette*16 + c in GBA BG palette RAM, whose banks 8-15 hold the GB BG
@@ -42,7 +47,8 @@
 	.error "fullscreen.s assumes fixed XGB_VRAM"
 	.endif
 
- FS_STATE	= 0x0600BC00	@VRAM (word access only; free while the mode is on): state, buffers
+ FS_STATE	= 0x0600BFC8	@VRAM (word access only; free while the mode is on): state, buffers,
+				@after this code (.vramfs) and up to $0600C200
  FS_N		= 0		@line being drawn
  FS_LCDC	= 4
  FS_FLAGS	= 8		@bit 0 CGB, bit 1 SGB, bit 4 tiles 8800-97FF
@@ -52,29 +58,25 @@
  FS_DST		= 24		@the line in the bitmap (column 8)
  FS_SEL		= 28		@sprites on the line: OAM offsets, 10 words
  FS_SKIP	= 68		@this frame is not drawn
- FS_NVIS	= 72		@sprites on the screen at line 0 (Y 1-159)
  FS_VBL		= 76		@GBA vblanks (full_vblank)
  FS_BASE	= 80		@GBA vblanks - GB frames when the game last kept up
  FS_SKIPS	= 84		@frames not drawn in a row
  FS_FINE	= 88		@fs_call_tiles: first byte of the first tile (fine scroll, 0-7)
  FS_FORCE	= 92		@nonzero: draw every frame (tests: tools/gbtest)
  FS_DFRAME	= 96		@GB frame the decision was made for (line 0 can come twice)
- FS_PAL0	= 672		@CGB BG palettes at line 0 (64 bytes)
- FS_NREC	= 800		@per-line palettes (fs_palrec): entries recorded for the frame drawn
- FS_NSHOW	= 804		@entries of the frame shown (0: one palette set)
- FS_HCUR	= 808		@fs_hblank: the next entry to write
- FS_RECP	= 812		@fs_palrec: end of the entries recorded (FS_PAL1: the palettes
+ FS_PAL0	= 328		@CGB BG palettes at line 0 (64 bytes)
+ FS_NREC	= 456		@per-line palettes (fs_palrec): entries recorded for the frame drawn
+ FS_NSHOW	= 460		@entries of the frame shown (0: one palette set)
+ FS_HCUR	= 464		@fs_hblank: the next entry to write
+ FS_RECP	= 468		@fs_palrec: end of the entries recorded (FS_PAL1: the palettes
 				@as of the last entry)
- FS_RECB	= 816		@buffer recorded into
- FS_SHOWB	= 820		@buffer on screen (FS_NSHOW > 1)
- FS_SNAPL	= 824		@line (scanline, +1 in HBlank) of the last BG palette write (fs_ff69,
+ FS_RECB	= 472		@buffer recorded into
+ FS_SHOWB	= 476		@buffer on screen (FS_NSHOW > 1)
+ FS_SNAPL	= 480		@line (scanline, +1 in HBlank) of the last BG palette write (fs_ff69,
 				@fs_ff47); FS_PAL0: the palettes before its first write
- FS_PAL1	= 736		@and at their first change in the frame (lines from there on use
+ FS_PAL1	= 392		@and at their first change in the frame (lines from there on use
 				@GBA palette banks 0-7 for the BG: a status bar with its own colours)
- FS_VIS		= 512		@their OAM offsets (40 words)
- FS_BGBUF	= FS_STATE + 128	@(free: 21 x 8 + 4; its last 8 bytes are before FS_WINBUF, which
-				@fs_call_tiles uses and restores)
- FS_WINBUF	= FS_STATE + 320	@window tiles
+ FS_WINBUF	= FS_STATE + 136	@window tiles (192 bytes; fs_tiles_line writes up to 8 bytes before them)
 
  FS_ROW		= 240		@bitmap row length
  FS_LPSIZE	= 68		@per-line palette entry, at most: GB line, mask of the palettes
@@ -99,27 +101,35 @@
 				@as drawn are kept
  FS_DRAWN	= 112		@a line of this frame was drawn
  FS_VCHG	= 116		@tiles changed (flush_recent_tiles, lcd.s)
- FS_STALE	= 828		@the bitmap is from before the game's LCD went off: white until
+ FS_STALE	= 484		@the bitmap is from before the game's LCD went off: white until
 				@a new frame is ready (Zelda DX: the title, between its white frames)
- FS_SMH		= 832		@sprite height FS_SMASK was built for, | line of the last DMA << 8
- FS_REGW	= 836		@LCDC, SCX, SCY, WX or WY changed (fs_w40..) since line 0 of the last
+ FS_SMH		= 488		@sprite height FS_SMASK was built for, | line of the last DMA << 8
+ FS_REGW	= 492		@LCDC, SCX, SCY, WX or WY changed (fs_w40..) since line 0 of the last
 				@frame checked: with FS_BASECHG clear, a frame has nothing to draw
- FS_PALW	= 840		@a BG palette was written (fs_ff69, fs_ff47) since the last line
+ FS_PALW	= 496		@a BG palette was written (fs_ff69, fs_ff47) since the last line
 				@recorded with the palettes as they are
- FS_RA		= 844		@fs_render: the line's registers (its FS_LNEW words)
- FS_RB		= 848
- FS_STAMP	= 852		@frame being recorded << 12 | its OAM so far << 10
- FS_WINREC	= 856		@full_line_hook: the window's line counter << 16, | bit 9 after
+ FS_RA		= 500		@fs_render: the line's registers (its FS_LNEW words)
+ FS_RB		= 504
+ FS_STAMP	= 508		@frame being recorded << 12 | its OAM so far << 10
+ FS_WINREC	= 512		@full_line_hook: the window's line counter << 16, | bit 9 after
 				@the BG palettes' first change in the frame (no per-line palettes)
- FS_ANY		= 860		@a line of the frame was noted: fs_burst draws
- FS_EVT		= 864		@fs_rec_slow has work at the next line (FS_PALW, FS_DMAW)
- FS_DMAW	= 868		@a sprite DMA since line 0 (fs_w46)
- FS_WMASK	= 872		@LCDC bits that put the window on ($20; DMG: and the BG's, $21)
- FS_OAMP	= 876		@the OAM FS_SMASK was built from
- FS_DMAL	= 880		@oband_state's OB_START (line of the last sprite DMA that started
+ FS_ANY		= 516		@a line of the frame was noted: fs_burst draws
+ FS_EVT		= 520		@fs_rec_slow has work at the next line (FS_PALW, FS_DMAW)
+ FS_DMAW	= 524		@a sprite DMA since line 0 (fs_w46)
+ FS_WMASK	= 528		@LCDC bits that put the window on ($20; DMG: and the BG's, $21)
+ FS_OAMP	= 532		@the OAM FS_SMASK was built from
+ FS_DMAL	= 536		@oband_state's OB_START (line of the last sprite DMA that started
 				@a band) as of the last OAM kept
- FS_SYNC	= 884		@frames to go with the lines drawn as they start (0: fs_burst)
- FS_MIDW	= 888		@tiles written by the CPU since line 0 (full_line_hook)
+ FS_SYNC	= 540		@frames to go with the lines drawn as they start (0: fs_burst)
+ FS_OAMCHG	= 548		@the OAM changed since the last frame checked (fs_basecheck,
+				@FS_SNAPCHG): sprites are drawn again
+ FS_SELN	= 552		@fs_sprsel: sprites on the line (FS_SEL)
+ FS_SNL		= 556		@lines from which the frame's 2nd, 3rd and 4th OAM count (a byte
+				@each, $FF: none)
+ FS_SNAPCHG	= 560		@an OAM after a sprite DMA is not the one of the last frame
+				@noted, or starts at another line (fs_oamsnap, fs_line144)
+ FS_SNLP	= 564		@FS_SNL of the last frame noted
+ FS_MIDW	= 544		@tiles written by the CPU since line 0 (full_line_hook)
  FS_READY	= 104		@FS_SYNC: a finished frame waits in the back buffer
  FS_BKROW	= 176		@back buffer: a line with 8 bytes before and after it, which
  FS_BK0		= cgbp_state + CP_BUFS	@fs_tiles_line writes too. In EWRAM: the per-line
@@ -136,7 +146,9 @@
 	.endif
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
  FS_X		= 0x06008800	@more state in page 0's lines 144-159 (never shown): per line the
- FS_LREG	= FS_X		@registers it was drawn with (2 words: fs_render), the OAM and the palettes
+ FS_LREG	= FS_X		@registers it was drawn with (2 words: fs_bg; bits 10-11 of the 2nd: 0 no
+				@sprites on it, 1 sprites and a copy of the line without them in the
+				@back buffer, 2 sprites and no copy), the OAM and the palettes
  FS_OAMC	= FS_X + 1152	@at line 0 of the last frame checked
  FS_PALC	= FS_X + 1312
  FS_CBG		= FS_X + 1448	@tile row caches (fs_call_tiles), BG and window: 32 tiles x 2
@@ -150,6 +162,7 @@
 	.endif
 
 	.global full_line_hook
+	.global FS_STATE		@(the linker scripts check that .vramfs ends before it)
 	global_func full_leave
 
 @----------------------------------------------------------------------------
@@ -218,7 +231,7 @@ fs_rec2:	stmfd sp!,{r3-r5}
 	ldr r5,[r12,#FS_WINREC]
 	orr r2,r2,r5
 	cmp r0,r3
-	biceq r3,r4,#0x100
+	biceq r3,r4,#0xD00		@(not: window on the line, sprites)
 	cmpeq r2,r3
 	ldreq r3,[r12,#FS_BASECHG]
 	cmpeq r3,#0
@@ -361,6 +374,9 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	str r0,[r12,#FS_WINREC]
 	str r0,[r12,#FS_DMAW]		@(the OAM of line 0 is fs_basecheck's copy)
 	str r0,[r12,#FS_MIDW]
+	str r0,[r12,#FS_SNAPCHG]
+	mvn r0,#0xFF000000
+	str r0,[r12,#FS_SNL]
 	ldr r0,=oband_state
 	ldrb r0,[r0,#OB_START]
 	str r0,[r12,#FS_DMAL]
@@ -464,24 +480,34 @@ fs_rec_slow:	@full_line_hook, before line r1 is noted: the OAM after a sprite DM
 	ldmfd sp!,{r1,r3-r9,r11,lr}
 	ldr pc,=fs_rec2
 
-fs_oamsnap:	@a sprite DMA since the last line. If it started a band (ob_dma: not a first one
-	@at line 100 or later, which brings the next frame's sprites, Donkey Kong Land), the OAM
-	@the game sees now is for the lines from here on: the frame's first one to FS_OAMS, then
-	@FS_OAMS2, FS_OAMS3 (and later ones there too). Uses r0-r3,r12
+fs_oamsnap:	@a sprite DMA since the last line (r1). If it started a band (ob_dma: not a first
+	@one at line 100 or later, which brings the next frame's sprites, Donkey Kong Land), the
+	@OAM the game sees now is for the lines from here on: the frame's first one to FS_OAMS,
+	@then FS_OAMS2, FS_OAMS3 (and later ones there too). Uses r0-r3,r12
 	ldr r12,=FS_STATE
 	mov r0,#0
 	str r0,[r12,#FS_DMAW]
-	ldr r1,=oband_state
-	ldrb r1,[r1,#OB_START]
+	ldr r2,=oband_state
+	ldrb r2,[r2,#OB_START]
 	ldr r0,[r12,#FS_DMAL]
-	cmp r0,r1
+	cmp r0,r2
 	bxeq lr
-	str r1,[r12,#FS_DMAL]
+	str r2,[r12,#FS_DMAL]
 	ldr r0,[r12,#FS_STAMP]
 	and r3,r0,#0xC00
 	cmp r3,#0xC00
 	addne r0,r0,#0x400
-	str r0,[r12,#FS_STAMP]
+	strne r0,[r12,#FS_STAMP]
+	beq 2f
+	and r3,r0,#0xC00		@its first line (FS_SNL)
+	mov r3,r3,lsr#7
+	sub r3,r3,#8
+	ldr r2,[r12,#FS_SNL]
+	mov r0,#0xFF
+	bic r2,r2,r0,lsl r3
+	orr r2,r2,r1,lsl r3
+	str r2,[r12,#FS_SNL]
+2:	ldr r0,[r12,#FS_STAMP]
 	and r3,r0,#0xC00
 	cmp r3,#0x800
 	ldrlo r2,=FS_OAMS
@@ -491,12 +517,22 @@ fs_oamsnap:	@a sprite DMA since the last line. If it started a band (ob_dma: not
 	tst r0,#0x80
 	ldreq_ r1,gb_oam_buffer_writing
 	ldrne_ r1,gb_oam_buffer_screen
+	stmfd sp!,{r4,r5}
 	mov r3,#40
+	mov r5,#0
 1:	ldr r0,[r1],#4
+	ldr r4,[r2]
+	eor r4,r4,r0
+	orr r5,r5,r4
 	str r0,[r2],#4
 	subs r3,r3,#1
 	bne 1b
+	ldr r0,[r12,#FS_SNAPCHG]
+	orr r0,r0,r5
+	str r0,[r12,#FS_SNAPCHG]
+	ldmfd sp!,{r4,r5}
 	bx lr
+	.ltorg
 
 @----------------------------------------------------------------------------
 fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GBA's vblank
@@ -523,12 +559,22 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	subs r2,r1,#1
 	movmi r2,#0
 5:	str r2,[r12,#FS_SYNC]
+	ldr r2,[r12,#FS_SNL]		@the OAMs after sprite DMAs are not those of the last frame
+	ldr r3,[r12,#FS_SNLP]		@noted, or start at other lines: sprites are drawn again
+	str r2,[r12,#FS_SNLP]		@(fs_basecheck compares line 0's)
+	eor r2,r2,r3
+	ldr r3,[r12,#FS_SNAPCHG]
+	orr r2,r2,r3
+	ldr r3,[r12,#FS_OAMCHG]
+	orr r2,r2,r3
+	str r2,[r12,#FS_OAMCHG]
 	ldr r3,[r12,#FS_ANY]
 	cmp r1,#0
 	bne 1f
-	cmp r0,#0			@seen first: this frame is not drawn (its lines come again)
+	cmp r0,#0			@seen first: this frame is not drawn, and the next one
+	strne r12,[r12,#FS_VCHG]	@draws all its lines
 	bne 9f
-	cmp r3,#0
+	orrs r3,r3,r2			@lines noted, or sprites to draw again
 	blne fs_burst
 	b 9f
 1:	cmp r3,#0			@drawn as they started: the frame waits for the vblank
@@ -536,6 +582,7 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	strne r3,[r12,#FS_READY]
 9:	ldmfd sp!,{r3-r9,r11,lr}
 	ldr pc,=default_scanlinehook
+	.ltorg
 @----------------------------------------------------------------------------
 fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top first.
 	@Uses r0-r9,r11,r12
@@ -554,29 +601,91 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	mvn r0,#0
 	str r0,[r12,#FS_SMH]		@(FS_SMASK is built at the first line drawn)
 	mov r1,#0
-1:	ldr r2,=FS_LNEW
+1:	stmfd sp!,{r1}
+	ldr r12,=FS_STATE
+	ldr r2,=FS_LNEW
 	add r2,r2,r1,lsl#3
 	ldmia r2,{r3,r4}
 	ldr r0,[r12,#FS_STAMP]
 	eor r0,r0,r4
 	movs r0,r0,lsr#12
-	bne 2f				@not noted for this frame: kept
-	str r3,[r12,#FS_RA]
+	bne 0f
+	str r3,[r12,#FS_RA]		@noted: its BG and its sprites
 	str r4,[r12,#FS_RB]
-	stmfd sp!,{r1}
 	bl fs_render
-	ldmfd sp!,{r1}
-	ldr r12,=FS_STATE
-	b 3f
-2:	ldr r2,=FS_LREG+4		@kept: the window's line counter as if drawn
-	ldr r0,[r2,r1,lsl#3]
+	b 8f
+0:	mov r8,#1			@r8: its BG is drawn
+	ldr r2,=FS_LREG			@not noted for this frame: as it was drawn
+	add r2,r2,r1,lsl#3
+	ldmia r2,{r3,r4}
+	ldr r0,[r12,#FS_OAMCHG]
+	cmp r0,#0
+	beq 7f				@and the sprites as they were: kept
+	and r7,r4,#0xC00
+	mov r4,r4,lsl#22
+	mov r4,r4,lsr#22
+	ldr r0,[r12,#FS_SNL]		@the line's OAM
+	and r2,r0,#0xFF
+	cmp r1,r2
+	addhs r4,r4,#0x400
+	mov r0,r0,lsr#8
+	and r2,r0,#0xFF
+	cmp r1,r2
+	addhs r4,r4,#0x400
+	mov r0,r0,lsr#8
+	cmp r1,r0
+	addhs r4,r4,#0x400
+	cmp r7,#0x800			@sprites were drawn onto it without a copy: the BG again
+	movne r8,#0
+4:	str r3,[r12,#FS_RA]
+	str r4,[r12,#FS_RB]
+	bl fs_head
+	cmp r8,#0
+	beq 5f
+	stmfd sp!,{r7,r8}
+	bl fs_bg
+	ldmfd sp!,{r7,r8}
+	b 6f
+5:	ldr r12,=FS_STATE		@BG kept: the window's line counter as if drawn, the line
+	ldr r0,[r12,#FS_RB]		@without the sprites it has
 	tst r0,#0x100
 	ldrne r0,[r12,#FS_WINLINE]
 	addne r0,r0,#1
 	strne r0,[r12,#FS_WINLINE]
-3:	add r1,r1,#1
+	cmp r7,#0x400
+	moveq r0,#1
+	bleq fs_bkline
+6:	stmfd sp!,{r7,r8}
+	bl fs_sprsel
+	ldmfd sp!,{r7,r8}
+	cmp r0,#0			@(r0: 0, no sprites on the line)
+	bleq fs_setst
+	beq 8f
+	ldr r12,=FS_STATE
+	cmp r8,#0			@the copy without sprites is there (BG kept), or made now
+	cmpeq r7,#0x400			@(a line noted gets none, fs_render: a scrolling game would
+	moveq r0,#1			@make one for every such line of every frame)
+	beq 3f
+	mov r0,#0
+	bl fs_bkline
+	mov r0,#1
+3:	stmfd sp!,{r0}
+	bl fs_sprdraw
+	ldmfd sp!,{r0}
+	bl fs_setst
+8:	ldr r12,=FS_STATE
+	mov r0,#1
+	str r0,[r12,#FS_DRAWN]
+	b 9f
+7:	tst r4,#0x100			@kept: the window's line counter as if drawn
+	ldrne r0,[r12,#FS_WINLINE]
+	addne r0,r0,#1
+	strne r0,[r12,#FS_WINLINE]
+9:	ldmfd sp!,{r1}
+	add r1,r1,#1
 	cmp r1,#144
 	bne 1b
+	ldr r12,=FS_STATE
 	ldr r0,[r12,#FS_DRAWN]		@(the bitmap is the game's again after its LCD was off)
 	cmp r0,#0
 	movne r0,#0
@@ -593,10 +702,55 @@ fs_idle_hook:	@scanline hook of a frame with nothing to draw: full_line_hook dec
 	.popsection
 
 @----------------------------------------------------------------------------
-fs_render:	@draw a line. in: r1 = line (0-143), FS_RA, FS_RB = its registers (FS_LNEW).
-	@Uses r0-r9,r11,r12
+fs_render:	@draw a line with its sprites (fs_sync_line). in: r1 = line (0-143), FS_RA, FS_RB =
+	@its registers (FS_LNEW). Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
 	stmfd sp!,{lr}
+	bl fs_head
+	bl fs_bg
+	bl fs_sprsel
+	cmp r0,#0
+	ldmeqfd sp!,{pc}
+	mov r0,#2			@(sprites on it, and no copy without them)
+	bl fs_setst
+	bl fs_sprdraw
+	ldmfd sp!,{pc}
+
+fs_setst:	@the line's sprite state (FS_LREG) = r0. Uses r1-r3,r12
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_N]
+	ldr r2,=FS_LREG+4
+	ldr r3,[r2,r1,lsl#3]
+	bic r3,r3,#0xC00
+	orr r3,r3,r0,lsl#10
+	str r3,[r2,r1,lsl#3]
+	bx lr
+
+fs_bkline:	@the line's 160 bytes in the bitmap to its place in the back buffer (r0 = 0), or
+	@back from there (1). Uses r0-r3,r12
+	stmfd sp!,{r4-r10,lr}
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_N]
+	add r2,r1,r1,lsl#1
+	add r2,r2,r1,lsl#3
+	mov r2,r2,lsl#4
+	ldr r3,=FS_BK0+8
+	cmp r1,#FS_SPLIT
+	ldrge r3,=FS_BK1+8-FS_SPLIT*FS_BKROW
+	add r2,r2,r3
+	ldr r1,[r12,#FS_DST]
+	cmp r0,#0
+	moveq r0,r1
+	moveq r1,r2
+	movne r0,r2
+	.rept 5
+	ldmia r0!,{r3-r10}
+	stmia r1!,{r3-r10}
+	.endr
+	ldmfd sp!,{r4-r10,pc}
+
+fs_head:	@a line's state for fs_bg, fs_sprsel, fs_sprdraw. in: r1 = line, FS_RA, FS_RB.
+	@Uses r0,r2,r5,r9,r12
 	ldr r12,=FS_STATE
 	ldrb r9,[r12,#FS_RA]		@LCDC
 	ldrb_ r0,gbcmode
@@ -628,6 +782,16 @@ fs_render:	@draw a line. in: r1 = line (0-143), FS_RA, FS_RB = its registers (FS
 	ldrge r0,=FS_BK1+8-FS_SPLIT*FS_BKROW
 	add r2,r2,r0
 0:	str r2,[r12,#FS_DST]
+	bx lr
+
+@----------------------------------------------------------------------------
+fs_bg:	@the line's BG and window (after fs_head). Uses r0-r9,r11,r12
+@----------------------------------------------------------------------------
+	stmfd sp!,{lr}
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_N]
+	ldr r9,[r12,#FS_LCDC]
+	ldr r5,[r12,#FS_FLAGS]
 	@window on this line? FS_WX0 = its first column (-7..159), else 160
 	ldr r4,[r12,#FS_RB]
 	mov r7,#160
@@ -723,7 +887,7 @@ fs_render:	@draw a line. in: r1 = line (0-143), FS_RA, FS_RB = its registers (FS
 	ldr r7,[r2]
 	ldr r1,=FS_WINBUF
 	add r1,r1,r4
-	sub r1,r1,r0			@window byte for it (at most 3 before WINBUF: BGBUF's end)
+	sub r1,r1,r0			@window byte for it (at most 3 before WINBUF)
 	and r0,r1,#3
 	bic r1,r1,#3
 	rsb r3,r4,#163
@@ -757,7 +921,13 @@ fs_render:	@draw a line. in: r1 = line (0-143), FS_RA, FS_RB = its registers (FS
 	subs r3,r3,#1
 	bne 5b
 9:
-	@--- sprites
+	ldmfd sp!,{pc}
+
+@----------------------------------------------------------------------------
+fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last: FS_SEL,
+	@FS_SELN. Out: r0 = how many. Uses r0-r9,r11,r12
+@----------------------------------------------------------------------------
+	stmfd sp!,{lr}
 	ldr r12,=FS_STATE
 	ldr r9,[r12,#FS_LCDC]
 	ldr r11,[r12,#FS_N]
@@ -869,16 +1039,24 @@ fs_render:	@draw a line. in: r1 = line (0-143), FS_RA, FS_RB = its registers (FS
 	str r0,[r3,r2,lsl#2]
 	add r5,r5,#1
 	b 0b
-3:	@draw the lowest priority first
-	subs r4,r4,#1
-	bmi 4f
+3:	str r4,[r12,#FS_SELN]
+	mov r0,r4
+	ldmfd sp!,{pc}
+4:	mov r4,#0
+	b 3b
+
+fs_sprdraw:	@fs_sprsel's sprites onto the line, the lowest priority first. Uses r0-r4,r6,r12
+	stmfd sp!,{lr}
+	ldr r12,=FS_STATE
+	add r3,r12,#FS_SEL
+	ldr r4,[r12,#FS_SELN]
+	ldr r6,[r12,#FS_OAMP]
+3:	subs r4,r4,#1
+	ldmmifd sp!,{pc}
 	ldr r0,[r3,r4,lsl#2]
 	add r0,r6,r0
 	bl fs_sprite
 	b 3b
-4:
-fs_done:
-	ldmfd sp!,{pc}
 
 @----------------------------------------------------------------------------
 fs_basecheck:	@line 0 of a frame to draw (full_line_hook): FS_BASECHG = tiles or maps written (their dirty bits, which this
@@ -891,8 +1069,7 @@ fs_basecheck:	@line 0 of a frame to draw (full_line_hook): FS_BASECHG = tiles or
 	mov r0,#0
 	str r0,[r12,#FS_DRAWN]
 	mov r11,#0
-	bl fs_dirtyscan
-	ldrb_ r0,gboamdirty		@OAM (the one the game sees, as fs_render)
+	ldrb_ r0,gboamdirty		@OAM (the one the game sees, as OAM_R_rom)
 	tst r0,#0x80
 	ldr_ r1,gb_oam_buffer_writing
 	beq 0f
@@ -900,15 +1077,23 @@ fs_basecheck:	@line 0 of a frame to draw (full_line_hook): FS_BASECHG = tiles or
 0:	ldr r2,=FS_OAMC
 	mov r3,#40
 	bl fs_cmpcopy
+	mov r7,r11
+	str r7,[r12,#FS_OAMCHG]		@sprites to draw again
+	mov r11,#0
+	bl fs_dirtyscan
 	ldr r1,=gbc_palette		@palettes (DMG and SGB ones too)
 	ldr r2,=FS_PALC
 	mov r3,#32
 	bl fs_cmpcopy
-	str r11,[r12,#FS_BASECHG]
+	ldr r0,[r12,#FS_SYNC]		@(lines drawn as they start: with their sprites)
+	cmp r0,#0
+	orrne r11,r11,r7
+	str r11,[r12,#FS_BASECHG]	@every line to draw again
 	ldr r0,[r12,#FS_REGW]		@registers written since the last frame checked
 	mov r1,#0
 	str r1,[r12,#FS_REGW]
 	orr r0,r0,r11
+	orr r0,r0,r7
 	ldmfd sp!,{pc}
 fs_dirtyscan:	@r11 |= tiles or maps written since the last time (their dirty bits, which this
 	@mode clears itself, or tiles noted by flush_recent_tiles). r12 = FS_STATE. Uses r0-r3,r6
@@ -1525,6 +1710,9 @@ fs_hbl_arm:	@r1 = the GBA line whose HBlank writes the next entry ($FE: none): a
 	strh r0,[r2,#REG_DISPSTAT]
 	bx lr
 	.ltorg
+	.if FS_STATE + 568 > 0x0600C200
+	.error "the full screen state runs past its VRAM"
+	.endif
 	.popsection
 
 @----------------------------------------------------------------------------
@@ -1563,6 +1751,10 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	mov r1,#0
 	ldr r2,=FS_ROW*160
 	bl_long memset32
+	ldr r0,=FS_STATE		@(FS_FORCE and the counters: whatever was in this VRAM)
+	mov r1,#0
+	mov r2,#568
+	bl_long memset32
 	bl_long bgp_reset		@per-line palettes and sprites off (unhooks objl)
 	ldr r0,=objl_learning		@their state's EWRAM holds the back buffer: no learning of
 	ldr r1,=OBJL_LEARN_OFF		@per-line sprites, no recording of per-line CGB palettes
@@ -1593,6 +1785,7 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r0,[r1,#FS_STALE]
 	str r0,[r1,#FS_NSHOW]
 	str r0,[r1,#FS_SYNC]
+	str r0,[r1,#FS_SNLP]
 	str r0,[r1,#FS_READY]
 	str r0,[r1,#FS_WINREC]
 	str r0,[r1,#FS_EVT]
