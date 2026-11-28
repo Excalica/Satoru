@@ -33,6 +33,7 @@
 @   behind (fs_line0). A frame that is not drawn, or has nothing new (no register
 @   write since the last one checked, same tiles, maps, OAM and palettes at line 0), costs
 @   nothing but fs_idle_hook's test for line 0.
+@ - A palette change alone draws no line: the bitmap holds palette entries (fs_present).
 @ - Not shown: DMG BGP changes within a frame (the frame's palettes), more than two CGB BG
 @   palette sets a frame without per-line palettes (lines after the first change use the
 @   second), OBJ palette changes within a frame, changes within a line.
@@ -47,7 +48,7 @@
 	.error "fullscreen.s assumes fixed XGB_VRAM"
 	.endif
 
- FS_STATE	= 0x0600BFC8	@VRAM (word access only; free while the mode is on): state, buffers,
+ FS_STATE	= 0x0600BFC4	@VRAM (word access only; free while the mode is on): state, buffers,
 				@after this code (.vramfs) and up to $0600C200
  FS_N		= 0		@line being drawn
  FS_LCDC	= 4
@@ -129,6 +130,8 @@
  FS_SNAPCHG	= 560		@an OAM after a sprite DMA is not the one of the last frame
 				@noted, or starts at another line (fs_oamsnap, fs_line144)
  FS_SNLP	= 564		@FS_SNL of the last frame noted
+ FS_PALCHG	= 568		@palettes changed since the last frame checked: fs_present, but no
+				@line is drawn again for it (the bitmap holds palette entries)
  FS_MIDW	= 544		@tiles written by the CPU since line 0 (full_line_hook)
  FS_READY	= 104		@FS_SYNC: a finished frame waits in the back buffer
  FS_BKROW	= 176		@back buffer: a line with 8 bytes before and after it, which
@@ -574,10 +577,13 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	cmp r0,#0			@seen first: this frame is not drawn, and the next one
 	strne r12,[r12,#FS_VCHG]	@draws all its lines
 	bne 9f
-	orrs r3,r3,r2			@lines noted, or sprites to draw again
+	orr r3,r3,r2			@lines noted, sprites to draw again, or new palettes
+	ldr r2,[r12,#FS_PALCHG]
+	orrs r3,r3,r2
 	blne fs_burst
 	b 9f
-1:	cmp r3,#0			@drawn as they started: the frame waits for the vblank
+1:	ldr r2,[r12,#FS_PALCHG]
+	orrs r3,r3,r2			@drawn as they started: the frame waits for the vblank
 	movne r3,#1
 	strne r3,[r12,#FS_READY]
 9:	ldmfd sp!,{r3-r9,r11,lr}
@@ -1080,14 +1086,18 @@ fs_basecheck:	@line 0 of a frame to draw (full_line_hook): FS_BASECHG = tiles or
 	mov r7,r11
 	str r7,[r12,#FS_OAMCHG]		@sprites to draw again
 	mov r11,#0
-	bl fs_dirtyscan
-	ldr r1,=gbc_palette		@palettes (DMG and SGB ones too)
+	ldr r1,=gbc_palette		@palettes (DMG and SGB ones too): only shown (fs_present)
 	ldr r2,=FS_PALC
 	mov r3,#32
 	bl fs_cmpcopy
+	str r11,[r12,#FS_PALCHG]
+	orr r7,r7,r11
+	mov r11,#0
+	bl fs_dirtyscan
 	ldr r0,[r12,#FS_SYNC]		@(lines drawn as they start: with their sprites)
 	cmp r0,#0
-	orrne r11,r11,r7
+	ldrne r0,[r12,#FS_OAMCHG]
+	orrne r11,r11,r0
 	str r11,[r12,#FS_BASECHG]	@every line to draw again
 	ldr r0,[r12,#FS_REGW]		@registers written since the last frame checked
 	mov r1,#0
@@ -1710,7 +1720,7 @@ fs_hbl_arm:	@r1 = the GBA line whose HBlank writes the next entry ($FE: none): a
 	strh r0,[r2,#REG_DISPSTAT]
 	bx lr
 	.ltorg
-	.if FS_STATE + 568 > 0x0600C200
+	.if FS_STATE + 572 > 0x0600C200
 	.error "the full screen state runs past its VRAM"
 	.endif
 	.popsection
@@ -1753,7 +1763,7 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	bl_long memset32
 	ldr r0,=FS_STATE		@(FS_FORCE and the counters: whatever was in this VRAM)
 	mov r1,#0
-	mov r2,#568
+	mov r2,#572
 	bl_long memset32
 	bl_long bgp_reset		@per-line palettes and sprites off (unhooks objl)
 	ldr r0,=objl_learning		@their state's EWRAM holds the back buffer: no learning of
