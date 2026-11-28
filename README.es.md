@@ -45,12 +45,12 @@ perfecta al píxel no es un objetivo.
   pantalla de la GBA (240x160); *Completa 4:3* ocupa 213x160 en el centro con franjas negras a los lados;
   *Completa 10:9* tiene la forma de la pantalla de la Game Boy, 177x160, escalada igual en ambas
   direcciones. En las tres la imagen se dibuja por software en un mapa de bits, con doble búfer (sin
-  desgarro), y solo se vuelven a dibujar las líneas que cambiaron. Al activarla, un aviso indica que solo
-  algunos juegos van fluidos con ella. Velocidad en pantalla completa (Auto, 10.000 fotogramas por juego con
-  un plan de botones fijo): Tetris, Link's Awakening DX 100 %; Super Mario Land 2 95 %; Pokémon Oro, Plata y
-  Cristal aprox. 93 %; Super Mario Bros. Deluxe 93 %; Pokémon Rojo y Azul 91 %; LEGO Racers, Polished
-  Crystal aprox. 89 %; Gex 88 %; Mickey's Racing Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. En 224 juegos,
-  81 % de media (modo normal: 94 %).
+  desgarro), y solo se vuelven a dibujar las líneas que cambiaron. Al abrir Pantalla, un aviso indica que
+  solo algunos juegos van fluidos con ellas (A lo cierra tras 2 segundos). Velocidad en pantalla completa
+  (Auto, 10.000 fotogramas por juego con un plan de botones fijo): Tetris, Link's Awakening DX 100 %; Super
+  Mario Land 2 95 %; Pokémon Oro, Plata y Cristal aprox. 93 %; Super Mario Bros. Deluxe 93 %; Pokémon Rojo y
+  Azul 91 %; LEGO Racers, Polished Crystal aprox. 89 %; Gex 88 %; Mickey's Racing Adventure 85 %; Croc 2 84
+  %; Rayman 2 75 %. En 224 juegos, 81 % de media (modo normal: 94 %).
 - **Pantalla -> Completa, fps: Auto / 60 / 30 / 20 / 15**: cada cuánto dibuja un fotograma la pantalla
   completa. Auto dibuja uno de cada 2 mientras el juego va a tiempo y uno de cada 4 cuando se retrasa. Menos
   fotogramas dejan más tiempo al juego (Pokémon Oro jugando: 67 % a 60, 88 % a 30, 92 % a 20, 93 % a 15 y

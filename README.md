@@ -41,12 +41,12 @@ not a goal.
 - **Display -> Screen: Normal / Full / Full 4:3 / Full 10:9**: *Full* fills the whole GBA screen (240x160);
   *Full 4:3* is 213x160 in the middle with black bars at the sides; *Full 10:9* is the Game Boy's own shape,
   177x160, scaled the same both ways. In all three the picture is drawn in software into a bitmap, double
-  buffered (no tearing), and only lines that changed are drawn again. A note when switching it on says that
-  only some games run smoothly with it. Speed in full screen (Auto, 10,000 frames per game with a fixed key
-  plan): Tetris, Link's Awakening DX 100 %; Super Mario Land 2 95 %; Pokémon Gold, Silver and Crystal about
-  93 %; Super Mario Bros. Deluxe 93 %; Pokémon Red and Blue 91 %; LEGO Racers, Polished Crystal about 89 %;
-  Gex 88 %; Mickey's Racing Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. Over 224 games: 81 % on average
-  (normal mode: 94 %).
+  buffered (no tearing), and only lines that changed are drawn again. When Display opens, a note says that
+  only some games run smoothly with them (A closes it after 2 seconds). Speed in full screen (Auto, 10,000
+  frames per game with a fixed key plan): Tetris, Link's Awakening DX 100 %; Super Mario Land 2 95 %;
+  Pokémon Gold, Silver and Crystal about 93 %; Super Mario Bros. Deluxe 93 %; Pokémon Red and Blue 91 %;
+  LEGO Racers, Polished Crystal about 89 %; Gex 88 %; Mickey's Racing Adventure 85 %; Croc 2 84 %; Rayman 2
+  75 %. Over 224 games: 81 % on average (normal mode: 94 %).
 - **Display -> Full screen fps: Auto / 60 / 30 / 20 / 15**: how often full screen draws a frame. Auto draws
   every 2nd frame while the game keeps up and every 4th while it is behind. Fewer frames leave more time to
   the game (Pokémon Gold while playing: 67 % at 60, 88 % at 30, 92 % at 20, 93 % at 15 and with Auto; normal

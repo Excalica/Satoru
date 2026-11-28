@@ -308,13 +308,47 @@ static void display_preview(int *show)
 	setdarkness(d);
 }
 
+//Display (submenu 3) opens with the full screen note: drawn before the menu scrolls in, it stays
+//at least 2 seconds (keys meanwhile do nothing), then "Press A" shows two lines further down.
+static void fullwarn_draw(void)
+{
+	int i;
+	cls(2);
+	for (i = 0; i < 7; i++)
+	{
+		drawtext(32 + 2 + i, L->fullwarn[i], -1);
+	}
+}
+static void fullwarn_wait(void)
+{
+	int i;
+	for (i = 0; i < 120; i++)
+	{
+		waitframe();
+	}
+	drawtext(32 + 2 + 7 + 2, L->fullwarn[7], -1);
+	waitkey();
+}
+
 void subui(int menunr)
 {
 	int key, oldsel, show = 0;
 
 	selected=0;
-	drawuiX[menunr]();
+	if (menunr == 3)
+	{
+		fullwarn_draw();
+	}
+	else
+	{
+		drawuiX[menunr]();
+	}
 	scrolll(0);
+	if (menunr == 3)
+	{
+		fullwarn_wait();
+		drawuiX[menunr]();
+	}
 	oldkey=~REG_P1;			//reset key input
 	do {
 		key=getmenuinput(MENUXITEMS[menunr]);
@@ -1135,24 +1169,8 @@ void colorset()
 }
 void screenset()
 {
-	stretchmode = (stretchmode + 1) % 4;	//normal, full screen, 4:3, 10:9 (fullscreen.s)
-	if (stretchmode == 1)
-	{
-		int i;
-		setdarkness(16);		//the game fully black behind the note (a preview may have faded it in)
-		cls(2);
-		for (i = 0; i < 7; i++)
-		{
-			drawtext(32 + 2 + i, L->fullwarn[i], -1);
-		}
-		for (i = 0; i < 120; i++)	//the note stays at least 2 seconds; keys meanwhile do nothing
-		{
-			waitframe();
-		}
-		drawtext(32 + 2 + 7, L->fullwarn[7], -1);	//"Press A" only then
-		waitkey();
-	}
-}
+	stretchmode = (stretchmode + 1) % 4;	//normal, full screen, 4:3, 10:9 (fullscreen.s; the note
+}						//on them comes when Display opens, subui)
 void fsrateset()
 {
 	fs_rate = (fs_rate + 1) % 5;

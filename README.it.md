@@ -45,11 +45,12 @@ perfetto al pixel non è un obiettivo.
   del GBA (240x160); *Intera 4:3* occupa 213x160 al centro con bande nere ai lati; *Intera 10:9* ha la forma
   dello schermo del Game Boy, 177x160, scalata allo stesso modo nei due sensi. In tutte e tre l'immagine
   viene disegnata via software in una bitmap, con doppio buffer (niente tearing), e solo le linee cambiate
-  vengono ridisegnate. All'attivazione un avviso ricorda che solo alcuni giochi girano fluidi. Velocità a
-  schermo intero (Auto, 10.000 fotogrammi per gioco con un piano di tasti fisso): Tetris, Link's Awakening
-  DX 100 %; Super Mario Land 2 95 %; Pokémon Oro, Argento e Cristallo circa 93 %; Super Mario Bros. Deluxe
-  93 %; Pokémon Rosso e Blu 91 %; LEGO Racers, Polished Crystal circa 89 %; Gex 88 %; Mickey's Racing
-  Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. Su 224 giochi, 81 % in media (modalità normale: 94 %).
+  vengono ridisegnate. All'apertura di Schermo un avviso ricorda che solo alcuni giochi girano fluidi (A lo
+  chiude dopo 2 secondi). Velocità a schermo intero (Auto, 10.000 fotogrammi per gioco con un piano di tasti
+  fisso): Tetris, Link's Awakening DX 100 %; Super Mario Land 2 95 %; Pokémon Oro, Argento e Cristallo circa
+  93 %; Super Mario Bros. Deluxe 93 %; Pokémon Rosso e Blu 91 %; LEGO Racers, Polished Crystal circa 89 %;
+  Gex 88 %; Mickey's Racing Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. Su 224 giochi, 81 % in media
+  (modalità normale: 94 %).
 - **Schermo -> Intera, fps: Auto / 60 / 30 / 20 / 15**: ogni quanto lo schermo intero disegna un fotogramma.
   Auto ne disegna uno ogni 2 finché il gioco tiene il passo e uno ogni 4 quando è in ritardo. Meno
   fotogrammi lasciano più tempo al gioco (Pokémon Oro durante il gioco: 67 % a 60, 88 % a 30, 92 % a 20, 93
