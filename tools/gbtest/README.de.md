@@ -134,7 +134,8 @@ verliert die Spalten der Zeile 0.
 ## Vollbild
 
 `runtests.py` und `profile.py` nehmen `--screen 1` (2: 4:3, 3: 10:9) für den Vollbildmodus
-(fullscreen.s) und `--fsrate N` (0 Auto, sonst wird jedes N-te Frame gezeichnet). In einem Vollbildlauf
+(fullscreen.s) und `--fsrate N` (0 Auto, sonst wird jedes N-te Frame gezeichnet); mit
+`profile.py --redraw` zeichnet jedes gezeichnete Frame alle Zeilen (Kosten eines ganzen Bildes). In einem Vollbildlauf
 halten die Screenshot-Tests nur den Hash des Bildes fest (Status `SHOT`; die Referenzen sind 160x144),
 und `diffruns.py` listet die Screenshots, die sich zwischen zwei Läufen unterscheiden. Welche Frames
 Auto zeichnet, hängt von der Geschwindigkeit ab: Bilder zwischen Builds daher mit `--fsrate 1`

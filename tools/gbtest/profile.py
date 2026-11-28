@@ -2,7 +2,7 @@
 
 usage: profile.py --emu satoru.gba --elf satoru.elf --rom game.gb
                   [--skip GBFRAMES] [--frames GBAFRAMES] [--top N] [--annotate SYMBOL ...]
-                  [--screen MODE] [--fsrate N]
+                  [--screen MODE] [--fsrate N] [--redraw]
 """
 import argparse, bisect, collections, os, subprocess, sys, tempfile
 
@@ -34,6 +34,8 @@ def main():
     ap.add_argument("--annotate", nargs="*", default=[])
     ap.add_argument("--screen", type=int, default=0, help="screen mode: 0 normal, 1 full, 2 full 4:3, 3 full 10:9")
     ap.add_argument("--fsrate", type=int, default=0, help="full screen: 0 auto, else every N-th frame drawn")
+    ap.add_argument("--redraw", action="store_true",
+                    help="full screen: every frame drawn draws all its lines (a tile is marked as written each frame)")
     a = ap.parse_args()
 
     tmp = tempfile.mkdtemp()
@@ -49,14 +51,18 @@ def main():
         g.run_gb_frames(a.skip, absolute=True, max_gba_frames=a.skip * 3)
     f0 = g.gb_frame()
     hist = os.path.join(tmp, "hist.txt")
-    h.cmd("profile %d %s" % (a.frames, hist))
+    pcs = {}
+    for _ in range(a.frames if a.redraw else 1):
+        if a.redraw:
+            h.write(g.s["RECENT_TILENUM"], b"\x01\0\0\0")
+        h.cmd("profile %d %s" % (1 if a.redraw else a.frames, hist))
+        for l in open(hist):
+            pc, cyc, cnt = l.split()
+            c, n = pcs.get(int(pc, 16), (0, 0))
+            pcs[int(pc, 16)] = (c + int(cyc), n + int(cnt))
     gb_frames = g.gb_frame() - f0
     h.close()
 
-    pcs = {}
-    for l in open(hist):
-        pc, cyc, cnt = l.split()
-        pcs[int(pc, 16)] = (int(cyc), int(cnt))
     idle = sum(c for pc, (c, n) in pcs.items() if pc == IDLE_PC or c / n > IDLE_PER_EXEC)
     busy_pcs = {pc: v for pc, v in pcs.items() if pc != IDLE_PC and v[0] / v[1] <= IDLE_PER_EXEC}
     busy = sum(c for c, _ in busy_pcs.values())

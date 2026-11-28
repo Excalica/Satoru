@@ -127,7 +127,8 @@ and one copying a line too early loses the row-0 columns.
 ## Full screen
 
 `runtests.py`, `profile.py` take `--screen 1` (2: 4:3, 3: 10:9) to run in the full screen mode
-(fullscreen.s) and `--fsrate N` (0 auto, else every N-th frame drawn). In a full screen run the
+(fullscreen.s) and `--fsrate N` (0 auto, else every N-th frame drawn); `profile.py --redraw` makes
+every frame drawn draw all its lines, for the cost of a whole picture. In a full screen run the
 screenshot tests only record the picture's hash (status `SHOT`; the references are 160x144), and
 `diffruns.py` lists the screenshots that differ between two runs. Which frames Auto draws depends on
 the speed, so compare pictures between builds with `--fsrate 1`; tests slower than real time (blargg's
