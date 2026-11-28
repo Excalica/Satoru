@@ -6,6 +6,64 @@
 
 ## English
 
+### v0.20 (2026-11-28)
+
+**Highlights**
+- Many games that ran slowly now run at or near full speed: Satoru recognises more of the loops in which games wait for a screen line, a screen mode or an HDMA, and skips the waiting.
+- New screen setting **Full 4:3**; **Stretched** is gone.
+- Seven games that crashed, froze or showed wrong pictures now work (see Fixed).
+- 224 games ran 10,000 frames each in normal mode and in full screen next to mGBA's Game Boy core: none hangs. Average speed 94 % in normal mode, 81 % in full screen.
+
+**Display**
+- **Display -> Screen -> Full 4:3**: the full screen picture in 4:3 (213x160), centred with black bars at the sides. Same speed as Full.
+- **Stretched** (160x160) was removed; Full and Full 4:3 replace it. A saved Stretched setting starts as Normal.
+- Several OAM DMAs in one frame show their sprites in bands, each on the lines it was loaded for.
+
+**Faster** (normal mode, the same game scenes before and after)
+- Bibi Blocksberg 82 -> 100 %, Dracula 83 -> 100 %, Pooh and Tigger's Hunny Safari 77 -> 100 %, Disney's Tarzan 74 -> 100 %, Flipper & Lopaka 81 -> 98 %, Benjamin Blümchen 84 -> 97 %, Gold and Glory 83 -> 97 %, Gremlins 85 -> 97 %, Montezuma's Return 72 -> 97 %.
+- Donkey Kong Country 82 -> 96 %, Rugrats: Typisch Angelica 74 -> 96 %, Supreme Snowboarding 68 -> 95 %, Antz World Sportz 71 -> 91 %, Tom and Jerry in Mouse Attacks 65 -> 87 %.
+- Casper 43 -> 84 %, Babe and Friends 43 -> 76 %, Pokémon Prism 55 -> 69 %, Ottifanten 54 -> 63 %.
+- Hi-colour games: The New Addams Family 42 -> 61 %, The Fish Files 38 -> 56 %, Alone in the Dark: The New Nightmare 51 -> 60 %.
+- In full screen, for example: Bibi Blocksberg 68 -> 90 %, Dracula 73 -> 92 %, Donkey Kong Country 64 -> 80 %, Rugrats 60 -> 79 %, Tarzan 60 -> 78 %, Pokémon Silver 81 -> 88 %.
+- Slightly slower: LEGO Racers in full screen 85 -> 81 %, A Bug's Life in full screen 87 -> 86 %, Alfred's Adventure 77 -> 76 %.
+
+**Fixed**
+- Fort Boyard crashed right at the start.
+- Montezuma's Return froze shortly into the first level.
+- A Bug's Life stayed white from its first level on.
+- Extreme Ghostbusters had wrong colours from level 2 on (green sky, blue bricks).
+- Rugrats: Typisch Angelica could stay black for minutes.
+- Mortal Kombat 4: the fights showed a white playing field.
+- Moorhuhn 2: time, score and shells were missing; short button presses were sometimes not seen.
+- Full screen: Shantae's sprites and status screen, Dragon Warrior III's hero, Moorhuhn 2's birds and Mortal Kombat 4's fighters are shown; Pokémon Trading Card Game no longer hangs at start-up; Zelda DX no longer flashes its old picture; while a game has its LCD off the screen is white (Pokémon Pinball while loading).
+
+**Tested**
+- 224 Game Boy and Game Boy Color games, 10,000 frames each, normal mode and full screen: none hangs. Slowest are the hi-colour games The Fish Files (57 %), Deadly Skies (57 %) and The New Addams Family (60 %).
+- Pokémon Polished Crystal: 83 scenarios of up to 60,000 frames (about 21 hours of play per mode), 98 % on average in normal mode and 89 % in full screen. The saves it wrote load in mGBA.
+- Test ROMs: 206/916, as in v0.15a.
+
+**Downloads**
+
+| File | For |
+|---|---|
+| `satoru_v0.20.gba` | all flash carts |
+| `satoru_v0.20_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.20_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.20_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.20_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.20_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.20_rumble.gba` | carts with rumble on GPIO pin 3 |
+
+**Known issues**
+- Hi-colour games such as The Fish Files, Deadly Skies and The New Addams Family run at about 57-60 % in normal mode.
+- Full screen is drawn in software: many games run below full speed with it (81 % on average). Per-line sprite effects are not shown in full screen.
+- Demanding double-speed GBC games can run slightly below full speed (Rayman 2: about 92 %).
+- LEGO Racers' races run at about 85 % speed.
+- Polished Crystal: in one of the 83 test scenarios the game showed its own error screen (stack) after about 31,000 frames, while mGBA went on. The cause is not known yet.
+- The menu font has no accents or umlauts, so the translations are written without them.
+- For the safest saving, use a cart with 64 KB of SRAM. With 32 KB, wait a few seconds after saving in a game before switching off.
+- Please back up important saves.
+
 ### v0.15a (2026-11-27)
 
 **New: full screen**
@@ -183,6 +241,64 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### v0.20 (28.11.2026)
+
+**Das Wichtigste**
+- Viele Spiele, die bisher langsam liefen, laufen jetzt mit voller oder fast voller Geschwindigkeit: Satoru erkennt mehr der Schleifen, in denen Spiele auf eine Bildzeile, einen Bildmodus oder ein HDMA warten, und überspringt das Warten.
+- Neue Bildeinstellung **Vollbild 4:3**; **Gestreckt** entfällt.
+- Sieben Spiele, die abstürzten, hängen blieben oder falsche Bilder zeigten, laufen jetzt (siehe Behoben).
+- 224 Spiele liefen je 10.000 Bilder im Normalmodus und im Vollbild neben mGBAs Game-Boy-Kern: Keines hängt. Mittleres Tempo 94 % im Normalmodus, 81 % im Vollbild.
+
+**Bild**
+- **Anzeige -> Bild -> Vollbild 4:3**: das Vollbild im Format 4:3 (213x160), mittig mit schwarzen Rändern an den Seiten. Gleiches Tempo wie Vollbild.
+- **Gestreckt** (160x160) wurde entfernt; Vollbild und Vollbild 4:3 ersetzen es. Eine gespeicherte Einstellung „Gestreckt“ startet als Normal.
+- Mehrere OAM-DMAs in einem Bild zeigen ihre Sprites in Bändern, jeweils auf den Zeilen, für die sie geladen wurden.
+
+**Schneller** (Normalmodus, dieselben Spielszenen vorher und nachher)
+- Bibi Blocksberg 82 -> 100 %, Dracula 83 -> 100 %, Pooh and Tigger's Hunny Safari 77 -> 100 %, Disneys Tarzan 74 -> 100 %, Flipper & Lopaka 81 -> 98 %, Benjamin Blümchen 84 -> 97 %, Gold and Glory 83 -> 97 %, Gremlins 85 -> 97 %, Montezuma's Return 72 -> 97 %.
+- Donkey Kong Country 82 -> 96 %, Rugrats: Typisch Angelica 74 -> 96 %, Supreme Snowboarding 68 -> 95 %, Antz World Sportz 71 -> 91 %, Tom and Jerry in Mouse Attacks 65 -> 87 %.
+- Casper 43 -> 84 %, Babe and Friends 43 -> 76 %, Pokémon Prism 55 -> 69 %, Ottifanten 54 -> 63 %.
+- Hi-Colour-Spiele: The New Addams Family 42 -> 61 %, The Fish Files 38 -> 56 %, Alone in the Dark: The New Nightmare 51 -> 60 %.
+- Im Vollbild zum Beispiel: Bibi Blocksberg 68 -> 90 %, Dracula 73 -> 92 %, Donkey Kong Country 64 -> 80 %, Rugrats 60 -> 79 %, Tarzan 60 -> 78 %, Pokémon Silber 81 -> 88 %.
+- Etwas langsamer: LEGO Racers im Vollbild 85 -> 81 %, Das große Krabbeln (A Bug's Life) im Vollbild 87 -> 86 %, Alfred's Adventure 77 -> 76 %.
+
+**Behoben**
+- Fort Boyard stürzte gleich beim Start ab.
+- Montezuma's Return blieb kurz nach Beginn des ersten Levels hängen.
+- A Bug's Life blieb ab dem ersten Level weiß.
+- Extreme Ghostbusters hatte ab Level 2 falsche Farben (grüner Himmel, blaue Ziegel).
+- Rugrats: Typisch Angelica konnte minutenlang schwarz bleiben.
+- Mortal Kombat 4: Die Kämpfe zeigten ein weißes Spielfeld.
+- Moorhuhn 2: Zeit, Punkte und Patronen fehlten; kurze Tastendrücke wurden manchmal nicht erkannt.
+- Vollbild: Die Sprites und der Statusbildschirm von Shantae, der Held von Dragon Warrior III, die Moorhühner in Moorhuhn 2 und die Kämpfer in Mortal Kombat 4 werden angezeigt; Pokémon Trading Card Game hängt nicht mehr beim Start; Zelda DX blitzt nicht mehr mit dem alten Bild auf; solange ein Spiel sein LCD ausgeschaltet hat, ist das Bild weiß (Pokémon Pinball beim Laden).
+
+**Getestet**
+- 224 Game-Boy- und Game-Boy-Color-Spiele, je 10.000 Bilder, Normalmodus und Vollbild: Keines hängt. Am langsamsten sind die Hi-Colour-Spiele The Fish Files (57 %), Deadly Skies (57 %) und The New Addams Family (60 %).
+- Pokémon Polished Crystal: 83 Szenarien mit bis zu 60.000 Bildern (etwa 21 Stunden Spielzeit je Modus), im Mittel 98 % im Normalmodus und 89 % im Vollbild. Die dabei geschriebenen Spielstände laden in mGBA.
+- Test-ROMs: 206/916, wie in v0.15a.
+
+**Downloads**
+
+| Datei | Für |
+|---|---|
+| `satoru_v0.20.gba` | alle Flashmodule |
+| `satoru_v0.20_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.20_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.20_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.20_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.20_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.20_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+
+**Bekannte Einschränkungen**
+- Hi-Colour-Spiele wie The Fish Files, Deadly Skies und The New Addams Family laufen im Normalmodus mit etwa 57-60 %.
+- Das Vollbild wird per Software gezeichnet: Viele Spiele laufen damit unter voller Geschwindigkeit (im Mittel 81 %). Sprite-Effekte pro Zeile werden im Vollbild nicht dargestellt.
+- Anspruchsvolle GBC-Spiele mit doppeltem CPU-Takt laufen teils etwas unter voller Geschwindigkeit (Rayman 2: etwa 92 %).
+- Die Rennen von LEGO Racers laufen mit etwa 85 % Geschwindigkeit.
+- Polished Crystal: In einem der 83 Testszenarien zeigte das Spiel nach etwa 31.000 Bildern seinen eigenen Fehlerbildschirm (Stack), während mGBA weiterlief. Die Ursache ist noch nicht bekannt.
+- Die Menüschrift hat keine Umlaute und Akzente, daher sind die Übersetzungen ohne sie geschrieben.
+- Für größtmögliche Datensicherheit ein Modul mit 64 KB SRAM verwenden. Bei 32 KB nach dem Speichern im Spiel einige Sekunden warten, bevor ausgeschaltet wird.
+- Bitte wichtige Spielstände sichern.
 
 ### v0.15a (27.11.2026)
 
@@ -362,6 +478,64 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### v0.20 (28/11/2026)
+
+**Lo más importante**
+- Muchos juegos que iban lentos ahora van a velocidad completa o casi: Satoru reconoce más bucles en los que los juegos esperan una línea de pantalla, un modo de pantalla o un HDMA, y se salta la espera.
+- Nuevo ajuste de imagen **Completa 4:3**; **Estirada** desaparece.
+- Siete juegos que se colgaban, se quedaban parados o mostraban imágenes erróneas ahora funcionan (ver Corregido).
+- 224 juegos se ejecutaron 10.000 fotogramas cada uno en modo normal y en pantalla completa junto al núcleo de Game Boy de mGBA: ninguno se cuelga. Velocidad media del 94 % en modo normal y del 81 % en pantalla completa.
+
+**Imagen**
+- **Pantalla -> Imagen -> Completa 4:3**: la imagen de pantalla completa en 4:3 (213x160), centrada con franjas negras a los lados. La misma velocidad que Completa.
+- Se ha eliminado **Estirada** (160x160); Completa y Completa 4:3 la sustituyen. Un ajuste Estirada guardado arranca como Normal.
+- Varias DMA de OAM en un mismo fotograma muestran sus sprites por franjas, cada una en las líneas para las que se cargó.
+
+**Más rápido** (modo normal, las mismas escenas antes y después)
+- Bibi Blocksberg 82 -> 100 %, Dracula 83 -> 100 %, Pooh and Tigger's Hunny Safari 77 -> 100 %, Tarzan de Disney 74 -> 100 %, Flipper & Lopaka 81 -> 98 %, Benjamin Blümchen 84 -> 97 %, Gold and Glory 83 -> 97 %, Gremlins 85 -> 97 %, Montezuma's Return 72 -> 97 %.
+- Donkey Kong Country 82 -> 96 %, Rugrats: Typisch Angelica 74 -> 96 %, Supreme Snowboarding 68 -> 95 %, Antz World Sportz 71 -> 91 %, Tom and Jerry in Mouse Attacks 65 -> 87 %.
+- Casper 43 -> 84 %, Babe and Friends 43 -> 76 %, Pokémon Prism 55 -> 69 %, Ottifanten 54 -> 63 %.
+- Juegos hi-colour: The New Addams Family 42 -> 61 %, The Fish Files 38 -> 56 %, Alone in the Dark: The New Nightmare 51 -> 60 %.
+- En pantalla completa, por ejemplo: Bibi Blocksberg 68 -> 90 %, Dracula 73 -> 92 %, Donkey Kong Country 64 -> 80 %, Rugrats 60 -> 79 %, Tarzan 60 -> 78 %, Pokémon Plata 81 -> 88 %.
+- Algo más lentos: LEGO Racers en pantalla completa 85 -> 81 %, A Bug's Life en pantalla completa 87 -> 86 %, Alfred's Adventure 77 -> 76 %.
+
+**Corregido**
+- Fort Boyard se colgaba nada más arrancar.
+- Montezuma's Return se quedaba parado poco después de empezar el primer nivel.
+- A Bug's Life se quedaba en blanco desde el primer nivel.
+- Extreme Ghostbusters tenía colores erróneos desde el nivel 2 (cielo verde, ladrillos azules).
+- Rugrats: Typisch Angelica podía quedarse en negro durante minutos.
+- Mortal Kombat 4: los combates mostraban un campo de juego blanco.
+- Moorhuhn 2: faltaban el tiempo, los puntos y los cartuchos; a veces no se detectaban pulsaciones cortas.
+- Pantalla completa: se ven los sprites y la pantalla de estado de Shantae, el héroe de Dragon Warrior III, los pájaros de Moorhuhn 2 y los luchadores de Mortal Kombat 4; Pokémon Trading Card Game ya no se queda parado al arrancar; Zelda DX ya no muestra un destello de la imagen anterior; mientras un juego tiene su LCD apagado la pantalla es blanca (Pokémon Pinball al cargar).
+
+**Probado**
+- 224 juegos de Game Boy y Game Boy Color, 10.000 fotogramas cada uno, modo normal y pantalla completa: ninguno se cuelga. Los más lentos son los juegos hi-colour The Fish Files (57 %), Deadly Skies (57 %) y The New Addams Family (60 %).
+- Pokémon Polished Crystal: 83 escenarios de hasta 60.000 fotogramas (unas 21 horas de juego por modo), 98 % de media en modo normal y 89 % en pantalla completa. Las partidas que guardó cargan en mGBA.
+- ROMs de prueba: 206/916, como en v0.15a.
+
+**Descargas**
+
+| Archivo | Para |
+|---|---|
+| `satoru_v0.20.gba` | todos los flashcarts |
+| `satoru_v0.20_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.20_everdrive_SATR.gba` | EverDrive GBA con código SATR – versión de prueba |
+| `satoru_v0.20_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.20_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.20_superchis.gba` | SuperChis / SuperCard (SuperFW) – versión de prueba |
+| `satoru_v0.20_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
+
+**Problemas conocidos**
+- Los juegos hi-colour como The Fish Files, Deadly Skies y The New Addams Family van a un 57-60 % aprox. en modo normal.
+- La pantalla completa se dibuja por software: muchos juegos van por debajo de la velocidad completa con ella (81 % de media). Los efectos de sprites por línea no se muestran en pantalla completa.
+- Los juegos GBC exigentes a doble velocidad pueden ir algo por debajo de la velocidad completa (Rayman 2: aprox. 92 %).
+- Las carreras de LEGO Racers van a aprox. un 85 % de velocidad.
+- Polished Crystal: en uno de los 83 escenarios de prueba el juego mostró su propia pantalla de error (pila) tras unos 31.000 fotogramas, mientras mGBA seguía. La causa aún no se conoce.
+- La fuente del menú no tiene acentos ni diéresis, por eso las traducciones están escritas sin ellos.
+- Para guardar con la mayor seguridad, usa un cartucho con 64 KB de SRAM. Con 32 KB, espera unos segundos tras guardar en el juego antes de apagar.
+- Haz copia de seguridad de las partidas importantes.
+
 ### v0.15a (27/11/2026)
 
 **Nuevo: pantalla completa**
@@ -540,6 +714,64 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### v0.20 (28/11/2026)
+
+**L'essentiel**
+- Beaucoup de jeux lents tournent maintenant à pleine vitesse ou presque : Satoru reconnaît davantage de boucles dans lesquelles les jeux attendent une ligne d'écran, un mode d'écran ou un HDMA, et saute l'attente.
+- Nouveau réglage d'écran **Plein écran 4:3** ; **Etiré** disparaît.
+- Sept jeux qui plantaient, se figeaient ou affichaient de mauvaises images fonctionnent maintenant (voir Corrigé).
+- 224 jeux ont tourné 10 000 images chacun en mode normal et en plein écran à côté du cœur Game Boy de mGBA : aucun ne bloque. Vitesse moyenne de 94 % en mode normal et de 81 % en plein écran.
+
+**Affichage**
+- **Affichage -> Ecran -> Plein ecr. 4:3** : l'image plein écran en 4:3 (213x160), centrée avec des bandes noires sur les côtés. Même vitesse que Plein écran.
+- **Etiré** (160x160) a été supprimé ; Plein écran et Plein écran 4:3 le remplacent. Un réglage Etiré sauvegardé démarre en Normal.
+- Plusieurs DMA d'OAM dans une même image affichent leurs sprites par bandes, chacune sur les lignes pour lesquelles elle a été chargée.
+
+**Plus rapide** (mode normal, les mêmes scènes avant et après)
+- Bibi Blocksberg 82 -> 100 %, Dracula 83 -> 100 %, Pooh and Tigger's Hunny Safari 77 -> 100 %, Tarzan de Disney 74 -> 100 %, Flipper & Lopaka 81 -> 98 %, Benjamin Blümchen 84 -> 97 %, Gold and Glory 83 -> 97 %, Gremlins 85 -> 97 %, Montezuma's Return 72 -> 97 %.
+- Donkey Kong Country 82 -> 96 %, Rugrats: Typisch Angelica 74 -> 96 %, Supreme Snowboarding 68 -> 95 %, Antz World Sportz 71 -> 91 %, Tom and Jerry in Mouse Attacks 65 -> 87 %.
+- Casper 43 -> 84 %, Babe and Friends 43 -> 76 %, Pokémon Prism 55 -> 69 %, Ottifanten 54 -> 63 %.
+- Jeux hi-colour : The New Addams Family 42 -> 61 %, The Fish Files 38 -> 56 %, Alone in the Dark: The New Nightmare 51 -> 60 %.
+- En plein écran, par exemple : Bibi Blocksberg 68 -> 90 %, Dracula 73 -> 92 %, Donkey Kong Country 64 -> 80 %, Rugrats 60 -> 79 %, Tarzan 60 -> 78 %, Pokémon Argent 81 -> 88 %.
+- Un peu plus lents : LEGO Racers en plein écran 85 -> 81 %, 1001 pattes (A Bug's Life) en plein écran 87 -> 86 %, Alfred's Adventure 77 -> 76 %.
+
+**Corrigé**
+- Fort Boyard plantait dès le démarrage.
+- Montezuma's Return se figeait peu après le début du premier niveau.
+- A Bug's Life restait blanc dès le premier niveau.
+- Extreme Ghostbusters avait de mauvaises couleurs à partir du niveau 2 (ciel vert, briques bleues).
+- Rugrats: Typisch Angelica pouvait rester noir pendant des minutes.
+- Mortal Kombat 4 : les combats affichaient une aire de jeu blanche.
+- Moorhuhn 2 : le temps, le score et les cartouches manquaient ; de brèves pressions de touche n'étaient parfois pas vues.
+- Plein écran : les sprites et l'écran de statut de Shantae, le héros de Dragon Warrior III, les oiseaux de Moorhuhn 2 et les combattants de Mortal Kombat 4 s'affichent ; Pokémon Trading Card Game ne se fige plus au démarrage ; Zelda DX ne fait plus clignoter l'ancienne image ; tant qu'un jeu a éteint son LCD, l'écran est blanc (Pokémon Pinball pendant le chargement).
+
+**Testé**
+- 224 jeux Game Boy et Game Boy Color, 10 000 images chacun, mode normal et plein écran : aucun ne bloque. Les plus lents sont les jeux hi-colour The Fish Files (57 %), Deadly Skies (57 %) et The New Addams Family (60 %).
+- Pokémon Polished Crystal : 83 scénarios allant jusqu'à 60 000 images (environ 21 heures de jeu par mode), 98 % en moyenne en mode normal et 89 % en plein écran. Les sauvegardes qu'il a écrites se chargent dans mGBA.
+- ROMs de test : 206/916, comme en v0.15a.
+
+**Téléchargements**
+
+| Fichier | Pour |
+|---|---|
+| `satoru_v0.20.gba` | tous les linkers |
+| `satoru_v0.20_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.20_everdrive_SATR.gba` | EverDrive GBA avec le code SATR – build de test |
+| `satoru_v0.20_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.20_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.20_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.20_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+
+**Problèmes connus**
+- Les jeux hi-colour comme The Fish Files, Deadly Skies et The New Addams Family tournent à environ 57-60 % en mode normal.
+- Le plein écran est dessiné par logiciel : beaucoup de jeux tournent en dessous de la pleine vitesse avec lui (81 % en moyenne). Les effets de sprites par ligne ne sont pas affichés en plein écran.
+- Les jeux GBC exigeants en double vitesse peuvent tourner un peu en dessous de la pleine vitesse (Rayman 2 : environ 92 %).
+- Les courses de LEGO Racers tournent à environ 85 % de la vitesse.
+- Polished Crystal : dans l'un des 83 scénarios de test, le jeu a affiché son propre écran d'erreur (pile) après environ 31 000 images, alors que mGBA continuait. La cause n'est pas encore connue.
+- La police du menu n'a ni accents ni trémas, les traductions sont donc écrites sans eux.
+- Pour sauvegarder en toute sécurité, utilisez une cartouche avec 64 Ko de SRAM. Avec 32 Ko, attendez quelques secondes après avoir sauvegardé dans le jeu avant d'éteindre.
+- Pensez à sauvegarder vos parties importantes.
+
 ### v0.15a (27/11/2026)
 
 **Nouveau : plein écran**
@@ -717,6 +949,64 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### v0.20 (28/11/2026)
+
+**In breve**
+- Molti giochi che andavano lenti ora girano a velocità piena o quasi: Satoru riconosce più cicli in cui i giochi aspettano una linea dello schermo, un modo dello schermo o un HDMA, e salta l'attesa.
+- Nuova impostazione dell'immagine **Intera 4:3**; **Allungata** non c'è più.
+- Sette giochi che si bloccavano, si fermavano o mostravano immagini sbagliate ora funzionano (vedi Corretto).
+- 224 giochi hanno girato 10.000 fotogrammi ciascuno in modalità normale e a schermo intero accanto al core Game Boy di mGBA: nessuno si blocca. Velocità media del 94 % in modalità normale e dell'81 % a schermo intero.
+
+**Schermo**
+- **Schermo -> Immagine -> Intera 4:3**: l'immagine a schermo intero in 4:3 (213x160), centrata con bande nere ai lati. Stessa velocità di Intera.
+- **Allungata** (160x160) è stata rimossa; Intera e Intera 4:3 la sostituiscono. Un'impostazione Allungata salvata parte come Normale.
+- Più DMA di OAM nello stesso fotogramma mostrano i loro sprite a fasce, ciascuna sulle linee per cui è stata caricata.
+
+**Più veloce** (modalità normale, le stesse scene prima e dopo)
+- Bibi Blocksberg 82 -> 100 %, Dracula 83 -> 100 %, Pooh and Tigger's Hunny Safari 77 -> 100 %, Tarzan Disney 74 -> 100 %, Flipper & Lopaka 81 -> 98 %, Benjamin Blümchen 84 -> 97 %, Gold and Glory 83 -> 97 %, Gremlins 85 -> 97 %, Montezuma's Return 72 -> 97 %.
+- Donkey Kong Country 82 -> 96 %, Rugrats: Typisch Angelica 74 -> 96 %, Supreme Snowboarding 68 -> 95 %, Antz World Sportz 71 -> 91 %, Tom and Jerry in Mouse Attacks 65 -> 87 %.
+- Casper 43 -> 84 %, Babe and Friends 43 -> 76 %, Pokémon Prism 55 -> 69 %, Ottifanten 54 -> 63 %.
+- Giochi hi-colour: The New Addams Family 42 -> 61 %, The Fish Files 38 -> 56 %, Alone in the Dark: The New Nightmare 51 -> 60 %.
+- A schermo intero, per esempio: Bibi Blocksberg 68 -> 90 %, Dracula 73 -> 92 %, Donkey Kong Country 64 -> 80 %, Rugrats 60 -> 79 %, Tarzan 60 -> 78 %, Pokémon Argento 81 -> 88 %.
+- Leggermente più lenti: LEGO Racers a schermo intero 85 -> 81 %, A Bug's Life a schermo intero 87 -> 86 %, Alfred's Adventure 77 -> 76 %.
+
+**Corretto**
+- Fort Boyard si bloccava subito all'avvio.
+- Montezuma's Return si fermava poco dopo l'inizio del primo livello.
+- A Bug's Life restava bianco dal primo livello in poi.
+- Extreme Ghostbusters aveva colori sbagliati dal livello 2 (cielo verde, mattoni blu).
+- Rugrats: Typisch Angelica poteva restare nero per minuti.
+- Mortal Kombat 4: i combattimenti mostravano un campo di gioco bianco.
+- Moorhuhn 2: mancavano il tempo, il punteggio e le cartucce; a volte le pressioni brevi dei tasti non venivano viste.
+- Schermo intero: si vedono gli sprite e la schermata di stato di Shantae, l'eroe di Dragon Warrior III, gli uccelli di Moorhuhn 2 e i lottatori di Mortal Kombat 4; Pokémon Trading Card Game non si blocca più all'avvio; Zelda DX non fa più lampeggiare l'immagine vecchia; mentre un gioco tiene spento il suo LCD lo schermo è bianco (Pokémon Pinball durante il caricamento).
+
+**Testato**
+- 224 giochi Game Boy e Game Boy Color, 10.000 fotogrammi ciascuno, modalità normale e schermo intero: nessuno si blocca. I più lenti sono i giochi hi-colour The Fish Files (57 %), Deadly Skies (57 %) e The New Addams Family (60 %).
+- Pokémon Polished Crystal: 83 scenari fino a 60.000 fotogrammi (circa 21 ore di gioco per modalità), 98 % in media in modalità normale e 89 % a schermo intero. I salvataggi che ha scritto si caricano in mGBA.
+- ROM di test: 206/916, come nella v0.15a.
+
+**Download**
+
+| File | Per |
+|---|---|
+| `satoru_v0.20.gba` | tutte le flashcart |
+| `satoru_v0.20_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.20_everdrive_SATR.gba` | EverDrive GBA con codice SATR – build di test |
+| `satoru_v0.20_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.20_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.20_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.20_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+
+**Problemi noti**
+- I giochi hi-colour come The Fish Files, Deadly Skies e The New Addams Family girano a circa il 57-60 % in modalità normale.
+- Lo schermo intero è disegnato via software: molti giochi girano sotto la velocità piena con esso (81 % in media). Gli effetti degli sprite per linea non vengono mostrati a schermo intero.
+- I giochi GBC impegnativi a doppia velocità possono girare un po' sotto la velocità piena (Rayman 2: circa 92 %).
+- Le gare di LEGO Racers girano a circa l'85 % della velocità.
+- Polished Crystal: in uno degli 83 scenari di test il gioco ha mostrato la propria schermata di errore (stack) dopo circa 31.000 fotogrammi, mentre mGBA proseguiva. La causa non è ancora nota.
+- Il font del menu non ha accenti né dieresi, quindi le traduzioni sono scritte senza.
+- Per salvare nel modo più sicuro, usa una cartuccia con 64 KB di SRAM. Con 32 KB, attendi qualche secondo dopo aver salvato nel gioco prima di spegnere.
+- Fai una copia dei salvataggi importanti.
 
 ### v0.15a (27/11/2026)
 
