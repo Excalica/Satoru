@@ -67,7 +67,7 @@ parfait au pixel près n'est pas un objectif.
   couleurs SGB les envoient eux-mêmes.
 - **Affichage -> Palette** : toutes les palettes (p. ex. Pea Soup, niveaux de gris, les 32 sets SGB 1-A à
   4-H, les palettes de jeux GBC) en pages ; Gauche/Droite change de page. Le choix remplace le choix
-  automatique.
+  automatique jusqu'au redémarrage du jeu : chaque démarrage reprend la palette automatique.
 - Les écritures dans les palettes de fond pendant le dessin d'une ligne (mode 3) sont ignorées, comme
   sur le matériel (couleurs des courses de LEGO Racers).
 - Palettes par ligne pour les jeux DMG et GBC, sprites par ligne, les sprites allongent le mode 3.
@@ -75,9 +75,10 @@ parfait au pixel près n'est pas un objectif.
   lesquelles elle a été chargée (Moorhuhn 2 charge ses sprites trois fois par image).
 
 ### Menu
-Le menu s'ouvre avec L+R. Le jeu s'assombrit jusqu'au noir derrière lui ; chaque entrée a une tuile de
-couleur, et le texte a un fond noir pour rester lisible. Dans Affichage, le jeu apparaît pendant
-2 secondes après chaque changement (palette, gamma, couleurs) pour montrer le résultat. La dernière entrée, **Credits**, cite les personnes et projets sur lesquels Satoru s'appuie.
+Le menu s'ouvre avec L+R ; B ou L+R le referment. Le jeu s'assombrit jusqu'au noir derrière lui ; chaque
+entrée a une tuile de couleur, et le texte a un fond noir pour rester lisible. Dans Affichage, le jeu
+apparaît pendant 2 secondes après chaque changement (palette, gamma, couleurs) pour montrer le résultat. La
+dernière entrée, **Credits**, cite les personnes et projets sur lesquels Satoru s'appuie.
 
 **Langues :** English (anglais), Deutsch (allemand), Espanol (espagnol), Francais et Italiano (italien).
 Sélectionnez la troisième entrée du menu principal (*Language*) et appuyez sur A pour passer à la langue
@@ -103,18 +104,18 @@ donc omis.
 | Gerer la SRAM | les sauvegardes dans la sauvegarde GBA ; SELECT en supprime une |
 | Veille | mode veille de la GBA ; Start+Select la réveille |
 | Redemarrer | redémarre le jeu (avec plusieurs jeux : retour à la sélection) |
-| Quitter | retour au jeu (B, L ou R ferment aussi le menu) |
+| Quitter | réinitialise la GBA et quitte Satoru : retour au menu du linker sur les cartouches qui le permettent, sinon Satoru redémarre |
 | Credits | les personnes et projets sur lesquels Satoru s'appuie |
 
 | Affichage | Rôle |
 |---|---|
-| Palette | palette des jeux Game Boy (automatique ou choisie à la main ; pages : Gauche/Droite) |
+| Palette | palette des jeux Game Boy (automatique, ou choisie à la main jusqu'au redémarrage du jeu ; pages : Gauche/Droite) |
 | Gamma | luminosité des couleurs |
 | Couleurs GBC : GBA / LCD GBC | vives, ou telles que les montre l'écran de la GBC |
 | Ecran : Normal / Plein ecran / Plein ecr. 4:3 | 160x144, 240x160 ou 213x160 (voir Ecran plus haut) |
 | Plein ecran, ips : Auto / 60 / 30 / 20 / 15 | à quelle fréquence le plein écran dessine une image |
 | Plein ecran, pal./ligne : OUI / NON | palettes par ligne en plein écran |
-| Palette SGB no : 0-3 | laquelle des quatre palettes SGB colore l'image (0 : celle que fixe le jeu) |
+| Palette SGB no : 0-3 | jeux SGB seulement : 1-3 mettent la palette SGB 1-3 à la place de la palette 0 (0 : celle que fixe le jeu) |
 
 | Parametres | Rôle |
 |---|---|
@@ -123,14 +124,14 @@ donc omis.
 | Veille auto : 5min / 10min / 30min / NON | veille après ce délai sans action |
 | Inverser A-B | A et B inversés |
 | Charger etat auto | charger le dernier état de sauvegarde au démarrage du jeu |
-| Game Boy : GB / SGB avant GBC / GBC avant SGB / GBC+SGB | quelle Game Boy est émulée si le jeu en gère plusieurs |
+| Game Boy : GB / SGB avant GBC / GBC avant SGB / GBC+SGB | *GB* : tous les jeux tournent comme sur une Game Boy simple, les jeux GBC aussi ; les autres choix décident pour les jeux qui en gèrent plusieurs |
 | Bordure SGB auto | afficher la bordure Super Game Boy du jeu |
 | Se dire GBA | dire aux jeux GBC qu'ils tournent sur une GBA (certains ajoutent des fonctions ou ajustent les couleurs) |
 
 | Hacks de vitesse | Rôle |
 |---|---|
 | Double vitesse : Pleine / Moitie | *Pleine* : les jeux GBC en double vitesse reçoivent un temps CPU double ; *Moitie* : seuls leurs timers vont au double (moins de temps GBA, le jeu peut ralentir) |
-| Hack lignes LCD : NON / Bas / Moyen / Haut | quand un jeu lit LY ou STAT, le temps avance de 0, 32 ou 240 cycles : les boucles d'attente finissent plus tôt, moins exact |
+| Hack lignes LCD : NON / Bas / Moyen / Haut | Bas/Moyen/Haut : une boucle qui interroge LY avec `cp n` termine la ligne aussitôt ; chaque lecture de STAT avance le temps de 0, 32 ou 240 points. Les boucles d'attente finissent plus tôt, moins exact. Réglé par jeu à chaque démarrage (quelques jeux l'ont automatiquement), non sauvegardé |
 | EWRAM (pas Micro/DS) : Normal / Rapide | RAM de travail de la GBA avec 1 cycle d'attente au lieu de 2 (quelques % plus rapide) ; plante sur GB Micro, DS et DS Lite ; non sauvegardé |
 
 <p align="center">
@@ -200,7 +201,7 @@ mode normal, 89 % en plein écran ; les sauvegardes qu'il a écrites se chargent
 | Commande | Sortie | Pour | Différence |
 |---|---|---|---|
 | `make` | `satoru.gba` | toutes les cartouches | |
-| `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | horloge supposée au lieu d'être détectée ; les réglages ne sont pas enregistrés en quittant le menu |
+| `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | horloge supposée au lieu d'être détectée ; les réglages ne sont pas enregistrés à la fermeture du menu ni avec Quitter (Redémarrer les enregistre) |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | horloge supposée ; vibration via la cartouche |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | horloge supposée ; en-tête de ROM SATORU / RTCX |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | cartouches avec vibration sur GPIO | vibration aussi sur la broche GPIO 3 |
@@ -233,8 +234,8 @@ Chaque ROM est complétée ou tronquée à la taille indiquée dans son en-tête
 ## Sauvegardes
 
 Satoru conserve tout dans la sauvegarde GBA (SRAM du linker ou de l'émulateur) : les états de sauvegarde
-et la RAM de cartouche de chaque jeu, compressés avec LZO et retrouvés grâce à une somme de contrôle de
-la ROM.
+et la RAM de cartouche de chaque jeu, compressés avec LZO et retrouvés grâce à une somme de contrôle des
+16 premiers Ko de la ROM.
 
 | RAM de cartouche du jeu | SRAM GBA de 64 Ko | SRAM GBA de 32 Ko |
 |---|---|---|
@@ -262,8 +263,9 @@ sauvegardé avant d'éteindre.
     python3 tools/satorusave.py export SATORU.sav GAME.gbc GAME.sav
     python3 tools/satorusave.py import SATORU.sav GAME.gbc GAME.sav [--delete-states]
 
-L'outil a besoin de la ROM du jeu et crée `SATORU.sav.bak` lors de l'import. Pour les cartouches avec
-horloge, l'export écrit aussi le bloc d'horloge, et l'import le reprend (`--no-clock` désactive cela).
+L'outil a besoin de la ROM du jeu et crée `SATORU.sav.bak` lors de l'import (avec `--out NOUVEAU.sav`, il
+écrit plutôt un nouveau fichier). Pour les cartouches avec horloge, l'export écrit aussi le bloc d'horloge,
+et l'import le reprend (`--no-clock` désactive cela).
 
 ## Tests
 

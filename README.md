@@ -58,8 +58,9 @@ not a goal.
   the game header, so all versions and regions), else the palette Nintendo Power recommended (21 titles),
   else the Game Boy Color's palette for the game (Nintendo games only, as on a GBC), else the SGB's
   standard palette 1-A. No game starts in greyscale. Games with their own SGB colours send them themselves.
-- **Display -> Palette**: all palettes (e.g. Pea Soup, greyscale, the 32 SGB sets 1-A to 4-H, the GBC
-  game palettes) in pages; Left/Right turns the page. The choice overrides the automatic one.
+- **Display -> Palette**: all palettes (e.g. Pea Soup, greyscale, the 32 SGB sets 1-A to 4-H, the GBC game
+  palettes) in pages; Left/Right turns the page. The choice overrides the automatic one until the game is
+  restarted: every game start picks the automatic palette again.
 - Background palette writes while a line is being drawn (mode 3) are ignored, as on hardware (LEGO
   Racers' race colours).
 - Per-line palettes for DMG and GBC games, per-line sprites, sprites lengthen mode 3.
@@ -67,9 +68,10 @@ not a goal.
   loads its sprites three times a frame).
 
 ### Menu
-Open the menu with L+R. The game fades to black behind it; each entry has a coloured tile, and the
-text has a black background so it stays readable. In Display the game fades in for 2 seconds after each change
-(palette, gamma, colours) to show the result. The last entry, **Credits**, lists the people and projects Satoru builds on.
+Open the menu with L+R; B or L+R close it again. The game fades to black behind it; each entry has a
+coloured tile, and the text has a black background so it stays readable. In Display the game fades in for 2
+seconds after each change (palette, gamma, colours) to show the result. The last entry, **Credits**, lists
+the people and projects Satoru builds on.
 
 **Languages:** English, Deutsch (German), Espanol (Spanish), Francais (French) and Italiano (Italian).
 Select the third entry of the main menu (*Language*) and press A to step to the next language. The
@@ -94,18 +96,18 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 | Manage SRAM | the saves in the GBA save; SELECT deletes one |
 | Sleep | GBA sleep mode; Start+Select wakes it up |
 | Restart | restarts the game (with several games: back to the game selection) |
-| Exit | back to the game (B, L or R also close the menu) |
+| Exit | resets the GBA and leaves Satoru: back to the flash cart's menu on carts that support it, otherwise Satoru starts again |
 | Credits | the people and projects Satoru builds on |
 
 | Display | What it does |
 |---|---|
-| Palette | palette for Game Boy games (automatic, or chosen by hand; pages: Left/Right) |
+| Palette | palette for Game Boy games (automatic, or chosen by hand until the game is restarted; pages: Left/Right) |
 | Gamma | brightness of the colours |
 | GBC colors: GBA / GBC LCD | vivid, or as the GBC's screen shows them |
 | Screen: Normal / Full / Full 4:3 | 160x144, 240x160 or 213x160 (see Display above) |
 | Full screen fps: Auto / 60 / 30 / 20 / 15 | how often full screen draws a frame |
 | Full screen line pal.: ON / OFF | per-line palettes in full screen |
-| SGB Palette Number: 0-3 | which of the four SGB palettes colours the screen (0: as the game sets it) |
+| SGB Palette Number: 0-3 | SGB games only: 1-3 put SGB palette 1-3 in place of palette 0 (0: as the game sets it) |
 
 | Other Settings | What it does |
 |---|---|
@@ -114,14 +116,14 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 | Autosleep: 5min / 10min / 30min / OFF | sleep mode after that long without input |
 | Swap A-B | A and B swapped |
 | Autoload state | load the last save state when the game starts |
-| Game Boy: GB / Prefer SGB over GBC / Prefer GBC over SGB / GBC+SGB | which Game Boy is emulated for games that support several |
+| Game Boy: GB / Prefer SGB over GBC / Prefer GBC over SGB / GBC+SGB | *GB*: every game runs as a plain Game Boy, GBC games too; the others choose for games that support several |
 | Auto SGB border | show a game's Super Game Boy border |
 | Identify as GBA | tell GBC games they run on a GBA (some add features or adjust colours) |
 
 | Speed Hacks | What it does |
 |---|---|
 | Double Speed: Full / Half speed | *Full*: double-speed GBC games get double-speed CPU time; *Half speed*: only their timers run at double speed (less GBA time, the game itself may run slower) |
-| LCD scanline hack: OFF / Low / Medium / High | a game reading LY or STAT moves time forward by 0, 32 or 240 cycles: waiting loops end sooner, less exact |
+| LCD scanline hack: OFF / Low / Medium / High | Low/Medium/High: a loop that polls LY with `cp n` ends the line at once; each STAT read moves time forward by 0, 32 or 240 dots. Waiting loops end sooner, less exact. Set per game at each start (a few games get it automatically), not saved |
 | EWRAM (not Micro/DS): Normal / Fast | GBA work RAM with 1 wait state instead of 2 (a few % faster); crashes on GB Micro, DS and DS Lite; not saved |
 
 <p align="center">
@@ -187,7 +189,7 @@ load in mGBA.
 | Command | Output | For | Difference |
 |---|---|---|---|
 | `make` | `satoru.gba` | all carts | |
-| `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | clock assumed instead of detected; settings are not saved when leaving the menu |
+| `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | clock assumed instead of detected; settings are not saved when the menu closes or with Exit (Restart saves them) |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | clock assumed; rumble through the cart |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | clock assumed; ROM header SATORU / RTCX |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | carts with rumble on GPIO | rumble also on GPIO pin 3 |
@@ -220,7 +222,7 @@ spaces in their names first.
 ## Saves
 
 Satoru keeps everything in the GBA save (SRAM of the flash cart or emulator): save states and every
-game's cart RAM, LZO-packed and found by a checksum of the ROM.
+game's cart RAM, LZO-packed and found by a checksum of the ROM's first 16 KB.
 
 | Game's cart RAM | 64 KB GBA SRAM | 32 KB GBA SRAM |
 |---|---|---|
@@ -247,8 +249,9 @@ switching off.
     python3 tools/satorusave.py export SATORU.sav GAME.gbc GAME.sav
     python3 tools/satorusave.py import SATORU.sav GAME.gbc GAME.sav [--delete-states]
 
-The tool needs the game's ROM and creates `SATORU.sav.bak` on import. For carts with a clock, export
-writes the clock block along, and import takes it over (`--no-clock` turns that off).
+The tool needs the game's ROM and creates `SATORU.sav.bak` on import (with `--out NEW.sav` it writes a new
+file instead). For carts with a clock, export writes the clock block along, and import takes it over
+(`--no-clock` turns that off).
 
 ## Testing
 

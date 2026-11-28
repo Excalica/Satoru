@@ -63,9 +63,9 @@ perfetto al pixel non è un obiettivo.
   (21 titoli), altrimenti la palette Game Boy Color del gioco (solo giochi Nintendo, come su un GBC),
   altrimenti la palette standard 1-A del SGB. Nessun gioco parte in scala di grigi. I giochi con colori
   SGB propri li inviano da soli.
-- **Schermo -> Tavolozza**: tutte le palette (ad es. Pea Soup, scala di grigi, i 32 set SGB da 1-A a 4-H,
-  le palette dei giochi GBC) in pagine; Sinistra/Destra cambia pagina. La scelta sostituisce quella
-  automatica.
+- **Schermo -> Tavolozza**: tutte le palette (ad es. Pea Soup, scala di grigi, i 32 set SGB da 1-A a 4-H, le
+  palette dei giochi GBC) in pagine; Sinistra/Destra cambia pagina. La scelta sostituisce quella automatica
+  fino al riavvio del gioco: ogni avvio sceglie di nuovo la palette automatica.
 - Le scritture nelle palette di sfondo mentre una linea viene disegnata (modo 3) vengono ignorate, come
   sull'hardware (colori delle gare di LEGO Racers).
 - Palette per linea per i giochi DMG e GBC, sprite per linea, gli sprite allungano il modo 3.
@@ -73,9 +73,10 @@ perfetto al pixel non è un obiettivo.
   stata caricata (Moorhuhn 2 carica i suoi sprite tre volte per fotogramma).
 
 ### Menu
-Il menu si apre con L+R. Il gioco sfuma nel nero dietro di esso; ogni voce ha una tessera colorata, e il testo ha uno
-sfondo nero per restare leggibile. In Schermo il gioco compare per 2 secondi dopo ogni modifica
-(palette, gamma, colori) per mostrare il risultato. L'ultima voce, **Crediti**, elenca le persone e i progetti su cui si basa Satoru.
+Il menu si apre con L+R; B o L+R lo chiudono. Il gioco sfuma nel nero dietro di esso; ogni voce ha una
+tessera colorata, e il testo ha uno sfondo nero per restare leggibile. In Schermo il gioco compare per 2
+secondi dopo ogni modifica (palette, gamma, colori) per mostrare il risultato. L'ultima voce, **Crediti**,
+elenca le persone e i progetti su cui si basa Satoru.
 
 **Lingue:** English (inglese), Deutsch (tedesco), Espanol (spagnolo), Francais (francese) e Italiano.
 Seleziona la terza voce del menu principale (*Language*) e premi A per passare alla lingua successiva. La
@@ -100,18 +101,18 @@ palette restano invariati. Il font del menu non ha dieresi né accenti, quindi v
 | Gestisci SRAM | i salvataggi nel salvataggio GBA; SELECT ne cancella uno |
 | Sospendi | modalità riposo del GBA; Start+Select lo risveglia |
 | Riavvia | riavvia il gioco (con più giochi: torna alla scelta) |
-| Esci | torna al gioco (anche B, L o R chiudono il menu) |
+| Esci | resetta il GBA ed esce da Satoru: torna al menu della flashcart sulle cartucce che lo supportano, altrimenti Satoru riparte |
 | Crediti | le persone e i progetti su cui si basa Satoru |
 
 | Schermo | Funzione |
 |---|---|
-| Tavolozza | palette per i giochi Game Boy (automatica o scelta a mano; pagine: Sinistra/Destra) |
+| Tavolozza | palette per i giochi Game Boy (automatica, o scelta a mano fino al riavvio del gioco; pagine: Sinistra/Destra) |
 | Gamma | luminosità dei colori |
 | Colori GBC: GBA / LCD GBC | vivaci, o come li mostra lo schermo del GBC |
 | Immagine: Normale / Intera / Intera 4:3 | 160x144, 240x160 o 213x160 (vedi Immagine sopra) |
 | Intera, fps: Auto / 60 / 30 / 20 / 15 | ogni quanto lo schermo intero disegna un fotogramma |
 | Intera, pal./riga: SI / NO | palette per linea a schermo intero |
-| Tavolozza SGB n.: 0-3 | quale delle quattro palette SGB colora l'immagine (0: quella impostata dal gioco) |
+| Tavolozza SGB n.: 0-3 | solo giochi SGB: 1-3 mettono la palette SGB 1-3 al posto della palette 0 (0: quella impostata dal gioco) |
 
 | Impostazioni | Funzione |
 |---|---|
@@ -120,14 +121,14 @@ palette restano invariati. Il font del menu non ha dieresi né accenti, quindi v
 | Sospensione auto: 5min / 10min / 30min / NO | riposo dopo quel tempo senza input |
 | Scambia A-B | A e B scambiati |
 | Carica stato auto | caricare l'ultimo salvataggio di stato all'avvio del gioco |
-| Game Boy: GB / SGB prima di GBC / GBC prima di SGB / GBC+SGB | quale Game Boy viene emulato se il gioco ne supporta più d'uno |
+| Game Boy: GB / SGB prima di GBC / GBC prima di SGB / GBC+SGB | *GB*: ogni gioco gira come su un Game Boy normale, anche i giochi GBC; le altre opzioni scelgono per i giochi che ne supportano più d'uno |
 | Bordo SGB auto | mostrare il bordo Super Game Boy del gioco |
 | Identifica come GBA | dire ai giochi GBC che girano su un GBA (alcuni aggiungono funzioni o regolano i colori) |
 
 | Hack velocita | Funzione |
 |---|---|
 | Doppia velocita: Piena / Meta | *Piena*: i giochi GBC a doppia velocità ricevono tempo di CPU doppio; *Meta*: solo i loro timer vanno al doppio (meno tempo GBA, il gioco può rallentare) |
-| Hack righe LCD: NO / Basso / Medio / Alto | se un gioco legge LY o STAT, il tempo avanza di 0, 32 o 240 cicli: i cicli di attesa finiscono prima, meno esatto |
+| Hack righe LCD: NO / Basso / Medio / Alto | Basso/Medio/Alto: un ciclo che interroga LY con `cp n` termina subito la linea; ogni lettura di STAT fa avanzare il tempo di 0, 32 o 240 punti. I cicli di attesa finiscono prima, meno esatto. Impostato per gioco a ogni avvio (alcuni giochi lo ricevono automaticamente), non salvato |
 | EWRAM (no Micro/DS): Normale / Veloce | RAM di lavoro del GBA con 1 ciclo di attesa invece di 2 (qualche % più veloce); si blocca su GB Micro, DS e DS Lite; non viene salvato |
 
 <p align="center">
@@ -195,7 +196,7 @@ modalità normale, 89 % a schermo intero; i salvataggi che ha scritto si carican
 | Comando | Output | Per | Differenza |
 |---|---|---|---|
 | `make` | `satoru.gba` | tutte le cartucce | |
-| `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | orologio presunto invece che rilevato; le impostazioni non vengono salvate uscendo dal menu |
+| `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | orologio presunto invece che rilevato; le impostazioni non vengono salvate alla chiusura del menu né con Esci (Riavvia le salva) |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | orologio presunto; vibrazione tramite la cartuccia |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | orologio presunto; intestazione ROM SATORU / RTCX |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | cartucce con vibrazione su GPIO | vibrazione anche sul pin GPIO 3 |
@@ -228,7 +229,7 @@ stare in 32 MB. Rinomina prima i file con spazi nel nome.
 ## Salvataggi
 
 Satoru tiene tutto nel salvataggio GBA (SRAM della flashcart o dell'emulatore): salvataggi di stato e la
-RAM della cartuccia di ogni gioco, compressi con LZO e riconosciuti tramite un checksum della ROM.
+RAM della cartuccia di ogni gioco, compressi con LZO e riconosciuti tramite un checksum dei primi 16 KB della ROM.
 
 | RAM della cartuccia del gioco | SRAM GBA da 64 KB | SRAM GBA da 32 KB |
 |---|---|---|
@@ -256,9 +257,9 @@ di spegnere.
     python3 tools/satorusave.py export SATORU.sav GAME.gbc GAME.sav
     python3 tools/satorusave.py import SATORU.sav GAME.gbc GAME.sav [--delete-states]
 
-Lo strumento ha bisogno della ROM del gioco e crea `SATORU.sav.bak` durante l'importazione. Per le
-cartucce con orologio, l'esportazione scrive anche il blocco dell'orologio e l'importazione lo riprende
-(`--no-clock` lo disattiva).
+Lo strumento ha bisogno della ROM del gioco e crea `SATORU.sav.bak` durante l'importazione (con `--out
+NUOVO.sav` scrive invece un nuovo file). Per le cartucce con orologio, l'esportazione scrive anche il blocco
+dell'orologio e l'importazione lo riprende (`--no-clock` lo disattiva).
 
 ## Test
 
