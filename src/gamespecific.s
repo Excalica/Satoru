@@ -723,9 +723,11 @@ game_specific_hacks_reset:
 	ldr r1,=_dmamode
 	strb r0,[r1]
 
-	@ld a,(nnnn) without the RAM wait check (hack_rampoll)
+	@ld a,(nnnn) and cp (hl) without the RAM wait check (hack_rampoll, hack_cphlpoll)
 	ldr r1,=_FA
 	str r1,[r10,#0xFA*4]
+	ldr r1,=_BE
+	str r1,[r10,#0xBE*4]
 
 	@clear wayforward hacks
 	adr r12,wayforward_hack_bytes
@@ -758,6 +760,7 @@ hack_table:
 	@.word hack_done			@donkey kong land
 	.word hack_bionic
 	.word hack_rampoll		@die maus
+	.word hack_cphlpoll		@evel knievel
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -777,6 +780,7 @@ hack_game_names:
 	@.asciz "DONKEYKONGLAND9"	@JR NZ hack cp (hl)
 	.asciz "BIONIC-COMMAV4E"  @speed hack
 	.asciz "DIE MAUS VEBVOD"	@waits for $C7E7 with ld a,(nnnn) / or a / jr z,-6
+	.asciz "EVEL KNIEVLAEVP"	@waits for $FF96 to change with cp (hl) / jr z,-3
 	.byte 0
 	.align 2
 	
@@ -893,6 +897,11 @@ hack_rampoll:	@ld a,(nnnn) with the RAM wait check (_FA_poll, io.s): only for ga
 	@as it costs every ld a,(nnnn) a few cycles (Freestyle Scooter 3.5 points with it everywhere)
 	ldr r1,=_FA_poll
 	str r1,[r10,#0xFA*4]
+	b hack_done
+
+hack_cphlpoll:	@cp (hl) with the wait check (_BE_poll, io.s)
+	ldr r1,=_BE_poll
+	str r1,[r10,#0xBE*4]
 	b hack_done
 
 hack_conker:

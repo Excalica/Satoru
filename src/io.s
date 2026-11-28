@@ -321,6 +321,28 @@ hram_poll_check:
 1:	and cycles,cycles,#CYC_MASK	@end the line
 	bx lr
 @----------------------------------------------------------------------------
+_BE_poll:	@CP (HL) for games that wait with "cp (hl) / jr z,-3" for an interrupt to change the
+	@byte (gamespecific.s hack_cphlpoll: Evel Knievel, HRAM $FF96): while it equals A, on RAM or
+	@HRAM, the line ends
+@----------------------------------------------------------------------------
+	readmemHL
+	ldrb r1,[gb_pc]
+	cmp r1,#0x28
+	ldreqb r1,[gb_pc,#1]
+	cmpeq r1,#0xFD
+	cmpeq r0,gb_a,lsr#24
+	bne 1f
+	cmp addy,#0xFF00		@HRAM, or VRAM / cart RAM / WRAM
+	ldrhs r1,=0xFF80
+	cmphs addy,r1
+	bhs 2f
+	cmp addy,#0x8000
+	blo 1f
+	cmp addy,#0xFE00
+	bhs 1f
+2:	and cycles,cycles,#CYC_MASK
+1:	opCPb
+@----------------------------------------------------------------------------
 _FA_poll:	@LD A,(nnnn) for games that wait for an interrupt with "ld a,(nnnn) / and a|or a /
 	@jr z|nz,-6" on RAM (gamespecific.s hack_rampoll: Die Maus' Verrueckte Olympiade, its flag
 	@at $C7E7): as hram_poll, such a loop ends the line
