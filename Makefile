@@ -46,7 +46,9 @@ include $(DEVKITARM)/gba_rules
 # INCLUDES is a list of directories containing extra header files
 # VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
 # (EverDrive GBA: clock always on, game code RTCX), superchis (SuperChis / SuperCard with SuperFW:
-# for now the standard build, clock detected, game code GMBC) or rumble (rumble also on GPIO pin 3)
+# for now the standard build, clock detected, game code GMBC), rumble (rumble also on GPIO pin 3) or
+# batteryless_carts (repro carts without a save battery: SRAM kept in the flash ROM, batteryless.c;
+# only this build has that code)
 #---------------------------------------------------------------------------------
 # GAMECODE sets the 4-character game code in the ROM header (default GMBC, EverDrive build RTCX).
 # Flash carts and emulators may pick the save type by it: test a new one on your carts before
@@ -97,8 +99,10 @@ else ifeq ($(VARIANT),superchis)
 VARIANTDEFS	:=
 else ifeq ($(VARIANT),rumble)
 VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
+else ifeq ($(VARIANT),batteryless_carts)
+VARIANTDEFS	:=	-DFLASHCART=1
 else ifneq ($(VARIANT),)
-$(error Unknown VARIANT "$(VARIANT)": use ezo, ezode, everdrive, superchis or rumble)
+$(error Unknown VARIANT "$(VARIANT)": use ezo, ezode, everdrive, superchis, rumble or batteryless_carts)
 endif
 
 CFLAGS	+=	$(VARIANTDEFS)
@@ -137,6 +141,9 @@ export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 # automatically build a list of object files for our project
 #---------------------------------------------------------------------------------
 CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
+ifneq ($(VARIANT),batteryless_carts)
+CFILES		:=	$(filter-out batteryless.c,$(CFILES))	# only that build has it
+endif
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77

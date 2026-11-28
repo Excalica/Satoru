@@ -54,4 +54,10 @@ int getinput(void);
 //void setdarkness(int dark);
 //void setbrightnessall(int light);
 
+#if FLASHCART
+int batteryless_init(u32 rom_end);
+int batteryless_save(int ask, int row);
+int batteryless_found(void);
+#endif
+
 #endif

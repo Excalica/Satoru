@@ -1360,6 +1360,12 @@ void quicksave() {
 	{
 		writeerror();
 	}
+#if FLASHCART
+	else
+	{
+		batteryless_save(0, -1);	//"Saving..." is on screen already
+	}
+#endif
 	scrollr(2);
 	cls(3);
 }

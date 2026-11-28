@@ -238,6 +238,10 @@ void ui()
 		ui_x=0;
 		move_ui();
 	}
+#if FLASHCART
+	if (batteryless_save(1, 9))		//asks before writing the flash copy
+		drawui1();
+#endif
 	
 
 	oldkey=~REG_P1;			//reset key input
@@ -266,6 +270,9 @@ void ui()
 #if !defined(EZFLASH_OMEGA_BUILD) || EZFLASH_DE_BUILD
 	writeconfig();			//save any changes
 #endif
+#endif
+#if FLASHCART
+	batteryless_save(1, 9);
 #endif
 	scrolll(2);
 	/*
@@ -820,6 +827,9 @@ void restart()
 #if CARTSRAM
 	writeconfig();					//save any changes
 #endif
+#if FLASHCART
+	batteryless_save(0, 9);
+#endif
 	scrolll(1);
 	jump_to_rommenu();
 }
@@ -831,6 +841,9 @@ void exit_()
 	writeconfig();					//save any changes
 #endif
 #endif
+#if FLASHCART
+	batteryless_save(0, 9);
+#endif
 	fadetowhite();
 	REG_DISPCNT=FORCE_BLANK;		//screen OFF
 	REG_BG0HOFS=0;
@@ -841,6 +854,10 @@ void exit_()
 
 void sleep_()
 {
+#if FLASHCART
+	if (batteryless_save(0, 9))
+		drawui1();
+#endif
 	fadetowhite();
 	suspend();
 	setdarkness(16);			//restore screen (black behind the menu)

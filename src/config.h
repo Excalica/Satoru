@@ -22,6 +22,9 @@
 #define MOVIEPLAYER 0
 #define MOVIEPLAYERDEBUG 0
 #define RUMBLE 1
+#ifndef FLASHCART
+#define FLASHCART 0		//batteryless saving to flash ROM (make VARIANT=batteryless_carts only)
+#endif
 #define RESIZABLE 0
 #define GOMULTIBOOT 0
 #define POGOSHELL 1

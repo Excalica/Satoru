@@ -29,8 +29,9 @@ jobs:
           make VARIANT=everdrive GAMECODE=SATR
           make VARIANT=rumble
           make VARIANT=superchis
+          make VARIANT=batteryless_carts
           mkdir out
-          for v in "" _ezo _ezode _everdrive _everdrive_SATR _rumble _superchis; do
+          for v in "" _ezo _ezode _everdrive _everdrive_SATR _rumble _superchis _batteryless_carts; do
             cp "satoru${v}.gba" "out/satoru_${NAME}${v}.gba"
           done
 

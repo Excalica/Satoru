@@ -318,6 +318,24 @@ void C_entry()
 			i++;
 		} while (*(u32*)(q+0x104)==gbx_id);
 		roms=i;
+		#if FLASHCART
+		if (!batteryless_init((u32)p))
+		{
+			get_ready_to_display_text();
+			cls(3);
+			ui_x=0;
+			move_ui();
+			drawtext(7,"The ROMs reach into the",0);
+			drawtext(8,"flash block for saves.",0);
+			drawtext(10,"Use fewer or smaller",0);
+			drawtext(11,"Game Boy ROMs.",0);
+			drawtext(19,"Satoru " VERSION,0);
+			while (1)
+			{
+				waitframe();
+			}
+		}
+		#endif
 		if(!i)roms=1;					//Stop Satoru from crashing if there are no ROMs
 		
 		if (i == 0)
