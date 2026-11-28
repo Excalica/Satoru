@@ -15,7 +15,7 @@
 
 **New: build for repro carts without a battery**
 - `satoru_v0.30.0_batteryless_carts.gba` keeps the GBA SRAM in the cart's flash ROM as well and copies it back at power-on. It writes when the menu opens or closes (it asks first: A yes, B no), after a quick save and on Sleep, Restart and Exit, each time only if something changed. Select+Up+B at power-on starts without the save.
-- Flash detection and writing come from Lesserkuma's Goomba Color fork, used with permission. The other builds don't contain this code and are unchanged.
+- Flash detection and writing come from Lesserkuma's Goomba Color fork. The other builds don't contain this code and are unchanged.
 
 **New: screen mode Full 10:9**
 - **Display -> Screen -> Full 10:9**: the Game Boy's own shape, 177x160 in the middle, scaled the same both ways.
@@ -337,7 +337,7 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 
 **Neu: Build für Repro-Module ohne Batterie**
 - `satoru_v0.30.0_batteryless_carts.gba` legt das GBA-SRAM zusätzlich im Flash-ROM des Moduls ab und kopiert es beim Einschalten zurück. Er schreibt beim Öffnen und Schließen des Menüs (mit Nachfrage: A ja, B nein), nach einem Quicksave sowie bei Ruhemodus, Neustart und Beenden, jeweils nur wenn sich etwas geändert hat. Select+Hoch+B beim Einschalten startet ohne den Spielstand.
-- Flash-Erkennung und -Schreiben stammen aus Lesserkumas Goomba-Color-Fork und werden mit Erlaubnis verwendet. Die anderen Builds enthalten diesen Code nicht und sind unverändert.
+- Flash-Erkennung und -Schreiben stammen aus Lesserkumas Goomba-Color-Fork. Die anderen Builds enthalten diesen Code nicht und sind unverändert.
 
 **Neu: Bildmodus Vollbild 10:9**
 - **Anzeige -> Bild -> Vollbild 10:9**: die eigene Form des Game Boy, 177x160 in der Mitte, in beide Richtungen gleich skaliert.
@@ -659,7 +659,7 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 **Nuevo: build para cartuchos repro sin pila**
 - `satoru_v0.30.0_batteryless_carts.gba` guarda la SRAM de la GBA también en la flash ROM del cartucho y la copia de vuelta al encender. Escribe al abrir y cerrar el menú (pregunta antes: A sí, B no), tras un guardado rápido y en Suspender, Reiniciar y Salir, cada vez solo si algo cambió. Select+Arriba+B al encender arranca sin la partida.
-- La detección y escritura de la flash proceden del fork de Goomba Color de Lesserkuma y se usan con permiso. Los demás builds no contienen este código y no cambian.
+- La detección y escritura de la flash proceden del fork de Goomba Color de Lesserkuma. Los demás builds no contienen este código y no cambian.
 
 **Nuevo: modo de pantalla Completa 10:9**
 - **Pantalla -> Imagen -> Completa 10:9**: la forma propia de la Game Boy, 177x160 en el centro, escalada igual en ambas direcciones.
@@ -981,7 +981,7 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 **Nouveau : build pour cartouches repro sans pile**
 - `satoru_v0.30.0_batteryless_carts.gba` garde la SRAM de la GBA aussi dans la flash ROM de la cartouche et la recopie à l'allumage. Il écrit à l'ouverture et à la fermeture du menu (il demande d'abord : A oui, B non), après une sauvegarde rapide et avec Veille, Redémarrer et Quitter, chaque fois seulement si quelque chose a changé. Select+Haut+B à l'allumage démarre sans la sauvegarde.
-- La détection et l'écriture de la flash viennent du fork de Goomba Color de Lesserkuma, utilisées avec permission. Les autres builds ne contiennent pas ce code et ne changent pas.
+- La détection et l'écriture de la flash viennent du fork de Goomba Color de Lesserkuma. Les autres builds ne contiennent pas ce code et ne changent pas.
 
 **Nouveau : mode d'écran Plein ecr. 10:9**
 - **Affichage -> Ecran -> Plein ecr. 10:9** : la forme propre de la Game Boy, 177x160 au milieu, mise à l'échelle de la même façon dans les deux sens.
@@ -1303,7 +1303,7 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 
 **Novità: build per cartucce repro senza batteria**
 - `satoru_v0.30.0_batteryless_carts.gba` tiene la SRAM della GBA anche nella flash ROM della cartuccia e la ricopia all'accensione. Scrive all'apertura e alla chiusura del menu (chiede prima: A sì, B no), dopo un salvataggio rapido e con Sospendi, Riavvia ed Esci, ogni volta solo se qualcosa è cambiato. Select+Su+B all'accensione parte senza il salvataggio.
-- Il rilevamento e la scrittura della flash vengono dal fork di Goomba Color di Lesserkuma, usati con permesso. Gli altri build non contengono questo codice e restano invariati.
+- Il rilevamento e la scrittura della flash vengono dal fork di Goomba Color di Lesserkuma. Gli altri build non contengono questo codice e restano invariati.
 
 **Novità: modalità schermo Intera 10:9**
 - **Schermo -> Immagine -> Intera 10:9**: la forma propria del Game Boy, 177x160 al centro, scalata allo stesso modo in entrambe le direzioni.

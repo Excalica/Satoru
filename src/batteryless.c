@@ -4,7 +4,7 @@
 //SRAM but no battery. The GBA SRAM (64KB) is copied to a block of the cart's flash ROM when the
 //menu opens (asked, only if it changed), after a quick save, when the menu closes and on exit, and
 //copied back into SRAM at power-on. Flash detection and writing are from Lesserkuma's Goomba Color
-//fork (github.com/lesserkuma/goombacolor), used with permission.
+//fork (github.com/lesserkuma/goombacolor).
 //The block: 256KB before the end of the flash chip (its size found by looking for ROM mirrors), or
 //the address after "SVLC" appended to the ROM. Holding Select+Up+B at power-on wipes the save.
 

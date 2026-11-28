@@ -321,8 +321,8 @@ Based on the work of:
   save fixes and the test tools in `tools/gbtest`: https://github.com/michyprima/migoomba
 - **Michele Primavera (michyprima)** – Maelle, a Wii U emulator that rumbles when a game drives GPIO pin 3; the
   routine for it (`make VARIANT=rumble`) comes from MiGoomba's build for Maelle: https://github.com/michyprima/Maelle
-- **Lesserkuma** – batteryless saving in Goomba Color (flash detection and writing for repro carts, used
-  with permission in `make VARIANT=batteryless_carts`): https://github.com/lesserkuma/goombacolor
+- **Lesserkuma** – batteryless saving in Goomba Color (flash detection and writing for repro carts, in
+  `make VARIANT=batteryless_carts`): https://github.com/lesserkuma/goombacolor
 - **Excalica** – Exjagoombacolor (auto-save, MBC3 clock, EverDrive build):
   https://github.com/Excalica/Exjagoombacolor
 - **Endrift** – mGBA, which the test tools build on, and whose SGB palette table was used to cross-check

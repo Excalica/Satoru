@@ -335,7 +335,7 @@ Basato sul lavoro di:
 - **Michele Primavera (michyprima)** – Maelle, un emulatore per Wii U che vibra quando un gioco pilota il pin GPIO 3;
   la routine relativa (`make VARIANT=rumble`) proviene dalla build di MiGoomba per Maelle: https://github.com/michyprima/Maelle
 - **Lesserkuma** – salvataggio senza batteria in Goomba Color (rilevamento e scrittura della flash nelle
-  cartucce repro, usati con permesso in `make VARIANT=batteryless_carts`): https://github.com/lesserkuma/goombacolor
+  cartucce repro, in `make VARIANT=batteryless_carts`): https://github.com/lesserkuma/goombacolor
 - **Excalica** – Exjagoombacolor (salvataggio automatico, orologio MBC3, build EverDrive):
   https://github.com/Excalica/Exjagoombacolor
 - **Endrift** – mGBA, su cui si basano gli strumenti di test e con la cui tabella delle palette SGB è
