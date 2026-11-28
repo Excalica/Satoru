@@ -6,9 +6,9 @@
 
 **English** | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Latest: v0.15a** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
+**Latest: v0.20** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
 
-Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.15a. The goal is high
+Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.20. The goal is high
 compatibility without making the GBA slower: every change is measured in CPU time. Pixel-perfect output is
 not a goal.
 
@@ -38,13 +38,14 @@ not a goal.
   background, window and sprites.
 - **Display -> GBC colors: GBA / GBC LCD**: GBC colours as the GBC's display shows them (less
   saturated).
-- **Display -> Screen: Normal / Full / Full 4:3**: *Full* fills the whole GBA screen (240x160);
-  *Full 4:3* is 213x160 in the middle with black bars at the sides. In both the picture is drawn in software into a bitmap, double buffered (no
-  tearing), and only lines that changed are drawn again. A note when switching it on says that only some
-  games run smoothly with it. Speed in full screen (Auto, measured in intros and title screens): Tetris,
-  LEGO Racers, Gex, Croc 100 %; Rayman 2 about 99 %; Mickey's Racing Adventure about 94 %; Pokémon Crystal
-  about 87 %; Croc 2 about 81 %; Pokémon Blue about 80 %; Pokémon Gold about 77 %; Polished Crystal in the
-  overworld about 70 %.
+- **Display -> Screen: Normal / Full / Full 4:3**: *Full* fills the whole GBA screen (240x160); *Full 4:3*
+  is 213x160 in the middle with black bars at the sides. In both the picture is drawn in software into a
+  bitmap, double buffered (no tearing), and only lines that changed are drawn again. A note when switching
+  it on says that only some games run smoothly with it. Speed in full screen (Auto, 10,000 frames per game
+  with a fixed key plan): Tetris, Link's Awakening DX 100 %; Super Mario Land 2 95 %; Pokémon Gold, Silver
+  and Crystal about 93 %; Super Mario Bros. Deluxe 93 %; Pokémon Red and Blue 91 %; LEGO Racers, Polished
+  Crystal about 89 %; Gex 88 %; Mickey's Racing Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. Over 224 games:
+  81 % on average (normal mode: 94 %).
 - **Display -> Full screen fps: Auto / 60 / 30 / 20 / 15**: how often full screen draws a frame.
   Auto draws every 2nd frame while the game keeps up and every 4th while it is behind. Fewer frames leave
   more time to the game (Pokémon Gold: 48 % at 60, 68 % at 30, 77 % at 15).
@@ -61,6 +62,8 @@ not a goal.
 - Background palette writes while a line is being drawn (mode 3) are ignored, as on hardware (LEGO
   Racers' race colours).
 - Per-line palettes for DMG and GBC games, per-line sprites, sprites lengthen mode 3.
+- Several OAM DMAs in one frame show their sprites in bands, each on the lines it was loaded for (Moorhuhn 2
+  loads its sprites three times a frame).
 
 ### Menu
 Open the menu with L+R. The game fades to black behind it; each entry has a coloured tile, and the
@@ -130,9 +133,17 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
   timer tick.
 - HBlank STAT interrupt at the line's HBlank, as on hardware (Rayman 2's status bar, Pokémon Crystal,
   Croc).
-- Speed hacks skip the waiting in loops that poll LY (also `cp n / jr z`), STAT (also via
-  `ld a,(ff00+c)`, Mickey's Racing Adventure) or a running HDMA (LEGO Racers).
-- MBC1 mode 1 and MBC1M, MBC2 with built-in RAM, HuC-1, HuC-3 with clock, MBC3 clock, MBC30.
+- Speed hacks skip the waiting in loops that poll LY (also `cp n / jr z`, `jp cc` back to the read, `ld
+  a,(ff00+c)`, and loops that check a flag or STAT mode 3 before LY: Winnie the Pooh, Tarzan, Antz, Alone in
+  the Dark), STAT (also via `ld a,(ff00+c)`, `and (hl)` and `and 3 / cp 3`: Mickey's Racing Adventure, Fish
+  Files, The New Addams Family) or a running HDMA (`and $7F`, `cp $FF`, `rlca`: LEGO Racers, Supreme
+  Snowboarding, Donkey Kong Country).
+- HBlank DMA: a block moves in the HBlank of its line when the game reads FF55 there, and none moves during
+  VBlank (Extreme Ghostbusters' colours, A Bug's Life).
+- STAT interrupt only on a rising edge: no mode 2 interrupt on the line after an LY=LYC match (Montezuma's
+  Return).
+- MBC1 mode 1 and MBC1M, MBC2 with built-in RAM, HuC-1, HuC-3 with clock, MBC3 clock, MBC30; MBC5 starts
+  with ROM bank 1 (Fort Boyard).
 
 ## Compatibility
 
@@ -153,11 +164,19 @@ headless in mGBA (`tools/gbtest/runtests.py`):
 | rtc3test (MBC3 clock) | 1/3 |
 | **Total** | **206/916** |
 
-Measured with v0.15a; the results are the same as in v0.12a to v0.14a.
+Measured with v0.20; the results are the same as in v0.12a to v0.15a.
 
 Blargg cpu_instrs passes. Most other tests need cycle-exact timing within a line, which Satoru doesn't
 emulate in favour of speed. In rtc3test all logic checks pass; the timing measurements are off by one DIV
 period (15.6 ms) because the timer reloads at line boundaries.
+
+**Games**: 224 Game Boy and Game Boy Color games (hacks such as Pokémon Prism included) each ran 10,000
+frames in normal mode and in full screen with a fixed key plan, side by side with mGBA's Game Boy core. None
+hangs. Speed in normal mode: 94 % on average, 153 games at 95 % or more, 23 below 80 %; in full screen 81 %
+on average. Slowest are hi-colour games: The Fish Files 57 %, Deadly Skies 57 %, The New Addams Family 60 %,
+Alone in the Dark: The New Nightmare 67 %. Pokémon Polished Crystal ran 83 scenarios of up to 60,000 frames
+(about 21 hours of play per mode): 98 % on average in normal mode, 89 % in full screen; the saves it wrote
+load in mGBA.
 
 ## Building
 

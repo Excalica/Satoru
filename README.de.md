@@ -6,9 +6,9 @@
 
 [English](README.md) | **Deutsch** | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Aktuell: v0.15a** – [Release-Notes](RELEASE_NOTES.md#deutsch) (English, Deutsch, Español, Français, Italiano)
+**Aktuell: v0.20** – [Release-Notes](RELEASE_NOTES.md#deutsch) (English, Deutsch, Español, Français, Italiano)
 
-Satoru ist ein Game-Boy- und Game-Boy-Color-Emulator für den Game Boy Advance, Version 0.15a. Ziel ist
+Satoru ist ein Game-Boy- und Game-Boy-Color-Emulator für den Game Boy Advance, Version 0.20. Ziel ist
 hohe Kompatibilität, ohne den GBA langsamer zu machen: Jede Änderung wird in Rechenzeit gemessen.
 Pixelgenaue Darstellung ist kein Ziel.
 
@@ -39,15 +39,14 @@ Pixelgenaue Darstellung ist kein Ziel.
 - **SGB-Farbbereiche**: ATTR_BLK, ATTR_LIN, ATTR_DIV und ATTR_CHR; die vier SGB-Paletten erscheinen auf
   Hintergrund, Fenster und Sprites.
 - **Anzeige -> GBC-Farben: GBA / GBC-LCD**: GBC-Farben wie auf dem GBC-Display (weniger gesättigt).
-- **Anzeige -> Bild: Normal / Gestreckt / Vollbild**:
-  *Gestreckt* legt die 144 GB-Zeilen auf die 160 GBA-Zeilen (160x160); kostet 12-14 % Rechenzeit, Effekte
-  pro Zeile (Paletten, Sprites) sind dabei aus. *Vollbild* füllt den ganzen GBA-Bildschirm (240x160): Das
-  Bild wird per Software in eine Bitmap gezeichnet, doppelt gepuffert (kein Bildreißen), und nur
-  geänderte Zeilen werden neu gezeichnet. Beim Einschalten weist ein Hinweis darauf hin, dass nur einige
-  Spiele damit flüssig laufen. Geschwindigkeit im Vollbild (Auto, gemessen in Intros und Titelbildern):
-  Tetris, LEGO Racers, Gex, Croc 100 %; Rayman 2 etwa 99 %; Mickey's Racing Adventure etwa 94 %; Pokémon
-  Kristall etwa 87 %; Croc 2 etwa 81 %; Pokémon Blau etwa 80 %; Pokémon Gold etwa 77 %; Polished Crystal
-  in der Oberwelt etwa 70 %.
+- **Anzeige -> Bild: Normal / Vollbild / Vollbild 4:3**: *Vollbild* füllt den ganzen GBA-Bildschirm
+  (240x160); *Vollbild 4:3* ist 213x160 in der Mitte mit schwarzen Rändern an den Seiten. In beiden wird das
+  Bild per Software in eine Bitmap gezeichnet, doppelt gepuffert (kein Bildreißen), und nur geänderte Zeilen
+  werden neu gezeichnet. Beim Einschalten weist ein Hinweis darauf hin, dass nur einige Spiele damit flüssig
+  laufen. Geschwindigkeit im Vollbild (Auto, je Spiel 10.000 Bilder mit festem Tastenplan): Tetris, Link's
+  Awakening DX 100 %; Super Mario Land 2 95 %; Pokémon Gold, Silber und Kristall etwa 93 %; Super Mario
+  Bros. Deluxe 93 %; Pokémon Rot und Blau 91 %; LEGO Racers, Polished Crystal etwa 89 %; Gex 88 %; Mickey's
+  Racing Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. Über 224 Spiele im Mittel 81 % (Normalmodus: 94 %).
 - **Anzeige -> Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15**: wie oft das
   Vollbild ein Bild zeichnet. Auto zeichnet jedes 2. Bild, solange das Spiel mithält, und jedes 4., wenn
   es zurückliegt. Weniger Bilder lassen dem Spiel mehr Zeit (Pokémon Gold: 48 % bei 60, 68 % bei 30, 77 %
@@ -66,6 +65,8 @@ Pixelgenaue Darstellung ist kein Ziel.
 - Schreibzugriffe auf Hintergrundpaletten, während eine Zeile gezeichnet wird (Mode 3), werden wie auf
   echter Hardware ignoriert (Rennfarben von LEGO Racers).
 - Paletten pro Zeile für DMG- und GBC-Spiele, Sprites pro Zeile, Sprites verlängern Mode 3.
+- Mehrere OAM-DMAs in einem Bild zeigen ihre Sprites in Bändern, jeweils auf den Zeilen, für die sie geladen
+  wurden (Moorhuhn 2 lädt seine Sprites dreimal pro Bild).
 
 ### Menü
 Das Menü öffnet sich mit L+R. Das Spiel wird dahinter schwarz ausgeblendet; jeder Menüpunkt hat eine
@@ -105,7 +106,7 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
 | Palette | Palette für Game-Boy-Spiele (automatisch oder von Hand; Seiten: Links/Rechts) |
 | Gamma | Helligkeit der Farben |
 | GBC-Farben: GBA / GBC-LCD | kräftig oder wie auf dem GBC-Bildschirm |
-| Bild: Normal / Gestreckt / Vollbild | 160x144, 160x160 oder 240x160 (siehe Bild oben) |
+| Bild: Normal / Vollbild / Vollbild 4:3 | 160x144, 240x160 oder 213x160 (siehe Bild oben) |
 | Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15 | wie oft das Vollbild ein Bild zeichnet |
 | Vollbild, Zeilenpal.: AN / AUS | Paletten pro Zeile im Vollbild |
 | SGB-Palette Nr.: 0-3 | welche der vier SGB-Paletten das Bild färbt (0: wie vom Spiel gesetzt) |
@@ -137,9 +138,17 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
   startet den Timer-Takt neu.
 - HBlank-STAT-Interrupt im HBlank der Zeile, wie auf echter Hardware (Statusleiste von Rayman 2,
   Pokémon Kristall, Croc).
-- Tempo-Hacks überspringen das Warten in Schleifen, die LY (auch `cp n / jr z`), STAT (auch über
-  `ld a,(ff00+c)`, Mickey's Racing Adventure) oder ein laufendes HDMA (LEGO Racers) abfragen.
-- MBC1 Mode 1 und MBC1M, MBC2 mit eingebautem RAM, HuC-1, HuC-3 mit Uhr, MBC3-Uhr, MBC30.
+- Tempo-Hacks überspringen das Warten in Schleifen, die LY abfragen (auch `cp n / jr z`, `jp cc` zurück zum
+  Lesen, `ld a,(ff00+c)` und Schleifen, die vor LY ein Flag oder STAT-Mode 3 prüfen: Winnie Puuh, Tarzan,
+  Antz, Alone in the Dark), STAT (auch über `ld a,(ff00+c)`, `and (hl)` und `and 3 / cp 3`: Mickey's Racing
+  Adventure, Fish Files, The New Addams Family) oder ein laufendes HDMA (`and $7F`, `cp $FF`, `rlca`: LEGO
+  Racers, Supreme Snowboarding, Donkey Kong Country).
+- HBlank-DMA: Ein Block wird in der HBlank seiner Zeile übertragen, wenn das Spiel dort FF55 liest, und
+  während VBlank ruht die Übertragung (Farben von Extreme Ghostbusters, A Bug's Life).
+- STAT-Interrupt nur bei steigender Flanke: kein Mode-2-Interrupt in der Zeile nach einem LY=LYC-Treffer
+  (Montezuma's Return).
+- MBC1 Mode 1 und MBC1M, MBC2 mit eingebautem RAM, HuC-1, HuC-3 mit Uhr, MBC3-Uhr, MBC30; MBC5 startet mit
+  ROM-Bank 1 (Fort Boyard).
 
 ## Kompatibilität
 
@@ -160,11 +169,19 @@ Bildschirm in mGBA ausgeführt (`tools/gbtest/runtests.py`):
 | rtc3test (MBC3-Uhr) | 1/3 |
 | **Gesamt** | **206/916** |
 
-Gemessen mit v0.15a; die Ergebnisse sind dieselben wie in v0.12a bis v0.14a.
+Gemessen mit v0.20; die Ergebnisse sind dieselben wie in v0.12a bis v0.15a.
 
 Blargg cpu_instrs besteht. Die meisten übrigen Tests brauchen taktgenaues Timing innerhalb einer Zeile,
 das Satoru zugunsten der Geschwindigkeit nicht nachbildet. Bei rtc3test bestehen alle Logikprüfungen;
 die Zeitmessungen liegen um eine DIV-Periode (15,6 ms) daneben, weil der Timer an Zeilengrenzen nachlädt.
+
+**Spiele**: 224 Game-Boy- und Game-Boy-Color-Spiele (auch Hacks wie Pokémon Prism) liefen je 10.000 Bilder
+im Normalmodus und im Vollbild mit festem Tastenplan, parallel zu mGBAs Game-Boy-Kern. Keines hängt. Tempo
+im Normalmodus: im Mittel 94 %, 153 Spiele mit 95 % oder mehr, 23 unter 80 %; im Vollbild im Mittel 81 %. Am
+langsamsten sind Hi-Colour-Spiele: The Fish Files 57 %, Deadly Skies 57 %, The New Addams Family 60 %, Alone
+in the Dark: The New Nightmare 67 %. Pokémon Polished Crystal lief 83 Szenarien mit bis zu 60.000 Bildern
+(etwa 21 Stunden Spielzeit je Modus): im Mittel 98 % im Normalmodus, 89 % im Vollbild; die dabei
+geschriebenen Spielstände laden in mGBA.
 
 ## Bauen
 

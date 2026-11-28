@@ -6,9 +6,9 @@
 
 [English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | **Français** | [Italiano](README.it.md)
 
-**Version actuelle : v0.15a** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
+**Version actuelle : v0.20** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
 
-Satoru est un émulateur Game Boy et Game Boy Color pour la Game Boy Advance, version 0.15a. L'objectif
+Satoru est un émulateur Game Boy et Game Boy Color pour la Game Boy Advance, version 0.20. L'objectif
 est une compatibilité élevée sans ralentir la GBA : chaque modification est mesurée en temps CPU. Un rendu
 parfait au pixel près n'est pas un objectif.
 
@@ -42,15 +42,15 @@ parfait au pixel près n'est pas un objectif.
   s'affichent sur le fond, la fenêtre et les sprites.
 - **Affichage -> Couleurs GBC : GBA / LCD GBC** : les couleurs GBC telles que les montre l'écran de la
   GBC (moins saturées).
-- **Affichage -> Ecran : Normal / Etire / Plein ecran** :
-  *Etire* place les 144 lignes GB sur les 160 lignes de la GBA (160x160) ; coûte 12 à 14 % de temps CPU,
-  les effets par ligne (palettes, sprites) sont désactivés. *Plein écran* remplit tout l'écran de la GBA
-  (240x160) : l'image est dessinée par logiciel dans un bitmap, en double tampon (pas de déchirement), et
+- **Affichage -> Ecran : Normal / Plein ecran / Plein ecr. 4:3** : *Plein écran* remplit tout l'écran de la
+  GBA (240x160) ; *Plein écran 4:3* occupe 213x160 au centre avec des bandes noires sur les côtés. Dans les
+  deux cas l'image est dessinée par logiciel dans un bitmap, en double tampon (pas de déchirement), et
   seules les lignes qui ont changé sont redessinées. A l'activation, un avertissement indique que seuls
-  quelques jeux tournent de façon fluide. Vitesse en plein écran (Auto, mesurée dans les intros et écrans
-  titres) : Tetris, LEGO Racers, Gex, Croc 100 % ; Rayman 2 environ 99 % ; Mickey's Racing Adventure
-  environ 94 % ; Pokémon Cristal environ 87 % ; Croc 2 environ 81 % ; Pokémon Bleu environ 80 % ; Pokémon
-  Or environ 77 % ; Polished Crystal sur la carte environ 70 %.
+  quelques jeux tournent de façon fluide. Vitesse en plein écran (Auto, 10 000 images par jeu avec un plan
+  de touches fixe) : Tetris, Link's Awakening DX 100 % ; Super Mario Land 2 95 % ; Pokémon Or, Argent et
+  Cristal environ 93 % ; Super Mario Bros. Deluxe 93 % ; Pokémon Rouge et Bleu 91 % ; LEGO Racers, Polished
+  Crystal environ 89 % ; Gex 88 % ; Mickey's Racing Adventure 85 % ; Croc 2 84 % ; Rayman 2 75 %. Sur 224
+  jeux, 81 % en moyenne (mode normal : 94 %).
 - **Affichage -> Plein ecran, ips : Auto / 60 / 30 / 20 / 15** : à quelle
   fréquence le plein écran dessine une image. Auto dessine une image sur 2 tant que le jeu suit et une sur
   4 quand il est en retard. Moins d'images laissent plus de temps au jeu (Pokémon Or : 48 % à 60, 68 % à
@@ -71,6 +71,8 @@ parfait au pixel près n'est pas un objectif.
 - Les écritures dans les palettes de fond pendant le dessin d'une ligne (mode 3) sont ignorées, comme
   sur le matériel (couleurs des courses de LEGO Racers).
 - Palettes par ligne pour les jeux DMG et GBC, sprites par ligne, les sprites allongent le mode 3.
+- Plusieurs DMA d'OAM dans une même image affichent leurs sprites par bandes, chacune sur les lignes pour
+  lesquelles elle a été chargée (Moorhuhn 2 charge ses sprites trois fois par image).
 
 ### Menu
 Le menu s'ouvre avec L+R. Le jeu s'assombrit jusqu'au noir derrière lui ; chaque entrée a une tuile de
@@ -109,7 +111,7 @@ donc omis.
 | Palette | palette des jeux Game Boy (automatique ou choisie à la main ; pages : Gauche/Droite) |
 | Gamma | luminosité des couleurs |
 | Couleurs GBC : GBA / LCD GBC | vives, ou telles que les montre l'écran de la GBC |
-| Ecran : Normal / Etire / Plein ecran | 160x144, 160x160 ou 240x160 (voir Ecran plus haut) |
+| Ecran : Normal / Plein ecran / Plein ecr. 4:3 | 160x144, 240x160 ou 213x160 (voir Ecran plus haut) |
 | Plein ecran, ips : Auto / 60 / 30 / 20 / 15 | à quelle fréquence le plein écran dessine une image |
 | Plein ecran, pal./ligne : OUI / NON | palettes par ligne en plein écran |
 | Palette SGB no : 0-3 | laquelle des quatre palettes SGB colore l'image (0 : celle que fixe le jeu) |
@@ -142,9 +144,17 @@ donc omis.
   écriture dans DIV redémarre le tick du timer.
 - Interruption STAT de HBlank pendant le HBlank de la ligne, comme sur le matériel (barre d'état de
   Rayman 2, Pokémon Cristal, Croc).
-- Les hacks de vitesse sautent l'attente dans les boucles qui interrogent LY (aussi `cp n / jr z`), STAT
-  (aussi via `ld a,(ff00+c)`, Mickey's Racing Adventure) ou un HDMA en cours (LEGO Racers).
-- MBC1 mode 1 et MBC1M, MBC2 avec RAM intégrée, HuC-1, HuC-3 avec horloge, horloge MBC3, MBC30.
+- Les hacks de vitesse sautent l'attente dans les boucles qui interrogent LY (aussi `cp n / jr z`, `jp cc`
+  vers la lecture, `ld a,(ff00+c)` et des boucles qui testent un drapeau ou le mode 3 de STAT avant LY :
+  Winnie l'Ourson, Tarzan, Antz, Alone in the Dark), STAT (aussi via `ld a,(ff00+c)`, `and (hl)` et `and 3 /
+  cp 3` : Mickey's Racing Adventure, Fish Files, The New Addams Family) ou un HDMA en cours (`and $7F`, `cp
+  $FF`, `rlca` : LEGO Racers, Supreme Snowboarding, Donkey Kong Country).
+- DMA HBlank : un bloc est transféré dans le HBlank de sa ligne quand le jeu y lit FF55, et le transfert
+  s'arrête pendant le VBlank (couleurs d'Extreme Ghostbusters, A Bug's Life).
+- Interruption STAT seulement sur front montant : pas d'interruption de mode 2 sur la ligne qui suit une
+  égalité LY=LYC (Montezuma's Return).
+- MBC1 mode 1 et MBC1M, MBC2 avec RAM intégrée, HuC-1, HuC-3 avec horloge, horloge MBC3, MBC30 ; le MBC5
+  démarre avec la banque ROM 1 (Fort Boyard).
 
 ## Compatibilité
 
@@ -165,12 +175,20 @@ exécutée sans interface dans mGBA (`tools/gbtest/runtests.py`) :
 | rtc3test (horloge MBC3) | 1/3 |
 | **Total** | **206/916** |
 
-Mesuré avec v0.15a ; les résultats sont les mêmes qu'en v0.12a à v0.14a.
+Mesuré avec v0.20 ; les résultats sont les mêmes qu'en v0.12a à v0.15a.
 
 Blargg cpu_instrs réussit. La plupart des autres tests demandent une synchronisation exacte au cycle près
 à l'intérieur d'une ligne, que Satoru n'émule pas au profit de la vitesse. Dans rtc3test, toutes les
 vérifications logiques réussissent ; les mesures de temps sont décalées d'une période de DIV (15,6 ms)
 parce que le timer se recharge aux limites de ligne.
+
+**Jeux** : 224 jeux Game Boy et Game Boy Color (y compris des hacks comme Pokémon Prism) ont tourné 10 000
+images chacun en mode normal et en plein écran avec un plan de touches fixe, en parallèle du cœur Game Boy
+de mGBA. Aucun ne bloque. Vitesse en mode normal : 94 % en moyenne, 153 jeux à 95 % ou plus, 23 sous 80 % ;
+en plein écran, 81 % en moyenne. Les plus lents sont des jeux hi-colour : The Fish Files 57 %, Deadly Skies
+57 %, The New Addams Family 60 %, Alone in the Dark: The New Nightmare 67 %. Pokémon Polished Crystal a
+parcouru 83 scénarios allant jusqu'à 60 000 images (environ 21 heures de jeu par mode) : 98 % en moyenne en
+mode normal, 89 % en plein écran ; les sauvegardes qu'il a écrites se chargent dans mGBA.
 
 ## Compilation
 
