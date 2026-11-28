@@ -2,6 +2,7 @@
 
 usage: profile.py --emu satoru.gba --elf satoru.elf --rom game.gb
                   [--skip GBFRAMES] [--frames GBAFRAMES] [--top N] [--annotate SYMBOL ...]
+                  [--screen MODE] [--fsrate N]
 """
 import argparse, bisect, collections, os, subprocess, sys, tempfile
 
@@ -31,6 +32,8 @@ def main():
     ap.add_argument("--frames", type=int, default=600, help="GBA frames to profile")
     ap.add_argument("--top", type=int, default=40)
     ap.add_argument("--annotate", nargs="*", default=[])
+    ap.add_argument("--screen", type=int, default=0, help="screen mode: 0 normal, 1 full, 2 full 4:3, 3 full 10:9")
+    ap.add_argument("--fsrate", type=int, default=0, help="full screen: 0 auto, else every N-th frame drawn")
     a = ap.parse_args()
 
     tmp = tempfile.mkdtemp()
@@ -39,6 +42,9 @@ def main():
     h = Harness(gba)
     g = Satoru(h, symbols(a.elf))
     g.boot()
+    if a.screen:
+        h.write(g.s["stretchmode"], bytes([a.screen]))
+        h.write(g.s["fs_rate"], bytes([a.fsrate]))
     if a.skip:
         g.run_gb_frames(a.skip, absolute=True, max_gba_frames=a.skip * 3)
     f0 = g.gb_frame()

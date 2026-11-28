@@ -131,6 +131,16 @@ Hardware ist Zeile 0 der Sprite-Kachel rot und die übrigen blau: Ein richtiger 
 ein Game Boy, einer, der eine Zeile zu spät kopiert, blaue, und einer, der eine Zeile zu früh kopiert,
 verliert die Spalten der Zeile 0.
 
+## Vollbild
+
+`runtests.py` und `profile.py` nehmen `--screen 1` (2: 4:3, 3: 10:9) für den Vollbildmodus
+(fullscreen.s) und `--fsrate N` (0 Auto, sonst wird jedes N-te Frame gezeichnet). In einem Vollbildlauf
+halten die Screenshot-Tests nur den Hash des Bildes fest (Status `SHOT`; die Referenzen sind 160x144),
+und `diffruns.py` listet die Screenshots, die sich zwischen zwei Läufen unterscheiden. Welche Frames
+Auto zeichnet, hängt von der Geschwindigkeit ab: Bilder zwischen Builds daher mit `--fsrate 1`
+vergleichen; Tests, die langsamer als Echtzeit laufen (blarggs Sound-Tests), können trotzdem ein Frame
+auseinander liegen. `stackcheck.py` nimmt Vollbild-Läufe von selbst dazu.
+
 ## Profiling
 
 Exaktes Taktprofil (jeder ARM-Befehl einzeln ausgeführt und gemessen):

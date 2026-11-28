@@ -2,7 +2,7 @@
 import os, subprocess, struct
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NM = "/opt/devkitpro/devkitARM/bin/arm-none-eabi-nm"
+NM = os.path.join(os.environ.get("DEVKITARM", "/opt/devkitpro/devkitARM"), "bin", "arm-none-eabi-nm")
 
 
 def symbols(elf):

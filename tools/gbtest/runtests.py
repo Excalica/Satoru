@@ -117,6 +117,11 @@ def run_one(t, emu, elf, out, cache):
         # Normal (throttled) mode, watched from before the first GB instruction.
         # All execution after boot is stepped, so idle time (halt / vblank waits) is excluded.
         g.boot()
+        if t.get("screen"):
+            # full screen (fullscreen.s): the references are 160x144, so screenshot tests only record
+            # the hash of the 240x160 picture (status SHOT) for diffruns.py to compare between builds
+            h.write(g.s["stretchmode"], bytes([t["screen"]]))
+            h.write(g.s["fs_rate"], bytes([t["fsrate"]]))
         h.stats()
         f0 = g.gb_frame()
         shot = os.path.join(out, "shots", re.sub(r"[^\w.-]", "_", t["name"]) + ".png")
@@ -172,10 +177,14 @@ def run_one(t, emu, elf, out, cache):
             g.run_gb_frames(4, step=1, max_gba_frames=60)   # let Satoru present the final frame
             h.shot(shot)
             res["shot"] = shot
-            scores = {os.path.basename(p): compare(p, shot) for p in refs}
-            best = min(scores, key=scores.get)
-            res.update(status="PASS" if scores[best] == 0 else "FAIL",
-                       detail="best ref %s: %d px differ" % (best, scores[best]))
+            res["shot_sha1"] = hashlib.sha1(open(shot, "rb").read()).hexdigest()
+            if t.get("screen"):
+                res.update(status="SHOT", detail=res["shot_sha1"])
+            else:
+                scores = {os.path.basename(p): compare(p, shot) for p in refs}
+                best = min(scores, key=scores.get)
+                res.update(status="PASS" if scores[best] == 0 else "FAIL",
+                           detail="best ref %s: %d px differ" % (best, scores[best]))
         elif t["kind"] == "ldbb":
             r = h.regs()
             ok = (r[5] >> 16, r[6] >> 16, r[7] >> 16) == FIB
@@ -203,10 +212,14 @@ def main():
     ap.add_argument("--game", action="append", default=[], help="real game ROM to run as a workload (repeatable)")
     ap.add_argument("--game-frames", type=int, default=3600)
     ap.add_argument("--game-shots", type=int, default=6)
+    ap.add_argument("--screen", type=int, default=0, help="screen mode: 0 normal, 1 full, 2 full 4:3, 3 full 10:9")
+    ap.add_argument("--fsrate", type=int, default=0, help="full screen: 0 auto, else every N-th frame drawn")
     a = ap.parse_args()
     cache = os.path.join(a.out, "cache")
     os.makedirs(cache, exist_ok=True)
     tests = discover(a.roms, [s for s in a.suites.split(",") if s], a.filter, a.game, a.game_frames, a.game_shots)
+    for t in tests:
+        t.update(screen=a.screen, fsrate=a.fsrate)
     t0 = time.time()
     results = []
     with ProcessPoolExecutor(a.jobs) as ex:

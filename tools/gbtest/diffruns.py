@@ -10,6 +10,13 @@ changed = [(n, base[n]["status"], new[n]["status"]) for n in sorted(base.keys() 
 print("status changes: %d" % len(changed))
 for n, a, b in changed:
     print("  %-8s -> %-8s %s" % (a, b, n))
+shots = [n for n in sorted(base.keys() & new.keys())
+         if base[n].get("shot_sha1") and new[n].get("shot_sha1") and base[n]["shot_sha1"] != new[n]["shot_sha1"]]
+if any(r.get("shot_sha1") for r in base.values()):
+    print("screenshots changed: %d of %d" % (len(shots), sum(1 for n in base.keys() & new.keys()
+                                                              if base[n].get("shot_sha1") and new[n].get("shot_sha1"))))
+    for n in shots:
+        print("  %s" % n)
 # Busy cycles per GB frame. Satoru's start-up (the ROM menu fade calls run(0), which restarts the
 # GB frame) can shift a test by a GB frame or two between builds, so totals are not compared directly.
 MIN_FRAMES = int(sys.argv[3]) if len(sys.argv) > 3 else 300

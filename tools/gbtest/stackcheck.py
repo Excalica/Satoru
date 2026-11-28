@@ -32,13 +32,17 @@ def symbolizer(elf):
 import savetest
 
 
-def run_rom(emu, elf, rom, gb_frames, out):
+def run_rom(emu, elf, rom, gb_frames, out, screen=0):
+    """screen 1: full screen (fullscreen.s) with every frame drawn."""
     gba = os.path.join(out, os.path.basename(rom) + ".gba")
     open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
     h = Harness(gba)
     h.stepall()
     g = Satoru(h, symbols(elf))
     g.boot()
+    if screen:
+        h.write(g.s["stretchmode"], bytes([screen]))
+        h.write(g.s["fs_rate"], b"\x01")
     g.run_gb_frames(gb_frames, absolute=True, max_gba_frames=gb_frames * 3)
     usr, irq = h.stackstats()
     deepest = h.deepest
@@ -102,7 +106,12 @@ def main():
     workloads = [("cpu_instrs", lambda: run_rom(a.emu, a.elf, os.path.join(a.roms, "blargg", "cpu_instrs",
                                                                          "cpu_instrs.gb"), 3400, a.out)),
                  ("saves", lambda: run_saves(a.emu, a.elf, a.out))]
+    for rel in ("cgb-acid2/cgb-acid2.gbc", "scribbltests/fairylake/fairylake.gb"):
+        workloads.append(("full screen " + os.path.basename(rel), lambda rel=rel: run_rom(
+            a.emu, a.elf, os.path.join(a.roms, *rel.split("/")), 400, a.out, screen=1)))
     workloads += [(os.path.basename(g), lambda g=g: run_rom(a.emu, a.elf, g, 3600, a.out)) for g in a.game]
+    workloads += [("full screen " + os.path.basename(g), lambda g=g: run_rom(a.emu, a.elf, g, 1800, a.out, screen=1))
+                  for g in a.game]
     ok = True
     worst_usr, worst_irq = 0xFFFFFFFF, 0xFFFFFFFF
     sym = symbolizer(a.elf)

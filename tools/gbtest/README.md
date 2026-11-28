@@ -124,6 +124,15 @@ build a copy with `#define OBJL_LEAD 1` in lcd.s. On hardware, the sprite tile's
 other rows blue: a right build shows red bars like a Game Boy, one copying a line too late blue ones,
 and one copying a line too early loses the row-0 columns.
 
+## Full screen
+
+`runtests.py`, `profile.py` take `--screen 1` (2: 4:3, 3: 10:9) to run in the full screen mode
+(fullscreen.s) and `--fsrate N` (0 auto, else every N-th frame drawn). In a full screen run the
+screenshot tests only record the picture's hash (status `SHOT`; the references are 160x144), and
+`diffruns.py` lists the screenshots that differ between two runs. Which frames Auto draws depends on
+the speed, so compare pictures between builds with `--fsrate 1`; tests slower than real time (blargg's
+sound tests) can still be a frame apart. `stackcheck.py` adds full screen workloads by itself.
+
 ## Profiling
 
 Exact cycle profile (every ARM instruction stepped and timed):
