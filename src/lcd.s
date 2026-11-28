@@ -6511,6 +6511,9 @@ FF4B_W_:
 vram_W_8:@  8000-8FFF
 @----------------------------------------------------------------------------
 	ldr_ r2,memmap_tbl+32
+	ldrb r1,[r2,addy]		@the byte that is there already: not dirty (games write
+	cmp r1,r0			@tiles and maps again and again: Pokemon a third of its map
+	bxeq lr				@every frame)
 	strb r0,[r2,addy]
 @----------------------------------------------------------------------------
 VRAM_chr:@	8000-97FF
@@ -6534,6 +6537,9 @@ VRAM_chr_lastAddr:
 vram_W_9:@   9000-9FFF
 @----------------------------------------------------------------------------
 	ldr_ r2,memmap_tbl+32
+	ldrb r1,[r2,addy]		@(as vram_W_8)
+	cmp r1,r0
+	bxeq lr
 	strb r0,[r2,addy]
 	subs r1,addy,#0x9800
 	bmi VRAM_chr
