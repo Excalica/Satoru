@@ -2999,8 +2999,14 @@ ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = sou
 	strb r0,[r2,#OB_START]		@in the frame before)
 	b 9f
 1:	stmfd sp!,{r1,r3-r7}
+	ldr_ r12,scanlinehook		@full screen (fullscreen.s) draws from its own copies of
+	ldr r3,=full_line_hook		@the OAM (fs_oamsnap) and only needs OB_START: no list
+	cmp r12,r3
+	ldrne r3,=fs_idle_hook
+	cmpne r12,r3
 	ldrb r3,[r2,#OB_START]		@lines r3 to r0-1 showed the OAM before this DMA
 	strb r0,[r2,#OB_START]
+	beq 5f
 	ldrb_ r4,gboamdirty		@the OAM the game sees (as OAM_R)
 	tst r4,#0x80
 	ldreq_ r4,gb_oam_buffer_writing
@@ -3028,7 +3034,7 @@ ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = sou
 3:	cmp r4,r7
 	bne 2b
 4:	strb r6,[r2,#OB_N]
-	ldmfd sp!,{r1,r3-r7}
+5:	ldmfd sp!,{r1,r3-r7}
 9:	mov r0,#1
 	strb_ r0,gboamdirty
 	ldr_ r0,gb_oam_buffer_writing
