@@ -412,7 +412,7 @@ void strmerge(char *dst,char *src1,char *src2)
 }
 
 char *const brightxt[]={"I","II","III","IIII","IIIII"};
-char *const hostname[]={"Crap","Prot","GBA","GBP","NDS"};
+char *const hostname[]={"?","Prot","GBA","GBP","NDS"};
 char *const ctrltxt[]={"1P","2P","Link2P","Link3P","Link4P"};
 char *const bordtxt[]={"Black","Grey","Blue","None"};
 char *const paltxt[]=
@@ -427,9 +427,9 @@ char *const paltxt[]=
 "Adventure Island 2",
 "Balloon Kid",
 "Batman",
-"Batman - Return of the Joker",
+"Batman Joker",
 "Bionic Commando",
-"Castlevania Adventure",
+"Castlevania Adv.",
 "Dr. Mario",
 "Kirby",
 "Donkey Kong Land",
@@ -466,7 +466,7 @@ char *const paltxt[]=
 "SGB 4F",
 "SGB 4G",
 "SGB 4H",
-"Balloon Kid",
+"Balloon Kid GBC",
 "Tetris",
 "Alleyway",
 "Mario's Picross",
@@ -475,16 +475,16 @@ char *const paltxt[]=
 "Pocket Camera",
 "Radar Mission",
 "Pokemon Blue",
-"Kaeru no Tame ni Kane wa Naru",
+"Kaeru no Tame ni",
 "Pokemon Red",
 "Pokemon Green",
-"Dr. Mario",
+"Dr. Mario GBC",
 "Pinocchio",
 "Mole Mania",
-"Game and Watch Gallery",
+"G. and W. Gallery",
 "Yoshi",
 "Donkey Kong",
-"Kirby's Pinball Land",
+"Kirby's Pinball",
 "Super Mario Land",
 "Pocket Bomberman",
 "Kid Icarus",
@@ -496,7 +496,7 @@ char *const paltxt[]=
 "Yoshi's Cookie",
 "Qix",
 "Wario Land",
-"Donkey Kong Land",
+"DK Land GBC",
 "Soccer",
 "Baseball",
 "Kirby's Dream Land",
@@ -506,7 +506,7 @@ char *const paltxt[]=
 "Killer Instinct",
 "Mystic Quest",
 "Mega Man",
-"Zelda Link's Awakening",
+"Link's Awakening",
 "Star Wars",
 "Metroid II",
 "Wario Land II",
