@@ -220,6 +220,17 @@ Files 57 %, Deadly Skies 57 %, The New Addams Family 60 %, Alone in the Dark: Th
 Pokémon Polished Crystal recorrió 83 escenarios de hasta 60.000 fotogramas (unas 21 horas de juego por
 modo): 98 % de media en modo normal, 89 % en pantalla completa; las partidas que guardó cargan en mGBA.
 
+### Aún sin probar en hardware real: se agradecen comentarios
+
+Estas partes funcionan en las pruebas con emulador, pero nadie las ha probado todavía en una GBA:
+
+- **Multiboot** (el mosaico MBoot del menú: Satoru y el juego enviados a una segunda GBA por cable link)
+  con el nuevo menú de mosaicos.
+- **Guardado batteryless** (`satoru_batteryless_carts.gba`): la escritura de la partida en la ROM flash del cartucho.
+
+Si pruebas alguna de ellas, dinos por favor en un
+[issue de GitHub](https://github.com/Excalica/Satoru/issues) si funciona, con tu consola y tu cartucho.
+
 ## Compilación
 
 - Instala devkitPro con las herramientas de GBA (devkitARM); en Windows usa la shell MSYS2 de devkitPro.

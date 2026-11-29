@@ -216,6 +216,17 @@ in the Dark: The New Nightmare 67 %. Pokémon Polished Crystal lief 83 Szenarien
 (etwa 21 Stunden Spielzeit je Modus): im Mittel 98 % im Normalmodus, 89 % im Vollbild; die dabei
 geschriebenen Spielstände laden in mGBA.
 
+### Noch nicht auf echter Hardware getestet: Rückmeldung erwünscht
+
+Diese Teile laufen in den Emulator-Tests, auf einer GBA hat sie aber noch niemand ausprobiert:
+
+- **Multiboot** (die Menükachel MBoot: Satoru und das Spiel per Linkkabel an eine zweite GBA senden) mit
+  dem neuen Kachelmenü.
+- **Batteryless-Speichern** (`satoru_batteryless_carts.gba`): das Schreiben des Spielstands in den Flash-ROM des Moduls.
+
+Wenn du eines davon ausprobierst, sag uns bitte in einem
+[GitHub-Issue](https://github.com/Excalica/Satoru/issues), ob es funktioniert, mit Konsole und Modul.
+
 ## Bauen
 
 - devkitPro mit den GBA-Werkzeugen (devkitARM) installieren; unter Windows die devkitPro-MSYS2-Shell.

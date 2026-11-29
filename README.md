@@ -210,6 +210,17 @@ Alone in the Dark: The New Nightmare 67 %. Pokémon Polished Crystal ran 83 scen
 (about 21 hours of play per mode): 98 % on average in normal mode, 89 % in full screen; the saves it wrote
 load in mGBA.
 
+### Not yet tested on real hardware: feedback welcome
+
+These parts run in the emulator tests, but nobody has tried them on a GBA yet:
+
+- **Multiboot** (the menu tile MBoot: Satoru and the game sent to a second GBA over the link cable) with
+  the new tile menu.
+- **Batteryless saving** (`satoru_batteryless_carts.gba`): writing the save into the cart's flash ROM.
+
+If you try one of them, please tell us whether it works, with your console and cart, in a
+[GitHub issue](https://github.com/Excalica/Satoru/issues).
+
 ## Building
 
 - Install devkitPro with the GBA tools (devkitARM); on Windows use the devkitPro MSYS2 shell.

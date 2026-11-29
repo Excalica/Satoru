@@ -219,6 +219,17 @@ Skies 57 %, The New Addams Family 60 %, Alone in the Dark: The New Nightmare 67 
 ha percorso 83 scenari fino a 60.000 fotogrammi (circa 21 ore di gioco per modalità): 98 % in media in
 modalità normale, 89 % a schermo intero; i salvataggi che ha scritto si caricano in mGBA.
 
+### Non ancora provato su hardware reale: commenti graditi
+
+Queste parti funzionano nei test con l'emulatore, ma nessuno le ha ancora provate su un GBA:
+
+- **Multiboot** (il riquadro MBoot del menu: Satoru e il gioco inviati a un secondo GBA via cavo link) con
+  il nuovo menu a riquadri.
+- **Salvataggio batteryless** (`satoru_batteryless_carts.gba`): la scrittura del salvataggio nella ROM flash della cartuccia.
+
+Se ne provi una, facci sapere in una
+[issue di GitHub](https://github.com/Excalica/Satoru/issues) se funziona, con la tua console e la tua cartuccia.
+
 ## Compilazione
 
 - Installa devkitPro con gli strumenti GBA (devkitARM); su Windows usa la shell MSYS2 di devkitPro.

@@ -222,6 +222,17 @@ en plein écran, 81 % en moyenne. Les plus lents sont des jeux hi-colour : The F
 parcouru 83 scénarios allant jusqu'à 60 000 images (environ 21 heures de jeu par mode) : 98 % en moyenne en
 mode normal, 89 % en plein écran ; les sauvegardes qu'il a écrites se chargent dans mGBA.
 
+### Pas encore testé sur du vrai matériel : vos retours sont les bienvenus
+
+Ces parties fonctionnent dans les tests sous émulateur, mais personne ne les a encore essayées sur une GBA :
+
+- **Multiboot** (la tuile MBoot du menu : Satoru et le jeu envoyés à une seconde GBA par câble link) avec
+  le nouveau menu à tuiles.
+- **Sauvegarde batteryless** (`satoru_batteryless_carts.gba`) : l'écriture de la sauvegarde dans la ROM flash de la cartouche.
+
+Si vous en essayez une, dites-nous dans une
+[issue GitHub](https://github.com/Excalica/Satoru/issues) si elle fonctionne, avec votre console et votre cartouche.
+
 ## Compilation
 
 - Installez devkitPro avec les outils GBA (devkitARM) ; sous Windows, utilisez le shell MSYS2 de
