@@ -761,6 +761,7 @@ hack_table:
 	.word hack_bionic
 	.word hack_rampoll		@die maus
 	.word hack_cphlpoll		@evel knievel
+	.word hack_heroes		@heroes of might and magic
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -781,6 +782,7 @@ hack_game_names:
 	.asciz "BIONIC-COMMAV4E"  @speed hack
 	.asciz "DIE MAUS VEBVOD"	@waits for $C7E7 with ld a,(nnnn) / or a / jr z,-6
 	.asciz "EVEL KNIEVLAEVP"	@waits for $FF96 to change with cp (hl) / jr z,-3
+	.asciz "HEROES M&M"		@2C8D: waits for its interrupt counting passes nothing reads
 	.byte 0
 	.align 2
 	
@@ -902,6 +904,30 @@ hack_rampoll:	@ld a,(nnnn) with the RAM wait check (_FA_poll, io.s): only for ga
 hack_cphlpoll:	@cp (hl) with the wait check (_BE_poll, io.s)
 	ldr r1,=_BE_poll
 	str r1,[r10,#0xBE*4]
+	b hack_done
+
+hack_heroes:	@2C8D: ld a,($C50D) \ or a \ jr z,+9 \ ...($C507)>=($C506) exits \ 2C9C: ld hl,$C509 \
+	@16-bit inc of $C509 (written only) \ jr 2C8D. Its interrupt sets $C50D and counts $C507:
+	@2C9C becomes halt \ jr 2C8D, which waits as the GB did
+	ldr_ r2,memmap_tbl+0
+	ldr r1,=0x2C9C
+	add r2,r2,r1
+	ldrb r0,[r2]
+	ldrb r1,[r2,#1]
+	cmp r0,#0x21
+	cmpeq r1,#0x09
+	ldreqb r0,[r2,#2]
+	cmpeq r0,#0xC5
+	bne hack_done
+	mov r0,#0x76			@halt
+	ldr r1,=0x2C9C
+	bl _pokevram
+	mov r0,#0x18			@jr 2C8D
+	ldr r1,=0x2C9D
+	bl _pokevram
+	mov r0,#0xEE
+	ldr r1,=0x2C9E
+	bl _pokevram
 	b hack_done
 
 hack_conker:
