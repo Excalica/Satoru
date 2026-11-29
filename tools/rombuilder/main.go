@@ -1,10 +1,10 @@
-// Satoru ROM Builder, the program: with no arguments (a double click on Windows) it asks for the
-// Satoru file, the game or games and where to save the result, in the system's file dialogs. With
-// files as arguments (also: files dropped on the .exe) it tells the Satoru build and the games
-// apart by their headers and writes the result next to the first game; -o names it.
+// Satoru ROM Builder, the program. On Windows it opens a window with the three steps (the Satoru
+// file, the game or games, where to save), each explained there; files given as arguments or
+// dropped on the .exe or the window are filled in. With -o, and on other systems, it works from
+// the arguments alone: the Satoru build and the games are told apart by their headers.
 //
-//	satoru-rom-builder.exe                                    the dialogs
-//	satoru-rom-builder satoru.gba game.gbc [more.gb ...] [-o out.gba]
+//	satoru-rom-builder.exe [satoru.gba] [game.gbc ...]          the window (Windows)
+//	satoru-rom-builder satoru.gba game.gbc [more.gb ...] -o out.gba
 //
 // Build: go build (for Windows from anywhere: GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui").
 // Without Windows there are no dialogs, only the arguments.
@@ -13,20 +13,24 @@ package main
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 )
 
 type texts struct {
 	title, pickEmu, pickGames, pickOut                           string
 	noEmu, noGame, sizeCode, tooBig, holds, done, doneN, usage   string
 	readErr, writeErr, noEmuArg, noGameArg, twoEmu, exists, what string
+	// the window
+	intro, h1, hint1, choose, emuOK, emuNone                   string
+	h2, hint2, add, remove, up, down, gamesNone, gamesN, total string
+	h3, hint3, saveAs, create, ready, notReady, created        string
+	padded, cut, copier                                        string
 }
 
 var en = texts{
 	title:     "Satoru ROM Builder",
-	pickEmu:   "Step 1 of 3: choose the Satoru file (for example satoru_v0.32.0_superchis.gba)",
-	pickGames: "Step 2 of 3: choose the Game Boy ROM (several: a selection menu)",
-	pickOut:   "Step 3 of 3: save the finished ROM as",
+	pickEmu:   "Choose the Satoru file (for example satoru_v0.32.0_superchis.gba)",
+	pickGames: "Choose the Game Boy ROM (several: a selection menu)",
+	pickOut:   "Save the finished ROM as",
 	noEmu:     "%s\n\nis not a Satoru build (no SATORU in its GBA header). Choose the emulator's .gba file.",
 	noGame:    "%s\n\nis not a Game Boy ROM (no header logo).",
 	sizeCode:  "%s\n\nhas ROM size code %d in its header, which is not supported.",
@@ -42,13 +46,39 @@ var en = texts{
 	exists:    "%s\n\nexists already. Replace it?",
 	what:      "%s\n\nis neither a Satoru build nor a Game Boy ROM.",
 	usage:     "usage: satoru-rom-builder satoru.gba game.gbc [more.gb ...] [-o out.gba]\n",
+
+	intro:     "Makes a playable GBA ROM from Satoru and your Game Boy game. Choose the two files below, then press \"Create ROM\". You can also drop the files on this window.",
+	h1:        "1.  Satoru (the emulator)",
+	hint1:     "The Satoru file for your flash cart, for example satoru_v0.32.0_superchis.gba",
+	choose:    "Choose...",
+	emuOK:     "Satoru build recognised (%s).",
+	emuNone:   "No file chosen yet.",
+	h2:        "2.  Your game",
+	hint2:     "A Game Boy ROM (.gb or .gbc). With several games Satoru shows a selection menu.",
+	add:       "Add...",
+	remove:    "Remove",
+	up:        "Up",
+	down:      "Down",
+	gamesNone: "No game chosen yet.",
+	gamesN:    "%d games: Satoru will show a selection menu, in this order.",
+	total:     "1 game.",
+	h3:        "3.  The finished ROM",
+	hint3:     "Where the playable ROM is saved. Copy that file to your flash cart.",
+	saveAs:    "Save as...",
+	create:    "Create ROM",
+	ready:     "Ready: the result will be %s.",
+	notReady:  "Choose the Satoru file and at least one game.",
+	created:   "Created %s (%s). Copy it to your flash cart like any GBA game.",
+	padded:    "padded",
+	cut:       "cut to header size",
+	copier:    "copier header removed",
 }
 
 var de = texts{
 	title:     "Satoru ROM Builder",
-	pickEmu:   "Schritt 1 von 3: Satoru-Datei auswählen (zum Beispiel satoru_v0.32.0_superchis.gba)",
-	pickGames: "Schritt 2 von 3: Game-Boy-ROM auswählen (mehrere: Auswahlmenü)",
-	pickOut:   "Schritt 3 von 3: fertige ROM speichern unter",
+	pickEmu:   "Satoru-Datei auswählen (zum Beispiel satoru_v0.32.0_superchis.gba)",
+	pickGames: "Game-Boy-ROM auswählen (mehrere: Auswahlmenü)",
+	pickOut:   "Fertige ROM speichern unter",
 	noEmu:     "%s\n\nist kein Satoru-Build (kein SATORU im GBA-Header). Wähle die .gba-Datei des Emulators.",
 	noGame:    "%s\n\nist keine Game-Boy-ROM (kein Header-Logo).",
 	sizeCode:  "%s\n\nhat im Header den ROM-Größencode %d, der nicht unterstützt wird.",
@@ -64,6 +94,32 @@ var de = texts{
 	exists:    "%s\n\ngibt es schon. Ersetzen?",
 	what:      "%s\n\nist weder ein Satoru-Build noch eine Game-Boy-ROM.",
 	usage:     "Aufruf: satoru-rom-builder satoru.gba spiel.gbc [mehr.gb ...] [-o aus.gba]\n",
+
+	intro:     "Erstellt aus Satoru und deinem Game-Boy-Spiel eine spielbare GBA-ROM. Wähle unten die beiden Dateien und drücke dann \"ROM erstellen\". Du kannst die Dateien auch auf dieses Fenster ziehen.",
+	h1:        "1.  Satoru (der Emulator)",
+	hint1:     "Die Satoru-Datei für dein Flashmodul, zum Beispiel satoru_v0.32.0_superchis.gba",
+	choose:    "Auswählen...",
+	emuOK:     "Satoru-Build erkannt (%s).",
+	emuNone:   "Noch keine Datei gewählt.",
+	h2:        "2.  Dein Spiel",
+	hint2:     "Eine Game-Boy-ROM (.gb oder .gbc). Bei mehreren Spielen zeigt Satoru ein Auswahlmenü.",
+	add:       "Hinzufügen...",
+	remove:    "Entfernen",
+	up:        "Auf",
+	down:      "Ab",
+	gamesNone: "Noch kein Spiel gewählt.",
+	gamesN:    "%d Spiele: Satoru zeigt ein Auswahlmenü, in dieser Reihenfolge.",
+	total:     "1 Spiel.",
+	h3:        "3.  Die fertige ROM",
+	hint3:     "Wo die spielbare ROM gespeichert wird. Kopiere diese Datei auf dein Flashmodul.",
+	saveAs:    "Speichern unter...",
+	create:    "ROM erstellen",
+	ready:     "Bereit: Das Ergebnis wird %s groß.",
+	notReady:  "Wähle die Satoru-Datei und mindestens ein Spiel.",
+	created:   "Erstellt: %s (%s). Kopiere die Datei wie jedes GBA-Spiel auf dein Flashmodul.",
+	padded:    "aufgefüllt",
+	cut:       "auf Header-Größe gekürzt",
+	copier:    "Kopierer-Header entfernt",
 }
 
 var t = &en
@@ -95,52 +151,18 @@ func run(args []string) int {
 	var emu []byte
 	var games [][]byte
 
+	hasOut := false
+	for _, a := range args {
+		hasOut = hasOut || a == "-o"
+	}
+	if hasDialogs && !hasOut {
+		return window(args) // the files given (dropped on the .exe) are filled in
+	}
 	if len(args) == 0 {
-		if !hasDialogs {
-			fmt.Fprint(os.Stderr, t.usage)
-			return 2
-		}
-		for emu == nil { // step 1: the emulator
-			emuPath = pickEmu()
-			if emuPath == "" {
-				return 1
-			}
-			d, err := os.ReadFile(emuPath)
-			if err != nil {
-				fail(fmt.Sprintf(t.readErr, emuPath, err))
-			} else if !isSatoru(d) {
-				fail(fmt.Sprintf(t.noEmu, emuPath))
-			} else if !holdsGame(d) || ask(fmt.Sprintf(t.holds, emuPath)) {
-				emu = d
-			}
-		}
-		for games == nil { // step 2: the games
-			gamePaths = pickGames(filepath.Dir(emuPath))
-			if len(gamePaths) == 0 {
-				return 1
-			}
-			for _, p := range gamePaths {
-				d, err := os.ReadFile(p)
-				if err == nil {
-					_, err = gameImage(d)
-					if err != nil {
-						fail(gameError(p, err))
-					}
-				} else {
-					fail(fmt.Sprintf(t.readErr, p, err))
-				}
-				if err != nil {
-					games = nil
-					break
-				}
-				games = append(games, d)
-			}
-		}
-		out = pickOut(outName(gamePaths)) // step 3: where to
-		if out == "" {
-			return 1
-		}
-	} else {
+		fmt.Fprint(os.Stderr, t.usage)
+		return 2
+	}
+	{
 		for i := 0; i < len(args); i++ {
 			if args[i] == "-o" && i+1 < len(args) {
 				i++
