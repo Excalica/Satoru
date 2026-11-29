@@ -121,7 +121,7 @@ La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ello
 | Rapidez | menú *Trucos de velocidad*, ver abajo |
 | Idioma | English, Deutsch, Espanol, Francais, Italiano |
 | SRAM | las partidas del guardado de la GBA; SELECT borra una |
-| Dormir | modo de reposo de la GBA; Start+Select la despierta |
+| Dormir | modo de reposo de la GBA; Start+Select la despierta. En consolas con pantalla IPS o modificación de LED puede que los botones no la despierten: ahí no uses Dormir y deja Autosuspension en NO |
 | Reset | reinicia el juego (con varios juegos: vuelve a la selección) |
 | Salir | reinicia la GBA y sale de Satoru: vuelve al menú del flashcart en los cartuchos que lo admiten; si no, Satoru arranca de nuevo |
 | Credito | las personas y proyectos en los que se basa Satoru |
@@ -140,7 +140,7 @@ La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ello
 |---|---|
 | VSync: SI / NO / LENTO | esperar a la imagen de la GBA, ir sin freno o cámara lenta |
 | Medidor FPS | fotogramas por segundo en pantalla |
-| Autosuspension: 5min / 10min / 30min / NO | reposo tras ese tiempo sin pulsar nada |
+| Autosuspension: 5min / 10min / 30min / NO | reposo tras ese tiempo sin pulsar nada (por defecto NO; déjalo en NO en consolas con pantalla IPS o modificación de LED) |
 | Cambiar A-B | A y B intercambiados |
 | Cargar estado auto | cargar el último estado guardado al iniciar el juego |
 | Game Boy: GB / SGB antes de GBC / GBC antes de SGB / GBC+SGB | *GB*: todos los juegos funcionan como Game Boy normal, también los de GBC; las demás opciones eligen para juegos que admiten varios |

@@ -113,7 +113,7 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 | Speed | menu *Speed Hacks*, see below |
 | Lang | English, Deutsch, Espanol, Francais, Italiano |
 | SRAM | the saves in the GBA save; SELECT deletes one |
-| Sleep | GBA sleep mode; Start+Select wakes it up |
+| Sleep | GBA sleep mode; Start+Select wakes it up. On consoles with an IPS screen or LED mod the keys may not wake it: don't use Sleep there and leave Autosleep OFF |
 | Restart | restarts the game (with several games: back to the game selection) |
 | Exit | resets the GBA and leaves Satoru: back to the flash cart's menu on carts that support it, otherwise Satoru starts again |
 | Credits | the people and projects Satoru builds on |
@@ -132,7 +132,7 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 |---|---|
 | VSync: ON / OFF / SLOWMO | wait for the GBA's frame, run unthrottled, or slow motion |
 | FPS-Meter | frames per second on screen |
-| Autosleep: 5min / 10min / 30min / OFF | sleep mode after that long without input |
+| Autosleep: 5min / 10min / 30min / OFF | sleep mode after that long without input (default OFF; keep it OFF on consoles with an IPS screen or LED mod) |
 | Swap A-B | A and B swapped |
 | Autoload state | load the last save state when the game starts |
 | Game Boy: GB / Prefer SGB over GBC / Prefer GBC over SGB / GBC+SGB | *GB*: every game runs as a plain Game Boy, GBC games too; the others choose for games that support several |

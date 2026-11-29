@@ -432,6 +432,8 @@ void C_entry()
 	//load font+palette
 	loadfont();
 	loadfontpal();
+	stime=3;		//autosleep off unless the saved settings say otherwise: on some consoles
+				//(IPS screen/LED mods) the keys can't wake the GBA from sleep
 #if CARTSRAM
 	readconfig();
 #endif

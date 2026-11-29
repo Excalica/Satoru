@@ -120,7 +120,7 @@ palette restano invariati. Il font del menu non ha dieresi né accenti, quindi v
 | Rapido | menu *Hack velocita*, vedi sotto |
 | Lingua | English, Deutsch, Espanol, Francais, Italiano |
 | SRAM | i salvataggi nel salvataggio GBA; SELECT ne cancella uno |
-| Sospeso | modalità riposo del GBA; Start+Select lo risveglia |
+| Sospeso | modalità riposo del GBA; Start+Select lo risveglia. Sulle console con schermo IPS o modifica LED i tasti potrebbero non risvegliarlo: lì non usare Sospeso e lascia Sospensione auto su NO |
 | Reset | riavvia il gioco (con più giochi: torna alla scelta) |
 | Esci | resetta il GBA ed esce da Satoru: torna al menu della flashcart sulle cartucce che lo supportano, altrimenti Satoru riparte |
 | Crediti | le persone e i progetti su cui si basa Satoru |
@@ -139,7 +139,7 @@ palette restano invariati. Il font del menu non ha dieresi né accenti, quindi v
 |---|---|
 | VSync: SI / NO / RALLENTA | attendere l'immagine del GBA, girare senza freno o al rallentatore |
 | Contatore FPS | fotogrammi al secondo sullo schermo |
-| Sospensione auto: 5min / 10min / 30min / NO | riposo dopo quel tempo senza input |
+| Sospensione auto: 5min / 10min / 30min / NO | riposo dopo quel tempo senza input (predefinito NO; lascialo su NO sulle console con schermo IPS o modifica LED) |
 | Scambia A-B | A e B scambiati |
 | Carica stato auto | caricare l'ultimo salvataggio di stato all'avvio del gioco |
 | Game Boy: GB / SGB prima di GBC / GBC prima di SGB / GBC+SGB | *GB*: ogni gioco gira come su un Game Boy normale, anche i giochi GBC; le altre opzioni scelgono per i giochi che ne supportano più d'uno |

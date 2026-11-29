@@ -887,8 +887,8 @@ ie_push:	@in: gb_pc=vector, gb_sp=new SP, addy=memmap base for $Fxxx, r0=PC high
 
  .section .iwram.end.105, "ax", %progbits
 @----------------------------------------------------------------------------
-fiveminutes: .word 5*60*60 @fiveminutes_
-sleeptime: .word 5*60*60 @sleeptime_
+fiveminutes: .word 0x7F000000 @fiveminutes_
+sleeptime: .word 0x7F000000 @sleeptime_
 dontstop: .byte 0 @dontstop_
 g_hackflags: .byte 0 @hackflags
 g_hackflags2: .byte 0 @hackflags2

@@ -123,7 +123,7 @@ donc omis.
 | Vitesse | menu *Hacks de vitesse*, voir ci-dessous |
 | Langue | English, Deutsch, Espanol, Francais, Italiano |
 | SRAM | les sauvegardes dans la sauvegarde GBA ; SELECT en supprime une |
-| Veille | mode veille de la GBA ; Start+Select la réveille |
+| Veille | mode veille de la GBA ; Start+Select la réveille. Sur les consoles avec écran IPS ou modification LED, les touches peuvent ne pas la réveiller : n'utilisez pas Veille et laissez Veille auto sur NON |
 | Reset | redémarre le jeu (avec plusieurs jeux : retour à la sélection) |
 | Quitter | réinitialise la GBA et quitte Satoru : retour au menu du linker sur les cartouches qui le permettent, sinon Satoru redémarre |
 | Credits | les personnes et projets sur lesquels Satoru s'appuie |
@@ -142,7 +142,7 @@ donc omis.
 |---|---|
 | VSync : OUI / NON / RALENTI | attendre l'image de la GBA, tourner sans frein ou au ralenti |
 | Compteur FPS | images par seconde à l'écran |
-| Veille auto : 5min / 10min / 30min / NON | veille après ce délai sans action |
+| Veille auto : 5min / 10min / 30min / NON | veille après ce délai sans action (NON par défaut ; à laisser sur NON sur les consoles avec écran IPS ou modification LED) |
 | Inverser A-B | A et B inversés |
 | Charger etat auto | charger le dernier état de sauvegarde au démarrage du jeu |
 | Game Boy : GB / SGB avant GBC / GBC avant SGB / GBC+SGB | *GB* : tous les jeux tournent comme sur une Game Boy simple, les jeux GBC aussi ; les autres choix décident pour les jeux qui en gèrent plusieurs |

@@ -119,7 +119,7 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
 | Tempo | Menü *Tempo-Hacks*, siehe unten |
 | Sprache | English, Deutsch, Espanol, Francais, Italiano |
 | SRAM | die Spielstände in der GBA-Speicherdatei; SELECT löscht einen |
-| Ruhe | Ruhemodus des GBA; Start+Select weckt ihn auf |
+| Ruhe | Ruhemodus des GBA; Start+Select weckt ihn auf. Auf Konsolen mit IPS-Display- oder LED-Umbau wecken ihn die Tasten unter Umständen nicht mehr: dort Ruhe nicht benutzen und Auto-Ruhe auf AUS lassen |
 | Reset | startet das Spiel neu (bei mehreren Spielen: zurück zur Spielauswahl) |
 | Ende | setzt den GBA zurück und verlässt Satoru: zurück ins Menü des Flashmoduls, wo das Modul es unterstützt, sonst startet Satoru neu |
 | Credits | die Personen und Projekte, auf denen Satoru aufbaut |
@@ -138,7 +138,7 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
 |---|---|
 | VSync: AN / AUS / ZEITLUPE | auf das GBA-Bild warten, ungebremst laufen oder Zeitlupe |
 | FPS-Anzeige | Bilder pro Sekunde auf dem Bildschirm |
-| Auto-Ruhe: 5min / 10min / 30min / AUS | Ruhemodus nach so langer Zeit ohne Eingabe |
+| Auto-Ruhe: 5min / 10min / 30min / AUS | Ruhemodus nach so langer Zeit ohne Eingabe (Standard AUS; auf Konsolen mit IPS-Display- oder LED-Umbau auf AUS lassen) |
 | A-B tauschen | A und B vertauscht |
 | Zustand autom. laden | beim Spielstart den letzten Savestate laden |
 | Game Boy: GB / SGB vor GBC / GBC vor SGB / GBC+SGB | *GB*: jedes Spiel läuft als einfacher Game Boy, auch GBC-Spiele; die übrigen wählen für Spiele, die mehrere unterstützen |
