@@ -202,7 +202,8 @@
 	.global RECENT_TILENUM
 
 
-@	EXPORT DISPCNTBUFF
+	.global DISPCNTBUFF		@(ui.c: the icon menu turns sprites on in every line)
+	.global DISPCNTBUFF2
 @	EXPORT BG0CNTBUFF
 @	EXPORT SCROLLBUFF1
 @	EXPORT SCROLLBUFF2

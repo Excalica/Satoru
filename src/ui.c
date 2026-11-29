@@ -262,6 +262,13 @@ static const tile_t tiles_multi[] = {
 #define ICON_VRAM ((u8*)0x06014000)
 #define ICON_CELL 512
 #define AGB_OAM16 ((u16*)0x07000000)
+//The game's DISPCNT for each line (lcd.s, both buffers) has sprites off where the game has
+//them off: for some lines (Hugo: its status bar) or all of them (its LCD off). While the tiles
+//show, every line has them on; what the buffers held is kept behind the tiles' cells, which
+//icons_hide restores with them.
+extern u16 DISPCNTBUFF[], DISPCNTBUFF2[];
+#define ICON_KEEP ((u16*)(ICON_VRAM + TILES_PAGE * ICON_BYTES))
+#define ICON_KEEP_BYTES (2 * 144 * 2)
 
 static void icons_blank(void)		//no sprite on screen, the game's stay away (ui_icons: 1, or 2
 {					//with the tiles' pictures loaded)
@@ -281,7 +288,9 @@ static void icons_hide(void)		//the sprites back to the game (vbl_display writes
 	icons_blank();
 	if (loaded)
 	{
-		memcpy32(ICON_VRAM, (u8*)0x06000000, TILES_PAGE * ICON_BYTES);	//the game's sprite tiles
+		memcpy32(DISPCNTBUFF, ICON_KEEP, 288);
+		memcpy32(DISPCNTBUFF2, ICON_KEEP + 144, 288);
+		memcpy32(ICON_VRAM, (u8*)0x06000000, TILES_PAGE * ICON_BYTES + ICON_KEEP_BYTES);	//the game's sprite tiles
 	}
 	ui_icons = 0;
 }
@@ -289,6 +298,16 @@ static void icons_load(int page)	//the pictures of a page's tiles
 {
 	int k;
 	icons_blank();
+	if (ui_icons != 2)
+	{
+		memcpy32(ICON_KEEP, DISPCNTBUFF, 288);
+		memcpy32(ICON_KEEP + 144, DISPCNTBUFF2, 288);
+		for (k = 0; k < 144; k++)
+		{
+			DISPCNTBUFF[k] |= 0x1000;
+			DISPCNTBUFF2[k] |= 0x1000;
+		}
+	}
 	ui_icons = 2;
 	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
 	{
