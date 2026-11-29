@@ -65,10 +65,13 @@ Set up once with `tools/gbtest/build.sh` and `fetch_roms.sh`. Runs are determini
 - Debugging a broken game: compare GB VRAM (Satoru's `XGB_VRAM` vs gbref `vram`) first. Equal means the
   bug is on the GBA side (tile/map conversion, palettes, per-line registers, DMA); different means
   emulation/timing. Then log the game's register writes with gbref `iolog` and compare per scanline.
+- Menu and screen modes: `uitest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out DIR`
+  (seconds; exit status 1 on a failure). Run it after any change to ui.c, to entering or leaving full
+  screen, to the sprite or window registers in lcd.s, or to the VRAM layout.
 
 Before committing an emulator change: test ROMs (no unexplained PASS->FAIL), all games (inspect every
-CHANGED screen against the old build and the reference, then `--record`), stackcheck, and report the
-cycle cost per game.
+CHANGED screen against the old build and the reference, then `--record`), stackcheck, uitest, and
+report the cycle cost per game.
 
 ## How we work
 
