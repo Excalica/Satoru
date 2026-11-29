@@ -2433,6 +2433,13 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	bl_long transfer_palette
 	bl_long render_dirty_tiles	@these destroy r10
 	bl_long render_dirty_bg
+	ldr r0,=loadfont		@0x06004000-0x06004FFF, under the bitmap too: the menu font and
+	mov lr,pc			@the menu's text map (pocketnes_text.h). A game drawn with
+	bx r0				@tiles from 0x06000000 (LCDC bit 4) shows cells 512 on from
+	ldr r0,=0x06004AC0		@there: Alice in Wonderland's book had dots for a picture
+	ldr r1,=0x50005000		@after L+Left back to the normal screen (the menu loads the
+	mov r2,#0x540			@font itself). The map: empty, as cls() leaves it
+	bl_long memset32
 	ldr r0,=loadfontpal
 	mov lr,pc
 	bx r0
