@@ -4827,6 +4827,13 @@ ff44_ld_a_c:
 	bne ff44_not_supported
 	ldrb r1,[gb_pc]
 	ldrb r2,[gb_pc,#2]
+	cmp r1,#0xFE			@ld a,(c) \ cp xx \ jr nz,-5: waits for line xx (Les Visiteurs)
+	cmpeq r2,#0x20
+	ldreqb r2,[gb_pc,#3]
+	cmpeq r2,#0xFB
+	ldreq r1,=ff44_want_eq_x_handler
+	beq ff44_install_handler
+	ldrb r2,[gb_pc,#2]
 	cmp r1,#0xFE
 	cmpeq r2,#0x30
 	ldreqb r1,[gb_pc,#3]
