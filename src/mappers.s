@@ -156,6 +156,9 @@ MBC1map0:
 MBC1map1:
 @----------------------------------------------------------------------------
 	and r0,r0,#0x03
+	ldrb_ r1,mapperdata+5		@the same BANK2 again changes no mapping (Yu-Gi-Oh! Duel
+	cmp r0,r1				@Monsters writes it in each of its ~66 timer interrupts a frame)
+	moveq pc,lr
 	strb_ r0,mapperdata+5		@Ram/Rom bank select.
 	ldrb_ r0,mapperdata+3
 @----------------------------------------------------------------------------
