@@ -219,6 +219,24 @@ Skies 57 %, The New Addams Family 60 %, Alone in the Dark: The New Nightmare 67 
 ha percorso 83 scenari fino a 60.000 fotogrammi (circa 21 ore di gioco per modalità): 98 % in media in
 modalità normale, 89 % a schermo intero; i salvataggi che ha scritto si caricano in mGBA.
 
+### Problemi noti: attenzione alle impostazioni sbagliate
+
+Alcune impostazioni del menu scambiano precisione o velocità con altro. Impostate male, un gioco sembra rotto
+o lento anche se Satoru lo esegue bene con i valori predefiniti:
+
+- **Intera, fps: 60 o 30** (predefinito *Auto*): lo schermo intero disegna allora ogni immagine o una su 2 via
+  software. I giochi che scorrono molto diventano molto più lenti: Pokémon Prism camminando va a circa il 75 %
+  con 60, al 97 % con Auto. Lascia *Auto* finché un gioco non è abbastanza veloce.
+- **VSync: NO** (anche con **L+Start**): il gioco va più veloce che può, di solito troppo. *RALLENTA* dimezza
+  la velocità. Di nuovo L+Start, o *SI* nel menu.
+- **Doppia velocita: Meta**: i giochi GBC a doppia velocità ricevono solo metà del tempo di CPU e possono
+  rallentare.
+- **Hack righe LCD: Basso/Medio/Alto**: i cicli di attesa finiscono prima, meno esatto. Solo per i giochi che
+  ne hanno bisogno.
+- **EWRAM: Veloce**: si blocca su GB Micro, DS e DS Lite.
+
+Se un gioco si comporta in modo strano, confronta prima queste impostazioni con i valori predefiniti.
+
 ### Non ancora provato su hardware reale: commenti graditi
 
 Queste parti funzionano nei test con l'emulatore, ma nessuno le ha ancora provate su un GBA:

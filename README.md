@@ -220,6 +220,22 @@ Alone in the Dark: The New Nightmare 67 %. Pokémon Polished Crystal ran 83 scen
 (about 21 hours of play per mode): 98 % on average in normal mode, 89 % in full screen; the saves it wrote
 load in mGBA.
 
+### Known issues: watch out for settings
+
+Some menu settings trade accuracy or speed for something else. Set wrongly, a game looks broken or slow
+although Satoru runs it fine with the defaults:
+
+- **Full screen fps: 60 or 30** (default *Auto*): full screen then draws every frame or every 2nd one in
+  software. Games that scroll a lot get much slower: Pokémon Prism walking runs at about 75 % with 60, at
+  97 % with Auto. Keep *Auto* unless a game is fast enough.
+- **VSync: OFF** (also switched by **L+Start**): the game runs as fast as it can, usually too fast. *SLOWMO*
+  halves the speed. L+Start again, or *ON* in the menu.
+- **Double Speed: Half speed**: double-speed GBC games get only half the CPU time and may run slower.
+- **LCD scanline hack: Low/Medium/High**: waiting loops end sooner, less exact. Only for games that need it.
+- **EWRAM: Fast**: crashes on GB Micro, DS and DS Lite.
+
+If a game behaves oddly, first check these settings against the defaults.
+
 ### Not yet tested on real hardware: feedback welcome
 
 These parts run in the emulator tests, but nobody has tried them on a GBA yet:

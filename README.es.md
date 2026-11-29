@@ -220,6 +220,24 @@ Files 57 %, Deadly Skies 57 %, The New Addams Family 60 %, Alone in the Dark: Th
 Pokémon Polished Crystal recorrió 83 escenarios de hasta 60.000 fotogramas (unas 21 horas de juego por
 modo): 98 % de media en modo normal, 89 % en pantalla completa; las partidas que guardó cargan en mGBA.
 
+### Problemas conocidos: cuidado con los ajustes incorrectos
+
+Algunos ajustes del menú cambian precisión o velocidad por otra cosa. Mal puestos, un juego parece roto o
+lento aunque Satoru lo ejecuta bien con los valores por defecto:
+
+- **Completa, fps: 60 o 30** (por defecto *Auto*): la pantalla completa dibuja entonces cada imagen o una de
+  cada 2 por software. Los juegos con mucho desplazamiento van mucho más lentos: Pokémon Prism al caminar va
+  a un 75 % con 60 y al 97 % con Auto. Deja *Auto* mientras un juego no sea lo bastante rápido.
+- **VSync: NO** (también con **L+Start**): el juego va tan rápido como puede, normalmente demasiado. *LENTO*
+  reduce la velocidad a la mitad. L+Start otra vez, o *SI* en el menú.
+- **Doble velocidad: Media**: los juegos GBC en doble velocidad reciben solo la mitad del tiempo de CPU y
+  pueden ir más lentos.
+- **Hack lineas LCD: Bajo/Medio/Alto**: los bucles de espera terminan antes, menos exacto. Solo para juegos
+  que lo necesitan.
+- **EWRAM: Rapida**: se cuelga en GB Micro, DS y DS Lite.
+
+Si un juego se comporta de forma extraña, compara primero estos ajustes con los valores por defecto.
+
 ### Aún sin probar en hardware real: se agradecen comentarios
 
 Estas partes funcionan en las pruebas con emulador, pero nadie las ha probado todavía en una GBA:

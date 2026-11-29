@@ -222,6 +222,24 @@ en plein écran, 81 % en moyenne. Les plus lents sont des jeux hi-colour : The F
 parcouru 83 scénarios allant jusqu'à 60 000 images (environ 21 heures de jeu par mode) : 98 % en moyenne en
 mode normal, 89 % en plein écran ; les sauvegardes qu'il a écrites se chargent dans mGBA.
 
+### Problèmes connus : attention aux mauvais réglages
+
+Certains réglages du menu échangent précision ou vitesse contre autre chose. Mal réglé, un jeu semble cassé
+ou lent alors que Satoru le fait bien tourner avec les valeurs par défaut :
+
+- **Plein ecran, ips : 60 ou 30** (par défaut *Auto*) : le plein écran dessine alors chaque image ou une sur
+  2 en logiciel. Les jeux qui défilent beaucoup deviennent nettement plus lents : Pokémon Prism en marchant
+  tourne à environ 75 % avec 60, à 97 % avec Auto. Gardez *Auto* tant qu'un jeu n'est pas assez rapide.
+- **VSync : NON** (aussi avec **L+Start**) : le jeu tourne aussi vite que possible, en général trop vite.
+  *RALENTI* divise la vitesse par deux. Encore L+Start, ou *OUI* dans le menu.
+- **Double vitesse : Moitie** : les jeux GBC en double vitesse n'ont que la moitié du temps CPU et peuvent
+  ralentir.
+- **Hack lignes LCD : Bas/Moyen/Haut** : les boucles d'attente finissent plus tôt, moins exact. Seulement pour
+  les jeux qui en ont besoin.
+- **EWRAM : Rapide** : plante sur GB Micro, DS et DS Lite.
+
+Si un jeu se comporte bizarrement, comparez d'abord ces réglages aux valeurs par défaut.
+
 ### Pas encore testé sur du vrai matériel : vos retours sont les bienvenus
 
 Ces parties fonctionnent dans les tests sous émulateur, mais personne ne les a encore essayées sur une GBA :

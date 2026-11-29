@@ -216,6 +216,24 @@ in the Dark: The New Nightmare 67 %. Pokémon Polished Crystal lief 83 Szenarien
 (etwa 21 Stunden Spielzeit je Modus): im Mittel 98 % im Normalmodus, 89 % im Vollbild; die dabei
 geschriebenen Spielstände laden in mGBA.
 
+### Bekannte Probleme: Achtung vor falschen Einstellungen
+
+Einige Menü-Einstellungen tauschen Genauigkeit oder Tempo gegen etwas anderes. Falsch gesetzt sieht ein Spiel
+kaputt oder langsam aus, obwohl Satoru es mit den Standardwerten gut ausführt:
+
+- **Vollbild, Bilder/s: 60 oder 30** (Standard *Auto*): Das Vollbild zeichnet dann jedes Bild bzw. jedes 2.
+  in Software. Spiele, die viel scrollen, werden deutlich langsamer: Pokémon Prism läuft beim Laufen mit 60
+  nur etwa 75 % schnell, mit Auto 97 %. *Auto* lassen, solange ein Spiel nicht schnell genug ist.
+- **VSync: AUS** (auch per **L+Start**): Das Spiel läuft so schnell es kann, meist zu schnell. *ZEITLUPE*
+  halbiert das Tempo. Nochmals L+Start oder im Menü *AN*.
+- **Doppeltempo: Halb**: GBC-Spiele im doppelten Takt bekommen nur die halbe Rechenzeit und können langsamer
+  laufen.
+- **LCD-Zeilen-Hack: Niedrig/Mittel/Hoch**: Warteschleifen enden früher, ungenauer. Nur für Spiele, die es
+  brauchen.
+- **EWRAM: Schnell**: stürzt auf GB Micro, DS und DS Lite ab.
+
+Verhält sich ein Spiel seltsam, zuerst diese Einstellungen mit den Standardwerten vergleichen.
+
 ### Noch nicht auf echter Hardware getestet: Rückmeldung erwünscht
 
 Diese Teile laufen in den Emulator-Tests, auf einer GBA hat sie aber noch niemand ausprobiert:
