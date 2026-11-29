@@ -1153,10 +1153,10 @@ void draw_palette_list()
 }
 
 
-//Palette editor for the own palettes (sram.c custom_pal): three rows (background, sprites 1,
+//Palette editor for the own palettes (sram.c custom_pal): three groups (background, sprites 1,
 //sprites 2) of four colours, drawn as swatches in the menu tile colours (pocketnes_text.c
-//drawswatch). As in Display, the background is black and the game fades in for 2 seconds after
-//each change (display_preview); every change is saved.
+//drawswatch) beside the game's picture, which stays on screen and shows each change at once;
+//every change is saved.
 //The pad picks a colour; A edits it: Left/Right pick R, G or B, Up/Down change it (0-31, repeats
 //when held), A or B end editing. B (or L+R) goes back.
 extern const u8 GBPalettes[];
@@ -1186,7 +1186,11 @@ static void palette_colours(int index, u16 *cols)	//a palette's 12 colours: back
 }
 static void draw_palette_editor(int n, const u16 *cols, int cur, int ch)
 {
+	//Laid out around the game's picture (160x144 in the middle of the screen), which stays on
+	//screen while a palette is edited: the name above it, the 12 swatches in the 5 columns left
+	//of it, R G B in the 5 columns right of it, one line of help below it.
 	static const char chname[3] = { 'R', 'G', 'B' };
+	static const char *const group[3] = { "BG", "OBJ0", "OBJ1" };	//(L->palgroup has no room here)
 	int g, i;
 	char *d;
 	cls(2);
@@ -1196,33 +1200,29 @@ static void draw_palette_editor(int n, const u16 *cols, int cur, int ch)
 	*d++ = ' ';
 	*d++ = '1' + n;
 	*d = 0;
-	drawtext(33, str, -2);
+	drawtext(32, str, -2);
 	for (g = 0; g < 3; g++)
 	{
-		drawtext(35 + g, L->palgroup[g], cur / 4 == g);
+		int row = 33 + g * 6;
+		for (i = 0; group[g][i]; i++)
+		{
+			drawtile(row, i, group[g][i], cur / 4 == g);
+		}
 		for (i = 0; i < 4; i++)
 		{
-			drawtile(35 + g, 14 + i * 3, cur == g * 4 + i ? '>' : ' ', ch >= 0);
-			drawswatch(35 + g, 15 + i * 3, g * 4 + i);
+			drawtile(row + 1 + i, 0, cur == g * 4 + i ? '>' : ' ', ch >= 0);
+			drawswatch(row + 1 + i, 1, g * 4 + i);
 		}
 	}
-	d = str;
 	for (i = 0; i < 3; i++)
 	{
-		int v = (cols[cur] >> (i * 5)) & 31;
-		*d++ = ch == i ? '>' : ' ';
-		*d++ = chname[i];
-		*d++ = ' ';
-		*d++ = '0' + v / 10;
-		*d++ = '0' + v % 10;
-		*d++ = ' ';
+		int v = (cols[cur] >> (i * 5)) & 31, row = 34 + i * 2, pal = ch >= 0;
+		drawtile(row, 25, ch == i ? '>' : ' ', pal);
+		drawtile(row, 26, chname[i], pal);
+		drawtile(row, 27, '0' + v / 10, pal);
+		drawtile(row, 28, '0' + v % 10, pal);
 	}
-	*d = 0;
-	drawtext(39, str, ch >= 0 ? -2 : -1);
-	for (i = 0; i < 4; i++)
-	{
-		drawtext(41 + i, L->paledit[i], -1);
-	}
+	drawtext(51, L->paledit[ch >= 0 ? 2 : 0], -1);
 }
 static void edit_custom_palette(int n, int from)
 {
@@ -1289,10 +1289,10 @@ static void edit_custom_palette(int n, int from)
 					paletteinit();
 					PaletteTxAll();
 					transfer_palette();
-					show = PREVIEW_FRAMES;	//the game fades in for 2 seconds, as in Display
 				}
 			}
 		}
+		show = 2;			//the game stays on screen behind the editor
 		display_preview(&show);
 		if (key & (A_BTN + B_BTN + UP + DOWN + LEFT + RIGHT))
 		{
