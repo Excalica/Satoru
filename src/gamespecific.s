@@ -529,6 +529,7 @@ _EB_2:
 	add gb_pc,gb_pc,#2
 	fetch (91 + 4) * 4
 
+	.pushsection .iwram.3, "ax", %progbits	@(17% of the game's cycles while it was in ROM)
 @----------------------------------------------------------------------------
 _EB_dw3:@	Dragon Warrior 3 RNG
 @----------------------------------------------------------------------------
@@ -564,6 +565,8 @@ _EB_dw3:@	Dragon Warrior 3 RNG
 	@todo: set zero based on highest byte of r0, and carry based on carry flag
 	add gb_pc,gb_pc,#2
 	fetch (154 * 4)
+	.ltorg
+	.popsection
 
 _EB_popeye:	@Popeye (J) multiply at 0692 (hack_popeye): runs the loop natively a pass at a time,
 	@with Satoru's cycle cost per pass, so interrupts come at the same instruction as
