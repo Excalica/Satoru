@@ -6,6 +6,38 @@
 
 ## English
 
+### v0.30.1 (2026-11-29)
+
+**Full screen much faster**
+- Full screen now draws again only what changed: lines whose registers, tiles, maps and sprites are as before are kept; tiles and maps that a game writes again unchanged, or changes it makes to the palettes alone, no longer redraw the picture; a line is drawn as it starts only where the game writes tiles meanwhile.
+- 58 games, 10,000 frames each (Auto): 94.9 % speed on average (v0.30.0: 89.7 %), 41 of them in real time (v0.30.0: 28). GBA load, Auto: Beach'n Ball 185 -> 88 %, The Smurfs 208 -> 124 %, Link's Awakening DX 81 -> 36 %, Pokémon Gold 85 -> 64 %, Polished Crystal 80 -> 56 %, Donkey Kong Country 100 -> 83 %.
+- Normal mode: VRAM writes that change nothing no longer mark tiles as changed (Pokémon a little faster).
+
+**ROMs with a copier header**
+- A Game Boy ROM with the 512-byte header of a copier in front of it now starts as without it (Battle Arena Toshinden, FIFA Soccer '97, Home Alone 2, Mini 4 Boy in some sets), also when the menu of an EverDrive or EZ-Flash loads it; before, Satoru showed "No ROMs found".
+
+**Notes**
+- Test ROMs: 206/916, as before. Saves of older versions are taken over as they are.
+- A few games depend on how fast the GBA works (European Super League, Batman of the Future and others): with the faster code they can take another course with the same buttons than in v0.30.0. That is not an error.
+- The credits list Lesserkuma's Goomba Color fork as the source of the batteryless saving.
+
+**Downloads**
+
+| File | For |
+|---|---|
+| `satoru_v0.30.1.gba` | all flash carts |
+| `satoru_v0.30.1_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.30.1_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.30.1_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.30.1_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.30.1_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.30.1_rumble.gba` | carts with rumble on GPIO pin 3 |
+| `satoru_v0.30.1_batteryless_carts.gba` | repro carts with SRAM but no save battery |
+
+**Known issues**
+- Full screen is still slower than normal mode in games that scroll a lot (Donkey Kong Country, Beach'n Ball, Pooh's Hunny Safari, Dukes of Hazzard): Normal is the faster choice there.
+- Batteryless build: writing to a real flash chip has not been tested on hardware yet.
+
 ### v0.30.0 (2026-11-28)
 
 **New: three more cartridge types**
@@ -327,6 +359,38 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### v0.30.1 (29.11.2026)
+
+**Vollbild deutlich schneller**
+- Das Vollbild zeichnet jetzt nur noch neu, was sich geändert hat: Zeilen mit unveränderten Registern, Kacheln, Maps und Sprites bleiben stehen; Kacheln und Maps, die ein Spiel unverändert erneut schreibt, oder eine reine Palettenänderung zeichnen das Bild nicht mehr neu; eine Zeile wird nur noch sofort gezeichnet, wo das Spiel währenddessen Kacheln schreibt.
+- 58 Spiele, je 10.000 Bilder (Auto): im Mittel 94,9 % Tempo (v0.30.0: 89,7 %), 41 davon in Echtzeit (v0.30.0: 28). Auslastung der GBA, Auto: Beach'n Ball 185 -> 88 %, Die Schlümpfe 208 -> 124 %, Link's Awakening DX 81 -> 36 %, Pokémon Gold 85 -> 64 %, Polished Crystal 80 -> 56 %, Donkey Kong Country 100 -> 83 %.
+- Normalmodus: VRAM-Schreibzugriffe, die nichts ändern, markieren keine Kacheln mehr als geändert (Pokémon etwas schneller).
+
+**ROMs mit Kopierer-Header**
+- Ein Game-Boy-ROM mit dem 512-Byte-Header eines Kopierers davor startet jetzt wie ohne ihn (Battle Arena Toshinden, FIFA Soccer '97, Home Alone 2, Mini 4 Boy in manchen Sammlungen), auch wenn das Menü eines EverDrive oder EZ-Flash es lädt; vorher zeigte Satoru „No ROMs found“.
+
+**Hinweise**
+- Test-ROMs: 206/916, wie bisher. Spielstände älterer Versionen werden unverändert übernommen.
+- Einige Spiele hängen davon ab, wie schnell die GBA arbeitet (European Super League, Batman of the Future u. a.): Mit dem schnelleren Code können sie bei gleichen Tasten einen anderen Verlauf nehmen als in v0.30.0. Das ist kein Fehler.
+- Die Credits nennen Lesserkumas Goomba-Color-Fork als Quelle des batterielosen Speicherns.
+
+**Downloads**
+
+| Datei | Für |
+|---|---|
+| `satoru_v0.30.1.gba` | alle Flash-Module |
+| `satoru_v0.30.1_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.30.1_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.30.1_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.30.1_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.30.1_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.30.1_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+| `satoru_v0.30.1_batteryless_carts.gba` | Repro-Module mit SRAM, aber ohne Batterie |
+
+**Bekannte Probleme**
+- In Spielen, die viel scrollen, ist das Vollbild weiterhin langsamer als der Normalmodus (Donkey Kong Country, Beach'n Ball, Pooh's Hunny Safari, Dukes of Hazzard): Normal ist dort die schnellere Wahl.
+- Batteryless-Build: Das Schreiben auf einen echten Flash-Chip ist auf Hardware noch nicht getestet.
 
 ### v0.30.0 (28.11.2026)
 
@@ -650,6 +714,38 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### v0.30.1 (29/11/2026)
+
+**Pantalla completa mucho más rápida**
+- La pantalla completa solo vuelve a dibujar lo que ha cambiado: las líneas con registros, tiles, mapas y sprites iguales se conservan; los tiles y mapas que un juego vuelve a escribir sin cambios, o un cambio solo de paletas, ya no redibujan la imagen; una línea se dibuja al empezar solo donde el juego escribe tiles mientras tanto.
+- 58 juegos, 10.000 fotogramas cada uno (Auto): 94,9 % de velocidad media (v0.30.0: 89,7 %), 41 de ellos en tiempo real (v0.30.0: 28). Carga de la GBA, Auto: Beach'n Ball 185 -> 88 %, Los Pitufos 208 -> 124 %, Link's Awakening DX 81 -> 36 %, Pokémon Oro 85 -> 64 %, Polished Crystal 80 -> 56 %, Donkey Kong Country 100 -> 83 %.
+- Modo normal: las escrituras en VRAM que no cambian nada ya no marcan tiles como cambiados (Pokémon algo más rápido).
+
+**ROMs con cabecera de copiadora**
+- Una ROM de Game Boy con la cabecera de 512 bytes de una copiadora delante arranca ahora como sin ella (Battle Arena Toshinden, FIFA Soccer '97, Home Alone 2, Mini 4 Boy en algunas colecciones), también cuando la carga el menú de un EverDrive o EZ-Flash; antes Satoru mostraba "No ROMs found".
+
+**Notas**
+- ROMs de prueba: 206/916, como antes. Las partidas de versiones anteriores se mantienen tal cual.
+- Algunos juegos dependen de lo rápido que trabaja la GBA (European Super League, Batman of the Future y otros): con el código más rápido pueden tomar otro rumbo con los mismos botones que en v0.30.0. No es un error.
+- Los créditos citan el fork de Goomba Color de Lesserkuma como fuente del guardado sin pila.
+
+**Descargas**
+
+| Archivo | Para |
+|---|---|
+| `satoru_v0.30.1.gba` | todos los cartuchos flash |
+| `satoru_v0.30.1_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.30.1_everdrive_SATR.gba` | EverDrive GBA con código de juego SATR – build de prueba |
+| `satoru_v0.30.1_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.30.1_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.30.1_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de prueba |
+| `satoru_v0.30.1_rumble.gba` | cartuchos con vibración en el pin GPIO 3 |
+| `satoru_v0.30.1_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila |
+
+**Problemas conocidos**
+- En juegos con mucho scroll la pantalla completa sigue siendo más lenta que el modo normal (Donkey Kong Country, Beach'n Ball, Pooh's Hunny Safari, Dukes of Hazzard): allí Normal es la opción más rápida.
+- Build sin pila: la escritura en un chip flash real aún no se ha probado en hardware.
+
 ### v0.30.0 (28/11/2026)
 
 **Nuevo: tres tipos de cartucho más**
@@ -972,6 +1068,38 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### v0.30.1 (29/11/2026)
+
+**Plein écran bien plus rapide**
+- Le plein écran ne redessine plus que ce qui a changé : les lignes dont les registres, tuiles, maps et sprites sont inchangés sont gardées ; les tuiles et maps qu'un jeu réécrit à l'identique, ou un simple changement de palettes, ne redessinent plus l'image ; une ligne n'est dessinée dès son début que là où le jeu écrit des tuiles entre-temps.
+- 58 jeux, 10 000 images chacun (Auto) : 94,9 % de vitesse en moyenne (v0.30.0 : 89,7 %), 41 d'entre eux en temps réel (v0.30.0 : 28). Charge de la GBA, Auto : Beach'n Ball 185 -> 88 %, Les Schtroumpfs 208 -> 124 %, Link's Awakening DX 81 -> 36 %, Pokémon Or 85 -> 64 %, Polished Crystal 80 -> 56 %, Donkey Kong Country 100 -> 83 %.
+- Mode normal : les écritures en VRAM qui ne changent rien ne marquent plus les tuiles comme modifiées (Pokémon un peu plus rapide).
+
+**ROM avec en-tête de copieur**
+- Une ROM Game Boy précédée de l'en-tête de 512 octets d'un copieur démarre maintenant comme sans lui (Battle Arena Toshinden, FIFA Soccer '97, Home Alone 2, Mini 4 Boy dans certaines collections), aussi quand le menu d'un EverDrive ou d'un EZ-Flash la charge ; avant, Satoru affichait « No ROMs found ».
+
+**Remarques**
+- ROM de test : 206/916, comme avant. Les sauvegardes des versions précédentes sont reprises telles quelles.
+- Quelques jeux dépendent de la vitesse de travail de la GBA (European Super League, Batman of the Future, etc.) : avec le code plus rapide, ils peuvent prendre un autre cours qu'en v0.30.0 avec les mêmes touches. Ce n'est pas une erreur.
+- Les crédits citent le fork de Goomba Color de Lesserkuma comme source de la sauvegarde sans pile.
+
+**Téléchargements**
+
+| Fichier | Pour |
+|---|---|
+| `satoru_v0.30.1.gba` | toutes les cartouches flash |
+| `satoru_v0.30.1_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.30.1_everdrive_SATR.gba` | EverDrive GBA avec le code de jeu SATR – build de test |
+| `satoru_v0.30.1_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.30.1_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.30.1_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.30.1_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+| `satoru_v0.30.1_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile |
+
+**Problèmes connus**
+- Dans les jeux qui défilent beaucoup, le plein écran reste plus lent que le mode normal (Donkey Kong Country, Beach'n Ball, Pooh's Hunny Safari, Dukes of Hazzard) : là, Normal est le choix le plus rapide.
+- Build sans pile : l'écriture sur une vraie puce flash n'a pas encore été testée sur le matériel.
+
 ### v0.30.0 (28/11/2026)
 
 **Nouveau : trois types de cartouche de plus**
@@ -1293,6 +1421,38 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### v0.30.1 (29/11/2026)
+
+**Schermo intero molto più veloce**
+- Lo schermo intero ridisegna ora solo ciò che è cambiato: le linee con registri, tile, mappe e sprite invariati vengono mantenute; tile e mappe che un gioco riscrive uguali, o un semplice cambio di palette, non ridisegnano più l'immagine; una linea viene disegnata subito all'inizio solo dove il gioco nel frattempo scrive tile.
+- 58 giochi, 10.000 fotogrammi ciascuno (Auto): 94,9 % di velocità media (v0.30.0: 89,7 %), 41 di essi in tempo reale (v0.30.0: 28). Carico del GBA, Auto: Beach'n Ball 185 -> 88 %, I Puffi 208 -> 124 %, Link's Awakening DX 81 -> 36 %, Pokémon Oro 85 -> 64 %, Polished Crystal 80 -> 56 %, Donkey Kong Country 100 -> 83 %.
+- Modalità normale: le scritture in VRAM che non cambiano nulla non segnano più i tile come modificati (Pokémon un po' più veloce).
+
+**ROM con intestazione di copiatore**
+- Una ROM Game Boy preceduta dall'intestazione di 512 byte di un copiatore ora parte come senza (Battle Arena Toshinden, FIFA Soccer '97, Home Alone 2, Mini 4 Boy in alcune raccolte), anche quando la carica il menu di un EverDrive o EZ-Flash; prima Satoru mostrava "No ROMs found".
+
+**Note**
+- ROM di test: 206/916, come prima. I salvataggi delle versioni precedenti vengono mantenuti così come sono.
+- Alcuni giochi dipendono da quanto velocemente lavora il GBA (European Super League, Batman of the Future e altri): con il codice più veloce possono prendere un altro corso con gli stessi tasti rispetto alla v0.30.0. Non è un errore.
+- I crediti citano il fork di Goomba Color di Lesserkuma come fonte del salvataggio senza batteria.
+
+**Download**
+
+| File | Per |
+|---|---|
+| `satoru_v0.30.1.gba` | tutte le cartucce flash |
+| `satoru_v0.30.1_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.30.1_everdrive_SATR.gba` | EverDrive GBA con codice gioco SATR – build di test |
+| `satoru_v0.30.1_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.30.1_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.30.1_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.30.1_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+| `satoru_v0.30.1_batteryless_carts.gba` | cartucce repro con SRAM ma senza batteria |
+
+**Problemi noti**
+- Nei giochi che scorrono molto lo schermo intero resta più lento della modalità normale (Donkey Kong Country, Beach'n Ball, Pooh's Hunny Safari, Dukes of Hazzard): lì Normale è la scelta più veloce.
+- Build senza batteria: la scrittura su un vero chip flash non è ancora stata provata sull'hardware.
 
 ### v0.30.0 (28/11/2026)
 
