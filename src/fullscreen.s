@@ -679,6 +679,22 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	addhs r4,r4,#0x400
 	cmp r7,#0x800			@sprites were drawn onto it without a copy: the BG again
 	movne r8,#0
+	cmp r7,#0			@no sprites on it, and none now (its bits of FS_SMASK,
+	bne 4f				@if that is built for this line's OAM and sprite height:
+	tst r3,#4			@fs_sprsel): kept. Most lines of most frames
+	moveq r5,#8
+	movne r5,#16
+	mov r0,r4,lsr#10
+	and r0,r0,#3
+	orr r5,r5,r0,lsl#8
+	ldr r0,[r12,#FS_SMH]
+	cmp r0,r5
+	bne 4f
+	ldr r2,=FS_SMASK
+	add r2,r2,r1,lsl#3
+	ldmia r2,{r0,r2}
+	orrs r0,r0,r2
+	beq 7f
 4:	str r3,[r12,#FS_RA]
 	str r4,[r12,#FS_RB]
 	bl fs_head
