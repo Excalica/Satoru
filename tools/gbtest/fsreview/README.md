@@ -132,3 +132,25 @@ Ten largest gaps between full screen (FSRATE 2) and normal mode, a1bebc5:
 
 I haven't profiled these, so whether scrolling (line drawing) or changed tiles is the larger part for them is
 open; `profile.py --redraw` on DKC or Beach'n Ball would show it.
+
+## Test of ac52b1b before the merge into main (2026-11-29)
+
+Builds: `make clean && make`, arm-none-eabi-gcc 13.2.1; all 8 variants build.
+
+- Test ROMs: 0 status changes against main apart from gbmicrotest/dma_timing_a (NORESULT -> FAIL, layout);
+  busy +0.00 %. Stack: 284 bytes spare (ezode 276). savetest 16 OK (normal and batteryless_carts),
+  satorusave_test 4 OK, rtctest 3 OK, mbc30test 4 OK.
+- 58 games (the 57 above and Donkey Kong Country), 10k-frame key plan: no hangs. Mean load normal 68.2 % ->
+  67.9 %; full screen Auto 104.8 % (main) / 88.1 % (a1bebc5) -> 85.4 %; FSRATE 2 120.6 % / 96.4 % -> 90.8 %.
+  No game is slower than main. Polished Crystal 3.2.3: Auto 80 -> 56 %, FSRATE 2 101 -> 58 %. Donkey Kong
+  Country: Auto 100 (a1bebc5 88) -> 83 %, FSRATE 2 133 (120) -> 111 %.
+- Slower than a1bebc5 by more than 3 points: Pokemon Blue (G) Auto 43.9 -> 54.1 %, Extreme Ghostbusters
+  FSRATE 2 106.8 -> 118.7 %, Diva Starz FSRATE 2 129.9 -> 139.1 % (Auto 132.7 -> 115.6 %), Fort Boyard Auto
+  34.0 -> 37.1 %, Bionic Commando (E) Auto 64.9 -> 68.0 %, Extreme Ghostbusters Auto 107.7 -> 111.1 %.
+- Render check (normal play, switch to full screen at each checkpoint, fs_rate 1, 3 and 4 GB frames): in the
+  36 games whose normal runs equal main's, the differences are animation phase only (ac52b1b shows a frame
+  or two more current after the switch: Bibi und Tina's password text one letter further, Rayman one step
+  further); no missing sprites or broken tiles seen.
+- Largest gaps full screen (FSRATE 2) - normal: Donkey Kong Country 55.9, Beach'n Ball 55.4, Pooh's Hunny
+  Safari 47.0, Aladdin 46.9, Dukes of Hazzard 45.2, Prince Naseem Boxing 43.9, Pokemon Puzzle Challenge 42.8,
+  Hugo - Black Diamond Fever 42.1, Koenig der Loewen 41.4, Atlantis 39.6.
