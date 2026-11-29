@@ -15,6 +15,9 @@ import (
 	"os"
 )
 
+// version is set by build.sh (-X main.version=v0.33.0); a plain go build says "dev".
+var version = "dev"
+
 type texts struct {
 	title, pickEmu, pickGames, pickOut                           string
 	noEmu, noGame, sizeCode, tooBig, holds, done, doneN, usage   string
@@ -159,6 +162,7 @@ func run(args []string) int {
 		return window(args) // the files given (dropped on the .exe) are filled in
 	}
 	if len(args) == 0 {
+		fmt.Fprintf(os.Stderr, "%s %s\n", t.title, version)
 		fmt.Fprint(os.Stderr, t.usage)
 		return 2
 	}

@@ -558,9 +558,14 @@ func window(args []string) int {
 
 	className := u16("SatoruRomBuilder")
 	cursor, _, _ := loadCursor.Call(0, 32512) // IDC_ARROW
-	icon, _, _ := loadIcon.Call(0, 32512)     // IDI_APPLICATION
+	// The program's own icon (resource 1, linked in by build.sh); Windows picks the small size from
+	// it. A plain go build has no resources and shows the system's.
+	icon, _, _ := loadIcon.Call(instance, 1)
+	if icon == 0 {
+		icon, _, _ = loadIcon.Call(0, 32512) // IDI_APPLICATION
+	}
 	wc := wndClassEx{wndProc: syscall.NewCallback(wndProc), instance: instance, icon: icon, cursor: cursor,
-		background: 16, className: className, iconSm: icon} // COLOR_BTNFACE + 1
+		background: 16, className: className} // COLOR_BTNFACE + 1
 	wc.size = uint32(unsafe.Sizeof(wc))
 	if a, _, _ := registerClass.Call(uintptr(unsafe.Pointer(&wc))); a == 0 {
 		return 1
