@@ -3,6 +3,11 @@
 <p align="center">
   <img src="docs/satoru_logo.png" alt="Satoru" width="92">
 </p>
+<p align="center">
+  <a href="https://buymeacoffee.com/excalica" target="_blank">
+    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="250">
+  </a>
+</p>
 
 **English** | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
