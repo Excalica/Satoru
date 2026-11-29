@@ -889,19 +889,22 @@ void autoBset()
 		autoB=0;
 }
 
-void sleepset()
+void sleepapply()		//sleeptime from stime (menu, and the setting read at power-on)
 {
-	stime++;
 	if(stime==1)
 		sleeptime=60*60*10;			// 10min
 	else if(stime==2)
 		sleeptime=60*60*30;			// 30min
 	else if(stime==3)
-		sleeptime=0x7F000000;		// 360days...
-	else if(stime>=4){
+		sleeptime=0x7F000000;		// off (360 days)
+	else
 		sleeptime=60*60*5;			// 5min
-		stime=0;
-	}
+}
+
+void sleepset()
+{
+	stime=(stime+1)&3;
+	sleepapply();
 }
 
 void vblset()

@@ -435,6 +435,7 @@ void C_entry()
 #if CARTSRAM
 	readconfig();
 #endif
+	sleepapply();
 
 	jump_to_rommenu();
 }

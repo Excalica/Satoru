@@ -31,6 +31,7 @@ void autoBset(void);
 void langset(void);
 void controller(void);
 void sleepset(void);
+void sleepapply(void);
 void vblset(void);
 void fpsset(void);
 void brightset(void);
