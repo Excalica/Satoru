@@ -555,11 +555,16 @@ RECENT_TILENUM_SIZE = 128
  _m_ FF41_handler_3,4
  _m_ FF41_PC_4,4
  _m_ FF41_handler_4,4
+ _m_ FF41_PC_5,4
+ _m_ FF41_handler_5,4
+ _m_ FF41_PC_6,4
+ _m_ FF41_handler_6,4
  
  _m_ FF44_PC,4
  _m_ FF44_handler,4
  _m_ FF44_PC_2,4
  _m_ FF44_handler_2,4
+ _m_ ,48 @jr_wrap (lcd.s) and 8 free bytes: keeps xgb_ram/xgb_hram's offsets valid immediates
 
 			@gbz80.s (wram_globals7)
 	_m_ xgb_ram,0x2000
