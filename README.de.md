@@ -6,9 +6,9 @@
 
 [English](README.md) | **Deutsch** | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Aktuell: v0.30.0** – [Release-Notes](RELEASE_NOTES.md#deutsch) (English, Deutsch, Español, Français, Italiano)
+**Aktuell: v0.30.1** – [Release-Notes](RELEASE_NOTES.md#deutsch) (English, Deutsch, Español, Français, Italiano)
 
-Satoru ist ein Game-Boy- und Game-Boy-Color-Emulator für den Game Boy Advance, Version 0.30.0. Ziel ist
+Satoru ist ein Game-Boy- und Game-Boy-Color-Emulator für den Game Boy Advance, Version 0.30.1. Ziel ist
 hohe Kompatibilität, ohne den GBA langsamer zu machen: Jede Änderung wird in Rechenzeit gemessen.
 Pixelgenaue Darstellung ist kein Ziel.
 
@@ -50,10 +50,11 @@ Pixelgenaue Darstellung ist kein Ziel.
   allen dreien wird das Bild per Software in eine Bitmap gezeichnet, doppelt gepuffert (kein Bildreißen),
   und nur geänderte Zeilen werden neu gezeichnet. Beim Öffnen der Anzeige-Einstellungen weist ein Hinweis
   darauf hin, dass nur einige Spiele damit flüssig laufen (A schließt ihn nach 2 Sekunden). Geschwindigkeit
-  im Vollbild (Auto, je Spiel 10.000 Bilder mit festem Tastenplan): Tetris, Link's Awakening DX 100 %; Super
-  Mario Land 2 95 %; Pokémon Gold, Silber und Kristall etwa 93 %; Super Mario Bros. Deluxe 93 %; Pokémon Rot
-  und Blau 91 %; LEGO Racers, Polished Crystal etwa 89 %; Gex 88 %; Mickey's Racing Adventure 85 %; Croc 2
-  84 %; Rayman 2 75 %. Über 224 Spiele im Mittel 81 % (Normalmodus: 94 %).
+  im Vollbild (Auto, je Spiel 10.000 Bilder mit festem Tastenplan, aus der Auslastung der GBA, 58 Spiele):
+  im Mittel 94,9 % (v0.30.0: 89,7 %; Normalmodus 97,8 %), 41 der 58 in Echtzeit (v0.30.0: 28), darunter
+  Pokémon Gold, Blau und Kristall, Polished Crystal, Link's Awakening DX, Tetris, Donkey Kong Country, Rayman,
+  Mario Tennis und Beach'n Ball. Die langsamsten sind auch im Normalmodus langsam: Alone in the Dark: The New
+  Nightmare 59 %, European Super League 68 %, F-1 World Grand Prix II 69 %.
 - **Anzeige -> Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15**: wie oft das Vollbild ein Bild zeichnet. Auto
   zeichnet jedes 2. Bild, solange das Spiel mithält, und jedes 4., wenn es zurückliegt. Weniger Bilder
   lassen dem Spiel mehr Zeit (Pokémon Gold beim Spielen: 67 % bei 60, 88 % bei 30, 92 % bei 20, 93 % bei 15
@@ -197,7 +198,7 @@ Bildschirm in mGBA ausgeführt (`tools/gbtest/runtests.py`):
 | rtc3test (MBC3-Uhr) | 1/3 |
 | **Gesamt** | **206/916** |
 
-Gemessen mit v0.30.0; die Ergebnisse sind dieselben wie in v0.12a bis v0.20.2.
+Gemessen mit v0.30.1; die Ergebnisse sind dieselben wie in v0.12a bis v0.30.0.
 
 Blargg cpu_instrs besteht. Die meisten übrigen Tests brauchen taktgenaues Timing innerhalb einer Zeile,
 das Satoru zugunsten der Geschwindigkeit nicht nachbildet. Bei rtc3test bestehen alle Logikprüfungen;

@@ -6,9 +6,9 @@
 
 [English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | **Français** | [Italiano](README.it.md)
 
-**Version actuelle : v0.30.0** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
+**Version actuelle : v0.30.1** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
 
-Satoru est un émulateur Game Boy et Game Boy Color pour la Game Boy Advance, version 0.30.0. L'objectif
+Satoru est un émulateur Game Boy et Game Boy Color pour la Game Boy Advance, version 0.30.1. L'objectif
 est une compatibilité élevée sans ralentir la GBA : chaque modification est mesurée en temps CPU. Un rendu
 parfait au pixel près n'est pas un objectif.
 
@@ -53,11 +53,12 @@ parfait au pixel près n'est pas un objectif.
   façon dans les deux sens. Dans les trois cas l'image est dessinée par logiciel dans un bitmap, en double
   tampon (pas de déchirement), et seules les lignes qui ont changé sont redessinées. A l'ouverture
   d'Affichage, un avertissement indique que seuls quelques jeux tournent de façon fluide (A le ferme après 2
-  secondes). Vitesse en plein écran (Auto, 10 000 images par jeu avec un plan de touches fixe) : Tetris,
-  Link's Awakening DX 100 % ; Super Mario Land 2 95 % ; Pokémon Or, Argent et Cristal environ 93 % ; Super
-  Mario Bros. Deluxe 93 % ; Pokémon Rouge et Bleu 91 % ; LEGO Racers, Polished Crystal environ 89 % ; Gex 88
-  % ; Mickey's Racing Adventure 85 % ; Croc 2 84 % ; Rayman 2 75 %. Sur 224 jeux, 81 % en moyenne (mode
-  normal : 94 %).
+  secondes). Vitesse en plein écran (Auto, 10 000 images
+  par jeu avec un plan de touches fixe, d'après la charge de la GBA, 58 jeux) : 94,9 % en moyenne (v0.30.0 :
+  89,7 % ; mode normal 97,8 %), 41 des 58 en temps réel (v0.30.0 : 28), dont Pokémon Or, Bleu et Cristal,
+  Polished Crystal, Link's Awakening DX, Tetris, Donkey Kong Country, Rayman, Mario Tennis et Beach'n Ball.
+  Les plus lents le sont aussi en mode normal : Alone in the Dark: The New Nightmare 59 %, European Super
+  League 68 %, F-1 World Grand Prix II 69 %.
 - **Affichage -> Plein ecran, ips : Auto / 60 / 30 / 20 / 15** : à quelle fréquence le plein écran dessine
   une image. Auto dessine une image sur 2 tant que le jeu suit et une sur 4 quand il est en retard. Moins
   d'images laissent plus de temps au jeu (Pokémon Or en jeu : 67 % à 60, 88 % à 30, 92 % à 20, 93 % à 15 et
@@ -202,7 +203,7 @@ exécutée sans interface dans mGBA (`tools/gbtest/runtests.py`) :
 | rtc3test (horloge MBC3) | 1/3 |
 | **Total** | **206/916** |
 
-Mesuré avec v0.30.0 ; les résultats sont les mêmes qu'en v0.12a à v0.20.2.
+Mesuré avec v0.30.1 ; les résultats sont les mêmes qu'en v0.12a à v0.30.0.
 
 Blargg cpu_instrs réussit. La plupart des autres tests demandent une synchronisation exacte au cycle près
 à l'intérieur d'une ligne, que Satoru n'émule pas au profit de la vitesse. Dans rtc3test, toutes les

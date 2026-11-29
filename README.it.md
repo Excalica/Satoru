@@ -6,9 +6,9 @@
 
 [English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | **Italiano**
 
-**Versione attuale: v0.30.0** – [note di rilascio](RELEASE_NOTES.md#italiano) (English, Deutsch, Español, Français, Italiano)
+**Versione attuale: v0.30.1** – [note di rilascio](RELEASE_NOTES.md#italiano) (English, Deutsch, Español, Français, Italiano)
 
-Satoru è un emulatore di Game Boy e Game Boy Color per Game Boy Advance, versione 0.30.0. L'obiettivo
+Satoru è un emulatore di Game Boy e Game Boy Color per Game Boy Advance, versione 0.30.1. L'obiettivo
 è un'alta compatibilità senza rallentare il GBA: ogni modifica viene misurata in tempo di CPU. Un output
 perfetto al pixel non è un obiettivo.
 
@@ -52,10 +52,10 @@ perfetto al pixel non è un obiettivo.
   viene disegnata via software in una bitmap, con doppio buffer (niente tearing), e solo le linee cambiate
   vengono ridisegnate. All'apertura di Schermo un avviso ricorda che solo alcuni giochi girano fluidi (A lo
   chiude dopo 2 secondi). Velocità a schermo intero (Auto, 10.000 fotogrammi per gioco con un piano di tasti
-  fisso): Tetris, Link's Awakening DX 100 %; Super Mario Land 2 95 %; Pokémon Oro, Argento e Cristallo circa
-  93 %; Super Mario Bros. Deluxe 93 %; Pokémon Rosso e Blu 91 %; LEGO Racers, Polished Crystal circa 89 %;
-  Gex 88 %; Mickey's Racing Adventure 85 %; Croc 2 84 %; Rayman 2 75 %. Su 224 giochi, 81 % in media
-  (modalità normale: 94 %).
+  fisso, dal carico del GBA, 58 giochi): 94,9 % in media (v0.30.0: 89,7 %; modalità normale 97,8 %), 41 dei
+  58 in tempo reale (v0.30.0: 28), tra cui Pokémon Oro, Blu e Cristallo, Polished Crystal, Link's Awakening
+  DX, Tetris, Donkey Kong Country, Rayman, Mario Tennis e Beach'n Ball. I più lenti lo sono anche in modalità
+  normale: Alone in the Dark: The New Nightmare 59 %, European Super League 68 %, F-1 World Grand Prix II 69 %.
 - **Schermo -> Intera, fps: Auto / 60 / 30 / 20 / 15**: ogni quanto lo schermo intero disegna un fotogramma.
   Auto ne disegna uno ogni 2 finché il gioco tiene il passo e uno ogni 4 quando è in ritardo. Meno
   fotogrammi lasciano più tempo al gioco (Pokémon Oro durante il gioco: 67 % a 60, 88 % a 30, 92 % a 20, 93
@@ -199,7 +199,7 @@ eseguita senza interfaccia in mGBA (`tools/gbtest/runtests.py`):
 | rtc3test (orologio MBC3) | 1/3 |
 | **Totale** | **206/916** |
 
-Misurato con v0.30.0; i risultati sono gli stessi dalla v0.12a alla v0.20.2.
+Misurato con v0.30.1; i risultati sono gli stessi dalla v0.12a alla v0.30.0.
 
 Blargg cpu_instrs viene superato. La maggior parte degli altri test richiede una temporizzazione esatta al
 ciclo all'interno di una linea, che Satoru non emula a favore della velocità. In rtc3test tutti i

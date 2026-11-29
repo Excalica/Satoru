@@ -6,9 +6,9 @@
 
 **English** | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Latest: v0.30.0** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
+**Latest: v0.30.1** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
 
-Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.30.0. The goal is high
+Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.30.1. The goal is high
 compatibility without making the GBA slower: every change is measured in CPU time. Pixel-perfect output is
 not a goal.
 
@@ -47,11 +47,12 @@ not a goal.
   *Full 4:3* is 213x160 in the middle with black bars at the sides; *Full 10:9* is the Game Boy's own shape,
   177x160, scaled the same both ways. In all three the picture is drawn in software into a bitmap, double
   buffered (no tearing), and only lines that changed are drawn again. When Display opens, a note says that
-  only some games run smoothly with them (A closes it after 2 seconds). Speed in full screen (Auto, 10,000
-  frames per game with a fixed key plan): Tetris, Link's Awakening DX 100 %; Super Mario Land 2 95 %;
-  Pokémon Gold, Silver and Crystal about 93 %; Super Mario Bros. Deluxe 93 %; Pokémon Red and Blue 91 %;
-  LEGO Racers, Polished Crystal about 89 %; Gex 88 %; Mickey's Racing Adventure 85 %; Croc 2 84 %; Rayman 2
-  75 %. Over 224 games: 81 % on average (normal mode: 94 %).
+  only some games run smoothly with them (A closes it after 2 seconds). Speed in full screen (Auto, 10,000 frames
+  per game with a fixed key plan, from the GBA's load, 58 games): 94.9 % on average (v0.30.0: 89.7 %; normal
+  mode 97.8 %), 41 of the 58 in real time (v0.30.0: 28), among them Pokémon Gold, Blue and Crystal, Polished
+  Crystal, Link's Awakening DX, Tetris, Donkey Kong Country, Rayman, Mario Tennis and Beach'n Ball. The
+  slowest are slow in normal mode too: Alone in the Dark: The New Nightmare 59 %, European Super League 68 %,
+  F-1 World Grand Prix II 69 %.
 - **Display -> Full screen fps: Auto / 60 / 30 / 20 / 15**: how often full screen draws a frame. Auto draws
   every 2nd frame while the game keeps up and every 4th while it is behind. Fewer frames leave more time to
   the game (Pokémon Gold while playing: 67 % at 60, 88 % at 30, 92 % at 20, 93 % at 15 and with Auto; normal
@@ -190,7 +191,7 @@ headless in mGBA (`tools/gbtest/runtests.py`):
 | rtc3test (MBC3 clock) | 1/3 |
 | **Total** | **206/916** |
 
-Measured with v0.30.0; the results are the same as in v0.12a to v0.20.2.
+Measured with v0.30.1; the results are the same as in v0.12a to v0.30.0.
 
 Blargg cpu_instrs passes. Most other tests need cycle-exact timing within a line, which Satoru doesn't
 emulate in favour of speed. In rtc3test all logic checks pass; the timing measurements are off by one DIV
