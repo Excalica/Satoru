@@ -6,6 +6,50 @@
 
 ## English
 
+### v0.31.0 (2026-11-29)
+
+**New main menu**
+- The main menu is now two pages of tiles, each a picture with its name: Left/Right go from tile to tile and on to the other page, Up/Down change the row, A opens a tile, B closes the menu. Behind the tiles are the menus you know.
+- New menu **Buttons** (autofire A and B, swap A/B); the tiles Palette and Language act at once.
+- In all menus Left/Right now step a value back and forward (before: jump 10 entries). In the palette list B goes back to the palette you had, A takes the new one.
+- The palette editor sits around the game picture, so the game stays visible while you edit.
+- Menu font: i and j have their dot; palette names fit the line. The full screen note when Display opens is gone.
+
+**Faster**
+- Full screen: lines without sprites are skipped when only the sprites change, changed tiles in the maps are found faster, the finished picture is copied from fast memory and the per-line registers are no longer written twice. 41 games, every 2nd frame drawn: GBA load -3.7 % in the median, Donkey Kong Country -18 %, Pokémon Pinball -13 %, Super Mario Land -7 %, Zelda Oracle of Ages -7 %, Hugo -6 %, the Pokémon games -4 to -5 %.
+- Normal mode: a frame whose line registers are the same as in the frame before is not written again (median -1.4 %, Link's Awakening DX -5 %).
+- Wait loops that Satoru now recognises and skips: Tomb Raider (all four versions; 71 -> 89 % speed), Les Visiteurs (86 -> 99 %, full screen 74 -> 97 %), Penta Dragon and Aretha II (full screen).
+- Game-specific: Heroes of Might and Magic (79 -> 94 %), Popeye (J) (77 -> 100 %), Dragon Warrior III (GBA load -15 %).
+- MBC1: writing the same bank number again no longer rebuilds the memory map; Yu-Gi-Oh! Duel Monsters (J) 87 -> 99 %.
+- HDMA status reads run from fast memory: Donkey Kong Country -8 %, A Bug's Life -6 %, Atlantis -5 %, Hugo -4 % GBA load.
+
+**Fixed**
+- Full screen: Mario Tennis' scrolling banner was drawn shifted and twice.
+- Full 4:3 and Full 10:9 stayed black in a few cases where Full showed the picture.
+
+**Notes**
+- Test ROMs: 206/916, as before. Saves of older versions are taken over as they are.
+- 47 games ran 10,000 frames each against v0.30.1 (normal and full screen): none slower, none stuck.
+- Games that depend on how fast the GBA works (European Super League and others) can take another course with the same buttons. That is not an error.
+
+**Downloads**
+
+| File | For |
+|---|---|
+| `satoru_v0.31.0.gba` | all flash carts |
+| `satoru_v0.31.0_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.31.0_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.31.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.31.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.31.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.31.0_rumble.gba` | carts with rumble on GPIO pin 3 |
+| `satoru_v0.31.0_batteryless_carts.gba` | repro carts with SRAM but no save battery |
+
+**Known issues**
+- After switching from a full screen mode back to Normal (L+Left or Display -> Screen), the picture can show wrong tiles (Shantae, Donkey Kong Country, Moorhuhn 2).
+- In games that scroll a lot, full screen is still slower than normal mode: Normal is the faster choice there.
+- Not yet tested on real hardware: the brightness of the menu tiles over the darkened game, the batteryless build's flash writes, the multiboot builds with the new menu.
+
 ### v0.30.1 (2026-11-29)
 
 **Full screen much faster**
@@ -359,6 +403,50 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### v0.31.0 (29.11.2026)
+
+**Neues Hauptmenü**
+- Das Hauptmenü besteht jetzt aus zwei Seiten mit Kacheln, jede mit Bild und Namen: Links/Rechts gehen von Kachel zu Kachel und auf die andere Seite, Hoch/Runter wechseln die Reihe, A öffnet eine Kachel, B schließt das Menü. Hinter den Kacheln liegen die bekannten Menüs.
+- Neues Menü **Tasten** (Dauerfeuer A und B, A/B tauschen); die Kacheln Palette und Sprache wirken sofort.
+- In allen Menüs stellen Links/Rechts einen Wert jetzt zurück und vor (vorher: 10 Einträge springen). In der Palettenliste kehrt B zur bisherigen Palette zurück, A übernimmt die neue.
+- Der Paletteneditor liegt um das Spielbild herum, das Spiel bleibt beim Bearbeiten sichtbar.
+- Menüschrift: i und j haben ihren Punkt; Palettennamen passen in die Zeile. Der Vollbild-Hinweis beim Öffnen von Anzeige entfällt.
+
+**Schneller**
+- Vollbild: Zeilen ohne Sprites werden übersprungen, wenn sich nur die Sprites ändern, geänderte Kacheln in den Maps werden schneller gefunden, das fertige Bild wird aus schnellem Speicher kopiert und die Zeilenregister werden nicht mehr doppelt geschrieben. 41 Spiele, jedes 2. Bild gezeichnet: GBA-Auslastung im Median -3,7 %, Donkey Kong Country -18 %, Pokémon Pinball -13 %, Super Mario Land -7 %, Zelda Oracle of Ages -7 %, Hugo -6 %, die Pokémon-Spiele -4 bis -5 %.
+- Normalmodus: Ein Bild, dessen Zeilenregister denen des vorigen gleichen, wird nicht noch einmal geschrieben (Median -1,4 %, Link's Awakening DX -5 %).
+- Warteschleifen, die Satoru jetzt erkennt und überspringt: Tomb Raider (alle vier Fassungen; 71 -> 89 % Tempo), Les Visiteurs (86 -> 99 %, Vollbild 74 -> 97 %), Penta Dragon und Aretha II (Vollbild).
+- Spielspezifisch: Heroes of Might and Magic (79 -> 94 %), Popeye (J) (77 -> 100 %), Dragon Warrior III (GBA-Auslastung -15 %).
+- MBC1: Dieselbe Banknummer erneut zu schreiben baut die Speicherzuordnung nicht mehr neu auf; Yu-Gi-Oh! Duel Monsters (J) 87 -> 99 %.
+- HDMA-Statusabfragen laufen aus schnellem Speicher: Donkey Kong Country -8 %, Das große Krabbeln -6 %, Atlantis -5 %, Hugo -4 % GBA-Auslastung.
+
+**Behoben**
+- Vollbild: Das Laufband von Mario Tennis wurde verschoben und doppelt gezeichnet.
+- Vollbild 4:3 und 10:9 blieben in einigen Fällen schwarz, in denen Vollbild das Bild zeigte.
+
+**Hinweise**
+- Test-ROMs: 206/916, wie bisher. Spielstände älterer Versionen werden unverändert übernommen.
+- 47 Spiele liefen je 10.000 Bilder gegen v0.30.1 (normal und Vollbild): keines langsamer, keines hängt.
+- Spiele, die davon abhängen, wie schnell die GBA arbeitet (European Super League u. a.), können bei gleichen Tasten einen anderen Verlauf nehmen. Das ist kein Fehler.
+
+**Downloads**
+
+| Datei | Für |
+|---|---|
+| `satoru_v0.31.0.gba` | alle Flash-Module |
+| `satoru_v0.31.0_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.31.0_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.31.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.31.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.31.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.31.0_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+| `satoru_v0.31.0_batteryless_carts.gba` | Repro-Module mit SRAM, aber ohne Batterie |
+
+**Bekannte Probleme**
+- Nach dem Zurückschalten von einem Vollbildmodus auf Normal (L+Links oder Anzeige -> Bild) kann das Bild falsche Kacheln zeigen (Shantae, Donkey Kong Country, Moorhuhn 2).
+- In Spielen, die viel scrollen, ist das Vollbild weiterhin langsamer als der Normalmodus: Normal ist dort die schnellere Wahl.
+- Noch nicht auf echter Hardware getestet: die Helligkeit der Menükacheln über dem abgedunkelten Spiel, das Flash-Schreiben des Batteryless-Builds, die Multiboot-Builds mit dem neuen Menü.
 
 ### v0.30.1 (29.11.2026)
 
@@ -714,6 +802,50 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### v0.31.0 (29/11/2026)
+
+**Nuevo menú principal**
+- El menú principal son ahora dos páginas de mosaicos, cada uno con imagen y nombre: Izquierda/Derecha pasan de mosaico en mosaico y a la otra página, Arriba/Abajo cambian de fila, A abre un mosaico, B cierra el menú. Detrás de los mosaicos están los menús de siempre.
+- Nuevo menú **Botones** (autodisparo A y B, intercambiar A/B); los mosaicos Paleta e Idioma actúan al momento.
+- En todos los menús Izquierda/Derecha cambian ahora un valor hacia atrás y hacia delante (antes: saltar 10 entradas). En la lista de paletas B vuelve a la paleta anterior y A toma la nueva.
+- El editor de paletas rodea la imagen del juego, que sigue visible mientras editas.
+- Fuente del menú: la i y la j tienen su punto; los nombres de paleta caben en la línea. Desaparece el aviso de pantalla completa al abrir Imagen.
+
+**Más rápido**
+- Pantalla completa: las líneas sin sprites se saltan cuando solo cambian los sprites, los mosaicos cambiados de los mapas se encuentran antes, la imagen terminada se copia desde memoria rápida y los registros por línea ya no se escriben dos veces. 41 juegos, dibujando 1 de cada 2 fotogramas: carga de la GBA -3,7 % de mediana, Donkey Kong Country -18 %, Pokémon Pinball -13 %, Super Mario Land -7 %, Zelda Oracle of Ages -7 %, Hugo -6 %, los juegos de Pokémon -4 a -5 %.
+- Modo normal: un fotograma cuyos registros por línea son iguales a los del anterior no se vuelve a escribir (mediana -1,4 %, Link's Awakening DX -5 %).
+- Bucles de espera que Satoru reconoce ahora y salta: Tomb Raider (las cuatro versiones; 71 -> 89 % de velocidad), Les Visiteurs (86 -> 99 %, pantalla completa 74 -> 97 %), Penta Dragon y Aretha II (pantalla completa).
+- Específico de juegos: Heroes of Might and Magic (79 -> 94 %), Popeye (J) (77 -> 100 %), Dragon Warrior III (carga de la GBA -15 %).
+- MBC1: volver a escribir el mismo número de banco ya no reconstruye el mapa de memoria; Yu-Gi-Oh! Duel Monsters (J) 87 -> 99 %.
+- Las lecturas del estado de HDMA corren desde memoria rápida: Donkey Kong Country -8 %, Bichos -6 %, Atlantis -5 %, Hugo -4 % de carga de la GBA.
+
+**Corregido**
+- Pantalla completa: el rótulo deslizante de Mario Tennis se dibujaba desplazado y doble.
+- Completa 4:3 y 10:9 se quedaban en negro en algunos casos en que Completa mostraba la imagen.
+
+**Notas**
+- ROM de prueba: 206/916, como antes. Las partidas guardadas de versiones anteriores se conservan tal cual.
+- 47 juegos se ejecutaron 10.000 fotogramas cada uno frente a v0.30.1 (normal y pantalla completa): ninguno más lento, ninguno colgado.
+- Los juegos que dependen de la velocidad de la GBA (European Super League y otros) pueden tomar otro curso con los mismos botones. No es un error.
+
+**Descargas**
+
+| Archivo | Para |
+|---|---|
+| `satoru_v0.31.0.gba` | todos los cartuchos flash |
+| `satoru_v0.31.0_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.31.0_everdrive_SATR.gba` | EverDrive GBA con código de juego SATR – build de prueba |
+| `satoru_v0.31.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.31.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.31.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de prueba |
+| `satoru_v0.31.0_rumble.gba` | cartuchos con vibración en el pin GPIO 3 |
+| `satoru_v0.31.0_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila |
+
+**Problemas conocidos**
+- Tras volver de un modo de pantalla completa a Normal (L+Izquierda o Imagen -> Imagen), la imagen puede mostrar mosaicos incorrectos (Shantae, Donkey Kong Country, Moorhuhn 2).
+- En juegos con mucho desplazamiento, la pantalla completa sigue siendo más lenta que el modo normal: allí Normal es la opción más rápida.
+- Aún sin probar en hardware real: el brillo de los mosaicos del menú sobre el juego oscurecido, la escritura en flash de la versión batteryless, las versiones multiboot con el nuevo menú.
+
 ### v0.30.1 (29/11/2026)
 
 **Pantalla completa mucho más rápida**
@@ -1068,6 +1200,50 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### v0.31.0 (29/11/2026)
+
+**Nouveau menu principal**
+- Le menu principal est désormais composé de deux pages de tuiles, chacune avec une image et son nom : Gauche/Droite passent de tuile en tuile et à l'autre page, Haut/Bas changent de rangée, A ouvre une tuile, B ferme le menu. Derrière les tuiles se trouvent les menus habituels.
+- Nouveau menu **Boutons** (tir automatique A et B, inverser A/B) ; les tuiles Palette et Langue agissent aussitôt.
+- Dans tous les menus, Gauche/Droite font maintenant reculer et avancer une valeur (avant : saut de 10 entrées). Dans la liste des palettes, B revient à la palette d'avant, A prend la nouvelle.
+- L'éditeur de palette entoure l'image du jeu, qui reste visible pendant la modification.
+- Police du menu : le i et le j ont leur point ; les noms de palette tiennent sur la ligne. L'avertissement plein écran à l'ouverture d'Écran disparaît.
+
+**Plus rapide**
+- Plein écran : les lignes sans sprites sont sautées quand seuls les sprites changent, les tuiles modifiées des cartes sont trouvées plus vite, l'image terminée est copiée depuis la mémoire rapide et les registres par ligne ne sont plus écrits deux fois. 41 jeux, une image sur deux dessinée : charge de la GBA -3,7 % en médiane, Donkey Kong Country -18 %, Pokémon Pinball -13 %, Super Mario Land -7 %, Zelda Oracle of Ages -7 %, Hugo -6 %, les jeux Pokémon -4 à -5 %.
+- Mode normal : une image dont les registres par ligne sont les mêmes que dans la précédente n'est pas réécrite (médiane -1,4 %, Link's Awakening DX -5 %).
+- Boucles d'attente que Satoru reconnaît et saute désormais : Tomb Raider (les quatre versions ; 71 -> 89 % de vitesse), Les Visiteurs (86 -> 99 %, plein écran 74 -> 97 %), Penta Dragon et Aretha II (plein écran).
+- Propre à certains jeux : Heroes of Might and Magic (79 -> 94 %), Popeye (J) (77 -> 100 %), Dragon Warrior III (charge de la GBA -15 %).
+- MBC1 : réécrire le même numéro de banque ne reconstruit plus la carte mémoire ; Yu-Gi-Oh! Duel Monsters (J) 87 -> 99 %.
+- Les lectures d'état HDMA s'exécutent depuis la mémoire rapide : Donkey Kong Country -8 %, 1001 pattes -6 %, Atlantide -5 %, Hugo -4 % de charge de la GBA.
+
+**Corrigé**
+- Plein écran : le bandeau défilant de Mario Tennis était dessiné décalé et en double.
+- Plein écran 4:3 et 10:9 restaient noirs dans quelques cas où Plein écran montrait l'image.
+
+**Remarques**
+- ROM de test : 206/916, comme avant. Les sauvegardes des versions précédentes sont reprises telles quelles.
+- 47 jeux ont tourné 10 000 images chacun face à v0.30.1 (normal et plein écran) : aucun plus lent, aucun bloqué.
+- Les jeux qui dépendent de la vitesse de la GBA (European Super League et d'autres) peuvent suivre un autre déroulement avec les mêmes touches. Ce n'est pas une erreur.
+
+**Téléchargements**
+
+| Fichier | Pour |
+|---|---|
+| `satoru_v0.31.0.gba` | toutes les cartouches flash |
+| `satoru_v0.31.0_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.31.0_everdrive_SATR.gba` | EverDrive GBA avec le code de jeu SATR – build de test |
+| `satoru_v0.31.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.31.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.31.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.31.0_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+| `satoru_v0.31.0_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile |
+
+**Problèmes connus**
+- Après le retour d'un mode plein écran à Normal (L+Gauche ou Écran -> Écran), l'image peut montrer des tuiles erronées (Shantae, Donkey Kong Country, Moorhuhn 2).
+- Dans les jeux qui défilent beaucoup, le plein écran reste plus lent que le mode normal : Normal est alors le choix le plus rapide.
+- Pas encore testé sur du vrai matériel : la luminosité des tuiles du menu sur le jeu assombri, l'écriture en flash de la version batteryless, les versions multiboot avec le nouveau menu.
+
 ### v0.30.1 (29/11/2026)
 
 **Plein écran bien plus rapide**
@@ -1421,6 +1597,50 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### v0.31.0 (29/11/2026)
+
+**Nuovo menu principale**
+- Il menu principale è ora composto da due pagine di riquadri, ognuno con immagine e nome: Sinistra/Destra passano da un riquadro all'altro e all'altra pagina, Su/Giù cambiano riga, A apre un riquadro, B chiude il menu. Dietro i riquadri ci sono i menu di sempre.
+- Nuovo menu **Tasti** (autofuoco A e B, scambiare A/B); i riquadri Colori e Lingua agiscono subito.
+- In tutti i menu Sinistra/Destra ora spostano un valore indietro e avanti (prima: salto di 10 voci). Nell'elenco delle palette B torna alla palette precedente, A prende la nuova.
+- L'editor delle palette sta intorno all'immagine del gioco, che resta visibile mentre si modifica.
+- Carattere del menu: la i e la j hanno il loro punto; i nomi delle palette entrano nella riga. L'avviso dello schermo intero all'apertura di Schermo non c'è più.
+
+**Più veloce**
+- Schermo intero: le righe senza sprite vengono saltate quando cambiano solo gli sprite, i riquadri modificati delle mappe si trovano prima, l'immagine finita viene copiata dalla memoria veloce e i registri per riga non vengono più scritti due volte. 41 giochi, disegnando un fotogramma su due: carico del GBA -3,7 % di mediana, Donkey Kong Country -18 %, Pokémon Pinball -13 %, Super Mario Land -7 %, Zelda Oracle of Ages -7 %, Hugo -6 %, i giochi Pokémon da -4 a -5 %.
+- Modalità normale: un fotogramma i cui registri per riga sono uguali a quelli del precedente non viene riscritto (mediana -1,4 %, Link's Awakening DX -5 %).
+- Cicli di attesa che Satoru ora riconosce e salta: Tomb Raider (tutte e quattro le versioni; 71 -> 89 % di velocità), Les Visiteurs (86 -> 99 %, schermo intero 74 -> 97 %), Penta Dragon e Aretha II (schermo intero).
+- Specifici per gioco: Heroes of Might and Magic (79 -> 94 %), Popeye (J) (77 -> 100 %), Dragon Warrior III (carico del GBA -15 %).
+- MBC1: riscrivere lo stesso numero di banco non ricostruisce più la mappa di memoria; Yu-Gi-Oh! Duel Monsters (J) 87 -> 99 %.
+- Le letture dello stato HDMA girano dalla memoria veloce: Donkey Kong Country -8 %, A Bug's Life -6 %, Atlantis -5 %, Hugo -4 % di carico del GBA.
+
+**Corretto**
+- Schermo intero: la scritta scorrevole di Mario Tennis veniva disegnata spostata e doppia.
+- Intera 4:3 e 10:9 restavano nere in alcuni casi in cui Intera mostrava l'immagine.
+
+**Note**
+- ROM di test: 206/916, come prima. I salvataggi delle versioni precedenti vengono mantenuti così come sono.
+- 47 giochi hanno girato 10.000 fotogrammi ciascuno contro v0.30.1 (normale e schermo intero): nessuno più lento, nessuno bloccato.
+- I giochi che dipendono dalla velocità del GBA (European Super League e altri) possono prendere un altro corso con gli stessi tasti. Non è un errore.
+
+**Download**
+
+| File | Per |
+|---|---|
+| `satoru_v0.31.0.gba` | tutte le cartucce flash |
+| `satoru_v0.31.0_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.31.0_everdrive_SATR.gba` | EverDrive GBA con codice gioco SATR – build di test |
+| `satoru_v0.31.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.31.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.31.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.31.0_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+| `satoru_v0.31.0_batteryless_carts.gba` | cartucce repro con SRAM ma senza batteria |
+
+**Problemi noti**
+- Dopo il ritorno da una modalità a schermo intero a Normale (L+Sinistra o Schermo -> Immagine), l'immagine può mostrare riquadri errati (Shantae, Donkey Kong Country, Moorhuhn 2).
+- Nei giochi che scorrono molto, lo schermo intero resta più lento della modalità normale: lì Normale è la scelta più veloce.
+- Non ancora provato su hardware reale: la luminosità dei riquadri del menu sopra il gioco scurito, la scrittura in flash della versione batteryless, le versioni multiboot con il nuovo menu.
 
 ### v0.30.1 (29/11/2026)
 
