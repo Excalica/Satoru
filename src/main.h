@@ -45,6 +45,7 @@ int save_sram_CF(char* sramname);
 void jump_to_rommenu(void) NORETURN;
 void rommenu(void);
 u8 *findrom2(int n);
+u32 gb_rom_size(const u8 *p);
 u8 *findrom(int n);
 int drawmenu(int sel);
 int getinput(void);

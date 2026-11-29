@@ -855,7 +855,120 @@ mbc6_erased:	@an 8KB flash bank, erased
 	.popsection
 
 @----------------------------------------------------------------------------
-mmm01init:
+@----------------------------------------------------------------------------
+@Sachen multicarts (4-in-1 4B-001..009, 8-in-1): $0000-$1FFF base bank and $4000-$5FFF bank mask,
+@both only while the $2000-$3FFF bank has bits 4-5 set; the masked base bank is also the
+@$0000-$3FFF bank. Most scramble the address of $0100-$01FF reads (the header and the code
+@after the entry point; the boot ROM's logo check unlocks them on hardware, Satoru starts
+@unlocked): the bank 0 copy in VRAM (cache.c sachen_copy0) holds that page unscrambled.
+@mapperdata: 0 base bank, 1 mask, 2 last $2000-$3FFF write, 3 1 = scrambled, 5 bank in the copy
+@----------------------------------------------------------------------------
+sachen_entry:
+	.word 0x5AC,sachen_init
+sachen_kind:	@in: r3 = ROM header page. out: r0 = 1 scrambled Sachen, 2 Sachen logo, 0 other
+	ldr r0,[r3,#0x104]		@(main.c sachen_header: the same)
+	ldr r12,=0x6666EDCE		@the plain Nintendo logo: no
+	cmp r0,r12
+	moveq r0,#0
+	bxeq lr
+	ldrb r0,[r3,#0x104]		@Nintendo logo, scrambled (the boot ROM reads it from +$80)
+	cmp r0,#0xCE
+	ldreqb r0,[r3,#0x144]
+	cmpeq r0,#0xED
+	ldreqb r0,[r3,#0x114]
+	cmpeq r0,#0x66
+	moveq r0,#1
+	bxeq lr
+	ldrb r0,[r3,#0x184]		@the same at $0180 (Sachen's colour carts)
+	cmp r0,#0xCE
+	ldreqb r0,[r3,#0x1C4]
+	cmpeq r0,#0xED
+	ldreqb r0,[r3,#0x194]
+	cmpeq r0,#0x66
+	moveq r0,#1
+	bxeq lr
+	ldr r0,[r3,#0x104]		@Sachen's own logo, not scrambled (8-in-1)
+	ldr r12,=0x00C0E77C
+	cmp r0,r12
+	moveq r0,#2
+	movne r0,#0
+	bx lr
+sachen_init:
+	.word sachen_W0,sachen_W1,sachen_W2,void
+	stmfd sp!,{r3,lr}
+	ldr_ r3,rombase
+	bl sachen_kind
+	strb_ r0,mapperdata+3
+	mov r0,#0
+	bl sachen_load0
+	ldmfd sp!,{r3,pc}
+sachen_W0:	@$0000-$1FFF: base bank
+	ldrb_ r1,mapperdata+2
+	and r1,r1,#0x30
+	cmp r1,#0x30
+	movne pc,lr
+	strb_ r0,mapperdata
+	ldrb_ r1,mapperdata+1
+	and r0,r0,r1
+	b sachen_map0
+sachen_W1:	@$2000-$3FFF: bank, its masked bits from the base bank
+	ands r0,r0,#0xFF
+	moveq r0,#1
+	strb_ r0,mapperdata+2
+sachen_bank1:
+	ldrb_ r0,mapperdata+2
+	cmp r0,#0
+	moveq r0,#1
+	ldrb_ r1,mapperdata+1
+	bic r0,r0,r1
+	ldrb_ r2,mapperdata
+	and r2,r2,r1
+	orr r0,r0,r2
+	b_long map4567_
+sachen_W2:	@$4000-$5FFF: mask
+	ldrb_ r1,mapperdata+2
+	and r1,r1,#0x30
+	cmp r1,#0x30
+	movne pc,lr
+	strb_ r0,mapperdata+1
+	str lr,[sp,#-4]!
+	bl sachen_bank1
+	ldr lr,[sp],#4
+	ldrb_ r0,mapperdata
+	ldrb_ r1,mapperdata+1
+	and r0,r0,r1
+sachen_map0:	@r0 = $0000-$3FFF bank: copy it to the bank 0 copy in VRAM if it isn't there
+	ldr_ r1,rommask
+	and r0,r0,r1,lsr#14
+	ldrb_ r1,mapperdata+5
+	cmp r0,r1
+	beq sachen_map0_
+sachen_load0:	@r0 = bank: copy it (unscrambled) and map it
+	strb_ r0,mapperdata+5
+	stmfd sp!,{r0,r3,addy,lr}
+	cmp r0,#0
+	ldreq_ r0,rombase		@(INSTANT_PAGES[0] is the copy)
+	ldrne r1,=INSTANT_PAGES
+	ldrne r0,[r1,r0,lsl#2]
+	ldrb_ r1,mapperdata+3
+	and r1,r1,#1
+	blx_long sachen_copy0
+	ldmfd sp!,{r0,r3,addy,lr}
+sachen_map0_:
+	str_ r0,bank0
+	ldr r1,=INSTANT_PAGES
+	ldr r1,[r1]			@the copy (bank_1, cache.c)
+	str_ r1,memmap_tbl
+	str_ r1,memmap_tbl+4
+	str_ r1,memmap_tbl+8
+	str_ r1,memmap_tbl+12
+	b_long flush
+sachen_restore:	@after a state load: the bank in the copy is unknown
+	ldr_ r0,bank0
+	b sachen_load0
+	.ltorg
+
+mmm01init:
 mbc4init:
 @----------------------------------------------------------------------------
 	.word RamEnable,map4567_,void,void

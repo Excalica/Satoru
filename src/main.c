@@ -53,6 +53,48 @@ static u8 *skip_copier_header(u8 *p)
 	return p;
 }
 
+//Sachen multicarts (mappers.s sachen_kind): the logo scrambled (also at $0184), or Sachen's own logo
+static int sachen_header(const u8 *p)
+{
+	if (*(u32*)(p+0x104)==GB_LOGO_ID)
+		return 0;
+	return (p[0x104]==0xCE && p[0x144]==0xED && p[0x114]==0x66) ||
+		(p[0x184]==0xCE && p[0x1C4]==0xED && p[0x194]==0x66) ||
+		*(u32*)(p+0x104)==0x00C0E77C;
+}
+
+static int gb_header(const u8 *p)
+{
+	return *(u32*)(p+0x104)==GB_LOGO_ID || sachen_header(p);
+}
+
+static int header_checksum_ok(const u8 *p)
+{
+	int i, c=0;
+	for (i=0x134; i<0x14D; i++)
+		c=c-p[i]-1;
+	return (u8)c==p[0x14D];
+}
+
+//ROM size from the header. A Sachen header doesn't say (scrambled, or 32KB on the 8-in-1): up to
+//the next ROM's header (a plain one with its checksum: the banks inside a Sachen cart have
+//scrambled headers too), else 1MB (the last ROM; batteryless saves go after it).
+u32 gb_rom_size(const u8 *p)
+{
+	u32 s;
+	if (!sachen_header(p))
+		return 0x8000<<p[0x148];
+	for (s=0x8000; s<0x100000; s<<=1)
+	{
+		const u8 *n=p+s;
+		if (*(u32*)(n+0x104)!=GB_LOGO_ID && *(u32*)(n+0x304)==GB_LOGO_ID)
+			n+=512;
+		if (*(u32*)(n+0x104)==GB_LOGO_ID && header_checksum_ok(n))
+			return s;
+	}
+	return 0x100000;
+}
+
 //82048 is an upper bound on the save state size
 //The formula is an upper bound LZO estimate on worst case compression
 //#define WORSTCASE ((82048)+(82048)/64+16+4+64)
@@ -286,7 +328,6 @@ void C_entry()
 	if(!pogoshell)
 	#endif
 	{
-		int gbx_id=0x6666edce;
 		u8 *p;
 		u8 *q;
 
@@ -302,7 +343,7 @@ void C_entry()
 		#if USETRIM
 		if(*((u32*)p)==TRIM) p+=((u32*)p)[2];
 		#endif
-		if(*(u32*)(skip_copier_header(p)+0x104)!=gbx_id) {
+		if(!gb_header(skip_copier_header(p))) {
 			wantToSplash = true;
 			splashImage = (const u16*)textstart;
 			//splash();
@@ -326,10 +367,10 @@ void C_entry()
 			{
 				p=skip_copier_header(p);
 				q=p;
-				p+=(0x8000<<(*(p+0x148)));
+				p+=gb_rom_size(p);
 			}
 			i++;
-		} while (*(u32*)(q+0x104)==gbx_id);
+		} while (gb_header(q));
 		roms=i;
 		#if FLASHCART
 		if (!batteryless_init((u32)p))
@@ -679,11 +720,11 @@ u8 *findrom2(int n)
 		else
 		{
 			p=skip_copier_header(p);
-			p+=(0x8000<<(*(p+0x148)));
+			p+=gb_rom_size(p);
 		}
 #else
 		p=skip_copier_header(p);
-		p+=(0x8000<<(*(p+0x148)));
+		p+=gb_rom_size(p);
 #endif
 	}
 #if USETRIM

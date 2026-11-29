@@ -288,6 +288,10 @@ AfterLoadState:
 	cmp r0,#0x20			@MBC6: its two ROM and two RAM windows
 	bleq_long mbc6_restore
 	bl_long tama5_afterload	@(TAMA5: its own $A000-$BFFF handlers)
+	ldr_ r0,writemem_tbl
+	ldr r1,=sachen_W0
+	cmp r0,r1
+	bleq_long sachen_restore	@Sachen: bank 0 back into the VRAM copy, unscrambled
 	
 	adr_ r2,cpuregs
 	stmia r2,{gb_flg-gb_pc,gb_sp}

@@ -69,6 +69,60 @@ u8 *make_instant_pages(u8* rom_base)
 void init_cache() {}
 #endif
 
+static int sachen_unscramble(int a)
+{
+	return (a&0xFFAC) | ((a&0x40)>>6) | ((a&0x10)>>3) | ((a&0x02)<<3) | ((a&0x01)<<6);
+}
+
+//Scrambled Sachen carts check the logo tiles the boot ROM left in VRAM against a table (else they
+//wait forever). The boot ROM reads the logo while the cart is still locked: from $0180-$01B3,
+//scrambled. Satoru starts without a boot ROM: make those tiles (and the (R) and the map) here.
+extern u32 DIRTY_TILE_BITS[];
+void sachen_boot_logo(const u8 *rom)
+{
+	static const u8 reg[8]={0x3C,0x42,0xB9,0xA5,0xB9,0xA5,0x42,0x3C};
+	u8 *v=XGB_VRAM+0x10;
+	int i, j;
+	for (i=0; i<48; i++)
+	{
+		int b=rom[sachen_unscramble((0x104+i)|0x80)];
+		for (j=0; j<2; j++)
+		{
+			int n=(j ? b : b>>4) & 15, k, r=0;
+			for (k=3; k>=0; k--)
+				r=(r<<2) | (((n>>k)&1)*3);
+			v[0]=v[2]=r;
+			v+=4;
+		}
+	}
+	for (i=0; i<8; i++)
+		XGB_VRAM[0x190+i*2]=reg[i];
+	for (i=0; i<12; i++)
+	{
+		XGB_VRAM[0x1904+i]=i+1;
+		XGB_VRAM[0x1924+i]=i+13;
+	}
+	XGB_VRAM[0x1910]=0x19;
+	memset(DIRTY_TILE_BITS, 0xFF, 48);
+	memset(dirty_map_words, 0xFF, 64);
+}
+
+//Sachen multicarts (mappers.s): bank 0 copy with another 16KB bank, its $0100-$01FF page
+//unscrambled on scrambled carts (address bits 0<->6 and 1<->4 swapped). VRAM: 16-bit writes.
+void sachen_copy0(const u8 *src, int scrambled)
+{
+	int i;
+	memcpy32(bank_1, src, 16384+CRAP_AMOUNT);
+	if (scrambled)
+	{
+		u16 *d = (u16*)(bank_1 + 0x100);
+		for (i = 0; i < 256; i += 2)
+		{
+			d[i>>1] = src[sachen_unscramble(0x100+i)] | (src[sachen_unscramble(0x101+i)] << 8);
+		}
+	}
+}
+
 #if MOVIEPLAYER
 
 void init_cache()

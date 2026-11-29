@@ -183,7 +183,7 @@ int SendMBImageToClient(void) {
 
 //	if(pogoshell) romsize=48+16+(*(u8*)(findrom(romnum)+48+4))*16*1024+(*(u8*)(findrom(romnum)+48+5))*8*1024;  //need to read this from ROM
 //	else romsize=48+*(u32*)(findrom(romnum)+32);
-	romsize = (0x8000 << (*(findrom(romnum)+0x148)));
+	romsize = gb_rom_size(findrom(romnum));
 	if(emusize1+romsize>192*1024) return 3;
 	
 	totalsize = emusize1+emusize2+romsize;

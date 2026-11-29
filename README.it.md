@@ -182,6 +182,8 @@ palette restano invariati. Il font del menu non ha dieresi né accenti, quindi v
   vuota.
 - TAMA5 (Tamagotchi 3) con orologio: conservato nel salvataggio e aggiornato all'accensione con l'orologio
   della cartuccia GBA, se ne ha uno.
+- Multicartucce Sachen (4-in-1 da 4B-001 a 4B-009, 8-in-1): la loro intestazione cifrata e il logo di
+  avvio che controllano. Captain Knick-Knack sulla 4B-008 non parte ancora.
 
 ## Compatibilità
 

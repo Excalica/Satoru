@@ -198,6 +198,11 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
         moveq r4,#1
         movne r4,#0
 
+	bl_long sachen_kind	@scrambled Sachen cart: its header isn't readable, plain GB
+	cmp r0,#1
+	moveq r4,#0
+	moveq r5,#0
+
 	@check what GB type we want:
 	@0 = GB
 	@1 = perfer SGB over GBC
@@ -334,6 +339,16 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 @	bl FixRealBios
 @	bl mapBIOS_		;01=BIOS
 
+	bl_long sachen_kind	@Sachen: no cart RAM, up to 1MB of ROM (the header can't say)
+	cmp r0,#0
+	beq 2f
+	mov r0,#0
+	strb_ r0,sramsize
+	str_ r0,rammask
+	ldr r1,=0xFFFFF
+	str_ r1,rommask
+	b 3f
+2:
 	ldrb r0,[r3,#0x147]	@get mbc#
 	cmp r0,#0xFC		@Pocket Camera, TAMA5, HuC-3, HuC-1: RAM + battery
 	movhs r0,#3
@@ -341,6 +356,7 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	movhi r0,#0
 	adr r1,mbcflagstbl
 	ldrb r0,[r1,r0]		@get mbc flags.
+3:
 	
 	@autoborderstate == 1 overrides the flags, we want NO SRAM while we're getting the SGB border
 	@-----
@@ -432,6 +448,10 @@ dont_use_true_sram:
 	mov gb_pc,#0		@(eliminates any encodePC errors during mapper*init)
 	str_ gb_pc,lastbank
 
+	bl_long sachen_kind
+	cmp r0,#0
+	ldrne r1,=sachen_entry+8
+	bne lc1
 	ldrb r0,[r3,#0x147]	@get mapper#
 				@lookup mapper*init
 	adr r1,mappertbl
@@ -466,6 +486,11 @@ lc1:				@call mapper*init
 	#endif
 
 	bl emu_reset		@reset everything else
+	ldr_ r3,rombase
+	bl_long sachen_kind
+	cmp r0,#1
+	ldreq_ r0,rombase
+	blxeq_long sachen_boot_logo	@scrambled Sachen cart: the logo the boot ROM leaves in VRAM
 	ldr r0,=get_saved_sram
 	mov lr,pc
 	bx r0

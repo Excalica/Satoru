@@ -1463,7 +1463,7 @@ void go_multiboot()
 	int key;
 	
 	rom_addr=(u8*)findrom(selectedrom);
-	romsize = (0x8000 << (*(rom_addr+0x148)));
+	romsize = gb_rom_size(rom_addr);
 	if (romsize>max_mb_size)
 	{
 		cls(1);
@@ -1505,7 +1505,7 @@ void go_multiboot()
 
 	src=(u8*)findrom(selectedrom);
 	dest=ewram_start;
-	romsize = (0x8000 << (*(src+0x148)));
+	romsize = gb_rom_size(src);
 	
 	size=max_multiboot_size;
 	if (romsize>size)
