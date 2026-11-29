@@ -565,6 +565,95 @@ _EB_dw3:@	Dragon Warrior 3 RNG
 	add gb_pc,gb_pc,#2
 	fetch (154 * 4)
 
+_EB_popeye:	@Popeye (J) multiply at 0692 (hack_popeye): runs the loop natively a pass at a time,
+	@with Satoru's cycle cost per pass, so interrupts come at the same instruction as
+	@without the hack: a pass that would cross the line end starts as the GB code does
+	@(ld a,($FFA4) here, the rest interpreted) and comes back to _EC_popeye at the loop
+	@head (069A). Costs: setup 44, pass 160 (bit clear) or 228, the last pass 4 less
+@----------------------------------------------------------------------------
+	bic gb_de,gb_de,#0x00FF0000
+	orr gb_de,gb_de,#0x00100000	@ld e,16
+	subs r0,cycles,#44*CYCLE
+	addmi gb_pc,gb_pc,#1		@the setup crosses the line end: interpret from 0694
+	bmi 9f
+	mov cycles,r0
+	ldr r12,=XGB_HRAM-0xFF80+0xFFA4
+	mov r0,#0
+	strb r0,[r12,#8]		@($FFAD:$FFAC) = 0
+	strb r0,[r12,#9]
+	mov gb_a,#0				@sub a
+	mov gb_flg,#PSR_Z|PSR_n
+	ldr gb_hl,=0xFFAD0000
+	add gb_pc,gb_pc,#0x069B-0x0693	@as if at the loop head, its opcode fetched
+@----------------------------------------------------------------------------
+_EC_popeye:	@Popeye (J) multiply loop head at 069A (ld a,($FFA4) there)
+@----------------------------------------------------------------------------
+	ldr r12,=XGB_HRAM-0xFF80+0xFFA4
+	ldrb r0,[r12,#0]		@X = ($FFA5:$FFA4)
+	ldrb r1,[r12,#1]
+	orr r0,r0,r1,lsl#8
+	ldrb r1,[r12,#4]		@Y = ($FFA9:$FFA8)
+	ldrb r2,[r12,#5]
+	orr r1,r1,r2,lsl#8
+	ldrb r2,[r12,#8]		@sum = ($FFAD:$FFAC)
+	ldrb r12,[r12,#9]
+	orr r2,r2,r12,lsl#8
+	mov lr,gb_de,lsr#16
+	and lr,lr,#0xFF			@E passes to go
+1:	tst r0,#1
+	moveq r12,#160
+	movne r12,#228
+	cmp lr,#1
+	subeq r12,r12,#4
+	subs r12,cycles,r12,lsl#CYC_SHIFT
+	bmi 8f					@this pass crosses the line end
+	mov cycles,r12
+	tst r0,#1
+	moveq gb_a,#0			@ld a,($FFA4) \ and 1
+	addne r2,r2,r1			@add/adc: ($FFAD:$FFAC) += Y, A = the high byte
+	movne r2,r2,lsl#16
+	movne r2,r2,lsr#16
+	movne gb_a,r2,lsr#8
+	movne gb_a,gb_a,lsl#24
+	mov r0,r0,lsr#1			@srl/rr ($FFA5:$FFA4)
+	mov gb_flg,#PSR_n		@dec e: n, h if E's low nibble was 0, z
+	tst lr,#0x0F
+	orreq gb_flg,gb_flg,#PSR_h
+	tst r1,#0x8000			@sla/rl ($FFA9:$FFA8): C = bit 15
+	orrne gb_flg,gb_flg,#PSR_C
+	mov r1,r1,lsl#17
+	mov r1,r1,lsr#16
+	ldr gb_hl,=0xFFA90000
+	subs lr,lr,#1
+	orreq gb_flg,gb_flg,#PSR_Z
+	bne 1b
+	add gb_pc,gb_pc,#0x06BE-0x069B	@pop hl \ pop de \ ret
+	mov r12,#0
+	b 7f
+8:	add gb_pc,gb_pc,#0x069C-0x069B	@ld a,($FFA4) as the GB code, then the rest of the pass
+	mov gb_a,r0,lsl#24
+	mov r12,#12
+7:	stmfd sp!,{r12}
+	ldr r12,=XGB_HRAM-0xFF80+0xFFA4
+	strb r0,[r12,#0]
+	mov r0,r0,lsr#8
+	strb r0,[r12,#1]
+	strb r1,[r12,#4]
+	mov r1,r1,lsr#8
+	strb r1,[r12,#5]
+	strb r2,[r12,#8]
+	mov r2,r2,lsr#8
+	strb r2,[r12,#9]
+	bic gb_de,gb_de,#0x00FF0000
+	orr gb_de,gb_de,lr,lsl#16
+	ldmfd sp!,{r12}
+	subs cycles,cycles,r12,lsl#CYC_SHIFT
+	ldrplb r0,[gb_pc],#1
+	ldrpl pc,[gb_optbl,r0,lsl#2]
+	ldr_ pc,nexttimeout
+9:	fetch 8
+	.ltorg
+
 _EB_drymouth:
 	@hack for drymouth
 	add gb_pc,gb_pc,#0x11
@@ -762,6 +851,7 @@ hack_table:
 	.word hack_rampoll		@die maus
 	.word hack_cphlpoll		@evel knievel
 	.word hack_heroes		@heroes of might and magic
+	.word hack_popeye		@popeye (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -783,6 +873,7 @@ hack_game_names:
 	.asciz "DIE MAUS VEBVOD"	@waits for $C7E7 with ld a,(nnnn) / or a / jr z,-6
 	.asciz "EVEL KNIEVLAEVP"	@waits for $FF96 to change with cp (hl) / jr z,-3
 	.asciz "HEROES M&M"		@2C8D: waits for its interrupt counting passes nothing reads
+	.asciz "POPEYE"			@0690: 16x16 multiply in HRAM with CB shifts on (hl)
 	.byte 0
 	.align 2
 	
@@ -929,6 +1020,37 @@ hack_heroes:	@2C8D: ld a,($C50D) \ or a \ jr z,+9 \ ...($C507)>=($C506) exits \ 
 	ldr r1,=0x2C9E
 	bl _pokevram
 	b hack_done
+
+hack_popeye:	@0690: push de \ push hl \ ld e,16 \ ($FFAC)=0 \ 16 times: if ($FFA4)&1: ($FFAC)+=($FFA8)
+	@\ srl/rr ($FFA5/A4) \ sla/rl ($FFA8/A9) \ dec e \ pop hl \ pop de \ ret: 58% of Popeye's time
+	ldr_ r2,memmap_tbl+0
+	add r2,r2,#0x0600
+	add r2,r2,#0x0092
+	adr r12,.L_popeye_bytes
+	mov r1,#0
+0:	ldrb r0,[r2,r1]
+	ldrb r3,[r12,r1]
+	cmp r0,r3
+	bne hack_done
+	add r1,r1,#1
+	cmp r1,#44
+	bne 0b
+	mov r0,#0xEB
+	ldr r1,=0x0692
+	bl _pokevram
+	ldr r1,=_EB_popeye
+	str r1,[r10,r0,lsl#2]
+	mov r0,#0xEC
+	ldr r1,=0x069A
+	bl _pokevram
+	ldr r1,=_EC_popeye
+	str r1,[r10,r0,lsl#2]
+	b hack_done
+.L_popeye_bytes:	@0692-06BD
+	.byte 0x1E,0x10,0x21,0xAC,0xFF,0x97,0x22,0x77,0xF0,0xA4,0xE6,0x01,0x28,0x0B,0x21,0xAC
+	.byte 0xFF,0xF0,0xA8,0x86,0x22,0xF0,0xA9,0x8E,0x77,0x21,0xA5,0xFF,0xCB,0x3E,0x2B,0xCB
+	.byte 0x1E,0x21,0xA8,0xFF,0xCB,0x26,0x23,0xCB,0x16,0x1D,0x20,0xDC
+	.align 2
 
 hack_conker:
 	@enable RAM address mode for speed hacks
