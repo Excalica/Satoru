@@ -2353,6 +2353,27 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	ldr r1,=hblankfptr
 	str r0,[r1]
 	bl fs_iotbl_off			@the I/O write handlers as normal (bgp_reset below: FF69)
+	adr_ addy,bigbuffer		@the per-line BG registers of the tile display, which
+	ldmia addy,{r1-r4}		@tobuffer (lcd.s) does not write in this mode: every line
+	mov r5,r4			@as the registers are now, in both buffers, for the frames
+	mov r6,r4			@shown until the game runs again
+	mov r7,r4
+	ldr_ r8,ui_border_cnt_bic
+	tst r8,#0xFF000000
+	beq 0f
+	bic r3,r3,r8
+	ldr_ r8,ui_border_cnt_orr
+	orr r3,r3,r8
+	tst r8,#0x0000FF00
+	ldrne_ r6,ui_border_scroll2
+	ldr_ r7,ui_border_scroll3
+0:	ldr_ r0,bigbufferbase
+	ldr_ r1,bigbufferbase2
+	mov r8,#144
+0:	stmia r0!,{r2-r7}
+	stmia r1!,{r2-r7}
+	subs r8,r8,#1
+	bne 0b
 	mov r1,#0xFFFFFFFF
 	ldr r0,=DIRTY_TILE_BITS
 	mov r2,#48

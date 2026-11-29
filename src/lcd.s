@@ -2202,9 +2202,14 @@ tobuffer:
 	ldr_ r7,ui_border_scroll3
 0:	
 	mov r8,r0
-	
-	
-	
+	ldr_ addy,scanlinehook		@full screen (fullscreen.s) shows none of this: its lines
+	ldr lr,=full_line_hook		@are not written (144 lines of 6 words to EWRAM a frame,
+	cmp addy,lr			@5,800 cycles), only counted
+	ldrne lr,=fs_idle_hook
+	cmpne addy,lr
+	addeq r1,r1,r0,lsl#3
+	addeq r1,r1,r0,lsl#4
+	beq 2f
 1:
 	stmia r1!,{r2,r3,r4,r5,r6,r7}
 	subs r0,r0,#1
