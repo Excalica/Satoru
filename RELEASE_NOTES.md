@@ -6,6 +6,49 @@
 
 ## English
 
+### v0.9-rc1 (2026-11-29)
+
+The first release candidate on the way to 1.0: from here on the focus is on stability, not on new features. Please report anything that worked in v0.32.0 and doesn't any more.
+
+**New**
+- **ROM builder**: makes the playable ROM (Satoru + your games) without a command line. As a page for the browser (`tools/rombuilder/satoru-rom-builder.html`, works offline) and as a program for Windows (with a window), Linux and macOS (see the downloads).
+
+**Faster**
+- Austin Powers - Oh Behave!: 83.8 -> 87.8 % speed (full screen 79.0 -> 82.4 %). It reads the LCD status from five places in turn; Satoru now remembers six instead of four.
+- Thunderbirds: 80.7 -> 84.0 % (full screen 63.1 -> 65.2 %). Its colour palette writes during the drawing of a line are now handled from fast memory.
+- Sabrina - The Animated Series: Zapped!: 96.4 -> 97.8 % (full screen 92.1 -> 93.3 %).
+
+**Fixed**
+- Sachen 4B-008: Captain Knick-Knack restarted itself right after its title. A pending interrupt now waits for the instruction after EI, as on hardware.
+
+**Notes**
+- Test ROMs: 206/916, as before. Saves of older versions are taken over as they are.
+- Version numbers: after v0.32.0 the numbering counts towards 1.0; v0.9-rc1 is newer than v0.32.0.
+- The Windows program is not signed yet: Windows shows "unknown publisher" on the first start.
+
+**Downloads**
+
+| File | For |
+|---|---|
+| `satoru_v0.9-rc1.gba` | all flash carts |
+| `satoru_v0.9-rc1_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.9-rc1_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.9-rc1_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.9-rc1_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.9-rc1_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.9-rc1_rumble.gba` | carts with rumble on GPIO pin 3 |
+| `satoru_v0.9-rc1_batteryless_carts.gba` | repro carts with SRAM but no save battery |
+| `satoru-rom-builder_v0.9-rc1_windows.zip` | ROM builder for Windows |
+| `satoru-rom-builder_v0.9-rc1_linux_x64.tar.gz` | ROM builder for Linux (x64) |
+| `satoru-rom-builder_v0.9-rc1_linux_arm64.tar.gz` | ROM builder for Linux (ARM64) |
+| `satoru-rom-builder_v0.9-rc1_macos_intel.tar.gz` | ROM builder for macOS (Intel) – not tried yet |
+| `satoru-rom-builder_v0.9-rc1_macos_arm.tar.gz` | ROM builder for macOS (Apple Silicon) – not tried yet |
+
+**Known issues**
+- In games that scroll a lot, full screen is still slower than normal mode: Normal is the faster choice there.
+- European Super League runs at 77 % speed (full screen 69 %).
+- Not yet tested on real hardware: multiboot (MBoot) with the new menu, and the batteryless build's flash writes. Feedback welcome (see the README).
+
 ### v0.32.0 (2026-11-29)
 
 **New**
@@ -434,6 +477,49 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### v0.9-rc1 (29.11.2026)
+
+Der erste Release-Kandidat auf dem Weg zu 1.0: Ab jetzt geht es um Stabilität, nicht um neue Funktionen. Bitte meldet alles, was in v0.32.0 lief und jetzt nicht mehr.
+
+**Neu**
+- **ROM Builder**: erstellt das spielbare ROM (Satoru + eure Spiele) ohne Kommandozeile. Als Seite für den Browser (`tools/rombuilder/satoru-rom-builder.html`, läuft auch offline) und als Programm für Windows (mit Fenster), Linux und macOS (siehe Downloads).
+
+**Schneller**
+- Austin Powers - Oh Behave!: 83,8 -> 87,8 % Tempo (Vollbild 79,0 -> 82,4 %). Das Spiel liest den LCD-Status abwechselnd an fünf Stellen; Satoru merkt sich jetzt sechs statt vier.
+- Thunderbirds: 80,7 -> 84,0 % (Vollbild 63,1 -> 65,2 %). Seine Palettenschreibzugriffe während des Zeilenaufbaus laufen jetzt aus schnellem Speicher.
+- Sabrina - The Animated Series: Zapped!: 96,4 -> 97,8 % (Vollbild 92,1 -> 93,3 %).
+
+**Behoben**
+- Sachen 4B-008: Captain Knick-Knack startete sich direkt nach dem Titelbild neu. Ein anstehender Interrupt wartet jetzt wie auf der Hardware den Befehl nach EI ab.
+
+**Hinweise**
+- Test-ROMs: 206/916, wie bisher. Spielstände älterer Versionen werden unverändert übernommen.
+- Versionsnummern: Nach v0.32.0 zählt die Nummerierung auf 1.0 zu; v0.9-rc1 ist neuer als v0.32.0.
+- Das Windows-Programm ist noch nicht signiert: Windows zeigt beim ersten Start „Unbekannter Herausgeber“.
+
+**Downloads**
+
+| Datei | Für |
+|---|---|
+| `satoru_v0.9-rc1.gba` | alle Flash-Module |
+| `satoru_v0.9-rc1_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.9-rc1_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.9-rc1_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.9-rc1_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.9-rc1_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.9-rc1_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+| `satoru_v0.9-rc1_batteryless_carts.gba` | Repro-Module mit SRAM, aber ohne Batterie |
+| `satoru-rom-builder_v0.9-rc1_windows.zip` | ROM Builder für Windows |
+| `satoru-rom-builder_v0.9-rc1_linux_x64.tar.gz` | ROM Builder für Linux (x64) |
+| `satoru-rom-builder_v0.9-rc1_linux_arm64.tar.gz` | ROM Builder für Linux (ARM64) |
+| `satoru-rom-builder_v0.9-rc1_macos_intel.tar.gz` | ROM Builder für macOS (Intel) – noch nicht ausprobiert |
+| `satoru-rom-builder_v0.9-rc1_macos_arm.tar.gz` | ROM Builder für macOS (Apple Silicon) – noch nicht ausprobiert |
+
+**Bekannte Probleme**
+- In Spielen, die viel scrollen, ist das Vollbild weiterhin langsamer als der Normalmodus: Normal ist dort die schnellere Wahl.
+- European Super League läuft mit 77 % Tempo (Vollbild 69 %).
+- Noch nicht auf echter Hardware getestet: Multiboot (MBoot) mit dem neuen Menü und das Flash-Schreiben des Batteryless-Builds. Rückmeldungen willkommen (siehe README).
 
 ### v0.32.0 (29.11.2026)
 
@@ -864,6 +950,49 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### v0.9-rc1 (29/11/2026)
+
+El primer candidato a versión en el camino hacia 1.0: a partir de ahora se trata de estabilidad, no de funciones nuevas. Por favor, informad de todo lo que funcionaba en v0.32.0 y ya no funciona.
+
+**Nuevo**
+- **ROM Builder**: crea la ROM jugable (Satoru + vuestros juegos) sin línea de comandos. Como página para el navegador (`tools/rombuilder/satoru-rom-builder.html`, funciona sin conexión) y como programa para Windows (con ventana), Linux y macOS (ver descargas).
+
+**Más rápido**
+- Austin Powers - Oh Behave!: 83,8 -> 87,8 % de velocidad (pantalla completa 79,0 -> 82,4 %). Lee el estado del LCD desde cinco sitios por turnos; Satoru recuerda ahora seis en lugar de cuatro.
+- Thunderbirds: 80,7 -> 84,0 % (pantalla completa 63,1 -> 65,2 %). Sus escrituras de paleta durante el dibujo de una línea se tratan ahora desde memoria rápida.
+- Sabrina - The Animated Series: Zapped!: 96,4 -> 97,8 % (pantalla completa 92,1 -> 93,3 %).
+
+**Corregido**
+- Sachen 4B-008: Captain Knick-Knack se reiniciaba justo después del título. Una interrupción pendiente espera ahora a la instrucción que sigue a EI, como en el hardware.
+
+**Notas**
+- ROM de prueba: 206/916, como antes. Las partidas guardadas de versiones anteriores se conservan tal cual.
+- Números de versión: tras v0.32.0 la numeración cuenta hacia 1.0; v0.9-rc1 es más nueva que v0.32.0.
+- El programa de Windows aún no está firmado: Windows muestra "editor desconocido" en el primer arranque.
+
+**Descargas**
+
+| Archivo | Para |
+|---|---|
+| `satoru_v0.9-rc1.gba` | todos los cartuchos flash |
+| `satoru_v0.9-rc1_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.9-rc1_everdrive_SATR.gba` | EverDrive GBA con código de juego SATR – build de prueba |
+| `satoru_v0.9-rc1_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.9-rc1_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.9-rc1_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de prueba |
+| `satoru_v0.9-rc1_rumble.gba` | cartuchos con vibración en el pin GPIO 3 |
+| `satoru_v0.9-rc1_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila |
+| `satoru-rom-builder_v0.9-rc1_windows.zip` | ROM Builder para Windows |
+| `satoru-rom-builder_v0.9-rc1_linux_x64.tar.gz` | ROM Builder para Linux (x64) |
+| `satoru-rom-builder_v0.9-rc1_linux_arm64.tar.gz` | ROM Builder para Linux (ARM64) |
+| `satoru-rom-builder_v0.9-rc1_macos_intel.tar.gz` | ROM Builder para macOS (Intel) – aún sin probar |
+| `satoru-rom-builder_v0.9-rc1_macos_arm.tar.gz` | ROM Builder para macOS (Apple Silicon) – aún sin probar |
+
+**Problemas conocidos**
+- En juegos con mucho desplazamiento, la pantalla completa sigue siendo más lenta que el modo normal: allí Normal es la opción más rápida.
+- European Super League va al 77 % de velocidad (pantalla completa 69 %).
+- Aún sin probar en hardware real: el multiboot (MBoot) con el nuevo menú y la escritura en flash de la versión batteryless. Se agradecen comentarios (ver el README).
+
 ### v0.32.0 (29/11/2026)
 
 **Nuevo**
@@ -1293,6 +1422,49 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### v0.9-rc1 (29/11/2026)
+
+Le premier candidat à la version 1.0 : désormais l'accent est mis sur la stabilité, pas sur de nouvelles fonctions. Merci de signaler tout ce qui marchait en v0.32.0 et ne marche plus.
+
+**Nouveau**
+- **ROM Builder** : crée la ROM jouable (Satoru + vos jeux) sans ligne de commande. Sous forme de page pour le navigateur (`tools/rombuilder/satoru-rom-builder.html`, fonctionne hors ligne) et de programme pour Windows (avec fenêtre), Linux et macOS (voir les téléchargements).
+
+**Plus rapide**
+- Austin Powers - Oh Behave! : 83,8 -> 87,8 % de vitesse (plein écran 79,0 -> 82,4 %). Il lit l'état du LCD à cinq endroits tour à tour ; Satoru en retient maintenant six au lieu de quatre.
+- Thunderbirds : 80,7 -> 84,0 % (plein écran 63,1 -> 65,2 %). Ses écritures de palette pendant le dessin d'une ligne sont maintenant traitées depuis la mémoire rapide.
+- Sabrina - The Animated Series: Zapped! : 96,4 -> 97,8 % (plein écran 92,1 -> 93,3 %).
+
+**Corrigé**
+- Sachen 4B-008 : Captain Knick-Knack redémarrait juste après son titre. Une interruption en attente attend maintenant l'instruction qui suit EI, comme sur le matériel.
+
+**Remarques**
+- ROM de test : 206/916, comme avant. Les sauvegardes des versions précédentes sont reprises telles quelles.
+- Numéros de version : après v0.32.0 la numérotation compte vers 1.0 ; v0.9-rc1 est plus récente que v0.32.0.
+- Le programme Windows n'est pas encore signé : Windows affiche « éditeur inconnu » au premier lancement.
+
+**Téléchargements**
+
+| Fichier | Pour |
+|---|---|
+| `satoru_v0.9-rc1.gba` | toutes les cartouches flash |
+| `satoru_v0.9-rc1_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.9-rc1_everdrive_SATR.gba` | EverDrive GBA avec le code de jeu SATR – build de test |
+| `satoru_v0.9-rc1_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.9-rc1_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.9-rc1_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.9-rc1_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+| `satoru_v0.9-rc1_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile |
+| `satoru-rom-builder_v0.9-rc1_windows.zip` | ROM Builder pour Windows |
+| `satoru-rom-builder_v0.9-rc1_linux_x64.tar.gz` | ROM Builder pour Linux (x64) |
+| `satoru-rom-builder_v0.9-rc1_linux_arm64.tar.gz` | ROM Builder pour Linux (ARM64) |
+| `satoru-rom-builder_v0.9-rc1_macos_intel.tar.gz` | ROM Builder pour macOS (Intel) – pas encore essayé |
+| `satoru-rom-builder_v0.9-rc1_macos_arm.tar.gz` | ROM Builder pour macOS (Apple Silicon) – pas encore essayé |
+
+**Problèmes connus**
+- Dans les jeux qui défilent beaucoup, le plein écran reste plus lent que le mode normal : Normal est alors le choix le plus rapide.
+- European Super League tourne à 77 % de vitesse (plein écran 69 %).
+- Pas encore testé sur du vrai matériel : le multiboot (MBoot) avec le nouveau menu et l'écriture en flash de la version batteryless. Vos retours sont les bienvenus (voir le README).
+
 ### v0.32.0 (29/11/2026)
 
 **Nouveau**
@@ -1721,6 +1893,49 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### v0.9-rc1 (29/11/2026)
+
+Il primo candidato al rilascio verso la 1.0: da qui in poi conta la stabilità, non nuove funzioni. Segnalate tutto ciò che funzionava nella v0.32.0 e ora non più.
+
+**Novità**
+- **ROM Builder**: crea la ROM giocabile (Satoru + i vostri giochi) senza riga di comando. Come pagina per il browser (`tools/rombuilder/satoru-rom-builder.html`, funziona anche offline) e come programma per Windows (con finestra), Linux e macOS (vedi download).
+
+**Più veloce**
+- Austin Powers - Oh Behave!: 83,8 -> 87,8 % di velocità (schermo intero 79,0 -> 82,4 %). Legge lo stato dell'LCD da cinque punti a turno; Satoru ora ne ricorda sei invece di quattro.
+- Thunderbirds: 80,7 -> 84,0 % (schermo intero 63,1 -> 65,2 %). Le sue scritture di palette durante il disegno di una riga ora girano dalla memoria veloce.
+- Sabrina - The Animated Series: Zapped!: 96,4 -> 97,8 % (schermo intero 92,1 -> 93,3 %).
+
+**Corretto**
+- Sachen 4B-008: Captain Knick-Knack si riavviava subito dopo il titolo. Un interrupt in attesa ora aspetta l'istruzione dopo EI, come sull'hardware.
+
+**Note**
+- ROM di test: 206/916, come prima. I salvataggi delle versioni precedenti vengono mantenuti così come sono.
+- Numeri di versione: dopo la v0.32.0 la numerazione conta verso la 1.0; la v0.9-rc1 è più recente della v0.32.0.
+- Il programma per Windows non è ancora firmato: Windows mostra "autore sconosciuto" al primo avvio.
+
+**Download**
+
+| File | Per |
+|---|---|
+| `satoru_v0.9-rc1.gba` | tutte le cartucce flash |
+| `satoru_v0.9-rc1_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.9-rc1_everdrive_SATR.gba` | EverDrive GBA con codice gioco SATR – build di test |
+| `satoru_v0.9-rc1_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.9-rc1_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.9-rc1_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.9-rc1_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+| `satoru_v0.9-rc1_batteryless_carts.gba` | cartucce repro con SRAM ma senza batteria |
+| `satoru-rom-builder_v0.9-rc1_windows.zip` | ROM Builder per Windows |
+| `satoru-rom-builder_v0.9-rc1_linux_x64.tar.gz` | ROM Builder per Linux (x64) |
+| `satoru-rom-builder_v0.9-rc1_linux_arm64.tar.gz` | ROM Builder per Linux (ARM64) |
+| `satoru-rom-builder_v0.9-rc1_macos_intel.tar.gz` | ROM Builder per macOS (Intel) – non ancora provato |
+| `satoru-rom-builder_v0.9-rc1_macos_arm.tar.gz` | ROM Builder per macOS (Apple Silicon) – non ancora provato |
+
+**Problemi noti**
+- Nei giochi che scorrono molto, lo schermo intero resta più lento della modalità normale: lì Normale è la scelta più veloce.
+- European Super League gira al 77 % di velocità (schermo intero 69 %).
+- Non ancora provato su hardware reale: il multiboot (MBoot) con il nuovo menu e la scrittura in flash della versione batteryless. Commenti graditi (vedi il README).
 
 ### v0.32.0 (29/11/2026)
 
