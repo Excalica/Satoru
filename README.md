@@ -7,7 +7,8 @@
 **English** | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
 <p align="center">
-  <a href="docs/satoru_trailer.mp4"><img src="docs/satoru_trailer.jpg" alt="Satoru v0.9-rc1 trailer (4 minutes): click to watch" width="720"></a>
+  <a href="https://github.com/Excalica/Satoru/raw/main/docs/satoru_trailer.mp4"><img src="docs/satoru_trailer.jpg" alt="Satoru v0.9-rc1 trailer (4 minutes): click to download" width="720"></a>
+  <br><a href="https://github.com/Excalica/Satoru/raw/main/docs/satoru_trailer.mp4"><b>Download the trailer</b></a> (MP4, 4:00, 13 MB)
 </p>
 
 **Latest: v0.9-rc1** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
