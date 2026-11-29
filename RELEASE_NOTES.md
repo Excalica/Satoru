@@ -6,6 +6,37 @@
 
 ## English
 
+### v0.32.0 (2026-11-29)
+
+**New**
+- Sachen multicarts: the 4-in-1 carts 4B-001 to 4B-009 and the 8-in-1 are now found and start. Their scrambled header, the bank switching and the boot logo they check are handled.
+
+**Fixed**
+- After switching from a full screen mode back to Normal (L+Left), the picture showed wrong tiles (Shantae, Donkey Kong Country, Moorhuhn 2, Alice in Wonderland).
+- Autosleep: the saved setting now takes effect at power-on. Before, it always slept after 5 minutes, even with 30min or OFF chosen.
+- Autosleep is now OFF unless you switch it on. On some consoles with an IPS screen or LED mod the buttons can't wake the GBA from sleep: there, leave Autosleep OFF and don't use Sleep.
+
+**Notes**
+- Test ROMs: 206/916, as before. Saves of older versions are taken over as they are; an autosleep time saved before now really applies.
+
+**Downloads**
+
+| File | For |
+|---|---|
+| `satoru_v0.32.0.gba` | all flash carts |
+| `satoru_v0.32.0_everdrive.gba` | EverDrive GBA (game code RTCX) |
+| `satoru_v0.32.0_everdrive_SATR.gba` | EverDrive GBA with game code SATR – test build |
+| `satoru_v0.32.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.32.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.32.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – test build |
+| `satoru_v0.32.0_rumble.gba` | carts with rumble on GPIO pin 3 |
+| `satoru_v0.32.0_batteryless_carts.gba` | repro carts with SRAM but no save battery |
+
+**Known issues**
+- Sachen 4B-008: Captain Knick-Knack restarts itself; the other three games run.
+- In games that scroll a lot, full screen is still slower than normal mode: Normal is the faster choice there.
+- Not yet tested on real hardware: the brightness of the menu tiles over the darkened game, the batteryless build's flash writes, the multiboot builds with the new menu.
+
 ### v0.31.0 (2026-11-29)
 
 **New main menu**
@@ -403,6 +434,37 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### v0.32.0 (29.11.2026)
+
+**Neu**
+- Sachen-Multicarts: Die 4-in-1-Module 4B-001 bis 4B-009 und das 8-in-1 werden jetzt gefunden und starten. Ihr verschlüsselter Header, die Bankumschaltung und das Boot-Logo, das sie prüfen, werden behandelt.
+
+**Behoben**
+- Nach dem Zurückschalten von einem Vollbildmodus auf Normal (L+Links) zeigte das Bild falsche Kacheln (Shantae, Donkey Kong Country, Moorhuhn 2, Alice im Wunderland).
+- Auto-Ruhe: Die gespeicherte Einstellung wirkt jetzt nach dem Einschalten. Vorher schlief die GBA immer nach 5 Minuten, auch wenn 30min oder AUS gewählt war.
+- Auto-Ruhe ist jetzt AUS, bis du sie einschaltest. Auf manchen Konsolen mit IPS-Display- oder LED-Umbau können die Tasten die GBA nicht aus dem Ruhemodus wecken: dort Auto-Ruhe auf AUS lassen und Ruhe nicht benutzen.
+
+**Hinweise**
+- Test-ROMs: 206/916, wie bisher. Spielstände älterer Versionen werden unverändert übernommen; eine früher gespeicherte Auto-Ruhe-Zeit gilt jetzt wirklich.
+
+**Downloads**
+
+| Datei | Für |
+|---|---|
+| `satoru_v0.32.0.gba` | alle Flash-Module |
+| `satoru_v0.32.0_everdrive.gba` | EverDrive GBA (Spielcode RTCX) |
+| `satoru_v0.32.0_everdrive_SATR.gba` | EverDrive GBA mit Spielcode SATR – Testbuild |
+| `satoru_v0.32.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.32.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.32.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – Testbuild |
+| `satoru_v0.32.0_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+| `satoru_v0.32.0_batteryless_carts.gba` | Repro-Module mit SRAM, aber ohne Batterie |
+
+**Bekannte Probleme**
+- Sachen 4B-008: Captain Knick-Knack startet sich immer wieder neu; die anderen drei Spiele laufen.
+- In Spielen, die viel scrollen, ist das Vollbild weiterhin langsamer als der Normalmodus: Normal ist dort die schnellere Wahl.
+- Noch nicht auf echter Hardware getestet: die Helligkeit der Menükacheln über dem abgedunkelten Spiel, das Flash-Schreiben des Batteryless-Builds, die Multiboot-Builds mit dem neuen Menü.
 
 ### v0.31.0 (29.11.2026)
 
@@ -802,6 +864,37 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### v0.32.0 (29/11/2026)
+
+**Nuevo**
+- Multicartuchos de Sachen: los 4-in-1 4B-001 a 4B-009 y el 8-in-1 ahora se encuentran y arrancan. Se tratan su cabecera cifrada, el cambio de bancos y el logo de arranque que comprueban.
+
+**Corregido**
+- Tras volver de un modo de pantalla completa a Normal (L+Izquierda), la imagen mostraba mosaicos incorrectos (Shantae, Donkey Kong Country, Moorhuhn 2, Alicia en el país de las maravillas).
+- Autosuspension: el ajuste guardado ahora se aplica al encender. Antes la GBA siempre se dormía a los 5 minutos, aunque se hubiera elegido 30min o NO.
+- Autosuspension está ahora en NO hasta que la actives. En algunas consolas con pantalla IPS o modificación de LED los botones no pueden despertar a la GBA: ahí deja Autosuspension en NO y no uses Dormir.
+
+**Notas**
+- ROM de prueba: 206/916, como antes. Las partidas guardadas de versiones anteriores se conservan tal cual; un tiempo de autosuspensión guardado antes ahora se aplica de verdad.
+
+**Descargas**
+
+| Archivo | Para |
+|---|---|
+| `satoru_v0.32.0.gba` | todos los cartuchos flash |
+| `satoru_v0.32.0_everdrive.gba` | EverDrive GBA (código de juego RTCX) |
+| `satoru_v0.32.0_everdrive_SATR.gba` | EverDrive GBA con código de juego SATR – build de prueba |
+| `satoru_v0.32.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.32.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.32.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de prueba |
+| `satoru_v0.32.0_rumble.gba` | cartuchos con vibración en el pin GPIO 3 |
+| `satoru_v0.32.0_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila |
+
+**Problemas conocidos**
+- Sachen 4B-008: Captain Knick-Knack se reinicia solo; los otros tres juegos funcionan.
+- En juegos con mucho desplazamiento, la pantalla completa sigue siendo más lenta que el modo normal: allí Normal es la opción más rápida.
+- Aún sin probar en hardware real: el brillo de los mosaicos del menú sobre el juego oscurecido, la escritura en flash de la versión batteryless, las versiones multiboot con el nuevo menú.
+
 ### v0.31.0 (29/11/2026)
 
 **Nuevo menú principal**
@@ -1200,6 +1293,37 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### v0.32.0 (29/11/2026)
+
+**Nouveau**
+- Multicartouches Sachen : les 4-in-1 4B-001 à 4B-009 et le 8-in-1 sont maintenant trouvés et démarrent. Leur en-tête brouillé, le changement de banques et le logo de démarrage qu'ils vérifient sont gérés.
+
+**Corrigé**
+- Après le retour d'un mode plein écran à Normal (L+Gauche), l'image montrait des tuiles erronées (Shantae, Donkey Kong Country, Moorhuhn 2, Alice au pays des merveilles).
+- Veille auto : le réglage enregistré s'applique maintenant au démarrage. Avant, la GBA se mettait toujours en veille après 5 minutes, même avec 30min ou NON.
+- Veille auto est maintenant sur NON tant que vous ne l'activez pas. Sur certaines consoles avec écran IPS ou modification LED, les touches ne peuvent pas réveiller la GBA : laissez alors Veille auto sur NON et n'utilisez pas Veille.
+
+**Remarques**
+- ROM de test : 206/916, comme avant. Les sauvegardes des versions précédentes sont reprises telles quelles ; un délai de veille enregistré avant s'applique maintenant vraiment.
+
+**Téléchargements**
+
+| Fichier | Pour |
+|---|---|
+| `satoru_v0.32.0.gba` | toutes les cartouches flash |
+| `satoru_v0.32.0_everdrive.gba` | EverDrive GBA (code de jeu RTCX) |
+| `satoru_v0.32.0_everdrive_SATR.gba` | EverDrive GBA avec le code de jeu SATR – build de test |
+| `satoru_v0.32.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.32.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.32.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – build de test |
+| `satoru_v0.32.0_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+| `satoru_v0.32.0_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile |
+
+**Problèmes connus**
+- Sachen 4B-008 : Captain Knick-Knack redémarre tout seul ; les trois autres jeux fonctionnent.
+- Dans les jeux qui défilent beaucoup, le plein écran reste plus lent que le mode normal : Normal est alors le choix le plus rapide.
+- Pas encore testé sur du vrai matériel : la luminosité des tuiles du menu sur le jeu assombri, l'écriture en flash de la version batteryless, les versions multiboot avec le nouveau menu.
+
 ### v0.31.0 (29/11/2026)
 
 **Nouveau menu principal**
@@ -1597,6 +1721,37 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### v0.32.0 (29/11/2026)
+
+**Novità**
+- Multicartucce Sachen: le 4-in-1 da 4B-001 a 4B-009 e la 8-in-1 ora vengono trovate e partono. Sono gestiti la loro intestazione cifrata, il cambio di banco e il logo di avvio che controllano.
+
+**Corretto**
+- Dopo il ritorno da una modalità a schermo intero a Normale (L+Sinistra), l'immagine mostrava riquadri errati (Shantae, Donkey Kong Country, Moorhuhn 2, Alice nel paese delle meraviglie).
+- Sospensione auto: l'impostazione salvata ora vale all'accensione. Prima il GBA si sospendeva sempre dopo 5 minuti, anche con 30min o NO.
+- Sospensione auto ora è su NO finché non la attivi. Su alcune console con schermo IPS o modifica LED i tasti non riescono a risvegliare il GBA: lì lascia Sospensione auto su NO e non usare Sospeso.
+
+**Note**
+- ROM di test: 206/916, come prima. I salvataggi delle versioni precedenti vengono mantenuti così come sono; un tempo di sospensione salvato prima ora vale davvero.
+
+**Download**
+
+| File | Per |
+|---|---|
+| `satoru_v0.32.0.gba` | tutte le cartucce flash |
+| `satoru_v0.32.0_everdrive.gba` | EverDrive GBA (codice gioco RTCX) |
+| `satoru_v0.32.0_everdrive_SATR.gba` | EverDrive GBA con codice gioco SATR – build di test |
+| `satoru_v0.32.0_ezo.gba` | EZ-Flash Omega |
+| `satoru_v0.32.0_ezode.gba` | EZ-Flash Omega Definitive Edition |
+| `satoru_v0.32.0_superchis.gba` | SuperChis / SuperCard (SuperFW) – build di test |
+| `satoru_v0.32.0_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+| `satoru_v0.32.0_batteryless_carts.gba` | cartucce repro con SRAM ma senza batteria |
+
+**Problemi noti**
+- Sachen 4B-008: Captain Knick-Knack si riavvia da solo; gli altri tre giochi funzionano.
+- Nei giochi che scorrono molto, lo schermo intero resta più lento della modalità normale: lì Normale è la scelta più veloce.
+- Non ancora provato su hardware reale: la luminosità dei riquadri del menu sopra il gioco scurito, la scrittura in flash della versione batteryless, le versioni multiboot con il nuovo menu.
 
 ### v0.31.0 (29/11/2026)
 
