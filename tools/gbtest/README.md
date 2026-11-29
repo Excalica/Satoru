@@ -92,6 +92,30 @@ when the game switches its cart RAM off.
 
     python3 tools/gbtest/satorusave_test.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/gsave
 
+## Menu and screen modes
+
+    python3 tools/gbtest/uitest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out tools/gbtest/out/ui
+
+Drives the menu and the screen modes with the keys, as a player does, over cgb-acid2 and dmg-acid2,
+whose picture stands still: "as before" is checked to the pixel, and VRAM, sprites and the per-line
+buffers are read back. About 100 checks in 8 groups (`--only RE` picks groups); exit status 1 if one
+fails; about 3 minutes.
+
+| Group | What must hold |
+|---|---|
+| still | the ROM's picture stands still; the sprite cells are a copy of the BG tiles |
+| menu | open: the page's 8 tile pictures in the sprite cells, 32 tile sprites, sprites on in every line; closed: picture, sprite cells and per-line sprite bit as before |
+| pages | Right goes through every tile and round to the first page |
+| submenus | Display, Options, Speed, Keys: while the list shows, the tiles' sprites are gone and the game's sprite cells are back; B returns to the tiles |
+| language | the Lang tile steps through the 5 languages and back, each drawing other names |
+| modes | L+Left through Full, 4:3, 10:9 and back to Normal: Normal as before, the 16 one-colour tiles and the menu font's VRAM (both under full screen's memory) as before |
+| menu-full | the menu opened from full screen: tiles complete; closed: full screen as before; L+Left back to Normal as before |
+| screen-setting | Display -> Screen to Full and back to Normal with the menu: as with L+Left |
+
+Run it after any change to ui.c, fullscreen.s' enter/leave code, the sprite or window registers in
+lcd.s, or the VRAM layout. It finds the two faults of v0.30.1 to v0.31.0 (a grid of marks, and dots
+for a picture, in the normal screen after full screen) in builds that have them.
+
 ## Stack headroom (run after any change that adds IWRAM code or data)
 
     python3 tools/gbtest/stackcheck.py --emu satoru.gba --elf satoru.elf \

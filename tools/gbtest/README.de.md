@@ -97,6 +97,31 @@ Game-Boy-Spielstand (Modul-Dumps, EverDrive GB, Emulatoren); `satorusave_test.py
 
     python3 tools/gbtest/satorusave_test.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/gsave
 
+## Menü und Bildmodi
+
+    python3 tools/gbtest/uitest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out tools/gbtest/out/ui
+
+Bedient das Menü und die Bildmodi mit den Tasten, wie ein Spieler, über cgb-acid2 und dmg-acid2,
+deren Bild stillsteht: "wie vorher" wird pixelgenau geprüft, VRAM, Sprites und die Zeilenpuffer
+werden zurückgelesen. Etwa 100 Prüfungen in 8 Gruppen (`--only RE` wählt Gruppen); Exit-Status 1,
+wenn eine fehlschlägt; etwa 3 Minuten.
+
+| Gruppe | Was gelten muss |
+|---|---|
+| still | das Bild des ROMs steht still; die Sprite-Zellen sind eine Kopie der BG-Kacheln |
+| menu | offen: die 8 Kachelbilder der Seite in den Sprite-Zellen, 32 Kachel-Sprites, Sprites in jeder Zeile an; geschlossen: Bild, Sprite-Zellen und Sprite-Bit pro Zeile wie vorher |
+| pages | Rechts geht durch alle Kacheln und wieder zur ersten Seite |
+| submenus | Display, Options, Speed, Keys: solange die Liste steht, sind die Kachel-Sprites weg und die Sprite-Zellen des Spiels zurück; B führt zu den Kacheln |
+| language | die Kachel Lang schaltet durch die 5 Sprachen und zurück, jede zeichnet andere Namen |
+| modes | L+Links durch Full, 4:3, 10:9 und zurück auf Normal: Normal wie vorher, die 16 einfarbigen Kacheln und der VRAM der Menüschrift (beide unter dem Speicher des Vollbilds) wie vorher |
+| menu-full | das Menü aus dem Vollbild: Kacheln vollständig; geschlossen: Vollbild wie vorher; L+Links zurück auf Normal wie vorher |
+| screen-setting | Display -> Screen auf Full und zurück auf Normal über das Menü: wie mit L+Links |
+
+Nach jeder Änderung an ui.c, am Ein- und Ausstieg in fullscreen.s, an den Sprite- oder
+Fensterregistern in lcd.s oder an der VRAM-Aufteilung ausführen. Er findet die beiden Fehler von
+v0.30.1 bis v0.31.0 (ein Raster aus Marken bzw. Punkte statt Bild im Normalbild nach dem Vollbild)
+in Builds, die sie haben.
+
 ## Stack-Reserve (nach jeder Änderung ausführen, die IWRAM-Code oder -Daten hinzufügt)
 
     python3 tools/gbtest/stackcheck.py --emu satoru.gba --elf satoru.elf \
