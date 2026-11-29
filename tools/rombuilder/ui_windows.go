@@ -565,7 +565,7 @@ func window(args []string) int {
 	if a, _, _ := registerClass.Call(uintptr(unsafe.Pointer(&wc))); a == 0 {
 		return 1
 	}
-	const cw, ch = 560, 500 // the client area
+	const cw, ch = 640, 560 // the client area
 	r := rect{0, 0, cw, ch}
 	adjustRect.Call(uintptr(unsafe.Pointer(&r)), wsMain, 0, wsExAcceptFiles)
 	w, h := int(r.right-r.left), int(r.bottom-r.top)
@@ -581,33 +581,34 @@ func window(args []string) int {
 		return 1
 	}
 
-	const m, bw = 16, 124    // margin, width of the buttons at the right
+	// The texts get room for a second line: a hint cut off in the middle is not read either.
+	const m, bw = 16, 150    // margin, width of the buttons at the right
 	const fw = cw - 3*m - bw // width of the fields left of them
 	const bx = m + fw + m
-	label(t.intro, m, 12, cw-2*m, 52, font)
+	label(t.intro, m, 12, cw-2*m, 56, font)
 
-	label(t.h1, m, 72, cw-2*m, 20, bold)
-	label(t.hint1, m, 93, cw-2*m, 18, font)
-	emuEdit = control("EDIT", "", esAutoHScroll|esReadOnly, wsExClientEdge, m, 114, fw, 24, 0, font)
-	button(t.choose, bx, 113, bw, 26, idChoose, 0)
-	emuNote = label("", m, 142, cw-2*m, 18, font)
+	label(t.h1, m, 76, cw-2*m, 20, bold)
+	label(t.hint1, m, 98, cw-2*m, 36, font)
+	emuEdit = control("EDIT", "", esAutoHScroll|esReadOnly, wsExClientEdge, m, 136, fw, 24, 0, font)
+	button(t.choose, bx, 135, bw, 26, idChoose, 0)
+	emuNote = label("", m, 164, cw-2*m, 18, font)
 
-	label(t.h2, m, 172, cw-2*m, 20, bold)
-	label(t.hint2, m, 193, cw-2*m, 18, font)
-	list = control("LISTBOX", "", wsTabStop|wsVScroll|lbsNotify|lbsNoIntegralHeight, wsExClientEdge, m, 214, fw, 88, 0, font)
-	button(t.add, bx, 213, bw, 26, idAdd, 0)
-	removeBtn = button(t.remove, bx, 243, bw, 26, idRemove, 0)
-	upBtn = button(t.up, bx, 273, bw/2-2, 26, idUp, 0)
-	downBtn = button(t.down, bx+bw/2+2, 273, bw/2-2, 26, idDown, 0)
-	gamesNote = label("", m, 306, cw-2*m, 18, font)
+	label(t.h2, m, 194, cw-2*m, 20, bold)
+	label(t.hint2, m, 216, cw-2*m, 36, font)
+	list = control("LISTBOX", "", wsTabStop|wsVScroll|lbsNotify|lbsNoIntegralHeight, wsExClientEdge, m, 254, fw, 88, 0, font)
+	button(t.add, bx, 253, bw, 26, idAdd, 0)
+	removeBtn = button(t.remove, bx, 283, bw, 26, idRemove, 0)
+	upBtn = button(t.up, bx, 313, bw/2-2, 26, idUp, 0)
+	downBtn = button(t.down, bx+bw/2+2, 313, bw/2-2, 26, idDown, 0)
+	gamesNote = label("", m, 346, cw-2*m, 18, font)
 
-	label(t.h3, m, 336, cw-2*m, 20, bold)
-	label(t.hint3, m, 357, cw-2*m, 18, font)
-	outEdit = control("EDIT", "", esAutoHScroll|esReadOnly, wsExClientEdge, m, 378, fw, 24, 0, font)
-	button(t.saveAs, bx, 377, bw, 26, idSaveAs, 0)
+	label(t.h3, m, 376, cw-2*m, 20, bold)
+	label(t.hint3, m, 398, cw-2*m, 36, font)
+	outEdit = control("EDIT", "", esAutoHScroll|esReadOnly, wsExClientEdge, m, 436, fw, 24, 0, font)
+	button(t.saveAs, bx, 435, bw, 26, idSaveAs, 0)
 
-	createBtn = control("BUTTON", t.create, wsTabStop|bsDefPushButton, 0, m, 414, cw-2*m, 38, idCreate, bold)
-	status = label("", m, 460, cw-2*m, 36, font)
+	createBtn = control("BUTTON", t.create, wsTabStop|bsDefPushButton, 0, m, 472, cw-2*m, 38, idCreate, bold)
+	status = label("", m, 518, cw-2*m, 36, font)
 
 	for _, a := range args {
 		take(a, true, true)
