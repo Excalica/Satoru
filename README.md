@@ -175,7 +175,7 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 - TAMA5 (Tamagotchi 3) with its clock: kept in the save, and caught up from the GBA cart's clock if
   there is one.
 - Sachen multicarts (4-in-1 4B-001 to 4B-009, 8-in-1): their scrambled header and the boot logo they
-  check. Captain Knick-Knack on the 4B-008 still doesn't start.
+  check.
 
 ## Compatibility
 

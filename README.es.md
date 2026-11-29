@@ -184,7 +184,7 @@ La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ello
 - TAMA5 (Tamagotchi 3) con reloj: se guarda en la partida y al encender se pone al día con el reloj del
   cartucho GBA, si lo tiene.
 - Multicartuchos de Sachen (4-in-1 4B-001 a 4B-009, 8-in-1): su cabecera cifrada y el logo de arranque
-  que comprueban. Captain Knick-Knack en el 4B-008 todavía no arranca.
+  que comprueban.
 
 ## Compatibilidad
 

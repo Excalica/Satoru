@@ -1791,8 +1791,23 @@ _FB:@	EI, enable interrupt
 	beq _GO
 	ldrb r2,[gb_pc]
 	cmp r2,#0xF3
+	beq _GO
+	cmp r2,#0xC9
 	bne irqGBZ80
-	b _GO
+	b_long ei_ret		@EI;RET: the RET first (Sachen 4B-008 Captain Knick-Knack)
+	.ltorg
+	.pushsection .text
+ei_ret:	@EI, an interrupt pending, then RET: hardware returns before it takes the interrupt. A game
+	@that returns from another ROM bank (and whose handler switches banks) needs that
+	pop16 gb_pc
+	encodePC
+	sub cycles,cycles,#16*CYCLE
+	ldrb_ r0,gb_ie
+	ldrb_ r1,gb_if
+	and r0,r0,r1
+	b_long irqGBZ80
+	.ltorg
+	.popsection
 @----------------------------------------------------------------------------
 _FE:@	CP #nn
 @----------------------------------------------------------------------------

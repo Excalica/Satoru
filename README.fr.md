@@ -186,7 +186,7 @@ donc omis.
 - TAMA5 (Tamagotchi 3) avec horloge : gardée dans la sauvegarde et rattrapée au démarrage avec l'horloge de
   la cartouche GBA, si elle en a une.
 - Multicartouches Sachen (4-in-1 4B-001 à 4B-009, 8-in-1) : leur en-tête brouillé et le logo de
-  démarrage qu'elles vérifient. Captain Knick-Knack sur la 4B-008 ne démarre pas encore.
+  démarrage qu'elles vérifient.
 
 ## Compatibilité
 

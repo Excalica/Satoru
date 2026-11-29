@@ -181,7 +181,7 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
 - TAMA5 (Tamagotchi 3) mit Uhr: im Spielstand gesichert und beim Einschalten anhand der Uhr des
   GBA-Moduls nachgeführt, falls es eine hat.
 - Sachen-Multicarts (4-in-1 4B-001 bis 4B-009, 8-in-1): ihr verschlüsselter Header und das Boot-Logo,
-  das sie prüfen. Captain Knick-Knack auf der 4B-008 startet noch nicht.
+  das sie prüfen.
 
 ## Kompatibilität
 
