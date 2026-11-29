@@ -262,6 +262,10 @@ Una ROM jugable es el emulador con una ROM de Game Boy añadida al final:
 
 En Windows: `copy /b satoru.gba + game.gbc game.gba`.
 
+Sin línea de comandos: abre [tools/rombuilder/satoru-rom-builder.html](tools/rombuilder/satoru-rom-builder.html) en un navegador (doble clic;
+funciona sin conexión y no sube nada), elige el archivo de Satoru y el juego, y guarda la ROM terminada.
+También admite varios juegos y nombres con espacios.
+
 `make` también lo hace, incluso para varios juegos con un menú de selección:
 
     make path/to/game.gbc [OUT=name.gba]                # -> game.gba

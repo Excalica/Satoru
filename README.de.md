@@ -258,6 +258,10 @@ Ein spielbares ROM ist der Emulator mit angehängtem Game-Boy-ROM:
 
 Unter Windows: `copy /b satoru.gba + spiel.gbc spiel.gba`.
 
+Ohne Kommandozeile: [tools/rombuilder/satoru-rom-builder.html](tools/rombuilder/satoru-rom-builder.html) im Browser öffnen (Doppelklick; läuft
+ohne Internet und lädt nichts hoch), die Satoru-Datei und das Spiel auswählen, und die fertige ROM wird gespeichert.
+Mehrere Spiele und Namen mit Leerzeichen gehen dort ebenfalls.
+
 `make` erledigt das ebenfalls, auch für mehrere Spiele mit Auswahlmenü:
 
     make pfad/zu/spiel.gbc [OUT=name.gba]               # -> spiel.gba
