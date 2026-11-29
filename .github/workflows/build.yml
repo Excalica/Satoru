@@ -46,3 +46,42 @@ jobs:
         with:
           files: out/*.gba
           generate_release_notes: true
+
+  # The ROM builder (tools/rombuilder): one program per system, on a tag added to the same release.
+  rombuilder:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      NAME: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils-mingw-w64-x86-64 zip
+          tools/rombuilder/build.sh "$NAME" out
+
+      # Signing the .exe goes here, once there is a certificate: sign out/satoru-rom-builder.exe,
+      # then pack it again (zip -j out/satoru-rom-builder_${NAME}_windows.zip out/satoru-rom-builder.exe).
+      # Until then Windows shows "unknown publisher" on the first start.
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: satoru-rom-builder
+          path: |
+            out/*.zip
+            out/*.tar.gz
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/*.zip
+            out/*.tar.gz
