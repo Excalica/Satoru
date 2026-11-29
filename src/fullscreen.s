@@ -169,6 +169,9 @@
 
 	.global full_line_hook
 	.global FS_STATE		@(the linker scripts check that .vramfs ends before it)
+	.if FS_STATE + 572 > 0x0600C200
+	.error "the full screen state runs into the SGB border tiles (it may only cover the 16 solid tiles, fs_solid)"
+	.endif
 	global_func full_leave
 
 @----------------------------------------------------------------------------
@@ -2302,7 +2305,22 @@ full_stop:	@emu_reset (loadcart, e.g. Auto SGB border's restart in GBC mode), be
 	bl fs_hooked
 	ldreq r1,=default_scanlinehook
 	streq_ r1,scanlinehook
+	bleq fs_solid
 	ldmfd sp!,{pc}
+
+fs_solid:	@the 16 one-colour tiles at 0x0600C000 (main.c: "make 16 solid tiles"), which the tile
+	@display shows where a BG tile is transparent. FS_STATE lies over them while the mode
+	@is on (it ends at 0x0600C200): made again when the mode ends. r0-r2=?
+	ldr r0,=0x0600C000
+	mov r1,#0
+	ldr r2,=0x11111111
+0:	.rept 8
+	str r1,[r0],#4
+	.endr
+	add r1,r1,r2
+	tst r0,#0x200
+	beq 0b
+	bx lr
 
 fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
 	ldr r0,=io_write_tbl
@@ -2349,6 +2367,7 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	bne 9f
 	ldr r1,=default_scanlinehook
 	str_ r1,scanlinehook
+	bl fs_solid
 	mov r2,#REG_BASE		@per-line palettes stopped (fs_hblank): no HBlank or VCOUNT
 	ldrb r1,[r2,#REG_IE]		@interrupt until the normal display sets them up again
 	bic r1,r1,#2
