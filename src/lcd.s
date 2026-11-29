@@ -6776,7 +6776,7 @@ FF69_W:	@BCPD - BG Color Palette Data
 	cmp r1,r2
 	ldrne pc,=cgbp_newline		@first write for this line: per-line palettes (comes back)
 FF69_W_write:
-	tst cycles,#CYC_LCD_ENABLED	@a write in mode 3 is ignored (ff69_mode3, ROM): not in
+	tst cycles,#CYC_LCD_ENABLED	@a write in mode 3 is ignored (below): not in
 	beq FF69_W_store		@HBlank, nor in the line's first 13/16 (mode 2, 80 dots,
 	ldr_ r1,scanline_oam_position	@plus 5 for the line start Satoru sees late)
 	cmp cycles,r1
@@ -6785,12 +6785,22 @@ FF69_W_write:
 	sub r1,r2,r2,lsr#3
 	sub r1,r1,r2,lsr#4
 	cmp cycles,r1
-	ldrlt pc,=ff69_mode3
+	bge FF69_W_store
+	ldr r1,=lcdstat			@mode 3: on hardware the write is ignored and BCPS still counts
+	ldrb r1,[r1]			@on (as in mGBA; LEGO Racers' race colours). Thunderbirds writes
+	tst r1,#0x01			@~200 a frame there. Kept: VBlank (STAT mode 1) and split lines
+	bne FF69_W_store
+	ldr_ r1,scanline_oam_position	@(hblank_split: their mode is only roughly known; Crystal
+	cmp r1,#0			@Clear writes there)
+	beq FF69_W_store
+	ldrb_ r1,BCPS_index
+	b FF69_W_count
 FF69_W_store:
 	ldrb_ r1,BCPS_index
 	and r2,r1,#0x3F
 	ldr addy,=gbc_palette
 	strb r0,[addy,r2]
+FF69_W_count:
 	tst r1,#0x80
 	addne r1,r1,#1
 	bicne r1,r1,#0x40		@index $3F wraps to 0 (Minucce), auto-increment stays on

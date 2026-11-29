@@ -471,25 +471,6 @@ serial_internal:	@from checkTimerIRQ: a transfer on the internal clock ends this
 	strb_ r0,stctrl
 	ldr pc,=checkMasterIRQDelayed
 
-ff69_mode3:	@FF69_W_write: a BG palette write in the mode 3 part of a line. On hardware it is
-	@ignored and BCPS still counts on (as in mGBA). LEGO Racers' hi-colour loop writes into
-	@mode 3 at times; storing those writes left wrong palettes for its race (sky, clouds,
-	@HUD). Kept: VBlank lines, and split lines (hblank_split), whose mode is only roughly
-	@known (Crystal Clear writes there). r0=value (kept); r1,r2=?
-	ldr r1,=lcdstat
-	ldrb r1,[r1]
-	tst r1,#0x01			@VBlank
-	ldrne pc,=FF69_W_store
-	ldr_ r1,scanline_oam_position
-	cmp r1,#0			@split line
-	ldreq pc,=FF69_W_store
-	ldrb_ r1,BCPS_index		@mode 3: only the index counts on
-	tst r1,#0x80
-	bxeq lr
-	add r1,r1,#1
-	bic r1,r1,#0x40
-	strb_ r1,BCPS_index
-	bx lr
 
 	.pushsection .iwram.3, "ax", %progbits	@STAT polling on split lines (Pokémon Prism)
 FF41_R_split:	@STAT before HBlank on a split line: mode 2, then mode 3 (never mode 0)
