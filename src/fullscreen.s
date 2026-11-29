@@ -1354,6 +1354,36 @@ fs_roweval:	@r0 = map, r1 = row: ne if one of its 32 cells was written, or shows
 	bx lr
 	.ltorg
 
+fs_copyback:	@the lines noted for the frame from the back buffer to the bitmap (full_vblank; here,
+	@not in ROM with it: 144 lines of 10 instructions). Uses r0-r3,r12
+	stmfd sp!,{r4-r11}
+	ldr r12,=FS_STATE
+	ldr r11,[r12,#FS_STAMP]
+	ldr r0,=FS_BK0+8
+	ldr r1,=0x06000008
+	ldr r2,=FS_LNEW+4
+	mov r3,#0
+1:	ldr r4,[r2],#8
+	eor r4,r4,r11
+	movs r4,r4,lsr#12
+	bne 2f
+	.rept 5
+	ldmia r0!,{r4-r10,r12}
+	stmia r1!,{r4-r10,r12}
+	.endr
+	sub r0,r0,#160
+	sub r1,r1,#160
+2:	add r0,r0,#FS_BKROW
+	add r1,r1,#FS_ROW
+	add r3,r3,#1
+	cmp r3,#FS_SPLIT
+	ldreq r0,=FS_BK1+8
+	cmp r3,#144
+	bne 1b
+	ldmfd sp!,{r4-r11}
+	bx lr
+	.ltorg
+
 fs_cmpcopy:	@r3 words at r1 vs r2, copied there; r11 |= the differences
 1:	ldr r4,[r1],#4
 	ldr r5,[r2]
@@ -2073,31 +2103,8 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	ldmfd sp!,{r0}
 	cmp r0,#2
 	beq 3f
-	stmfd sp!,{r4-r11}
-	ldr r12,=FS_STATE
-	ldr r11,[r12,#FS_STAMP]
-	ldr r0,=FS_BK0+8
-	ldr r1,=0x06000008
-	ldr r2,=FS_LNEW+4
-	mov r3,#0
-1:	ldr r4,[r2],#8
-	eor r4,r4,r11
-	movs r4,r4,lsr#12
-	bne 2f
-	.rept 5
-	ldmia r0!,{r4-r10,r12}
-	stmia r1!,{r4-r10,r12}
-	.endr
-	sub r0,r0,#160
-	sub r1,r1,#160
-2:	add r0,r0,#FS_BKROW
-	add r1,r1,#FS_ROW
-	add r3,r3,#1
-	cmp r3,#FS_SPLIT
-	ldreq r0,=FS_BK1+8
-	cmp r3,#144
-	bne 1b
-	ldmfd sp!,{r4-r11}
+	mov lr,pc
+	ldr pc,=fs_copyback
 	b 3f
 7:	bl fs_lparm
 3:	mov r2,#REG_BASE
