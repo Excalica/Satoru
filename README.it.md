@@ -6,9 +6,9 @@
 
 [English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | **Italiano**
 
-**Versione attuale: v0.30.1** – [note di rilascio](RELEASE_NOTES.md#italiano) (English, Deutsch, Español, Français, Italiano)
+**Versione attuale: v0.31.0** – [note di rilascio](RELEASE_NOTES.md#italiano) (English, Deutsch, Español, Français, Italiano)
 
-Satoru è un emulatore di Game Boy e Game Boy Color per Game Boy Advance, versione 0.30.1. L'obiettivo
+Satoru è un emulatore di Game Boy e Game Boy Color per Game Boy Advance, versione 0.31.0. L'obiettivo
 è un'alta compatibilità senza rallentare il GBA: ogni modifica viene misurata in tempo di CPU. Un output
 perfetto al pixel non è un obiettivo.
 
@@ -202,7 +202,7 @@ eseguita senza interfaccia in mGBA (`tools/gbtest/runtests.py`):
 | rtc3test (orologio MBC3) | 1/3 |
 | **Totale** | **206/916** |
 
-Misurato con v0.30.1; i risultati sono gli stessi dalla v0.12a alla v0.30.0.
+Misurato con v0.31.0; i risultati sono gli stessi dalla v0.12a alla v0.30.1.
 
 Blargg cpu_instrs viene superato. La maggior parte degli altri test richiede una temporizzazione esatta al
 ciclo all'interno di una linea, che Satoru non emula a favore della velocità. In rtc3test tutti i
