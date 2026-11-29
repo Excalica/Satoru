@@ -50,8 +50,7 @@ perfetto al pixel non è un obiettivo.
   del GBA (240x160); *Intera 4:3* occupa 213x160 al centro con bande nere ai lati; *Intera 10:9* ha la forma
   dello schermo del Game Boy, 177x160, scalata allo stesso modo nei due sensi. In tutte e tre l'immagine
   viene disegnata via software in una bitmap, con doppio buffer (niente tearing), e solo le linee cambiate
-  vengono ridisegnate. All'apertura di Schermo un avviso ricorda che solo alcuni giochi girano fluidi (A lo
-  chiude dopo 2 secondi). Velocità a schermo intero (Auto, 10.000 fotogrammi per gioco con un piano di tasti
+  vengono ridisegnate. Velocità a schermo intero (Auto, 10.000 fotogrammi per gioco con un piano di tasti
   fisso, dal carico del GBA, 58 giochi): 94,9 % in media (v0.30.0: 89,7 %; modalità normale 97,8 %), 41 dei
   58 in tempo reale (v0.30.0: 28), tra cui Pokémon Oro, Blu e Cristallo, Polished Crystal, Link's Awakening
   DX, Tetris, Donkey Kong Country, Rayman, Mario Tennis e Beach'n Ball. I più lenti lo sono anche in modalità
@@ -71,7 +70,7 @@ perfetto al pixel non è un obiettivo.
   altrimenti la palette standard 1-A del SGB. Nessun gioco parte in scala di grigi. I giochi con colori
   SGB propri li inviano da soli.
 - **Schermo -> Tavolozza**: tutte le palette (ad es. Pea Soup, scala di grigi, i 32 set SGB da 1-A a 4-H, le
-  palette dei giochi GBC) in pagine; Sinistra/Destra cambia pagina. La scelta sostituisce quella automatica
+  palette dei giochi GBC) in pagine; Sinistra/Destra cambia pagina, B torna alla palette di prima. La scelta sostituisce quella automatica
   e viene conservata per quel gioco nel salvataggio (per gli ultimi 8 giochi scelti a mano); scegliere di
   nuovo quella automatica la rimuove.
 - **Palette personali**: le ultime tre voci della lista, *Personale 1-3*, sono tue. A apre un editor con i
@@ -88,7 +87,8 @@ perfetto al pixel non è un obiettivo.
 ### Menu
 Il menu si apre con Select+L (prima tieni premuto L, così il gioco non vede Select); B lo chiude. Il gioco sfuma nel nero dietro di esso; ogni voce ha una
 tessera colorata, e il testo ha uno sfondo nero per restare leggibile. In Schermo il gioco compare per 2
-secondi dopo ogni modifica (palette, gamma, colori) per mostrare il risultato. L'ultima voce, **Crediti**,
+secondi dopo ogni modifica (palette, gamma, colori) per mostrare il risultato. Su/Giù scelgono una voce; A o Destra portano un'impostazione al valore
+successivo, Sinistra a quello precedente. L'ultima voce, **Crediti**,
 elenca le persone e i progetti su cui si basa Satoru.
 
 **Tasti in gioco:** Select+L apre il menu; L+Sinistra passa subito alla modalità schermo successiva
@@ -97,7 +97,7 @@ la velocità (normale, senza limite di fotogrammi, rallentatore). Finché è pre
 gioco non vede Select e Start, e finché è premuto L non vede Sinistra.
 
 **Lingue:** English (inglese), Deutsch (tedesco), Espanol (spagnolo), Francais (francese) e Italiano.
-Seleziona la terza voce del menu principale (*Language*) e premi A per passare alla lingua successiva. La
+Seleziona la terza voce del menu principale (*Language*) e premi A o Destra per passare alla lingua successiva (Sinistra: alla precedente). La
 scelta viene conservata nel salvataggio e vale per il menu principale, i sottomenu Schermo,
 Impostazioni e Hack velocita con i loro valori e le schermate dei salvataggi di stato e della SRAM. I nomi delle
 palette restano invariati. Il font del menu non ha dieresi né accenti, quindi vengono omessi.

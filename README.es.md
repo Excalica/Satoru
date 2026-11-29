@@ -50,8 +50,7 @@ perfecta al píxel no es un objetivo.
   pantalla de la GBA (240x160); *Completa 4:3* ocupa 213x160 en el centro con franjas negras a los lados;
   *Completa 10:9* tiene la forma de la pantalla de la Game Boy, 177x160, escalada igual en ambas
   direcciones. En las tres la imagen se dibuja por software en un mapa de bits, con doble búfer (sin
-  desgarro), y solo se vuelven a dibujar las líneas que cambiaron. Al abrir Pantalla, un aviso indica que
-  solo algunos juegos van fluidos con ellas (A lo cierra tras 2 segundos). Velocidad en pantalla completa
+  desgarro), y solo se vuelven a dibujar las líneas que cambiaron. Velocidad en pantalla completa
   (Auto, 10.000 fotogramas por juego con un plan de botones fijo, según la carga de la GBA, 58 juegos): 94,9 %
   de media (v0.30.0: 89,7 %; modo normal 97,8 %), 41 de los 58 en tiempo real (v0.30.0: 28), entre ellos
   Pokémon Oro, Azul y Cristal, Polished Crystal, Link's Awakening DX, Tetris, Donkey Kong Country, Rayman,
@@ -72,7 +71,7 @@ perfecta al píxel no es un objetivo.
   GBC), si no la paleta estándar 1-A del SGB. Ningún juego arranca en escala de grises. Los juegos con
   colores SGB propios los envían ellos mismos.
 - **Pantalla -> Paleta**: todas las paletas (p. ej. Pea Soup, escala de grises, los 32 sets SGB 1-A a 4-H,
-  las paletas de juegos de GBC) en páginas; Izquierda/Derecha pasa de página. La elección sustituye a la
+  las paletas de juegos de GBC) en páginas; Izquierda/Derecha pasa de página, B vuelve a la paleta de antes. La elección sustituye a la
   automática y se guarda para ese juego en la partida (para los últimos 8 juegos elegidos a mano); elegir de
   nuevo la automática la elimina.
 - **Paletas propias**: las tres últimas entradas de la lista, *Propia 1-3*, son tuyas. A abre un editor con
@@ -89,7 +88,8 @@ perfecta al píxel no es un objetivo.
 ### Menú
 El menú se abre con Select+L (primero mantén L, así el juego no ve Select); B lo cierra. El juego se funde a negro detrás de él; cada entrada tiene una
 casilla de color, y el texto tiene fondo negro para que se lea bien. En Pantalla el juego aparece durante 2
-segundos tras cada cambio (paleta, gamma, colores) para mostrar el resultado. La última entrada,
+segundos tras cada cambio (paleta, gamma, colores) para mostrar el resultado. Arriba/Abajo eligen una entrada; A o Derecha pasan un ajuste a su
+siguiente valor, Izquierda al anterior. La última entrada,
 **Creditos**, nombra a las personas y proyectos en los que se basa Satoru.
 
 **Botones en un juego:** Select+L abre el menú; L+Izquierda pasa al siguiente modo de pantalla (Normal,
@@ -98,7 +98,7 @@ la velocidad (normal, sin límite de fotogramas, cámara lenta). Mientras solo L
 juego no ve Select ni Start, y mientras L esté pulsado no ve Izquierda.
 
 **Idiomas:** English (inglés), Deutsch (alemán), Espanol, Francais (francés) e Italiano. Selecciona la
-tercera entrada del menú principal (*Language*) y pulsa A para pasar al siguiente idioma. La elección se
+tercera entrada del menú principal (*Language*) y pulsa A o Derecha para pasar al siguiente idioma (Izquierda: al anterior). La elección se
 guarda en la partida y se aplica al menú principal, a los submenús Pantalla, Opciones y Trucos de velocidad
 con sus valores y a las pantallas de estados guardados y SRAM. Los nombres de las paletas no cambian.
 La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ellos.

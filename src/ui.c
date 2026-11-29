@@ -138,11 +138,60 @@ autodetect_speedhack,
 timermode,changelcdhack,ewramset}; //,changedmamode};
 
 const fptr *const fnlistX[]={fnlist1,multifnlist,fnlist2,fnlist3,fnlist4};
+
+//How many values each entry above steps through (0: not a value, e.g. a submenu): Right or A takes
+//the next value, Left the previous one (the function called count-1 times).
+static const u8 vals_multi[]={3,3,LANG_COUNT,0,0,0,
+#if MULTIBOOT
+0,
+#endif
+0,0,0,0};
+static const u8 vals1[]={3,3,LANG_COUNT,0,0,0,
+#if MULTIBOOT
+0,
+#endif
+#if CARTSRAM
+0,0,0,
+#endif
+0,
+#if GOMULTIBOOT
+0,
+#endif
+0,0,0};
+static const u8 vals2[]={3,2,4,2,2,
+#if SPEEDHACKS_OLD
+0,
+#endif
+4,2,2};
+static const u8 vals3[]={0,5,2,4,5,2,4};
+static const u8 vals4[]={
+#if SPEEDHACKS_OLD
+0,
+#endif
+2,4,2};
+static const u8 *const valsX[]={vals1,vals_multi,vals2,vals3,vals4};
+
+//Left/Right on a value entry: the previous/next value. Returns 1 when something changed.
+static int menu_step(int menunr, int sel, int key)
+{
+	int n = valsX[menunr][sel];
+	if (!n)
+	{
+		return 0;
+	}
+	for (n = key & LEFT ? n - 1 : 1; n > 0; n--)
+	{
+		fnlistX[menunr][sel]();
+	}
+	return 1;
+}
 const fptr drawuiX[]={drawui1,drawui1,drawui2,drawui3,drawui4};
 const char MENUXITEMS[]=
 {
 	ARRSIZE(fnlist1),ARRSIZE(multifnlist),ARRSIZE(fnlist2),ARRSIZE(fnlist3),ARRSIZE(fnlist4)
 };
+typedef char vals_match_fnlists[(ARRSIZE(vals1)==ARRSIZE(fnlist1) && ARRSIZE(vals_multi)==ARRSIZE(multifnlist)
+	&& ARRSIZE(vals2)==ARRSIZE(fnlist2) && ARRSIZE(vals3)==ARRSIZE(fnlist3) && ARRSIZE(vals4)==ARRSIZE(fnlist4)) ? 1 : -1];
 
 /*
 u32 getmenuinput(int menuitems)
@@ -246,8 +295,13 @@ void ui()
 
 	oldkey=~REG_P1;			//reset key input
 	do {
+		int sel=selected;
 		drawclock();
 		key=getmenuinput(mainmenuitems);
+		if(key&(LEFT+RIGHT)) {		//(not the 10-entry jump of getmenuinput)
+			selected=sel;
+			menu_step(mb,sel,key);
+		}
 		main_ui_selection = selected;
 		if(key&(A_BTN)) {
 			fnlistX[mb][selected]();
@@ -315,50 +369,22 @@ static void display_preview(int *show)
 	setdarkness(d);
 }
 
-//Display (submenu 3) opens with the full screen note: drawn before the menu scrolls in, it stays
-//at least 2 seconds (keys meanwhile do nothing), then "Press A" shows two lines further down.
-static void fullwarn_draw(void)
-{
-	int i;
-	cls(2);
-	for (i = 0; i < 7; i++)
-	{
-		drawtext(32 + 2 + i, L->fullwarn[i], -1);
-	}
-}
-static void fullwarn_wait(void)
-{
-	int i;
-	for (i = 0; i < 120; i++)
-	{
-		waitframe();
-	}
-	drawtext(32 + 2 + 7 + 2, L->fullwarn[7], -1);
-	waitkey();
-}
-
 void subui(int menunr)
 {
 	int key, oldsel, show = 0;
 
 	selected=0;
-	if (menunr == 3)
-	{
-		fullwarn_draw();
-	}
-	else
-	{
-		drawuiX[menunr]();
-	}
+	drawuiX[menunr]();
 	scrolll(0);
-	if (menunr == 3)
-	{
-		fullwarn_wait();
-		drawuiX[menunr]();
-	}
 	oldkey=~REG_P1;			//reset key input
 	do {
+		oldsel=selected;
 		key=getmenuinput(MENUXITEMS[menunr]);
+		if(key&(LEFT+RIGHT)) {
+			selected=oldsel;
+			if(menu_step(menunr,oldsel,key))
+				show=PREVIEW_FRAMES;
+		}
 		if(key&(A_BTN)) {
 			oldsel=selected;
 			fnlistX[menunr][selected]();
@@ -1153,6 +1179,12 @@ void chpalette()
 		edit_custom_palette(selected-palette_builtin_count(),from);	//A on an own palette: edit it
 		return;
 	}
+	if (!(key&A_BTN)) {		//B (or L+R): back to the palette from before the list
+		palettebank=from;
+		paletteinit();
+		PaletteTxAll();
+		transfer_palette();
+	}
 	while(key&(B_BTN+L_BTN+R_BTN)) {
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
 		key=~REG_P1;
@@ -1192,8 +1224,8 @@ void display_hotkey()	//L+Left in a game (timeout.s): the next screen mode, at o
 }
 void screenset()
 {
-	stretchmode = (stretchmode + 1) % 4;	//normal, full screen, 4:3, 10:9 (fullscreen.s; the note
-}						//on them comes when Display opens, subui)
+	stretchmode = (stretchmode + 1) % 4;	//normal, full screen, 4:3, 10:9 (fullscreen.s)
+}
 void fsrateset()
 {
 	fs_rate = (fs_rate + 1) % 5;

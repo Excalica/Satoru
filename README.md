@@ -46,8 +46,7 @@ not a goal.
 - **Display -> Screen: Normal / Full / Full 4:3 / Full 10:9**: *Full* fills the whole GBA screen (240x160);
   *Full 4:3* is 213x160 in the middle with black bars at the sides; *Full 10:9* is the Game Boy's own shape,
   177x160, scaled the same both ways. In all three the picture is drawn in software into a bitmap, double
-  buffered (no tearing), and only lines that changed are drawn again. When Display opens, a note says that
-  only some games run smoothly with them (A closes it after 2 seconds). Speed in full screen (Auto, 10,000 frames
+  buffered (no tearing), and only lines that changed are drawn again. Speed in full screen (Auto, 10,000 frames
   per game with a fixed key plan, from the GBA's load, 58 games): 94.9 % on average (v0.30.0: 89.7 %; normal
   mode 97.8 %), 41 of the 58 in real time (v0.30.0: 28), among them Pokémon Gold, Blue and Crystal, Polished
   Crystal, Link's Awakening DX, Tetris, Donkey Kong Country, Rayman, Mario Tennis and Beach'n Ball. The
@@ -66,7 +65,7 @@ not a goal.
   else the Game Boy Color's palette for the game (Nintendo games only, as on a GBC), else the SGB's
   standard palette 1-A. No game starts in greyscale. Games with their own SGB colours send them themselves.
 - **Display -> Palette**: all palettes (e.g. Pea Soup, greyscale, the 32 SGB sets 1-A to 4-H, the GBC game
-  palettes) in pages; Left/Right turns the page. The choice overrides the automatic one and is kept for that
+  palettes) in pages; Left/Right turns the page, B goes back to the palette from before. The choice overrides the automatic one and is kept for that
   game in the save (for the last 8 games chosen by hand); choosing the automatic palette again removes it.
 - **Own palettes**: the last three entries of the palette list, *Custom 1-3*, are your own. A opens an
   editor with the background, sprites 1 and sprites 2 colours (four each): pick a colour with the pad, A
@@ -81,7 +80,8 @@ not a goal.
 ### Menu
 Open the menu with Select+L (hold L first, so the game doesn't see Select); B closes it again. The game fades to black behind it; each entry has a
 coloured tile, and the text has a black background so it stays readable. In Display the game fades in for 2
-seconds after each change (palette, gamma, colours) to show the result. The last entry, **Credits**, lists
+seconds after each change (palette, gamma, colours) to show the result. Up/Down pick an entry; A or Right steps a setting to its next value, Left back to
+the previous one. The last entry, **Credits**, lists
 the people and projects Satoru builds on.
 
 **Buttons in a game:** Select+L opens the menu; L+Left switches to the next screen mode (Normal, Full,
@@ -90,7 +90,7 @@ Full 4:3, Full 10:9) at once; R+Select makes a quick save and R+Start loads it; 
 and while L is held it doesn't see Left.
 
 **Languages:** English, Deutsch (German), Espanol (Spanish), Francais (French) and Italiano (Italian).
-Select the third entry of the main menu (*Language*) and press A to step to the next language. The
+Select the third entry of the main menu (*Language*) and press A or Right to step to the next language (Left: the previous one). The
 choice is kept in the save and applies to the main menu, the Display, Other Settings and Speed Hacks
 submenus with their values, and the save state and SRAM screens. Palette names stay as they are.
 The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or left off.

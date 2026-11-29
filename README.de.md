@@ -48,8 +48,7 @@ Pixelgenaue Darstellung ist kein Ziel.
   GBA-Bildschirm (240x160); *Vollbild 4:3* ist 213x160 in der Mitte mit schwarzen Rändern an den Seiten;
   *Vollbild 10:9* hat die Form des Game-Boy-Bildschirms, 177x160, in beide Richtungen gleich skaliert. In
   allen dreien wird das Bild per Software in eine Bitmap gezeichnet, doppelt gepuffert (kein Bildreißen),
-  und nur geänderte Zeilen werden neu gezeichnet. Beim Öffnen der Anzeige-Einstellungen weist ein Hinweis
-  darauf hin, dass nur einige Spiele damit flüssig laufen (A schließt ihn nach 2 Sekunden). Geschwindigkeit
+  und nur geänderte Zeilen werden neu gezeichnet. Geschwindigkeit
   im Vollbild (Auto, je Spiel 10.000 Bilder mit festem Tastenplan, aus der Auslastung der GBA, 58 Spiele):
   im Mittel 94,9 % (v0.30.0: 89,7 %; Normalmodus 97,8 %), 41 der 58 in Echtzeit (v0.30.0: 28), darunter
   Pokémon Gold, Blau und Kristall, Polished Crystal, Link's Awakening DX, Tetris, Donkey Kong Country, Rayman,
@@ -69,7 +68,7 @@ Pixelgenaue Darstellung ist kein Ziel.
   die Game-Boy-Color-Palette des Spiels (nur Nintendo-Spiele, wie auf dem GBC), sonst die SGB-Standardpalette
   1-A. Kein Spiel startet in Graustufen. Spiele mit eigenen SGB-Farben senden diese selbst.
 - **Anzeige -> Palette**: alle Paletten (u. a. Pea Soup, Graustufen, die 32 SGB-Sets 1-A bis 4-H, die
-  GBC-Spielpaletten) in Seiten; Links/Rechts blättert um. Die Wahl ersetzt die automatische und wird für
+  GBC-Spielpaletten) in Seiten; Links/Rechts blättert um, B kehrt zur vorher eingestellten Palette zurück. Die Wahl ersetzt die automatische und wird für
   dieses Spiel im Spielstand gespeichert (für die letzten 8 von Hand gewählten Spiele); wer wieder die
   automatische wählt, entfernt sie.
 - **Eigene Paletten**: Die letzten drei Einträge der Palettenliste, *Eigene 1-3*, gehören dir. A öffnet
@@ -87,7 +86,8 @@ Pixelgenaue Darstellung ist kein Ziel.
 Das Menü öffnet sich mit Select+L (zuerst L halten, dann sieht das Spiel kein Select); B schließt es wieder. Das Spiel wird dahinter schwarz ausgeblendet;
 jeder Menüpunkt hat eine farbige Kachel, und die Schrift hat einen schwarzen Hintergrund, damit sie lesbar
 bleibt. In den Anzeige-Einstellungen blendet das Spiel nach jeder Änderung (Palette, Gamma, Farben) 2
-Sekunden lang ein und zeigt das Ergebnis. Der letzte Punkt, **Credits**, nennt die Personen und Projekte,
+Sekunden lang ein und zeigt das Ergebnis. Hoch/Runter wählt einen Punkt; A oder Rechts schaltet eine Einstellung zum
+nächsten Wert, Links zurück zum vorigen. Der letzte Punkt, **Credits**, nennt die Personen und Projekte,
 auf denen Satoru aufbaut.
 
 **Tasten im Spiel:** Select+L öffnet das Menü; L+Links schaltet sofort zum nächsten Bildmodus (Normal, Vollbild,
@@ -96,8 +96,8 @@ Vollbild 4:3, Vollbild 10:9); R+Select legt einen Quicksave an, R+Start lädt ih
 und Start, und solange L gehalten wird, kein Links.
 
 **Sprachen:** English (Englisch), Deutsch, Espanol (Spanisch), Francais (Französisch) und Italiano
-(Italienisch). Den dritten Punkt im Hauptmenü (*Language* bzw. *Sprache*) wählen und A drücken, um zur
-nächsten Sprache zu wechseln. Die Wahl wird im Spielstand gespeichert und gilt für das Hauptmenü, die
+(Italienisch). Den dritten Punkt im Hauptmenü (*Language* bzw. *Sprache*) wählen und A oder Rechts drücken,
+um zur nächsten Sprache zu wechseln (Links: zur vorigen). Die Wahl wird im Spielstand gespeichert und gilt für das Hauptmenü, die
 Untermenüs Anzeige, Einstellungen und Tempo-Hacks samt ihren Werten sowie für die Savestate- und
 SRAM-Bildschirme. Die Namen der Farbpaletten bleiben unverändert. Die Menüschrift hat keine Umlaute und
 Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.

@@ -51,9 +51,7 @@ parfait au pixel près n'est pas un objectif.
   tout l'écran de la GBA (240x160) ; *Plein écran 4:3* occupe 213x160 au centre avec des bandes noires sur
   les côtés ; *Plein écran 10:9* a la forme de l'écran de la Game Boy, 177x160, mis à l'échelle de la même
   façon dans les deux sens. Dans les trois cas l'image est dessinée par logiciel dans un bitmap, en double
-  tampon (pas de déchirement), et seules les lignes qui ont changé sont redessinées. A l'ouverture
-  d'Affichage, un avertissement indique que seuls quelques jeux tournent de façon fluide (A le ferme après 2
-  secondes). Vitesse en plein écran (Auto, 10 000 images
+  tampon (pas de déchirement), et seules les lignes qui ont changé sont redessinées. Vitesse en plein écran (Auto, 10 000 images
   par jeu avec un plan de touches fixe, d'après la charge de la GBA, 58 jeux) : 94,9 % en moyenne (v0.30.0 :
   89,7 % ; mode normal 97,8 %), 41 des 58 en temps réel (v0.30.0 : 28), dont Pokémon Or, Bleu et Cristal,
   Polished Crystal, Link's Awakening DX, Tetris, Donkey Kong Country, Rayman, Mario Tennis et Beach'n Ball.
@@ -74,7 +72,7 @@ parfait au pixel près n'est pas un objectif.
   la palette standard 1-A du SGB. Aucun jeu ne démarre en niveaux de gris. Les jeux avec leurs propres
   couleurs SGB les envoient eux-mêmes.
 - **Affichage -> Palette** : toutes les palettes (p. ex. Pea Soup, niveaux de gris, les 32 sets SGB 1-A à
-  4-H, les palettes de jeux GBC) en pages ; Gauche/Droite change de page. Le choix remplace le choix
+  4-H, les palettes de jeux GBC) en pages ; Gauche/Droite change de page, B revient à la palette d'avant. Le choix remplace le choix
   automatique et est conservé pour ce jeu dans la sauvegarde (pour les 8 derniers jeux choisis à la main) ;
   choisir de nouveau la palette automatique le supprime.
 - **Palettes perso** : les trois dernières entrées de la liste, *Perso 1-3*, sont les vôtres. A ouvre un
@@ -91,7 +89,8 @@ parfait au pixel près n'est pas un objectif.
 ### Menu
 Le menu s'ouvre avec Select+L (maintenez d'abord L, ainsi le jeu ne voit pas Select) ; B le referme. Le jeu s'assombrit jusqu'au noir derrière lui ; chaque
 entrée a une tuile de couleur, et le texte a un fond noir pour rester lisible. Dans Affichage, le jeu
-apparaît pendant 2 secondes après chaque changement (palette, gamma, couleurs) pour montrer le résultat. La
+apparaît pendant 2 secondes après chaque changement (palette, gamma, couleurs) pour montrer le résultat. Haut/Bas
+choisissent une entrée ; A ou Droite passe un réglage à la valeur suivante, Gauche à la précédente. La
 dernière entrée, **Credits**, cite les personnes et projets sur lesquels Satoru s'appuie.
 
 **Boutons en jeu :** Select+L ouvre le menu ; L+Gauche passe tout de suite au mode d'écran suivant
@@ -100,8 +99,8 @@ change la vitesse (normale, sans limite d'images, ralenti). Tant que seul L ou s
 ne voit ni Select ni Start, et tant que L est maintenu, il ne voit pas Gauche.
 
 **Langues :** English (anglais), Deutsch (allemand), Espanol (espagnol), Francais et Italiano (italien).
-Sélectionnez la troisième entrée du menu principal (*Language*) et appuyez sur A pour passer à la langue
-suivante. Le choix est conservé dans la sauvegarde et s'applique au menu principal, aux sous-menus
+Sélectionnez la troisième entrée du menu principal (*Language*) et appuyez sur A ou Droite pour passer à la
+langue suivante (Gauche : la précédente). Le choix est conservé dans la sauvegarde et s'applique au menu principal, aux sous-menus
 Affichage, Parametres et Hacks de vitesse avec leurs valeurs, ainsi qu'aux écrans des états de sauvegarde et
 de la SRAM. Les noms des palettes restent inchangés. La police du menu n'a ni trémas ni accents, ils sont
 donc omis.
