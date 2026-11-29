@@ -1810,6 +1810,10 @@ force_ui_at_top:
 	ldrle r0,=0xFFE8FFFA @one layer
 	cmp r1,#3
 	ldreq r0,=0xFFECFFFE @two layers
+	ldr r1,=ui_icons	@(the icon menu's sprites show outside the game's window too)
+	ldr r1,[r1]
+	cmp r1,#0
+	orrne r0,r0,#0x00100000
 	str r0,[r2,#REG_WININ]
 	
 	add r1,r2,#REG_BG0CNT
@@ -2467,6 +2471,9 @@ _add_ui_border_2:
 	@Set BLDMOD
 	moveq r2,#0x00FF	@brightness down, all layers + obj + backdrop (the SGB border's
 			@transparent pixels show the backdrop)
+	orreq r2,r2,#0x3F00	@all of them second targets too: the icon menu's sprites (ui.c) are
+	orreq r2,r2,#0x00100000	@semi-transparent ones, which blend with BLDALPHA (here 16:0, all
+			@sprite and nothing of what is below) instead of being darkened
 	movne r2,#0x00BF	@brightness up, all layers+obj+backdrop
 	bne 0f			@brightness up applies to all layers
 	cmp r12,#3	@UI and Border visible?
@@ -2474,6 +2481,12 @@ _add_ui_border_2:
 	cmp r12,#1	@only UI visible?
 	biceq r2,r2,#0x0008 @no dark for BG3
 0:
+	ldr r12,=ui_icons	@the icon menu's sprites show outside the game's window too
+	ldr r12,[r12]
+	cmp r12,#0
+	ldrneh r12,[r3,#REG_WININ+2]	@(WINOUT)
+	orrne r12,r12,#0x10
+	strneh r12,[r3,#REG_WININ+2]
 	b_long _add_ui_border_3
 	.popsection
 
@@ -3233,6 +3246,10 @@ do_gba_hdma:
 	ldreq r1,=0xFFECFFFE @two layers
 	cmp r0,#0
 	ldreq r1,=0xFFE0FFFA @no extra layers
+	ldr r0,=ui_icons	@(the icon menu's sprites show outside the game's window too)
+	ldr r0,[r0]
+	cmp r0,#0
+	orrne r1,r1,#0x00100000
 	str r1,[r2,#REG_WININ]
 
 

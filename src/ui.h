@@ -5,7 +5,6 @@ extern u8 autoA,autoB;				//0=off, 1=on, 2=R
 extern u8 stime;
 extern u8 autostate;
 extern int selected;//selected menuitem.  used by all menus.
-extern int mainmenuitems;//? or CARTMENUITEMS, depending on whether saving is allowed
 extern u32 oldkey;//init this before using getmenuinput
 
 extern char str[32];
@@ -24,6 +23,8 @@ void drawui1(void);
 void drawui2(void);
 void drawui3(void);
 void drawui4(void);
+void drawui5(void);
+void ui5(void);
 void drawclock(void);
 void autoAset(void);
 void autoBset(void);

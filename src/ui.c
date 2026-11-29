@@ -5,7 +5,6 @@ EWRAM_BSS u8 stime=0;
 EWRAM_BSS u8 autostate=0;
 EWRAM_BSS int main_ui_selection;
 //EWRAM_BSS int selected;//selected menuitem.  used by all menus.
-EWRAM_BSS int mainmenuitems;//? or CARTMENUITEMS, depending on whether saving is allowed
 //EWRAM_BSS u32 oldkey;//init this before using getmenuinput
 
 #ifndef ARRSIZE
@@ -71,18 +70,6 @@ int text2_str(int row)
 #define print_2_1(xxxx) row=text2(row,(xxxx));
 #define L LANG
 
-//main menu line: menu tile, label, value (0: none)
-static int item1(int row, const char *tile, const char *label, const char *value)
-{
-	strcpy(str, tile);
-	strcat(str, label);
-	if (value)
-	{
-		strcat(str, value);
-	}
-	return text1_str(row);
-}
-
 //submenu title: its menu tile and name, in the accent colour
 static void title2(const char *tile, const char *name)
 {
@@ -137,7 +124,9 @@ autodetect_speedhack,
 #endif
 timermode,changelcdhack,ewramset}; //,changedmamode};
 
-const fptr *const fnlistX[]={fnlist1,multifnlist,fnlist2,fnlist3,fnlist4};
+const fptr fnlist5[]={autoBset,autoAset,swapAB};	//buttons (a tile of the icon menu)
+
+const fptr *const fnlistX[]={fnlist1,multifnlist,fnlist2,fnlist3,fnlist4,fnlist5};
 
 //How many values each entry above steps through (0: not a value, e.g. a submenu): Right or A takes
 //the next value, Left the previous one (the function called count-1 times).
@@ -169,7 +158,8 @@ static const u8 vals4[]={
 0,
 #endif
 2,4,2};
-static const u8 *const valsX[]={vals1,vals_multi,vals2,vals3,vals4};
+static const u8 vals5[]={3,3,2};
+static const u8 *const valsX[]={vals1,vals_multi,vals2,vals3,vals4,vals5};
 
 //Left/Right on a value entry: the previous/next value. Returns 1 when something changed.
 static int menu_step(int menunr, int sel, int key)
@@ -185,13 +175,14 @@ static int menu_step(int menunr, int sel, int key)
 	}
 	return 1;
 }
-const fptr drawuiX[]={drawui1,drawui1,drawui2,drawui3,drawui4};
+const fptr drawuiX[]={drawui1,drawui1,drawui2,drawui3,drawui4,drawui5};
 const char MENUXITEMS[]=
 {
-	ARRSIZE(fnlist1),ARRSIZE(multifnlist),ARRSIZE(fnlist2),ARRSIZE(fnlist3),ARRSIZE(fnlist4)
+	ARRSIZE(fnlist1),ARRSIZE(multifnlist),ARRSIZE(fnlist2),ARRSIZE(fnlist3),ARRSIZE(fnlist4),ARRSIZE(fnlist5)
 };
 typedef char vals_match_fnlists[(ARRSIZE(vals1)==ARRSIZE(fnlist1) && ARRSIZE(vals_multi)==ARRSIZE(multifnlist)
-	&& ARRSIZE(vals2)==ARRSIZE(fnlist2) && ARRSIZE(vals3)==ARRSIZE(fnlist3) && ARRSIZE(vals4)==ARRSIZE(fnlist4)) ? 1 : -1];
+	&& ARRSIZE(vals2)==ARRSIZE(fnlist2) && ARRSIZE(vals3)==ARRSIZE(fnlist3) && ARRSIZE(vals4)==ARRSIZE(fnlist4)
+	&& ARRSIZE(vals5)==ARRSIZE(fnlist5)) ? 1 : -1];
 
 /*
 u32 getmenuinput(int menuitems)
@@ -223,6 +214,117 @@ u32 getmenuinput(int menuitems)
 }
 */
 
+//Icon menu: the main menu is pages of 4x2 tiles, each a 48x48 picture with its name below
+//(tools/menuicons/make_icons.py draws them). The pictures are GBA sprites, 4 a tile (32x32,
+//16x32, 32x16, 16x16), with sprite palettes 14 (not selected) and 15 (selected), which no game
+//mode uses. Their cells go where the game's sprite tiles are (0x06014000, cell 512 on; the
+//other half of the sprite cells is the ROM cache, cache.c): those are a copy of the BG tiles
+//at 0x06000000 (lcd.s writes every tile to both), so icons_hide copies them back from there.
+//While the tiles show, ui_icons keeps vbl_display (fullscreen.s) from writing the game's sprites; the
+//tiles are semi-transparent sprites with BLDALPHA 16:0, which the menu's darkening leaves
+//alone (lcd.s _add_ui_border_2). The names are text (L->tile). A tile runs a function of the
+//menus below or opens one of them.
+extern const u8 menuicons_bin[], menuiconspal_bin[];
+extern u32 ui_icons;
+enum { T_SAVE, T_LOAD, T_DISPLAY, T_PALETTE, T_BUTTONS, T_OPTIONS, T_SPEED, T_LANG,
+	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT };	//(make_icons.py's order)
+typedef struct { u8 id; fptr fn; } tile_t;
+static void tile_palette(void);
+static const tile_t tiles_cart[] = {
+#if CARTSRAM
+	{T_SAVE,savestatemenu}, {T_LOAD,loadstatemenu},
+#endif
+	{T_DISPLAY,ui3}, {T_PALETTE,tile_palette}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
+	{T_LANG,langset},
+#if CARTSRAM
+	{T_SRAM,managesram},
+#endif
+	{T_SLEEP,sleep_},
+#if MULTIBOOT
+	{T_LINK,multiboot},
+#endif
+#if GOMULTIBOOT
+	{T_MBOOT,go_multiboot},
+#endif
+	{T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
+static const tile_t tiles_multi[] = {
+	{T_DISPLAY,ui3}, {T_PALETTE,tile_palette}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
+	{T_LANG,langset},
+#if MULTIBOOT
+	{T_LINK,multiboot},
+#endif
+	{T_SLEEP,sleep_}, {T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
+#define UI_MB ((u32)textstart<0x8000000)		//running from RAM (multiboot): no cart SRAM
+#define grid (UI_MB ? tiles_multi : tiles_cart)
+#define grid_n ((int)(UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart)))
+#define TILES_PAGE 8
+#define ICON_BYTES 1152		//36 cells
+#define ICON_VRAM ((u8*)0x06014000)
+#define ICON_CELL 512
+#define AGB_OAM16 ((u16*)0x07000000)
+
+static void icons_blank(void)		//no sprite on screen, the game's stay away (ui_icons: 1, or 2
+{					//with the tiles' pictures loaded)
+	int i;
+	if (!ui_icons)
+	{
+		ui_icons = 1;
+	}
+	for (i = 0; i < 128; i++)
+	{
+		AGB_OAM16[i * 4] = 0x02A0;
+	}
+}
+static void icons_hide(void)		//the sprites back to the game (vbl_display writes its 40)
+{
+	int loaded = ui_icons == 2;
+	icons_blank();
+	if (loaded)
+	{
+		memcpy32(ICON_VRAM, (u8*)0x06000000, TILES_PAGE * ICON_BYTES);	//the game's sprite tiles
+	}
+	ui_icons = 0;
+}
+static void icons_load(int page)	//the pictures of a page's tiles
+{
+	int k;
+	icons_blank();
+	ui_icons = 2;
+	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
+	{
+		memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + grid[page * TILES_PAGE + k].id * ICON_BYTES, ICON_BYTES);
+	}
+	memcpy32((u16*)0x05000200 + 14 * 16, menuiconspal_bin, 64);
+}
+static void icons_draw(int sel)		//the page of tile sel, that one in the bright palette
+{
+	int page = sel / TILES_PAGE, k;
+	icons_blank();
+	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
+	{
+		int x = 6 + 60 * (k & 3), y = 10 + 74 * (k >> 2), c = ICON_CELL + k * 36;
+		int pal = (page * TILES_PAGE + k == sel ? 15 : 14) << 12;
+		u16 *o = AGB_OAM16 + (96 + k * 4) * 4;
+		o[1] = x | 0x8000;            o[2] = c | pal;          o[0] = y | 0x0400;			//32x32
+		o[5] = (x + 32) | 0x8000;     o[6] = (c + 16) | pal;   o[4] = y | 0x8400;			//16x32
+		o[9] = x | 0x8000;            o[10] = (c + 24) | pal;  o[8] = (y + 32) | 0x4400;	//32x16
+		o[13] = (x + 32) | 0x4000;    o[14] = (c + 32) | pal;  o[12] = (y + 32) | 0x0400;	//16x16
+	}
+}
+static void tile_palette(void)		//the palette list of Display, straight from its tile
+{
+	cls(2);
+	scrolll(0);
+	chpalette();
+	setdarkness(16);
+	drawui1();
+	scrollr(0);
+}
+void ui5()
+{
+	subui(5);
+}
+
 void ui()
 {
 	int key,soundvol,tm0cnt;
@@ -240,7 +342,6 @@ void ui()
 	autoB=joycfg&B_BTN?0:1;
 	autoB|=joycfg&(B_BTN<<16)?0:2;
 
-	mainmenuitems=MENUXITEMS[mb];//running from rom or multiboot?
 	FPSValue=0;					//Stop FPS meter
 
 	soundvol=REG_SGCNT0_L;
@@ -269,6 +370,7 @@ void ui()
 	if (usefade)
 	{
 		scrollr(1);
+		drawui1();			//(the selected name's highlight: only on the page on screen)
 		/*
 		for(i=0;i<8;i++)
 		{
@@ -294,28 +396,47 @@ void ui()
 	
 
 	oldkey=~REG_P1;			//reset key input
+	icons_load(selected / TILES_PAGE);
+	icons_draw(selected);
 	do {
 		int sel=selected;
 		drawclock();
-		key=getmenuinput(mainmenuitems);
-		if(key&(LEFT+RIGHT)) {		//(not the 10-entry jump of getmenuinput)
-			selected=sel;
-			menu_step(mb,sel,key);
+		key=getmenuinput(0);
+		if(key&RIGHT) sel=(sel+1)%grid_n;		//on to the next page after a row's last tile
+		if(key&LEFT) sel=(sel+grid_n-1)%grid_n;
+		if(key&(UP+DOWN)) {				//the tile above or below, if there is one
+			int t=sel%TILES_PAGE<4 ? sel+4 : sel-4;
+			if(t<grid_n) sel=t;
 		}
-		main_ui_selection = selected;
+		if(sel!=selected) {
+			if(sel/TILES_PAGE!=selected/TILES_PAGE) icons_load(sel/TILES_PAGE);
+			selected=sel;
+			main_ui_selection=sel;
+			drawui1();
+			icons_draw(sel);
+		}
 		if(key&(A_BTN)) {
-			fnlistX[mb][selected]();
-			selected = main_ui_selection;
-			if (mb != ((u32)textstart<0x8000000))
-			{
-				mb=1;
-				selected=0;
-				main_ui_selection = selected;
+			fptr fn=grid[selected].fn;
+			if(fn==langset) {			//(stays on the page: its names change)
+				fn();
+				drawui1();
+			} else {
+				icons_hide();
+				fn();
+				selected=main_ui_selection;
+				if (mb != ((u32)textstart<0x8000000))
+				{
+					mb=1;
+					selected=0;
+					main_ui_selection=selected;
+				}
+				drawui1();
+				icons_load(selected/TILES_PAGE);
+				icons_draw(selected);
 			}
 		}
-		if(key&(A_BTN+UP+DOWN+LEFT+RIGHT))
-			drawui1();
 	} while(!(key&(B_BTN+R_BTN+L_BTN)));
+	icons_hide();
 #if CARTSRAM
 	if (get_sram_owner()==0)
 	{
@@ -552,57 +673,83 @@ EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 o
 char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
 #endif
 
-void drawui1()
+//The text columns of the names of the 4 tiles from tile first on: each centred under its
+//picture (60 pixels apart, 7.5 characters), then moved apart so that a space stays between two
+//and the last ends in column 28 (drawtext shows 29).
+static void tile_cols(int first, int *col)
 {
-	int oldsel = selected;
-	int row=0;
+	int k, len[4], end;
+	for (k = 0; k < 4; k++)
+	{
+		len[k] = first + k < grid_n ? strlen(L->tile[grid[first + k].id]) : 0;
+		col[k] = (60 * k + 30 - 4 * len[k]) / 8;
+		if (k && col[k] < col[k - 1] + len[k - 1] + 1)
+		{
+			col[k] = col[k - 1] + len[k - 1] + 1;
+		}
+	}
+	for (k = 3, end = 29; k >= 0; k--)
+	{
+		if (col[k] + len[k] > end)
+		{
+			col[k] = end - len[k];
+		}
+		end = col[k] - 1;
+	}
+}
+
+void drawui1()	//the icon menu's text: the header, the names of the page's tiles, the page
+{
+	int i, page;
 	cls(1);
 	if (main_ui_selection == -1)
 	{
 		return;
 	}
-	selected = main_ui_selection;
-	
-	//header: the S logo of menu tiles (pocketnes_text.c: # cyan, $ blue), name and version
-	drawtext(1," ###  " EMUNAME,-1);
-	strcpy(str," #    " VERSION);
-	strcat(str,L->on);
-	strcat(str,hostname[(u32)gbaversion]);
-	drawtext(2,str,-1);
-	strcpy(str," ###  ");
-	strcat(str,L->by);
-	drawtext(3,str,-1);
-	drawtext(4,"   $",-1);
-	drawtext(5," $$$",-1);
-
-	//menu tiles: [ orange, # cyan, $ blue, ] violet, % green, _ red
-	row=item1(row,"[ ",L->bauto,L->onoff[autoB]);
-	row=item1(row,"[ ",L->aauto,L->onoff[autoA]);
-	row=item1(row,"# ",L->lang,L->langname);
-	row=item1(row,"# ",L->display,0);
-	row=item1(row,"$ ",L->other,0);
-	row=item1(row,"] ",L->speed,0);
-#if MULTIBOOT
-	row=item1(row,"$ ",L->link,0);
-#endif
-	if(mainmenuitems==ARRSIZE(multifnlist)) {
-		row=item1(row,"$ ",L->sleep,0);
-	} else {
-#if CARTSRAM
-		row=item1(row,"% ",L->save,0);
-		row=item1(row,"% ",L->load,0);
-		row=item1(row,"% ",L->sram,0);
-#endif
-		row=item1(row,"$ ",L->sleep,0);
-#if GOMULTIBOOT
-		row=item1(row,"$ ",L->multiboot,0);
-#endif
+	page = main_ui_selection / TILES_PAGE;
+	strcpy(str, EMUNAME " " VERSION);
+	strcat(str, L->on);
+	strcat(str, hostname[(u32)gbaversion]);
+	drawtext(0, str, -1);
+	for (i = 0; i < TILES_PAGE; i += 4)		//a row of names as one line of text (it reaches
+	{						//the screen also while the page scrolls in)
+		int k, col[4];
+		tile_cols(page * TILES_PAGE + i, col);
+		memset(str, ' ', 29);
+		str[29] = 0;
+		for (k = 0; k < 4 && page * TILES_PAGE + i + k < grid_n; k++)
+		{
+			const char *s = L->tile[grid[page * TILES_PAGE + i + k].id];
+			memcpy(str + col[k], s, strlen(s));
+		}
+		drawtext(8 + 9 * (i >> 2), str, -1);
+		if (main_ui_selection >= page * TILES_PAGE + i && main_ui_selection < page * TILES_PAGE + i + 4)
+		{					//the selected tile's name in the highlight colour
+			const char *s = L->tile[grid[main_ui_selection].id];
+			for (k = 0; s[k]; k++)
+			{
+				drawtile(8 + 9 * (i >> 2), col[main_ui_selection & 3] + k, s[k], 1);
+			}
+		}
 	}
-	row=item1(row,"[ ",L->restart,0);
-	row=item1(row,"_ ",L->exit,0);
-	row=item1(row,"# ",L->credits,0);
-	
-	selected = oldsel;
+	if (grid_n > TILES_PAGE)
+	{
+		drawtile(19, 13, '<', 0);
+		drawtile(19, 14, '1' + page, 1);
+		drawtile(19, 15, '/', 0);
+		drawtile(19, 16, '0' + (grid_n + TILES_PAGE - 1) / TILES_PAGE, 0);
+		drawtile(19, 17, '>', 0);
+	}
+}
+
+void drawui5()
+{
+	int row=0;
+	cls(2);
+	title2(" [ ",L->buttons);
+	print_2(L->bauto,L->onoff[autoB]);
+	print_2(L->aauto,L->onoff[autoA]);
+	print_2(L->swapab,L->onoff[(joycfg>>10)&1]);
 }
 
 void drawui2()
@@ -1360,7 +1507,6 @@ void go_multiboot()
 	textstart=dest;	
 	selectedrom=0;
 	loadcart(selectedrom,g_emuflags&0x300);
-	mainmenuitems=MENUXITEMS[1];
 	roms=1;
 #endif
 }
