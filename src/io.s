@@ -1597,50 +1597,22 @@ FF53_R:	@HDMA3
 FF54_R:	@HDMA4
 	ldrb_ r0,dma_dest
 	mov pc,lr
-	.pushsection .text
-FF55_R:	@HDMA5 (in ROM: read rarely, or by a polling loop that this ends early)
+	.pushsection .iwram.3, "ax", %progbits
+FF55_R:	@HDMA5. In IWRAM as far as a polling loop runs it (Donkey Kong Country 20% of its
+	@cycles, Atlantis 10%, while all of it was in ROM); moving a block is FF55_hblank
 	ldrb_ r0,dma_blocks_remaining
 	sub r0,r0,#1
 	tst r0,#0x80
 	bxne lr				@no HDMA running
-	@read in the HBlank of a visible line: this line's block moves now, when hardware moves
-	@it (tick_hdma, at the next line start, skips it). Extreme Ghostbusters' VBlank handler
-	@runs one block a line and waits for each: done a line late, the handler ended after the
-	@next line's mode 2 STAT interrupt was raised, which ran its status bar palette handler
-	@at the top (green sky, blue bricks)
 	tst cycles,#CYC_LCD_ENABLED
-	beq 5f
+	beq FF55_poll
 	ldrb_ r1,scanline
 	cmp r1,#144
-	bhs 5f
+	bhs FF55_poll
 	ldr_ r2,scanline_oam_position
 	cmp cycles,r2
-	bge 5f
-	add r1,r1,#1
-	ldr r2,=hdma_early
-	ldrb r2,[r2]
-	cmp r2,r1
-	beq 5f				@moved already
-	ldr r2,=hdma_early
-	strb r1,[r2]
-	ldr r1,=_dma_blocks_remaining
-	ldrb r0,[r1]
-	subs r0,r0,#1
-	strb r0,[r1]
-	subne r0,r0,#1
-	andne r0,r0,#0x7F
-	bxne lr
-	stmfd sp!,{r0-r12,lr}
-	ldrb_ r0,dma_blocks_total
-	mov r0,r0,lsl#4
-	blx_long DoDma
-	ldmfd sp!,{r0-r12,lr}
-	mov r0,#0
-	ldr r1,=_dma_blocks_total
-	strb r0,[r1]
-	mov r0,#0xFF
-	bx lr
-5:	@HDMA moves on only at line starts (tick_hdma), so a loop polling for its end reads the
+	ldrlt pc,=FF55_hblank
+FF55_poll:	@HDMA moves on only at line starts (tick_hdma), so a loop polling for its end reads the
 	@same value until the next line: end this line now. The loops: "bit 7,a / jr z" back to
 	@this read (LEGO Racers), "and $7F / jr nz" back to it (Rugrats: Typisch Angelica),
 	@"cp $FF / jr nz" back to it (Supreme Snowboarding), "rlca / jr nc" back to it (Donkey
@@ -1680,6 +1652,37 @@ FF55_R:	@HDMA5 (in ROM: read rarely, or by a polling loop that this ends early)
 	bx lr
 	.ltorg
 	.popsection
+FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 = the line)
+	@read in the HBlank of a visible line: this line's block moves now, when hardware moves
+	@it (tick_hdma, at the next line start, skips it). Extreme Ghostbusters' VBlank handler
+	@runs one block a line and waits for each: done a line late, the handler ended after the
+	@next line's mode 2 STAT interrupt was raised, which ran its status bar palette handler
+	@at the top (green sky, blue bricks)
+	add r1,r1,#1
+	ldr r2,=hdma_early
+	ldrb r2,[r2]
+	cmp r2,r1
+	ldreq pc,=FF55_poll		@moved already
+	ldr r2,=hdma_early
+	strb r1,[r2]
+	ldr r1,=_dma_blocks_remaining
+	ldrb r0,[r1]
+	subs r0,r0,#1
+	strb r0,[r1]
+	subne r0,r0,#1
+	andne r0,r0,#0x7F
+	bxne lr
+	stmfd sp!,{r0-r12,lr}
+	ldrb_ r0,dma_blocks_total
+	mov r0,r0,lsl#4
+	blx_long DoDma
+	ldmfd sp!,{r0-r12,lr}
+	mov r0,#0
+	ldr r1,=_dma_blocks_total
+	strb r0,[r1]
+	mov r0,#0xFF
+	bx lr
+	.ltorg
 
 
 FF51_W:	@HDMA1  Src High
