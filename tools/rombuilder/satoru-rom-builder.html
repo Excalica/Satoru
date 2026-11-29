@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satoru ROM Builder</title>
+<!--
+  Makes a playable GBA ROM: a Satoru build followed by one or more Game Boy ROMs, as
+  "copy /b satoru.gba + game.gbc game.gba" or "make game.gbc" do (Makefile, romfile). Each game is
+  padded or cut to the size its header declares; with several games Satoru shows a selection menu.
+  Everything happens in this page: no file leaves the computer, and it works offline (open the file
+  with a double click). Text in English and German, by the browser's language.
+-->
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --ink: #1d2330; --muted: #5b6577; --line: #d5dae3;
+    --accent: #2f6fe4; --accent-ink: #ffffff; --ok: #1f8a4c; --bad: #c0392b; --warn: #a86a00;
+    --row: #f0f3f8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14171d; --card: #1e232c; --ink: #e8ebf1; --muted: #9aa5b8; --line: #343c4a;
+      --accent: #5b93f5; --accent-ink: #0d1320; --ok: #4cc27e; --bad: #f0786a; --warn: #e2b04a;
+      --row: #262c37;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14171d; --card: #1e232c; --ink: #e8ebf1; --muted: #9aa5b8; --line: #343c4a;
+    --accent: #5b93f5; --accent-ink: #0d1320; --ok: #4cc27e; --bad: #f0786a; --warn: #e2b04a;
+    --row: #262c37;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  p.lead { margin: 0 0 20px; color: var(--muted); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+            padding: 16px; margin-bottom: 14px; }
+  section h2 { font-size: 1rem; margin: 0 0 4px; }
+  section h2 .n { display: inline-block; width: 1.6em; height: 1.6em; line-height: 1.6em; text-align: center;
+                  border-radius: 50%; background: var(--accent); color: var(--accent-ink); margin-right: 8px;
+                  font-size: .85em; }
+  .hint { color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
+  .drop { border: 2px dashed var(--line); border-radius: 8px; padding: 14px; text-align: center; }
+  .drop.over { border-color: var(--accent); background: var(--row); }
+  button, .pick { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--card);
+                  color: var(--ink); padding: 8px 14px; cursor: pointer; }
+  button:hover, .pick:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+                   font-weight: 600; padding: 10px 20px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  input[type=text] { font: inherit; width: 100%; padding: 8px 10px; border-radius: 8px;
+                     border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  ul.files { list-style: none; margin: 12px 0 0; padding: 0; }
+  ul.files li { display: flex; align-items: center; gap: 8px; background: var(--row); border-radius: 8px;
+                padding: 8px 10px; margin-top: 6px; }
+  ul.files .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  ul.files .meta { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+  ul.files button { padding: 2px 9px; }
+  .msg { margin-top: 10px; font-size: .92rem; }
+  .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); } .msg.warn { color: var(--warn); }
+  .rowline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .rowline input[type=text] { flex: 1; min-width: 180px; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-t="title">Satoru ROM Builder</h1>
+  <p class="lead" data-t="lead"></p>
+
+  <section>
+    <h2><span class="n">1</span><span data-t="h_emu"></span></h2>
+    <p class="hint" data-t="hint_emu"></p>
+    <div class="drop" id="dropEmu">
+      <label class="pick"><input type="file" id="emuFile" accept=".gba"><span data-t="pick_emu"></span></label>
+    </div>
+    <ul class="files" id="emuList"></ul>
+    <div class="msg" id="emuMsg"></div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span><span data-t="h_rom"></span></h2>
+    <p class="hint" data-t="hint_rom"></p>
+    <div class="drop" id="dropRom">
+      <label class="pick"><input type="file" id="romFile" accept=".gb,.gbc,.sgb,.cgb" multiple><span data-t="pick_rom"></span></label>
+    </div>
+    <ul class="files" id="romList"></ul>
+    <div class="msg" id="romMsg"></div>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span><span data-t="h_out"></span></h2>
+    <p class="hint" data-t="hint_out"></p>
+    <div class="rowline">
+      <input type="text" id="outName" spellcheck="false" autocomplete="off">
+      <button class="primary" id="build" disabled data-t="build"></button>
+    </div>
+    <div class="msg" id="outMsg"></div>
+  </section>
+
+  <footer data-t="foot"></footer>
+</main>
+
+<script>
+"use strict";
+const T = {
+  en: {
+    lead: "Makes a playable GBA ROM from a Satoru build and your Game Boy ROM. Nothing is uploaded: the files stay on this computer.",
+    h_emu: "Satoru", hint_emu: "The emulator file for your cart, for example satoru_v0.32.0_superchis.gba.",
+    pick_emu: "Choose the Satoru file…",
+    h_rom: "Game Boy ROM", hint_rom: "One game (.gb or .gbc). With several games Satoru shows a selection menu; they appear in this order.",
+    pick_rom: "Choose game ROM(s)…",
+    h_out: "Create", hint_out: "The name of the finished ROM. Copy it to your flash cart like any GBA game.",
+    build: "Create ROM",
+    foot: "Does the same as “copy /b satoru.gba + game.gbc game.gba”, and also pads each game to the size in its header, which several games in one file need.",
+    emu_ok: n => "Satoru build recognised (" + n + ").",
+    emu_bad: "This is not a Satoru build (no SATORU in the GBA header). Choose the emulator's .gba file.",
+    emu_has: "This file already holds a game. Choose the plain Satoru file, or the result will have that game first.",
+    rom_bad: n => n + ": not a Game Boy ROM (no header logo).",
+    rom_code: (n, c) => n + ": unsupported ROM size code " + c + ".",
+    rom_hdr: "copier header removed", rom_pad: "padded", rom_cut: "cut to header size",
+    too_big: s => "Too big for a GBA cart: " + s + ", 32 MB at most.",
+    total: (s, n) => "Result: " + s + (n > 1 ? ", " + n + " games with a selection menu." : "."),
+    done: (f, s) => "Created " + f + " (" + s + "). Your browser saved it to the downloads folder.",
+    need: "Choose the Satoru file and at least one game.",
+    up: "Move up", down: "Move down", remove: "Remove"
+  },
+  de: {
+    lead: "Erstellt aus einem Satoru-Build und deiner Game-Boy-ROM eine spielbare GBA-ROM. Es wird nichts hochgeladen: Die Dateien bleiben auf diesem Computer.",
+    h_emu: "Satoru", hint_emu: "Die Emulator-Datei für dein Modul, zum Beispiel satoru_v0.32.0_superchis.gba.",
+    pick_emu: "Satoru-Datei auswählen…",
+    h_rom: "Game-Boy-ROM", hint_rom: "Ein Spiel (.gb oder .gbc). Bei mehreren Spielen zeigt Satoru ein Auswahlmenü; sie erscheinen in dieser Reihenfolge.",
+    pick_rom: "Spiel-ROM(s) auswählen…",
+    h_out: "Erstellen", hint_out: "Der Name der fertigen ROM. Kopiere sie wie jedes GBA-Spiel auf dein Flashmodul.",
+    build: "ROM erstellen",
+    foot: "Macht dasselbe wie „copy /b satoru.gba + spiel.gbc spiel.gba“ und füllt zusätzlich jedes Spiel auf die Größe aus seinem Header auf, was mehrere Spiele in einer Datei brauchen.",
+    emu_ok: n => "Satoru-Build erkannt (" + n + ").",
+    emu_bad: "Das ist kein Satoru-Build (kein SATORU im GBA-Header). Wähle die .gba-Datei des Emulators.",
+    emu_has: "Diese Datei enthält schon ein Spiel. Wähle die reine Satoru-Datei, sonst steht dieses Spiel im Ergebnis vorn.",
+    rom_bad: n => n + ": keine Game-Boy-ROM (kein Header-Logo).",
+    rom_code: (n, c) => n + ": nicht unterstützter ROM-Größencode " + c + ".",
+    rom_hdr: "Kopierer-Header entfernt", rom_pad: "aufgefüllt", rom_cut: "auf Header-Größe gekürzt",
+    too_big: s => "Zu groß für ein GBA-Modul: " + s + ", höchstens 32 MB.",
+    total: (s, n) => "Ergebnis: " + s + (n > 1 ? ", " + n + " Spiele mit Auswahlmenü." : "."),
+    done: (f, s) => f + " erstellt (" + s + "). Dein Browser hat die Datei im Download-Ordner gespeichert.",
+    need: "Wähle die Satoru-Datei und mindestens ein Spiel.",
+    up: "Nach oben", down: "Nach unten", remove: "Entfernen"
+  }
+};
+const lang = (navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
+const L = T[lang];
+document.documentElement.lang = lang;
+document.querySelectorAll("[data-t]").forEach(e => { if (typeof L[e.dataset.t] === "string") e.textContent = L[e.dataset.t]; });
+
+const LOGO = [0xCE, 0xED, 0x66, 0x66];          // the first bytes of the header logo, at 0x104
+const MAX = 32 * 1024 * 1024;
+let emu = null;                                   // {name, data: Uint8Array}
+let roms = [];                                    // {name, image: Uint8Array, note}
+let outEdited = false;
+
+const $ = id => document.getElementById(id);
+const size = n => n >= 1048576 ? (n / 1048576).toFixed(n % 1048576 ? 2 : 0) + " MB" : Math.ceil(n / 1024) + " KB";
+const hasLogo = (d, at) => d.length >= at + 4 && LOGO.every((b, i) => d[at + i] === b);
+const headerSum = (d, at) => { let x = 0; for (let i = 0x134; i <= 0x14C; i++) x = (x - d[at + i] - 1) & 0xFF; return x === d[at + 0x14D]; };
+const read = f => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(new Uint8Array(r.result)); r.onerror = () => bad(r.error); r.readAsArrayBuffer(f); });
+
+// A Game Boy ROM as Satoru wants it: without a copier's 512-byte header, and exactly as long as its
+// header says (0x8000 << code at 0x148), padded with zeros or cut. Throws a message for the user.
+function gameImage(name, d) {
+  let note = [];
+  if (!hasLogo(d, 0x104) && hasLogo(d, 0x304)) { d = d.subarray(512); note.push(L.rom_hdr); }
+  if (!hasLogo(d, 0x104)) throw L.rom_bad(name);
+  const code = d[0x148];
+  if (code > 8) throw L.rom_code(name, code);
+  const want = 0x8000 << code;
+  const image = new Uint8Array(want);
+  image.set(d.subarray(0, want));
+  if (d.length < want) note.push(L.rom_pad); else if (d.length > want) note.push(L.rom_cut);
+  return { name, image, note: note.join(", ") };
+}
+
+function setMsg(id, text, kind) { const e = $(id); e.textContent = text || ""; e.className = "msg" + (kind ? " " + kind : ""); }
+
+function render() {
+  const el = $("emuList"); el.textContent = "";
+  if (emu) el.appendChild(row(emu.name, size(emu.data.length), null));
+  const rl = $("romList"); rl.textContent = "";
+  roms.forEach((r, i) => rl.appendChild(row(r.name, size(r.image.length) + (r.note ? " · " + r.note : ""), i)));
+  const total = (emu ? emu.data.length : 0) + roms.reduce((s, r) => s + r.image.length, 0);
+  const ready = emu && roms.length > 0 && total <= MAX;
+  $("build").disabled = !ready;
+  if (!outEdited) $("outName").value = roms.length === 1 ? roms[0].name.replace(/\.[^.]+$/, "") + ".gba" : roms.length > 1 ? "compilation.gba" : "";
+  if (emu && roms.length) setMsg("outMsg", total > MAX ? L.too_big(size(total)) : L.total(size(total), roms.length), total > MAX ? "bad" : "");
+  else setMsg("outMsg", L.need, "");
+}
+
+function row(name, meta, i) {
+  const li = document.createElement("li");
+  const n = document.createElement("span"); n.className = "name"; n.textContent = name;
+  const m = document.createElement("span"); m.className = "meta"; m.textContent = meta;
+  li.append(n, m);
+  if (i !== null) {
+    const b = (txt, title, fn, off) => { const x = document.createElement("button"); x.textContent = txt; x.title = title; x.setAttribute("aria-label", title); x.disabled = !!off; x.onclick = fn; li.appendChild(x); };
+    b("↑", L.up, () => { [roms[i - 1], roms[i]] = [roms[i], roms[i - 1]]; render(); }, i === 0);
+    b("↓", L.down, () => { [roms[i + 1], roms[i]] = [roms[i], roms[i + 1]]; render(); }, i === roms.length - 1);
+    b("×", L.remove, () => { roms.splice(i, 1); render(); });
+  }
+  return li;
+}
+
+async function takeEmu(file) {
+  if (!file) return;
+  const d = await read(file);
+  const title = String.fromCharCode(...d.subarray(0xA0, 0xA6));
+  if (d.length < 0xC0 || title !== "SATORU") { emu = null; setMsg("emuMsg", L.emu_bad, "bad"); render(); return; }
+  emu = { name: file.name, data: d };
+  // a game already appended: a Game Boy header (logo and a right header checksum) behind the emulator
+  let has = false;
+  for (let at = 0x8000; at + 0x150 <= d.length && !has; at += 4) has = hasLogo(d, at + 0x104) && headerSum(d, at);
+  setMsg("emuMsg", has ? L.emu_has : L.emu_ok(size(d.length)), has ? "warn" : "ok");
+  render();
+}
+
+async function takeRoms(files) {
+  const errs = [];
+  for (const f of files) {
+    try { roms.push(gameImage(f.name, await read(f))); } catch (e) { errs.push(typeof e === "string" ? e : String(e)); }
+  }
+  setMsg("romMsg", errs.join(" "), errs.length ? "bad" : "");
+  render();
+}
+
+function build() {
+  const total = emu.data.length + roms.reduce((s, r) => s + r.image.length, 0);
+  const out = new Uint8Array(total);
+  out.set(emu.data, 0);
+  let at = emu.data.length;
+  for (const r of roms) { out.set(r.image, at); at += r.image.length; }
+  let name = $("outName").value.trim() || "game.gba";
+  if (!/\.gba$/i.test(name)) name += ".gba";
+  const url = URL.createObjectURL(new Blob([out], { type: "application/octet-stream" }));
+  const a = document.createElement("a"); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  setMsg("outMsg", L.done(name, size(total)), "ok");
+}
+
+$("emuFile").addEventListener("change", e => { takeEmu(e.target.files[0]); e.target.value = ""; });
+$("romFile").addEventListener("change", e => { takeRoms([...e.target.files]); e.target.value = ""; });
+$("outName").addEventListener("input", () => { outEdited = $("outName").value !== ""; });
+$("build").addEventListener("click", build);
+for (const [id, fn] of [["dropEmu", fs => takeEmu(fs[0])], ["dropRom", fs => takeRoms(fs)]]) {
+  const z = $(id);
+  z.addEventListener("dragover", e => { e.preventDefault(); z.classList.add("over"); });
+  z.addEventListener("dragleave", () => z.classList.remove("over"));
+  z.addEventListener("drop", e => { e.preventDefault(); z.classList.remove("over"); fn([...e.dataTransfer.files]); });
+}
+render();
+</script>
+</body>
+</html>
