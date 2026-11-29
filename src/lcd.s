@@ -4209,6 +4209,15 @@ FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 
 	cmpeq r2,#0x3D
 	cmpeq r12,#0xC8
 	beq .L_dec_a_ret_z_jr_8
+	@'and 3, dec a, jr nz,-7': until mode 1 (Penta Dragon)
+	cmp r1,#0x03
+	cmpeq r2,#0x3D
+	cmpeq r12,#0x20
+	ldreqb r12,[gb_pc,#4]
+	cmpeq r12,#0xF9
+	ldreq r12,=FF41_want_mode1_line
+	beq add_handler
+	ldrb r12,[gb_pc,#3]
 .L_andx_jp:
 	@ld a,(ff00+41) \ and 2 \ jp nz,back (9 M-cycles a pass) or ld a,(ff00+41) \ and 3 \
 	@cp 3 \ jp nz,back (11): Alone in the Dark's hi-colour frames wait for mode 3 on every
