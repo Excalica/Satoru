@@ -1230,6 +1230,23 @@ fs_rowdirty:	@marks (FS_LREG, bit 12 of the 2nd word: full_line_hook then notes 
 	@a tile written. A map row is looked at once (r9, r11: rows done of the maps at 9800
 	@and 9C00; r4, r5: those found written). Keeps r6, r8, r11. Uses r0-r5,r7,r9,r12
 	stmfd sp!,{r6,r8,r11,lr}
+	ldr r0,=DIRTY_TILE_BITS		@which sixteens of tile numbers have a tile written, in
+	mov r1,#0			@either bank and with either addressing (bit n: tiles
+	mov r2,#0			@16n..16n+15; bytes 16-23 are tiles 256-383, numbers
+0:	ldrb r3,[r0,r2]			@0-127): fs_roweval passes over the other cells
+	add r12,r0,#24
+	ldrb r12,[r12,r2]
+	orrs r3,r3,r12
+	beq 2f
+	cmp r2,#16
+	movlo r3,r2
+	subhs r3,r2,#16
+	mov r12,#1
+	orr r1,r1,r12,lsl r3
+2:	add r2,r2,#1
+	cmp r2,#24
+	bne 0b
+	stmfd sp!,{r1}			@(fs_roweval: [sp,#24] there)
 	mov r4,#0
 	mov r5,#0
 	mov r9,#0
@@ -1261,6 +1278,7 @@ fs_rowdirty:	@marks (FS_LREG, bit 12 of the 2nd word: full_line_hook then notes 
 3:	add r7,r7,#1
 	cmp r7,#144
 	bne 1b
+	add sp,sp,#4
 	ldmfd sp!,{r6,r8,r11,pc}
 
 fs_rowtest:	@r0 = map (0: 9800, 1: 9C00), r1 = its row. Out: ne if written. Uses r0-r3,r12
@@ -1299,11 +1317,18 @@ fs_roweval:	@r0 = map, r1 = row: ne if one of its 32 cells was written, or shows
 	ldr r2,=XGB_VRAM+0x1800
 	add r2,r2,r3,lsl#5
 	ldr r4,=DIRTY_TILE_BITS
-	ldrb_ r5,gbcmode
+	ldr r5,[sp,#24]			@(fs_rowdirty's sixteens)
+	cmp r5,#0
+	beq 9f				@no tile written
 	mov r3,#31
 1:	ldrb r0,[r2,r3]
+	mov r1,r0,lsr#4
+	mov r1,r5,lsr r1
+	tst r1,#1
+	beq 3f
 	mov r6,r4
-	cmp r5,#0
+	ldrb_ r1,gbcmode
+	cmp r1,#0
 	beq 2f
 	add r1,r2,#0x2000
 	ldrb r1,[r1,r3]
