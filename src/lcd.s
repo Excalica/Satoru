@@ -932,13 +932,15 @@ render_dirty_tiles_done2:
 	recentTilenumLimit	.req r6
 	recentTilesBase .req r7
 
+	.pushsection .text	@once a frame, and called from ROM: out of IWRAM (at most 0.05% of a game's
+				@cycles in 249 games while it was there)
 store_recent_tiles:
 	stmfd sp!,{r3-r11,lr}
 	ldr recentTilenumPointer,=RECENT_TILENUM
 	add recentTilenumLimit,recentTilenumPointer,#RECENT_TILENUM_SIZE - 4
 	ldr recentTilesBase,=RECENT_TILES
 	mov recentTileNumber,#0
-	bl GetNextTileAndLength_dirty_first
+	bl_long GetNextTileAndLength_dirty_first
 	beq store_recent_tiles_done
 0:
 	add r3,recentTileNumber,byteCount,lsr#4
@@ -956,16 +958,16 @@ store_recent_tiles:
 	add r0,recentTilesBase,recentTileNumber,lsl#4
 	mov recentTileNumber,r3
 	add r3,tileNumber,byteCount,lsr#4
-	bl memcpy32
+	bl_long memcpy32
 	mov tileNumber,r3
 	mov byteCount,#0
-	bl GetNextTileAndLength_dirty
+	bl_long GetNextTileAndLength_dirty
 	bne 0b
 
 store_recent_tiles_done:
 	mov r1,#0
 	str r1,[recentTilenumPointer]
-	bl ClearDirtyTiles
+	bl_long ClearDirtyTiles
 store_recent_tiles_abort:
 	ldmfd sp!,{r3-r11,pc}
 
@@ -981,6 +983,8 @@ recent_tiles_full:
 	strb_ r0,consume_dirty
 	bx lr
 	b store_recent_tiles_abort
+	.ltorg
+	.popsection
 
 
 	.unreq recentTileNumber
@@ -1936,10 +1940,8 @@ entermode2_:
 	bic r1,r1,#0x000C0000
 	.endif
 	str_ r1,bg23cnt
-	b_long mode2_update_scroll
-	.ltorg
-	.popsection
-
+	@(mode2_update_scroll: in ROM with this. Run by scroll and window writes in the window
+	@mode only; at most 0.07% of a game's cycles in 249 games while it was in IWRAM)
 mode2_update_scroll:
 	ldr_ r1,windowyscroll
 	
@@ -1972,6 +1974,8 @@ mode2_update_scroll:
 	orr r1,r1,r0,lsr#16
 	str_ r1,xyscroll
 	bx lr
+	.ltorg
+	.popsection
 	
 @nowindow
 entermode0:
@@ -4769,7 +4773,7 @@ scrollx_entry:
 	ldrb_ r0,rendermode
 	cmp r0,#1
 	blt mode0_update_scroll
-	bgt mode2_update_scroll
+	ldrgt pc,=mode2_update_scroll	@(ROM)
 	bx lr
 
 #if 0
