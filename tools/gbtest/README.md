@@ -99,7 +99,7 @@ when the game switches its cart RAM off.
 Drives the menu and the screen modes with the keys, as a player does, over cgb-acid2 and dmg-acid2,
 whose picture stands still: "as before" is checked to the pixel, and VRAM, sprites and the per-line
 buffers are read back. About 100 checks in 8 groups (`--only RE` picks groups); exit status 1 if one
-fails; about 3 minutes.
+fails; a few seconds.
 
 | Group | What must hold |
 |---|---|

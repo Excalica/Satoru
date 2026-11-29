@@ -104,7 +104,7 @@ Game-Boy-Spielstand (Modul-Dumps, EverDrive GB, Emulatoren); `satorusave_test.py
 Bedient das Menü und die Bildmodi mit den Tasten, wie ein Spieler, über cgb-acid2 und dmg-acid2,
 deren Bild stillsteht: "wie vorher" wird pixelgenau geprüft, VRAM, Sprites und die Zeilenpuffer
 werden zurückgelesen. Etwa 100 Prüfungen in 8 Gruppen (`--only RE` wählt Gruppen); Exit-Status 1,
-wenn eine fehlschlägt; etwa 3 Minuten.
+wenn eine fehlschlägt; wenige Sekunden.
 
 | Gruppe | Was gelten muss |
 |---|---|
