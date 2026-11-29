@@ -4875,6 +4875,9 @@ ff44_ld_a:
 	cmp r1,#0xEB			@jr nz,-21 (Tarzan: the same without the LCDC check)
 	beq .L_cp_x_tarzan
 1:
+	cmp r2,#0x38
+	cmpeq r1,#0xF5			@jr c,-11 (Tomb Raider)
+	beq .L_cp_x_lcdc
 	@branch value of -6 (FA)
 	cmp r1,#0xFA
 	bne ff44_not_supported
@@ -4931,6 +4934,21 @@ ff44_want_ne_0_handler:
 	ldreq r1,=ff44_want_ge_x_handler
 	cmp r2,#0xD2
 	ldreq r1,=ff44_want_lt_x_handler
+	b ff44_install_handler
+.L_cp_x_lcdc:
+	@T: ld a,(LCDC) \ add a \ jr nc,out \ ld a,(LY) \ cp xx \ jr c,T: waits for LY >= xx
+	@unless the LCD is off (Tomb Raider: VBlank). LCDC only changes in the interrupts
+	sub r2,gb_pc,#2+5
+	ldrb r1,[r2]
+	cmp r1,#0xF0
+	ldreqb r1,[r2,#1]
+	cmpeq r1,#0x40
+	ldreqb r1,[r2,#2]
+	cmpeq r1,#0x87
+	ldreqb r1,[r2,#3]
+	cmpeq r1,#0x30
+	bne ff44_not_supported
+	ldr r1,=ff44_want_ge_x_handler
 	b ff44_install_handler
 .L_cp_x_tarzan:
 	sub r1,gb_pc,#2+0x0F		@T
