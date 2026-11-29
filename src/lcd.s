@@ -2210,6 +2210,12 @@ tobuffer:
 	addeq r1,r1,r0,lsl#3
 	addeq r1,r1,r0,lsl#4
 	beq 2f
+	cmp r0,#144			@a whole frame with one set of registers: not written if
+	ldreq pc,=tobuffer_full		@this buffer holds just that (back at tb_fill or tb_skip)
+	ldr addy,=tb_state		@else no buffer is known to hold one set
+	mov lr,#0
+	str lr,[addy]
+tb_fill:
 1:
 	stmia r1!,{r2,r3,r4,r5,r6,r7}
 	subs r0,r0,#1
@@ -2223,6 +2229,7 @@ tobuffer:
 	stmia r1!,{r2,r3,r4,r5,r6,r7}
 	subs r0,r0,#1
 	bne 1b
+tb_skip:
 2:
 	str_ r1,bigbuffer
 	
@@ -2235,8 +2242,62 @@ tobuffer:
 @	bl apply16
 	ldmfd sp!,{r3-r8,pc}
 .popsection
+
+	.pushsection .vram1, "ax", %progbits
+tb_state:	@the per-line register buffers (BG0CNT_SCROLL_BUFF, ..2) that hold one set of
+	@registers in all 144 lines: nonzero if any, the 6 words, the buffers (0: none).
+	@Cleared by whatever else writes into them (tobuffer_split, move_ui_2, full_leave)
+	@or may have (cleanup_ewram). In VRAM: not where the save code works
+	.global tb_state
+	.space 36
+	.popsection
+	.pushsection .text
+tobuffer_full:	@tobuffer with all 144 lines to write (once a frame; in ROM). r1 = the buffer,
+	@r2-r7 = a line's words. A still picture writes the same 864 words to EWRAM frame
+	@after frame (5,800 cycles): on to tb_skip if the buffer holds them, else tb_fill.
+	@addy,lr=?
+	ldr addy,=tb_state
+	ldr lr,[addy]
+	cmp lr,#0
+	beq 1f
+	ldr lr,[addy,#4]
+	cmp lr,r2
+	ldreq lr,[addy,#8]
+	cmpeq lr,r3
+	ldreq lr,[addy,#12]
+	cmpeq lr,r4
+	ldreq lr,[addy,#16]
+	cmpeq lr,r5
+	ldreq lr,[addy,#20]
+	cmpeq lr,r6
+	ldreq lr,[addy,#24]
+	cmpeq lr,r7
+	bne 1f
+	ldr lr,[addy,#28]
+	cmp lr,r1
+	ldrne lr,[addy,#32]
+	cmpne lr,r1
+	addeq r1,r1,#144*24
+	ldreq pc,=tb_skip
+	ldr lr,[addy,#28]		@the same words, into the other buffer
+	cmp lr,#0
+	streq r1,[addy,#28]
+	strne r1,[addy,#32]
+	ldr pc,=tb_fill
+1:	mov lr,#1			@other words: this buffer only
+	str lr,[addy],#4
+	stmia addy!,{r2-r7}
+	mov lr,#0
+	stmia addy,{r1,lr}
+	ldr pc,=tb_fill
+	.ltorg
+	.popsection
+
 tobuffer_split:
 	stmfd sp!,{r3-r8,lr}
+	ldr addy,=tb_state
+	mov r1,#0
+	str r1,[addy]
 	adr_ addy,bigbuffer
 	ldmia addy,{r1-r5}
 	mov r6,r4
@@ -2339,6 +2400,9 @@ move_ui_2:
 @	ldr r7,ui_border_scroll3
 	tst r4,#0xFF000000
 	bxeq lr
+	ldr r2,=tb_state		@(the buffer's lines change)
+	mov r1,#0
+	str r1,[r2]
 	ldr_ r1,bigbufferbase2
 	mov r2,#144
 	tst r4,#0x0000FF00

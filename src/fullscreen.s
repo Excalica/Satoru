@@ -2374,6 +2374,8 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	stmia r1!,{r2-r7}
 	subs r8,r8,#1
 	bne 0b
+	ldr r0,=tb_state		@(lcd.s: what the buffers hold is not known to tobuffer)
+	str r8,[r0]
 	mov r1,#0xFFFFFFFF
 	ldr r0,=DIRTY_TILE_BITS
 	mov r2,#48
