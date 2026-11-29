@@ -1,6 +1,8 @@
 name: Build
 
 # Every push builds the ROMs as workflow artifacts; a v* tag also publishes them as a release.
+# Started by hand with release_tag (and target, a commit), it builds that commit and publishes it as the
+# release release_tag, creating the tag if it doesn't exist (for when a tag can't be pushed).
 # satoru_*_everdrive_SATR.gba: the EverDrive build with the game code SATR (test build, see README).
 on:
   push:
@@ -8,6 +10,15 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Publish as this release tag (e.g. v1.0); empty: build only'
+        required: false
+        default: ''
+      target:
+        description: 'Commit to build and tag (empty: the branch the run starts on)'
+        required: false
+        default: ''
 
 jobs:
   build:
@@ -16,9 +27,11 @@ jobs:
     permissions:
       contents: write
     env:
-      NAME: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+      NAME: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name || github.sha) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target || github.ref }}
 
       - name: Build
         run: |
@@ -41,21 +54,26 @@ jobs:
           path: out/*.gba
 
       - name: Publish release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: ${{ inputs.target || github.sha }}
           files: out/*.gba
           generate_release_notes: true
 
   # The ROM builder (tools/rombuilder): one program per system, on a tag added to the same release.
   rombuilder:
+    needs: build                  # after build: only one job creates a new release
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      NAME: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+      NAME: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name || github.sha) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target || github.ref }}
 
       - uses: actions/setup-go@v5
         with:
@@ -79,9 +97,11 @@ jobs:
             out/*.tar.gz
 
       - name: Publish release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: ${{ inputs.target || github.sha }}
           files: |
             out/*.zip
             out/*.tar.gz
