@@ -78,10 +78,12 @@ not a goal.
   loads its sprites three times a frame).
 
 ### Menu
-Open the menu with Select+L (hold L first, so the game doesn't see Select); B closes it again. The game fades to black behind it; each entry has a
-coloured tile, and the text has a black background so it stays readable. In Display the game fades in for 2
-seconds after each change (palette, gamma, colours) to show the result. Up/Down pick an entry; A or Right steps a setting to its next value, Left back to
-the previous one. The last entry, **Credits**, lists
+Open the menu with Select+L (hold L first, so the game doesn't see Select); B closes it again. The game fades to black behind it.
+The main menu is two pages of tiles, each a picture with its name below: Left/Right go from tile to tile and on to the
+other page, Up/Down change the row, A opens a tile. The menus behind the tiles are lists: Up/Down pick an entry; A or Right
+steps a setting to its next value, Left back to the previous one; the text has a black background so it stays readable.
+In Display the game fades in for 2 seconds after each change (palette, gamma, colours) to show the result; the editor
+for own palettes keeps the game on screen, with the colours beside its picture. The **Credits** tile lists
 the people and projects Satoru builds on.
 
 **Buttons in a game:** Select+L opens the menu; L+Left switches to the next screen mode (Normal, Full,
@@ -90,9 +92,9 @@ Full 4:3, Full 10:9) at once; R+Select makes a quick save and R+Start loads it; 
 and while L is held it doesn't see Left.
 
 **Languages:** English, Deutsch (German), Espanol (Spanish), Francais (French) and Italiano (Italian).
-Select the third entry of the main menu (*Language*) and press A or Right to step to the next language (Left: the previous one). The
-choice is kept in the save and applies to the main menu, the Display, Other Settings and Speed Hacks
-submenus with their values, and the save state and SRAM screens. Palette names stay as they are.
+Select the *Lang* tile (the globe) and press A to step to the next language. The
+choice is kept in the save and applies to the tiles' names, the Display, Other Settings, Speed Hacks and Buttons
+menus with their values, and the save state and SRAM screens. Palette names stay as they are.
 The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or left off.
 
 <p align="center">
@@ -101,15 +103,16 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 
 ### Menu entries
 
-| Main menu | What it does |
+| Main menu tile | What it does |
 |---|---|
-| B autofire / A autofire: OFF / ON / with R | autofire for the button; *with R*: only while R is held |
-| Language | English, Deutsch, Espanol, Francais, Italiano |
-| Display | submenu, see below |
-| Other Settings | submenu, see below |
-| Speed Hacks | submenu, see below |
-| Save State / Load State | save states (several per game, in the GBA save) |
-| Manage SRAM | the saves in the GBA save; SELECT deletes one |
+| Save / Load | save states (several per game, in the GBA save) |
+| Display | menu *Display*, see below |
+| Palette | the palette list of Display, opened directly |
+| Keys | *B autofire / A autofire: OFF / ON / with R*: autofire for the button; *with R*: only while R is held; *Swap A-B*: A and B swapped |
+| Options | menu *Other Settings*, see below |
+| Speed | menu *Speed Hacks*, see below |
+| Lang | English, Deutsch, Espanol, Francais, Italiano |
+| SRAM | the saves in the GBA save; SELECT deletes one |
 | Sleep | GBA sleep mode; Start+Select wakes it up |
 | Restart | restarts the game (with several games: back to the game selection) |
 | Exit | resets the GBA and leaves Satoru: back to the flash cart's menu on carts that support it, otherwise Satoru starts again |

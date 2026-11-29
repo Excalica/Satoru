@@ -87,11 +87,13 @@ parfait au pixel près n'est pas un objectif.
   lesquelles elle a été chargée (Moorhuhn 2 charge ses sprites trois fois par image).
 
 ### Menu
-Le menu s'ouvre avec Select+L (maintenez d'abord L, ainsi le jeu ne voit pas Select) ; B le referme. Le jeu s'assombrit jusqu'au noir derrière lui ; chaque
-entrée a une tuile de couleur, et le texte a un fond noir pour rester lisible. Dans Affichage, le jeu
-apparaît pendant 2 secondes après chaque changement (palette, gamma, couleurs) pour montrer le résultat. Haut/Bas
-choisissent une entrée ; A ou Droite passe un réglage à la valeur suivante, Gauche à la précédente. La
-dernière entrée, **Credits**, cite les personnes et projets sur lesquels Satoru s'appuie.
+Le menu s'ouvre avec Select+L (maintenez d'abord L, ainsi le jeu ne voit pas Select) ; B le referme. Le jeu s'assombrit jusqu'au noir derrière lui.
+Le menu principal se compose de deux pages de tuiles, chacune une image avec son nom dessous : Gauche/Droite passent de tuile en tuile et
+à l'autre page, Haut/Bas changent de rangée, A ouvre une tuile. Les menus derrière les tuiles sont des listes : Haut/Bas
+choisissent une entrée ; A ou Droite passe un réglage à la valeur suivante, Gauche à la précédente ; le texte a un fond noir pour rester lisible.
+Dans Affichage, le jeu apparaît pendant 2 secondes après chaque changement (palette, gamma, couleurs) pour montrer le résultat ; dans l'éditeur
+des palettes personnelles, le jeu reste à l'écran, les couleurs à côté de son image. La tuile **Credits** cite les personnes
+et projets sur lesquels Satoru s'appuie.
 
 **Boutons en jeu :** Select+L ouvre le menu ; L+Gauche passe tout de suite au mode d'écran suivant
 (Normal, Plein ecran, Plein ecr. 4:3, Plein ecr. 10:9) ; R+Select fait une sauvegarde rapide et R+Start la charge ; L+Start
@@ -99,9 +101,9 @@ change la vitesse (normale, sans limite d'images, ralenti). Tant que seul L ou s
 ne voit ni Select ni Start, et tant que L est maintenu, il ne voit pas Gauche.
 
 **Langues :** English (anglais), Deutsch (allemand), Espanol (espagnol), Francais et Italiano (italien).
-Sélectionnez la troisième entrée du menu principal (*Language*) et appuyez sur A ou Droite pour passer à la
-langue suivante (Gauche : la précédente). Le choix est conservé dans la sauvegarde et s'applique au menu principal, aux sous-menus
-Affichage, Parametres et Hacks de vitesse avec leurs valeurs, ainsi qu'aux écrans des états de sauvegarde et
+Sélectionnez la tuile *Lang* (le globe) et appuyez sur A pour passer à la
+langue suivante. Le choix est conservé dans la sauvegarde et s'applique aux noms des tuiles, aux menus
+Affichage, Parametres, Hacks de vitesse et Boutons avec leurs valeurs, ainsi qu'aux écrans des états de sauvegarde et
 de la SRAM. Les noms des palettes restent inchangés. La police du menu n'a ni trémas ni accents, ils sont
 donc omis.
 
@@ -111,17 +113,18 @@ donc omis.
 
 ### Entrées du menu
 
-| Menu principal | Rôle |
+| Tuile du menu principal | Fonction |
 |---|---|
-| Tir auto B / Tir auto A : NON / OUI / avec R | tir automatique du bouton ; *avec R* : seulement tant que R est maintenu |
+| Sauver / Charger | états de sauvegarde (plusieurs par jeu, dans la sauvegarde GBA) |
+| Ecran | menu *Affichage*, voir ci-dessous |
+| Palette | la liste des palettes d'Affichage, ouverte directement |
+| Boutons | *Tir auto B / Tir auto A : NON / OUI / avec R*: tir automatique du bouton ; *avec R* : seulement tant que R est maintenu; *Inverser A-B* : A et B inversés |
+| Config | menu *Parametres*, voir ci-dessous |
+| Vitesse | menu *Hacks de vitesse*, voir ci-dessous |
 | Langue | English, Deutsch, Espanol, Francais, Italiano |
-| Affichage | sous-menu, voir ci-dessous |
-| Parametres | sous-menu, voir ci-dessous |
-| Hacks de vitesse | sous-menu, voir ci-dessous |
-| Sauver l'etat / Charger l'etat | états de sauvegarde (plusieurs par jeu, dans la sauvegarde GBA) |
-| Gerer la SRAM | les sauvegardes dans la sauvegarde GBA ; SELECT en supprime une |
+| SRAM | les sauvegardes dans la sauvegarde GBA ; SELECT en supprime une |
 | Veille | mode veille de la GBA ; Start+Select la réveille |
-| Redemarrer | redémarre le jeu (avec plusieurs jeux : retour à la sélection) |
+| Reset | redémarre le jeu (avec plusieurs jeux : retour à la sélection) |
 | Quitter | réinitialise la GBA et quitte Satoru : retour au menu du linker sur les cartouches qui le permettent, sinon Satoru redémarre |
 | Credits | les personnes et projets sur lesquels Satoru s'appuie |
 

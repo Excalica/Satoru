@@ -83,12 +83,13 @@ Pixelgenaue Darstellung ist kein Ziel.
   wurden (Moorhuhn 2 lädt seine Sprites dreimal pro Bild).
 
 ### Menü
-Das Menü öffnet sich mit Select+L (zuerst L halten, dann sieht das Spiel kein Select); B schließt es wieder. Das Spiel wird dahinter schwarz ausgeblendet;
-jeder Menüpunkt hat eine farbige Kachel, und die Schrift hat einen schwarzen Hintergrund, damit sie lesbar
-bleibt. In den Anzeige-Einstellungen blendet das Spiel nach jeder Änderung (Palette, Gamma, Farben) 2
-Sekunden lang ein und zeigt das Ergebnis. Hoch/Runter wählt einen Punkt; A oder Rechts schaltet eine Einstellung zum
-nächsten Wert, Links zurück zum vorigen. Der letzte Punkt, **Credits**, nennt die Personen und Projekte,
-auf denen Satoru aufbaut.
+Das Menü öffnet sich mit Select+L (zuerst L halten, dann sieht das Spiel kein Select); B schließt es wieder. Das Spiel wird dahinter schwarz ausgeblendet.
+Das Hauptmenü besteht aus zwei Seiten mit Kacheln, jede ein Bild mit ihrem Namen darunter: Links/Rechts geht von Kachel zu Kachel und
+weiter auf die andere Seite, Hoch/Runter wechselt die Reihe, A öffnet eine Kachel. Die Menüs hinter den Kacheln sind Listen:
+Hoch/Runter wählt einen Punkt; A oder Rechts schaltet eine Einstellung zum nächsten Wert, Links zurück zum vorigen; die Schrift
+hat einen schwarzen Hintergrund, damit sie lesbar bleibt. In den Anzeige-Einstellungen blendet das Spiel nach jeder Änderung
+(Palette, Gamma, Farben) 2 Sekunden lang ein und zeigt das Ergebnis; im Editor für eigene Paletten bleibt das Spiel sichtbar,
+die Farben stehen neben seinem Bild. Die Kachel **Credits** nennt die Personen und Projekte, auf denen Satoru aufbaut.
 
 **Tasten im Spiel:** Select+L öffnet das Menü; L+Links schaltet sofort zum nächsten Bildmodus (Normal, Vollbild,
 Vollbild 4:3, Vollbild 10:9); R+Select legt einen Quicksave an, R+Start lädt ihn; L+Start schaltet das Tempo
@@ -96,9 +97,9 @@ Vollbild 4:3, Vollbild 10:9); R+Select legt einen Quicksave an, R+Start lädt ih
 und Start, und solange L gehalten wird, kein Links.
 
 **Sprachen:** English (Englisch), Deutsch, Espanol (Spanisch), Francais (Französisch) und Italiano
-(Italienisch). Den dritten Punkt im Hauptmenü (*Language* bzw. *Sprache*) wählen und A oder Rechts drücken,
-um zur nächsten Sprache zu wechseln (Links: zur vorigen). Die Wahl wird im Spielstand gespeichert und gilt für das Hauptmenü, die
-Untermenüs Anzeige, Einstellungen und Tempo-Hacks samt ihren Werten sowie für die Savestate- und
+(Italienisch). Die Kachel *Lang* bzw. *Sprache* (die Weltkugel) wählen und A drücken,
+um zur nächsten Sprache zu wechseln. Die Wahl wird im Spielstand gespeichert und gilt für die Namen der Kacheln, die
+Menüs Anzeige, Einstellungen, Tempo-Hacks und Tasten samt ihren Werten sowie für die Savestate- und
 SRAM-Bildschirme. Die Namen der Farbpaletten bleiben unverändert. Die Menüschrift hat keine Umlaute und
 Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
 
@@ -108,18 +109,19 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
 
 ### Menüpunkte
 
-| Hauptmenü | Funktion |
+| Kachel im Hauptmenü | Funktion |
 |---|---|
-| B-Dauerfeuer / A-Dauerfeuer: AUS / AN / mit R | Dauerfeuer für die Taste; *mit R*: nur solange R gehalten wird |
+| Sichern / Laden | Savestates (mehrere pro Spiel, in der GBA-Speicherdatei) |
+| Anzeige | Menü *Anzeige*, siehe unten |
+| Palette | die Palettenliste aus Anzeige, direkt geöffnet |
+| Tasten | *B-Dauerfeuer / A-Dauerfeuer: AUS / AN / mit R*: Dauerfeuer für die Taste; *mit R*: nur solange R gehalten wird; *A-B tauschen*: A und B vertauscht |
+| Option | Menü *Einstellungen*, siehe unten |
+| Tempo | Menü *Tempo-Hacks*, siehe unten |
 | Sprache | English, Deutsch, Espanol, Francais, Italiano |
-| Anzeige | Untermenü, siehe unten |
-| Einstellungen | Untermenü, siehe unten |
-| Tempo-Hacks | Untermenü, siehe unten |
-| Zustand speichern / Zustand laden | Savestates (mehrere pro Spiel, in der GBA-Speicherdatei) |
-| SRAM verwalten | die Spielstände in der GBA-Speicherdatei; SELECT löscht einen |
-| Ruhemodus | Ruhemodus des GBA; Start+Select weckt ihn auf |
-| Neustart | startet das Spiel neu (bei mehreren Spielen: zurück zur Spielauswahl) |
-| Beenden | setzt den GBA zurück und verlässt Satoru: zurück ins Menü des Flashmoduls, wo das Modul es unterstützt, sonst startet Satoru neu |
+| SRAM | die Spielstände in der GBA-Speicherdatei; SELECT löscht einen |
+| Ruhe | Ruhemodus des GBA; Start+Select weckt ihn auf |
+| Reset | startet das Spiel neu (bei mehreren Spielen: zurück zur Spielauswahl) |
+| Ende | setzt den GBA zurück und verlässt Satoru: zurück ins Menü des Flashmoduls, wo das Modul es unterstützt, sonst startet Satoru neu |
 | Credits | die Personen und Projekte, auf denen Satoru aufbaut |
 
 | Anzeige | Funktion |

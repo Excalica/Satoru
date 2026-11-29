@@ -86,11 +86,13 @@ perfecta al píxel no es un objetivo.
   que se cargó (Moorhuhn 2 carga sus sprites tres veces por fotograma).
 
 ### Menú
-El menú se abre con Select+L (primero mantén L, así el juego no ve Select); B lo cierra. El juego se funde a negro detrás de él; cada entrada tiene una
-casilla de color, y el texto tiene fondo negro para que se lea bien. En Pantalla el juego aparece durante 2
-segundos tras cada cambio (paleta, gamma, colores) para mostrar el resultado. Arriba/Abajo eligen una entrada; A o Derecha pasan un ajuste a su
-siguiente valor, Izquierda al anterior. La última entrada,
-**Creditos**, nombra a las personas y proyectos en los que se basa Satoru.
+El menú se abre con Select+L (primero mantén L, así el juego no ve Select); B lo cierra. El juego se funde a negro detrás de él.
+El menú principal son dos páginas de casillas, cada una un dibujo con su nombre debajo: Izquierda/Derecha pasan de casilla en casilla y
+a la otra página, Arriba/Abajo cambian de fila, A abre una casilla. Los menús detrás de las casillas son listas: Arriba/Abajo eligen
+una entrada; A o Derecha pasan un ajuste a su siguiente valor, Izquierda al anterior; el texto tiene fondo negro para que se lea bien.
+En Pantalla el juego aparece durante 2 segundos tras cada cambio (paleta, gamma, colores) para mostrar el resultado; en el editor
+de paletas propias el juego sigue en pantalla, con los colores junto a su imagen. La casilla **Credito** nombra a las personas
+y proyectos en los que se basa Satoru.
 
 **Botones en un juego:** Select+L abre el menú; L+Izquierda pasa al siguiente modo de pantalla (Normal,
 Completa, Completa 4:3, Completa 10:9) al instante; R+Select hace un guardado rápido y R+Start lo carga; L+Start cambia
@@ -98,9 +100,9 @@ la velocidad (normal, sin límite de fotogramas, cámara lenta). Mientras solo L
 juego no ve Select ni Start, y mientras L esté pulsado no ve Izquierda.
 
 **Idiomas:** English (inglés), Deutsch (alemán), Espanol, Francais (francés) e Italiano. Selecciona la
-tercera entrada del menú principal (*Language*) y pulsa A o Derecha para pasar al siguiente idioma (Izquierda: al anterior). La elección se
-guarda en la partida y se aplica al menú principal, a los submenús Pantalla, Opciones y Trucos de velocidad
-con sus valores y a las pantallas de estados guardados y SRAM. Los nombres de las paletas no cambian.
+casilla *Lang* (el globo) y pulsa A para pasar al siguiente idioma. La elección se
+guarda en la partida y se aplica a los nombres de las casillas, a los menús Pantalla, Opciones, Trucos de velocidad
+y Botones con sus valores y a las pantallas de estados guardados y SRAM. Los nombres de las paletas no cambian.
 La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ellos.
 
 <p align="center">
@@ -109,19 +111,20 @@ La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ello
 
 ### Entradas del menú
 
-| Menú principal | Función |
+| Casilla del menú principal | Función |
 |---|---|
-| Turbo B / Turbo A: NO / SI / con R | disparo automático del botón; *con R*: solo mientras se mantiene R |
+| Guardar / Cargar | estados guardados (varios por juego, en el guardado de la GBA) |
+| Imagen | menú *Pantalla*, ver abajo |
+| Paleta | la lista de paletas de Pantalla, abierta directamente |
+| Botones | *Turbo B / Turbo A: NO / SI / con R*: disparo automático del botón; *con R*: solo mientras se mantiene R; *Cambiar A-B*: A y B intercambiados |
+| Opcion | menú *Opciones*, ver abajo |
+| Rapidez | menú *Trucos de velocidad*, ver abajo |
 | Idioma | English, Deutsch, Espanol, Francais, Italiano |
-| Pantalla | submenú, ver abajo |
-| Opciones | submenú, ver abajo |
-| Trucos de velocidad | submenú, ver abajo |
-| Guardar estado / Cargar estado | estados guardados (varios por juego, en el guardado de la GBA) |
-| Gestionar SRAM | las partidas del guardado de la GBA; SELECT borra una |
-| Suspender | modo de reposo de la GBA; Start+Select la despierta |
-| Reiniciar | reinicia el juego (con varios juegos: vuelve a la selección) |
+| SRAM | las partidas del guardado de la GBA; SELECT borra una |
+| Dormir | modo de reposo de la GBA; Start+Select la despierta |
+| Reset | reinicia el juego (con varios juegos: vuelve a la selección) |
 | Salir | reinicia la GBA y sale de Satoru: vuelve al menú del flashcart en los cartuchos que lo admiten; si no, Satoru arranca de nuevo |
-| Creditos | las personas y proyectos en los que se basa Satoru |
+| Credito | las personas y proyectos en los que se basa Satoru |
 
 | Pantalla | Función |
 |---|---|
