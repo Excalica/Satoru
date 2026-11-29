@@ -696,6 +696,14 @@ static void tile_cols(int first, int *col)
 		}
 		end = col[k] - 1;
 	}
+	for (k = 0, end = 0; k < 4; k++)	//(names too long for that: without the spaces)
+	{
+		if (col[k] < end)
+		{
+			col[k] = end;
+		}
+		end = col[k] + len[k];
+	}
 }
 
 void drawui1()	//the icon menu's text: the header, the names of the page's tiles, the page

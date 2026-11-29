@@ -19,7 +19,8 @@ typedef struct {
 	const char *custompal;		//own palettes in the palette list: "<custompal> 1-3" (ui.c)
 	const char *palgroup[3];	//palette editor rows: background, sprites 1, sprites 2
 	const char *paledit[4];		//palette editor help lines
-	const char *tile[15];		//icon menu: a tile's name, at most 7 characters (ui.c tile_ids)
+	const char *tile[15];		//icon menu: a tile's name (ui.c tile ids). At most 7 characters, and 26
+					//for 4 tiles that can share a row (ui.c tiles_cart, tiles_multi)
 	const char *buttons;		//title of the buttons menu (autofire, swap A-B)
 } lang_t;
 extern const lang_t langs[LANG_COUNT];
