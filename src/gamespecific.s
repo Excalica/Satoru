@@ -495,26 +495,19 @@ _EB_2:
 	add r0,r0,#0x00000001
 	
 	@todo: more accurate estimation for cycles of 32-bit increment
+	@The game adds $C0,$45,$A5,$55 to bytes 3,2,1,0 with the carry running from byte 3 down
+	@(and in from the flags): one 32-bit add of $55A545C0 to the byte-reversed value.
+	eor r2,r0,r0,ror#16		@byte-reverse r0
+	bic r2,r2,#0x00FF0000
+	mov r0,r0,ror#8
+	eor r0,r0,r2,lsr#8
 	msr cpsr_f,gb_flg
-	mov r3,#0xFF	@using r3 (gb_flg) as a mask, it gets replaced later
-	and r12,r3,r0,lsr#24
-	adc r12,r12,#0xC0
-	movs r2,r12,lsl#24
-	
-	and r12,r3,r0,lsr#16
-	adc r12,r12,#0x45
-	movs r12,r12,lsl#24
-	orr r2,r2,r12,lsr#8
-	
-	and r12,r3,r0,lsr#8
-	adc r12,r12,#0xA5
-	movs r12,r12,lsl#24
-	orr r2,r2,r12,lsr#16
-	
-	and r12,r3,r0,lsr#0
-	adc r12,r12,#0x55
-	movs r12,r12,lsl#24
-	orr r0,r2,r12,lsr#24
+	ldr r2,=0x55A545C0
+	adc r0,r0,r2
+	eor r2,r0,r0,ror#16		@and back
+	bic r2,r2,#0x00FF0000
+	mov r0,r0,ror#8
+	eor r0,r0,r2,lsr#8
 	
 	ldr r2,=0xBEBAFECA
 	eor r0,r0,r2
