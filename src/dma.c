@@ -143,7 +143,10 @@ void VRAM_CODE DoDma(int byteCountRemaining)
 		int src = _dma_src;
 		
 		int srcEnd = src + byteCount;
-		int srcEndBlock = (srcEnd - 1) & 0xF000;  // What do all these hex values mean
+		int srcEndBlock = (srcEnd - 1) & ~0xFFF;  //~0xFFF, not 0xF000: a block from $FFF0 ends at $10000
+			//(Turok 3's tank list ends with one): with 0xF000 the end came out as $0000, the count as
+			//-$FFF0, and the copy went through all of VRAM (scrambled tiles, a hang in full screen).
+			//_dma_src (u16) then wraps to $0000, as on hardware
 		int srcBlock = src & 0xF000;
 		
 		if (src < 0x8000)
