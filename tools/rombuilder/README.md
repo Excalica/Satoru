@@ -44,9 +44,8 @@ the patch's first bytes, whatever the file is called, and can be mixed:
 | Paper Mario Star Rod | .mod | Paper Mario (USA) 1.0 only | 256 MB |
 
 xdelta patches packed with LZMA (xdelta3's usual setting) or not at all are read; the rare ones
-made with `-S djw` or `-S fgk` are refused with a message (the DJW decoder is Apache-licensed code,
-which this GPL-2 project does not take in). The formats beyond IPS, BPS and UPS are read the way
-[RomPatcher.js](https://github.com/marcrobledo/RomPatcher.js) reads them.
+made with `-S djw` or `-S fgk` are refused with a message. The formats beyond IPS, BPS and UPS are
+read the way [RomPatcher.js](https://github.com/marcrobledo/RomPatcher.js) reads them.
 
 The largest result has a standard limit per format, fixed in the program (`formats` in patch.go):
 what the format can address, or the largest medium it is used for, so that a damaged or wrong patch
