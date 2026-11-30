@@ -635,9 +635,16 @@ checkIRQDelayed:
 	ands r0,r0,r1
 	beq _GO
 	
-	ldrb r2,[gb_pc]
-	cmp r2,#0x76			@Check if we're doing Halt.
-	beq irqGBZ80_ifhalt
+	tst cycles,#CYC_HALTED		@halted (the flag), or a HALT at PC: Satoru sees interrupts due at a
+	bne 1f				@line's start or split only after the instruction that ran past it,
+	ldrb r2,[gb_pc]			@so one due as a HALT is reached counts as due in it: it runs and
+halt_at_pc_cmp:				@wakes at once (Thunderbirds' hi-colour HALT per line)
+	cmp r2,#0x76			@gamespecific.s: cmp r2,#0x100 (never) for a game that needs it taken
+	bne 2f				@before the HALT (Star Wars Episode I's 30 fps loop)
+1:	add gb_pc,gb_pc,#1
+	bic cycles,cycles,#CYC_HALTED
+	b irqGBZ80_nothalt
+2:
 
 	ldr_ r12,cyclesperscanline
 	sub r12,r12,#8*CYCLE
@@ -730,12 +737,9 @@ checkIRQ:
 @----------------------------------------------------------
 irqGBZ80:
 @----------------------------------------------------------
-	ldrb r2,[gb_pc]
-	cmp r2,#0x76			@Check if we're doing Halt.
-irqGBZ80_ifhalt:
-@	cmpne r2,#0x10                  ;or STOP
-	addeq gb_pc,gb_pc,#1	@get out of HALT
-	biceq cycles,cycles,#CYC_HALTED
+	tst cycles,#CYC_HALTED		@halted: the flag, not a HALT at PC. An interrupt due as the instruction
+	addne gb_pc,gb_pc,#1		@before a HALT ends (here: right after EI or an IE/IF write) is taken
+	bicne cycles,cycles,#CYC_HALTED	@before the HALT, which runs on return (age ei-halt). Line events: checkIRQDelayed
 irqGBZ80_nothalt:
 	bic cycles,cycles,#CYC_IE
 @	mov r2,#0				@disable IRQ

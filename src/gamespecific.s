@@ -797,6 +797,9 @@ game_specific_hacks_reset:
 	stmfd sp!,{r3-r9,r11,lr}
 	ldr r10,=GLOBAL_PTR_BASE
 	
+	ldr r1,=halt_at_pc_cmp		@checkIRQDelayed: a HALT at PC counts as halted
+	ldr r0,=0xE3520076		@cmp r2,#0x76
+	str r0,[r1]
 	mov r0,#0
 	strb_ r0,speedhack_mode
 	strb_ r0,lcdhack
@@ -848,6 +851,7 @@ hack_table:
 	.word hack_cphlpoll		@evel knievel
 	.word hack_heroes		@heroes of might and magic
 	.word hack_popeye		@popeye (j)
+	.word hack_halt_flag		@star wars episode i
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -870,6 +874,7 @@ hack_game_names:
 	.asciz "EVEL KNIEVLAEVP"	@waits for $FF96 to change with cp (hl) / jr z,-3
 	.asciz "HEROES M&M"		@2C8D: waits for its interrupt counting passes nothing reads
 	.asciz "POPEYE"			@0690: 16x16 multiply in HRAM with CB shifts on (hl)
+	.asciz "STAR WARS EBOWP"	@01EF: its 30 fps loop needs a VBlank due as it reaches HALT taken first
 	.byte 0
 	.align 2
 	
@@ -1015,6 +1020,12 @@ hack_heroes:	@2C8D: ld a,($C50D) \ or a \ jr z,+9 \ ...($C507)>=($C506) exits \ 
 	mov r0,#0xEE
 	ldr r1,=0x2C9E
 	bl _pokevram
+	b hack_done
+
+hack_halt_flag:	@only the HALT flag counts as halted in checkIRQDelayed (Star Wars Episode I)
+	ldr r1,=halt_at_pc_cmp
+	ldr r0,=0xE3520C01		@cmp r2,#0x100: never
+	str r0,[r1]
 	b hack_done
 
 hack_popeye:	@0690: push de \ push hl \ ld e,16 \ ($FFAC)=0 \ 16 times: if ($FFA4)&1: ($FFAC)+=($FFA8)
