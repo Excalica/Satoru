@@ -5323,6 +5323,8 @@ FF45_R:@		LCD Y Compare
 FF45_W:@		LCD Y Compare
 @----------------------------------------------------------------------------
 	strb_ r0,lcdyc
+	tst cycles,#CYC_LCD_ENABLED	@LCD off: LY=LYC keeps its value (as in mGBA). Mr. Do! sets
+	bxeq lr				@LYC with the LCD off and waits for the flag before turning it on
 lcdyc_check:
 	ldrb_ r1,scanline
 	cmp r0,r1
