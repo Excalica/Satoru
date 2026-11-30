@@ -782,7 +782,7 @@ doIRQ:
 doIRQ_pushed:
 	encodePC_afterpush16
 
-	fetch 24
+	fetch 20
 	.ltorg
 
 .pushsection .text
