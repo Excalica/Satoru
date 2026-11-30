@@ -3911,19 +3911,10 @@ FF40_R:@		LCD Control
 	ldrb_ r0,lcdctrl
 	mov pc,lr
 @----------------------------------------------------------------------------
-FF40_W:@		LCD Control
-@----------------------------------------------------------------------------
-	ldrb_ r1,lcdctrl
-	cmp r0,r1
-	bxeq lr
-FF40W_entry:
+.pushsection .text
+FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	tst r0,#0x80
-	orrne cycles,#CYC_LCD_ENABLED
-	biceq cycles,#CYC_LCD_ENABLED
-	eor r2,r1,r0
-	and r2,r2,r0
-	tst r2,#0x80		@Is LCD turned on?
-	beq 0f
+	beq 1f
 #if EARLY_LINE_0
 	ldr r2,=toLineZero
 	str_ r2,nexttimeout
@@ -3935,9 +3926,40 @@ FF40W_entry:
 	mov r2,#152
 	strb_ r2,scanline
 #endif
-
 	and cycles,cycles,#CYC_MASK
-0:	
+	ldrb_ r2,lcdhack		@STAT reads as the line handlers set them up again
+	cmp r2,#0
+	ldreq r2,=FF41_R
+	ldrne r2,=FF41_R_hack
+	b 2f
+1:	ldr r2,=FF41_R_lcdoff		@off: STAT reads mode 0 (as on hardware) until it is turned on.
+2:	str_ r2,FF41_R_function		@Looney Tunes Racing waits with HALT, the LCD off, for STAT to leave
+	stmfd sp!,{r1}			@modes 2 and 3: they never did, nothing woke it (white screen)
+	ldr r1,=FF41_R_ptr
+	str r2,[r1]
+	ldmfd sp!,{r1}
+	ldr pc,=FF40_W_onoff_done
+FF41_R_lcdoff:
+	ldr r1,=lcdstat			@the flags as kept, mode 0
+	ldrb r0,[r1]
+	bic r0,r0,#0x03
+	orr r0,r0,#0x80
+	bx lr
+	.ltorg
+.popsection
+FF40_W:@		LCD Control
+@----------------------------------------------------------------------------
+	ldrb_ r1,lcdctrl
+	cmp r0,r1
+	bxeq lr
+FF40W_entry:
+	tst r0,#0x80
+	orrne cycles,#CYC_LCD_ENABLED
+	biceq cycles,#CYC_LCD_ENABLED
+	eor r2,r1,r0
+	tst r2,#0x80		@LCD turned on or off? (ROM)
+	ldrne pc,=FF40_W_onoff
+FF40_W_onoff_done:
 	stmfd sp!,{r0,lr}
 	bl tobuffer
 	ldr r0,[sp]
