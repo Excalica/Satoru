@@ -4,6 +4,9 @@ Makes a playable GBA ROM: a Satoru build followed by one or more Game Boy ROMs, 
 the size its header declares, as `make game.gbc` does (see "Making a playable ROM" in the main README).
 For people who would rather not type `copy /b satoru.gba + game.gbc game.gba`.
 
+The same program patches ROMs (IPS, BPS, UPS) and converts battery saves between Satoru and
+everything else, so one tool does all a game needs before it goes on the flash cart.
+
 ## satoru-rom-builder.exe (Windows)
 
 A double click opens a window with the three steps, each explained in the window itself: the Satoru
@@ -18,6 +21,48 @@ told apart by their headers.
 It refuses a file that is not a Satoru build (no SATORU in the GBA header) or not a Game Boy ROM
 (no header logo), removes a copier's 512-byte header, and stops at 32 MB. Texts in English or
 German, by the system's language. One file, nothing to install; Windows 10 or later, 64-bit.
+
+The window has three tabs. "Create ROM" is the above. The other two:
+
+### Patch ROM
+
+Applies a patch to a ROM, and optionally a second one to the result, as a translation of a ROM hack
+needs: step 1 is the ROM and its patch, step 2 the second patch. IPS, BPS and UPS patches are told
+apart by their first bytes and can be mixed. The original file is not changed; the result is saved
+beside it as `name (patched).gbc` unless another name is chosen.
+
+- BPS and UPS carry checksums: a patch for another ROM version, a patch that is already applied
+  and a damaged patch are refused, each with its own message. IPS has none and applies to anything.
+- A copier's 512-byte header is removed from a Game Boy ROM first (patches are made for the plain ROM).
+- "Correct the Game Boy header checksums" (on by default) puts the header checksum (0x14D, without
+  which a Game Boy does not start the game) and the ROM checksum (0x14E-0x14F) right after patching.
+  Files that are not Game Boy ROMs are left alone, so GBA ROMs can be patched too.
+- "Then add the patched ROM as a game" puts the result into the first tab's list.
+
+Without a window:
+
+    satoru-rom-builder patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header]
+
+### Saves
+
+Moves a game's battery save between Satoru's GBA save (the .sav beside the Satoru .gba on the flash
+cart, 32 KB or 64 KB, which holds every game's save packed) and a plain save as emulators, the
+EverDrive GB and cartridge readers use (.sav, .srm). It is `tools/satorusave.py` in the window: the
+game's ROM is needed in both directions, as Satoru finds a game's save by a checksum of its ROM.
+
+- Into Satoru: a GBA save that does not exist yet is created (64 KB); an existing one is kept as
+  `.bak`. The plain save may be exactly the cart's RAM, that with a 44- or 48-byte clock block
+  (BGB, VBA-M, mGBA), longer (padded by a flash cart) or shorter (unused banks left out). Another
+  GBA save of Satoru or Goomba can be the source too: the game's save is taken out of it.
+- Out of Satoru: the plain save, for a cart with a clock followed by the 48-byte clock block.
+- A GBA save longer than 64 KB (128 KB files of some carts) keeps its rest untouched.
+- The game's saved states in Satoru hold older cart RAM; a box deletes them on the way in.
+
+Without a window:
+
+    satoru-rom-builder save list satoru.sav
+    satoru-rom-builder save export satoru.sav game.gbc out.sav [--no-clock]
+    satoru-rom-builder save import satoru.sav game.gbc in.sav [-o new.sav] [--no-clock] [--delete-states] [--new-size 32]
 
 Build (Go 1.21 or later, on any system):
 
@@ -36,8 +81,14 @@ The .exe is not signed: on the first start Windows shows "Windows protected your
 publisher ("More info", "Run anyway"). The workflow marks where a signing step belongs.
 
 Tested: the joining (`go test`, and against `make`'s output byte for byte through the argument
-form on Linux). The window and the dialogs are plain Win32 calls (ui_windows.go); they compile, and
-the structures passed have the sizes the API wants. They can only be tried on Windows. Of build.sh:
+form on Linux). Patching: `go test` with patches built in the tests, and IPS and BPS patches made
+by other tools (ips_util, python-bps) applied through the argument form with the same result; UPS
+only against the tests' own encoder, written from the format's description. Saves: `go test`
+compares every import and export byte for byte with `tools/satorusave.py`, which is itself tested
+with Satoru (`tools/gbtest/satorusave_test.py`); reading a Goomba save rests on the layout being
+the same and has not been tried with a real one. The window and the dialogs are plain Win32 calls (ui_windows.go); they compile, and
+the structures passed have the sizes the API wants. They can only be tried on Windows, and the
+tabs "Patch ROM" and "Saves" have not been run there yet. Of build.sh:
 the icon and the version details are in the .exe's resource directory, and the Linux program runs.
 The workflow job and the macOS programs have not run anywhere yet.
 

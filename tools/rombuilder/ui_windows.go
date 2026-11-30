@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -42,6 +43,7 @@ var (
 	sendMessage    = user32.NewProc("SendMessageW")
 	setWindowText  = user32.NewProc("SetWindowTextW")
 	enableWindow   = user32.NewProc("EnableWindow")
+	setWindowPos   = user32.NewProc("SetWindowPos")
 	loadCursor     = user32.NewProc("LoadCursorW")
 	loadIcon       = user32.NewProc("LoadIconW")
 	adjustRect     = user32.NewProc("AdjustWindowRectEx")
@@ -132,7 +134,7 @@ func exeDir() string {
 }
 
 // dialog shows an open or save dialog. It returns the buffer the dialog filled (nil: cancelled).
-func dialog(save bool, title string, filter *uint16, dir, def string, flags uint32) []uint16 {
+func dialog(save bool, title string, filter *uint16, dir, def, ext string, flags uint32) []uint16 {
 	buf := make([]uint16, 32768)
 	copy(buf, syscall.StringToUTF16(def))
 	o := openFileName{owner: mainWnd, filter: filter, file: &buf[0], maxFile: uint32(len(buf)), title: u16(title),
@@ -140,8 +142,8 @@ func dialog(save bool, title string, filter *uint16, dir, def string, flags uint
 	if dir != "" {
 		o.initialDir = u16(dir)
 	}
-	if save {
-		o.defExt = u16("gba")
+	if ext != "" { // the ending a name typed without one gets
+		o.defExt = u16(ext)
 	}
 	o.structSize = uint32(unsafe.Sizeof(o))
 	proc := getOpenFileName
@@ -172,7 +174,7 @@ func strings0(buf []uint16) []string {
 }
 
 func pickEmu(dir string) string {
-	buf := dialog(false, t.pickEmu, filterString("Satoru (*.gba)", "*.gba", "*.*", "*.*"), dir, "", ofnFileMustExist)
+	buf := dialog(false, t.pickEmu, filterString("Satoru (*.gba)", "*.gba", "*.*", "*.*"), dir, "", "", ofnFileMustExist)
 	if buf == nil {
 		return ""
 	}
@@ -181,7 +183,7 @@ func pickEmu(dir string) string {
 
 func pickGames(dir string) []string {
 	buf := dialog(false, t.pickGames, filterString("Game Boy (*.gb;*.gbc;*.sgb;*.cgb)", "*.gb;*.gbc;*.sgb;*.cgb", "*.*", "*.*"),
-		dir, "", ofnFileMustExist|ofnAllowMulti)
+		dir, "", "", ofnFileMustExist|ofnAllowMulti)
 	if buf == nil {
 		return nil
 	}
@@ -197,17 +199,48 @@ func pickGames(dir string) []string {
 }
 
 func pickOut(def string) string {
-	buf := dialog(true, t.pickOut, filterString("GBA ROM (*.gba)", "*.gba"), filepath.Dir(def), filepath.Base(def), ofnOverwritePrompt)
+	buf := dialog(true, t.pickOut, filterString("GBA ROM (*.gba)", "*.gba"), filepath.Dir(def), filepath.Base(def), "gba", ofnOverwritePrompt)
 	if buf == nil {
 		return ""
 	}
 	return syscall.UTF16ToString(buf)
 }
 
+// pickFile: one file to open; with mayBeNew also a name that does not exist yet.
+func pickFile(title string, filter *uint16, dir string, mayBeNew bool, ext string) string {
+	var flags uint32 = ofnFileMustExist
+	if mayBeNew {
+		flags = 0
+	}
+	buf := dialog(false, title, filter, dir, "", ext, flags)
+	if buf == nil {
+		return ""
+	}
+	return syscall.UTF16ToString(buf)
+}
+
+// pickSave: where to save a file; def: the name offered.
+func pickSave(title string, filter *uint16, def, ext string) string {
+	buf := dialog(true, title, filter, filepath.Dir(def), filepath.Base(def), ext, ofnOverwritePrompt)
+	if buf == nil {
+		return ""
+	}
+	return syscall.UTF16ToString(buf)
+}
+
+var (
+	romFilter   = []string{"ROM (*.gb;*.gbc;*.sgb;*.cgb;*.gba)", "*.gb;*.gbc;*.sgb;*.cgb;*.gba", "*.*", "*.*"}
+	patchFilter = []string{"Patch (*.ips;*.bps;*.ups)", "*.ips;*.bps;*.ups", "*.*", "*.*"}
+	gameFilter  = []string{"Game Boy (*.gb;*.gbc;*.sgb;*.cgb)", "*.gb;*.gbc;*.sgb;*.cgb", "*.*", "*.*"}
+	saveFilter  = []string{"Save (*.sav;*.srm;*.ram;*.sa1)", "*.sav;*.srm;*.ram;*.sa1", "*.*", "*.*"}
+)
+
 // --- the window
 
 const (
 	wsChild, wsVisible, wsTabStop, wsVScroll = 0x40000000, 0x10000000, 0x00010000, 0x00200000
+	wsGroup, wsClipSiblings                  = 0x00020000, 0x04000000
+	bsAutoCheckBox, bsAutoRadioButton        = 0x0003, 0x0009
 	wsMain                                   = 0x00CA0000 // caption, system menu, minimise box: not sizable
 	wsExClientEdge, wsExAcceptFiles          = 0x00000200, 0x00000010
 	esAutoHScroll, esReadOnly                = 0x0080, 0x0800
@@ -215,10 +248,18 @@ const (
 	bsDefPushButton                          = 0x0001
 
 	wmDestroy, wmSetFont, wmCommand, wmDropFiles = 0x0002, 0x0030, 0x0111, 0x0233
+	wmNotify                                     = 0x004E
+	bmGetCheck, bmSetCheck                       = 0x00F0, 0x00F1
+	tcmInsertItem, tcmGetCurSel, tcmSetCurSel    = 0x133E, 0x130B, 0x130C // TCM_INSERTITEMW
 	lbAddString, lbResetContent                  = 0x0180, 0x0184
 	lbSetCurSel, lbGetCurSel                     = 0x0186, 0x0188
 
 	idChoose, idAdd, idRemove, idUp, idDown, idSaveAs, idCreate = 101, 102, 103, 104, 105, 106, 107
+	idTab                                                       = 100
+	// the patch tab
+	idPatchROM, idPatch1, idPatch2, idPatch2Clear, idPatchOut, idPatchGo = 201, 202, 203, 204, 205, 206
+	// the saves tab
+	idSaveIn, idSaveOut, idSaveROM, idSaveSav, idSaveOther, idSaveGo = 301, 302, 303, 304, 305, 306
 )
 
 type wndClassEx struct {
@@ -260,6 +301,17 @@ type actCtx struct {
 	module       uintptr
 }
 
+// TCITEMW
+type tcItem struct {
+	mask      uint32
+	state     uint32
+	stateMask uint32
+	text      *uint16
+	textMax   int32
+	image     int32
+	param     uintptr
+}
+
 type game struct {
 	path string
 	data []byte
@@ -275,7 +327,15 @@ var (
 	emuData                                               []byte
 	games                                                 []game
 	outChosen                                             bool // the user named the result (Save as...)
+
+	// The tabs: a strip at the top; each tab's controls are shown while it is chosen.
+	tab      uintptr
+	building = -1 // the tab whose controls are being made (-1: belongs to none)
+	shown    int
+	pages    [3][]uintptr
 )
+
+const tabsHeight = 40 // the strip and the space under it: what a tab's controls are moved down by
 
 // themed: the visual styles of the system (comctl32 version 6) for this thread's controls, from a
 // manifest written to a temporary file. If that fails the controls just look as they did in
@@ -302,17 +362,62 @@ func themed() {
 	}
 	var cookie uintptr
 	activateActCtx.Call(h, uintptr(unsafe.Pointer(&cookie)))
-	icc := struct{ size, classes uint32 }{8, 0x4000} // ICC_STANDARD_CLASSES
+}
+
+// commonControls: the control classes that are comctl32's (the tabs), with or without the styles.
+func commonControls() {
+	icc := struct{ size, classes uint32 }{8, 0x4008} // ICC_STANDARD_CLASSES | ICC_TAB_CLASSES
 	if comctl32.Load() == nil {
 		initControls.Call(uintptr(unsafe.Pointer(&icc)))
 	}
 }
 
 func control(class, text string, style, exStyle uintptr, x, y, w, h int, id uintptr, f uintptr) uintptr {
+	if building >= 0 {
+		y += tabsHeight
+	}
 	hwnd, _, _ := createWindow.Call(exStyle, uintptr(unsafe.Pointer(u16(class))), uintptr(unsafe.Pointer(u16(text))),
 		wsChild|wsVisible|style, uintptr(x), uintptr(y), uintptr(w), uintptr(h), mainWnd, id, instance, 0)
 	sendMessage.Call(hwnd, wmSetFont, f, 1)
+	if building >= 0 {
+		pages[building] = append(pages[building], hwnd)
+	}
 	return hwnd
+}
+
+func edit(x, y, w int) uintptr {
+	return control("EDIT", "", esAutoHScroll|esReadOnly, wsExClientEdge, x, y, w, 24, 0, font)
+}
+func checkbox(text string, x, y, w int, on bool) uintptr {
+	h := button(text, x, y, w, 22, 0, bsAutoCheckBox)
+	setCheck(h, on)
+	return h
+}
+func setCheck(hwnd uintptr, on bool) {
+	var v uintptr
+	if on {
+		v = 1
+	}
+	sendMessage.Call(hwnd, bmSetCheck, v, 0)
+}
+func checked(hwnd uintptr) bool {
+	r, _, _ := sendMessage.Call(hwnd, bmGetCheck, 0, 0)
+	return r == 1
+}
+
+// show: the controls of tab n, and no others.
+func show(n int) {
+	shown = n
+	for i, p := range pages {
+		var cmd uintptr // SW_HIDE
+		if i == n {
+			cmd = 5 // SW_SHOW
+		}
+		for _, h := range p {
+			showWindow.Call(h, cmd)
+		}
+	}
+	sendMessage.Call(tab, tcmSetCurSel, uintptr(n), 0)
 }
 
 func label(text string, x, y, w, h int, f uintptr) uintptr {
@@ -473,6 +578,14 @@ func create() {
 }
 
 func command(id int) {
+	if id >= idPatchROM && id <= idPatchGo {
+		patchCommand(id)
+		return
+	}
+	if id >= idSaveIn && id <= idSaveGo {
+		saveCommand(id)
+		return
+	}
 	sel := selected()
 	switch id {
 	case idChoose:
@@ -520,10 +633,19 @@ func dropped(hDrop uintptr) {
 	buf := make([]uint16, 32768)
 	for i := uintptr(0); i < n; i++ {
 		dragQueryFile.Call(hDrop, i, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-		take(syscall.UTF16ToString(buf), true, true)
+		switch path := syscall.UTF16ToString(buf); shown {
+		case 1:
+			patchTake(path)
+		case 2:
+			saveTake(path)
+		default:
+			take(path, true, true)
+		}
 	}
 	dragFinish.Call(hDrop)
 	refresh(len(games) - 1)
+	patchRefresh()
+	saveRefresh()
 }
 
 func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
@@ -531,6 +653,13 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 	case wmCommand:
 		if wParam>>16 == 0 && lParam != 0 { // BN_CLICKED of a control
 			command(int(wParam & 0xFFFF))
+			return 0
+		}
+	case wmNotify:
+		if wParam == idTab { // whatever it tells: show the tab that is chosen now
+			if r, _, _ := sendMessage.Call(tab, tcmGetCurSel, 0, 0); int(int32(r)) >= 0 && int(r) != shown {
+				show(int(r))
+			}
 			return 0
 		}
 	case wmDropFiles:
@@ -549,6 +678,7 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 func window(args []string) int {
 	runtime.LockOSThread() // windows and their messages belong to the thread that made them
 	themed()
+	commonControls()
 	instance, _, _ = moduleHandle.Call(0)
 	newFont := func(height, weight uintptr) uintptr {
 		f, _, _ := createFont.Call(height, 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(u16("Segoe UI"))))
@@ -570,7 +700,7 @@ func window(args []string) int {
 	if a, _, _ := registerClass.Call(uintptr(unsafe.Pointer(&wc))); a == 0 {
 		return 1
 	}
-	const cw, ch = 640, 560 // the client area
+	const cw, ch = 640, 560 + tabsHeight // the client area
 	r := rect{0, 0, cw, ch}
 	adjustRect.Call(uintptr(unsafe.Pointer(&r)), wsMain, 0, wsExAcceptFiles)
 	w, h := int(r.right-r.left), int(r.bottom-r.top)
@@ -586,7 +716,17 @@ func window(args []string) int {
 		return 1
 	}
 
+	// The tabs are a strip of their own above the controls, which are the window's and not the
+	// strip's: their messages come to the window, and nothing lies on top of anything.
+	tab = control("SysTabControl32", "", wsTabStop|wsClipSiblings, 0, 8, 8, cw-16, 26, idTab, font)
+	for i, name := range []string{tt.tabBuild, tt.tabPatch, tt.tabSave} {
+		item := tcItem{mask: 1, text: u16(name)} // TCIF_TEXT
+		sendMessage.Call(tab, tcmInsertItem, uintptr(i), uintptr(unsafe.Pointer(&item)))
+	}
+	setWindowPos.Call(tab, 1, 0, 0, 0, 0, 0x13) // HWND_BOTTOM; SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+
 	// The texts get room for a second line: a hint cut off in the middle is not read either.
+	building = 0
 	const m, bw = 16, 150    // margin, width of the buttons at the right
 	const fw = cw - 3*m - bw // width of the fields left of them
 	const bx = m + fw + m
@@ -615,10 +755,30 @@ func window(args []string) int {
 	createBtn = control("BUTTON", t.create, wsTabStop|bsDefPushButton, 0, m, 472, cw-2*m, 38, idCreate, bold)
 	status = label("", m, 518, cw-2*m, 36, font)
 
+	building = 1
+	patchControls(cw, m, bw)
+	building = 2
+	saveControls(cw, m, bw)
+	building = -1
+
+	// Files given: a patch among them means patching (the ROM with it is the one to patch).
+	first := 0
 	for _, a := range args {
-		take(a, true, true)
+		if d, err := os.ReadFile(a); err == nil && patchKind(d) != "" {
+			first = 1
+		}
+	}
+	for _, a := range args {
+		if first == 1 {
+			patchTake(a)
+		} else {
+			take(a, true, true)
+		}
 	}
 	refresh(len(games) - 1)
+	patchRefresh()
+	saveRefresh()
+	show(first)
 	showWindow.Call(mainWnd, 5) // SW_SHOW
 	updateWindow.Call(mainWnd)
 
@@ -634,4 +794,335 @@ func window(args []string) int {
 		}
 	}
 	return 0
+}
+
+// --- the tab "Patch ROM"
+
+var (
+	pROMEdit, pPatch1Edit, pPatch2Edit, pOutEdit uintptr
+	pClearBtn, pFixBox, pUseBox, pGoBtn, pStatus uintptr
+	pROM, pOut                                   string
+	pPatch                                       [2]string // the paths; "" none
+	pKind                                        [2]string // "IPS", ...
+	pOutChosen                                   bool
+)
+
+func patchControls(cw, m, bw int) {
+	fw := cw - 3*m - bw
+	bx := m + fw + m
+	label(tt.pIntro, m, 12, cw-2*m, 40, font)
+
+	label(tt.pH1, m, 62, cw-2*m, 20, bold)
+	label(tt.pHintROM, m, 86, cw-2*m, 18, font)
+	pROMEdit = edit(m, 106, fw)
+	button(t.choose, bx, 105, bw, 26, idPatchROM, 0)
+	label(tt.pHintPatch, m, 138, cw-2*m, 18, font)
+	pPatch1Edit = edit(m, 158, fw)
+	button(t.choose, bx, 157, bw, 26, idPatch1, 0)
+
+	label(tt.pH2, m, 198, cw-2*m, 20, bold)
+	label(tt.pHint2, m, 220, cw-2*m, 36, font)
+	pPatch2Edit = edit(m, 258, fw)
+	button(t.choose, bx, 257, bw/2+12, 26, idPatch2, 0)
+	pClearBtn = button(tt.clear, bx+bw/2+16, 257, bw/2-16, 26, idPatch2Clear, 0)
+
+	label(tt.pH3, m, 298, cw-2*m, 20, bold)
+	label(tt.pHint3, m, 320, cw-2*m, 18, font)
+	pOutEdit = edit(m, 342, fw)
+	button(t.saveAs, bx, 341, bw, 26, idPatchOut, 0)
+
+	pFixBox = checkbox(tt.pFix, m, 378, cw-2*m, true)
+	pUseBox = checkbox(tt.pUse, m, 402, cw-2*m, false)
+	pGoBtn = control("BUTTON", tt.pGo, wsTabStop, 0, m, 436, cw-2*m, 38, idPatchGo, bold)
+	pStatus = label("", m, 482, cw-2*m, 72, font)
+}
+
+func patchRefresh() {
+	setText(pROMEdit, pROM)
+	setText(pPatch1Edit, pPatch[0])
+	setText(pPatch2Edit, pPatch[1])
+	if !pOutChosen {
+		pOut = ""
+		if pROM != "" {
+			pOut = patchedName(pROM)
+		}
+	}
+	setText(pOutEdit, pOut)
+	enable(pClearBtn, pPatch[1] != "")
+	ok := pROM != "" && pPatch[0] != ""
+	enable(pGoBtn, ok)
+	switch {
+	case !ok:
+		setText(pStatus, tt.pNotReady)
+	case pPatch[1] != "":
+		setText(pStatus, fmt.Sprintf(tt.pReady, fmt.Sprintf(tt.pTwo, pKind[0], pKind[1])))
+	default:
+		setText(pStatus, fmt.Sprintf(tt.pReady, pKind[0]))
+	}
+}
+
+// patchSet: a chosen file as patch n, if it is a patch.
+func patchSet(n int, path string) {
+	d, err := os.ReadFile(path)
+	switch {
+	case err != nil:
+		fail(fmt.Sprintf(t.readErr, path, err))
+	case patchKind(d) == "":
+		fail(fmt.Sprintf(tt.pNoPatch, path))
+	default:
+		pPatch[n], pKind[n] = path, patchKind(d)
+	}
+}
+
+// patchTake: a dropped file: a patch (the first, then the second) or the ROM.
+func patchTake(path string) {
+	d, err := os.ReadFile(path)
+	switch {
+	case err != nil:
+		fail(fmt.Sprintf(t.readErr, path, err))
+	case patchKind(d) != "" && pPatch[0] == "":
+		pPatch[0], pKind[0] = path, patchKind(d)
+	case patchKind(d) != "":
+		pPatch[1], pKind[1] = path, patchKind(d)
+	default:
+		pROM = path
+	}
+}
+
+func patchDir() string {
+	for _, p := range []string{pROM, pPatch[0], pPatch[1]} {
+		if p != "" {
+			return filepath.Dir(p)
+		}
+	}
+	return startDir()
+}
+
+func patchCommand(id int) {
+	switch id {
+	case idPatchROM:
+		if p := pickFile(tt.pickROM, filterString(romFilter...), patchDir(), false, ""); p != "" {
+			if d, err := os.ReadFile(p); err == nil && patchKind(d) != "" {
+				fail(fmt.Sprintf(tt.pIsPatch, p))
+			} else {
+				pROM = p
+			}
+		}
+	case idPatch1, idPatch2:
+		if p := pickFile(tt.pickPatch, filterString(patchFilter...), patchDir(), false, ""); p != "" {
+			patchSet(id-idPatch1, p)
+		}
+	case idPatch2Clear:
+		pPatch[1], pKind[1] = "", ""
+	case idPatchOut:
+		def := pOut
+		if def == "" {
+			def = filepath.Join(patchDir(), "patched.gbc")
+		}
+		ext := strings.TrimPrefix(filepath.Ext(def), ".")
+		if p := pickSave(tt.pickPatched, filterString("ROM (*."+ext+")", "*."+ext, "*.*", "*.*"), def, ext); p != "" {
+			pOut, pOutChosen = p, true
+		}
+	case idPatchGo:
+		patchGo()
+		return
+	}
+	patchRefresh()
+}
+
+func patchGo() {
+	if !pOutChosen { // a name the user did not pick in the save dialog, which asks itself
+		if _, err := os.Stat(pOut); err == nil && !ask(fmt.Sprintf(t.exists, pOut)) {
+			return
+		}
+	}
+	patches := []string{pPatch[0]}
+	if pPatch[1] != "" {
+		patches = append(patches, pPatch[1])
+	}
+	rom, msg, err := patchFiles(pROM, patches, pOut, checked(pFixBox))
+	if err != nil {
+		fail(err.Error())
+		return
+	}
+	setText(pStatus, oneLine(msg))
+	if checked(pUseBox) && isGame(rom) {
+		if _, err := gameImage(rom); err == nil {
+			games = append(games, game{pOut, rom})
+			refresh(len(games) - 1)
+		}
+	}
+	info(msg)
+}
+
+// --- the tab "Saves"
+
+var (
+	sInBtn, sOutBtn, sROMEdit, sROMNote, sSavEdit, sSavNote, sSavHint uintptr
+	sOtherEdit, sOtherHint, sClockBox, sStatesBox, sGoBtn, sStatus    uintptr
+	sROM, sSav, sOther                                                string
+	sROMData                                                          []byte
+	sIn                                                               = true // into Satoru; false: out of it
+	sOtherChosen                                                      bool
+)
+
+func saveControls(cw, m, bw int) {
+	fw := cw - 3*m - bw
+	bx := m + fw + m
+	label(tt.sIntro, m, 12, cw-2*m, 40, font)
+	sInBtn = button(tt.sIn, m, 58, 200, 22, idSaveIn, bsAutoRadioButton|wsGroup)
+	sOutBtn = button(tt.sOut, m+220, 58, 200, 22, idSaveOut, bsAutoRadioButton)
+	setCheck(sInBtn, true)
+
+	label(tt.sH1, m, 90, cw-2*m, 20, bold)
+	label(tt.sHint1, m, 112, cw-2*m, 36, font)
+	sROMEdit = edit(m, 150, fw)
+	button(t.choose, bx, 149, bw, 26, idSaveROM, wsGroup)
+	sROMNote = label("", m, 178, cw-2*m, 18, font)
+
+	label(tt.sH2, m, 204, cw-2*m, 20, bold)
+	sSavHint = label("", m, 226, cw-2*m, 36, font)
+	sSavEdit = edit(m, 264, fw)
+	button(t.choose, bx, 263, bw, 26, idSaveSav, 0)
+	sSavNote = label("", m, 292, cw-2*m, 18, font)
+
+	label(tt.sH3, m, 318, cw-2*m, 20, bold)
+	sOtherHint = label("", m, 340, cw-2*m, 36, font)
+	sOtherEdit = edit(m, 378, fw)
+	button(t.choose, bx, 377, bw, 26, idSaveOther, 0)
+
+	sClockBox = checkbox(tt.sClock, m, 410, cw-2*m, true)
+	sStatesBox = checkbox(tt.sStates, m, 434, cw-2*m, false)
+	sGoBtn = control("BUTTON", tt.sGo, wsTabStop, 0, m, 464, cw-2*m, 38, idSaveGo, bold)
+	sStatus = label("", m, 508, cw-2*m, 48, font)
+}
+
+func saveRefresh() {
+	if !sIn && !sOtherChosen { // the plain save's usual name: the ROM's with .sav
+		sOther = ""
+		if sROM != "" {
+			sOther = strings.TrimSuffix(sROM, filepath.Ext(sROM)) + ".sav"
+		}
+	}
+	setText(sROMEdit, sROM)
+	setText(sSavEdit, sSav)
+	setText(sOtherEdit, sOther)
+	if sIn {
+		setText(sSavHint, tt.sHint2In)
+		setText(sOtherHint, tt.sHint3In)
+	} else {
+		setText(sSavHint, tt.sHint2Out)
+		setText(sOtherHint, tt.sHint3Out)
+	}
+	setText(sROMNote, gameNote(sROMData))
+	note := ""
+	if sSav != "" {
+		note = savNote(sSav, sROMData)
+	}
+	setText(sSavNote, note)
+	g, err := gameROM(sROMData)
+	hasRAM := err == nil && plainSize(g) > 0
+	enable(sClockBox, err == nil && cartHasClock(g))
+	enable(sStatesBox, sIn)
+	ok := hasRAM && sSav != "" && sOther != ""
+	enable(sGoBtn, ok)
+	switch {
+	case !ok:
+		setText(sStatus, tt.sNotReady)
+	case sIn:
+		setText(sStatus, tt.sReadyIn)
+	default:
+		setText(sStatus, tt.sReadyOut)
+	}
+}
+
+func saveSetROM(path string, d []byte) {
+	if _, err := gameROM(d); err != nil {
+		fail(fmt.Sprintf(tt.sNoROM, path))
+		return
+	}
+	sROM, sROMData = path, d
+}
+
+// saveTake: a dropped file: the game, Satoru's save, or the other save.
+func saveTake(path string) {
+	d, err := os.ReadFile(path)
+	switch {
+	case err != nil:
+		fail(fmt.Sprintf(t.readErr, path, err))
+	case isGame(d):
+		saveSetROM(path, d)
+	case !sIn || (isSatoruSave(d) && sSav == ""):
+		sSav = path
+	default:
+		sOther, sOtherChosen = path, true
+	}
+}
+
+func saveDir() string {
+	for _, p := range []string{sSav, sOther, sROM} {
+		if p != "" {
+			return filepath.Dir(p)
+		}
+	}
+	return startDir()
+}
+
+func saveCommand(id int) {
+	switch id {
+	case idSaveIn, idSaveOut:
+		if in := id == idSaveIn; in != sIn { // the other save is now another file
+			sIn, sOther, sOtherChosen = in, "", false
+		}
+	case idSaveROM:
+		if p := pickFile(tt.pickGame, filterString(gameFilter...), saveDir(), false, ""); p != "" {
+			if d, err := os.ReadFile(p); err != nil {
+				fail(fmt.Sprintf(t.readErr, p, err))
+			} else {
+				saveSetROM(p, d)
+			}
+		}
+	case idSaveSav:
+		if p := pickFile(tt.pickSatoruSave, filterString(saveFilter...), saveDir(), sIn, "sav"); p != "" {
+			sSav = p
+		}
+	case idSaveOther:
+		if sIn {
+			if p := pickFile(tt.pickPlainIn, filterString(saveFilter...), saveDir(), false, ""); p != "" {
+				sOther, sOtherChosen = p, true
+			}
+		} else {
+			def := sOther
+			if def == "" {
+				def = filepath.Join(saveDir(), "game.sav")
+			}
+			if p := pickSave(tt.pickPlainOut, filterString(saveFilter...), def, "sav"); p != "" {
+				sOther, sOtherChosen = p, true
+			}
+		}
+	case idSaveGo:
+		saveGo()
+	}
+	saveRefresh()
+}
+
+func saveGo() {
+	var msg string
+	var err error
+	if sIn {
+		opt := importOptions{clock: checked(sClockBox), deleteStates: checked(sStatesBox)}
+		msg, err = importFile(sSav, sROM, sOther, "", opt, time.Now())
+	} else {
+		if !sOtherChosen { // a name the user did not pick in the save dialog, which asks itself
+			if _, e := os.Stat(sOther); e == nil && !ask(fmt.Sprintf(t.exists, sOther)) {
+				return
+			}
+		}
+		msg, err = exportFile(sSav, sROM, sOther, checked(sClockBox), time.Now())
+	}
+	if err != nil {
+		fail(err.Error())
+		return
+	}
+	info(msg)
 }

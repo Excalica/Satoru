@@ -6,6 +6,12 @@
 //	satoru-rom-builder.exe [satoru.gba] [game.gbc ...]          the window (Windows)
 //	satoru-rom-builder satoru.gba game.gbc [more.gb ...] -o out.gba
 //
+// The window's other two tabs patch a ROM (IPS, BPS, UPS; patch.go) and convert battery saves
+// (save.go); without a window they are the arguments "patch" and "save" (tools.go):
+//
+//	satoru-rom-builder patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header]
+//	satoru-rom-builder save list|export|import ...
+//
 // Build: go build (for Windows from anywhere: GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui").
 // Without Windows there are no dialogs, only the arguments.
 package main
@@ -149,6 +155,13 @@ func main() { os.Exit(run(os.Args[1:])) }
 
 func run(args []string) int {
 	t = language()
+	tt = toolTextsFor(t)
+	if len(args) > 0 && args[0] == "patch" {
+		return runPatch(args[1:])
+	}
+	if len(args) > 0 && args[0] == "save" {
+		return runSave(args[1:])
+	}
 	var emuPath, out string
 	var gamePaths []string
 	var emu []byte
@@ -163,7 +176,7 @@ func run(args []string) int {
 	}
 	if len(args) == 0 {
 		fmt.Fprintf(os.Stderr, "%s %s\n", t.title, version)
-		fmt.Fprint(os.Stderr, t.usage)
+		fmt.Fprint(os.Stderr, t.usage, tt.pUsage, tt.sUsage)
 		return 2
 	}
 	{
