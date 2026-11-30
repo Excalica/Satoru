@@ -2916,6 +2916,20 @@ gammaconvert:@	takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in 
 	mov r0,r0,lsr#13
 	bx lr
 
+.pushsection .text
+FF46_dma_wait:	@from FF46_W: ld a,n / dec a / jr nz,-3 / ret after the DMA write runs at once.
+	@It takes 2 + 4*n - 1 M-cycles (n=$28: 161, not the 163 charged before: Daedalean Opus
+	@and Puzzle Road's VBlank handlers ended 8 dots late and their wait for LY=145 missed it,
+	@every frame)
+	ldrb r0,[gb_pc,#1]
+	mov r0,r0,lsl#2
+	add r0,r0,#1
+	sub cycles,cycles,r0,lsl#(CYC_SHIFT+2)
+	ldr lr,[r10,#0xC9*4]		@return to the RET instruction, _C9
+	ldr pc,=FF46_W_wait_done
+	.ltorg
+.popsection
+
 @----------------------------------------------------------------------------
  .if EZFLASH_DE_BUILD
 	.pushsection .text	@once a frame: out of IWRAM, room for the Omega DE rumble code
@@ -2938,12 +2952,8 @@ FF46_W:@		sprite DMA transfer
 	cmpeq r0,#0xC9
 	ldreqb r0,[gb_pc,#2]
 	cmpeq r0,#0x3D
-	bne 1f
-	@first burn 3*4 cycles, then burn 160*4 cycles
-	sub cycles,cycles,#CYCLE*163*4
-	@return to RET instruction _C9
-	ldr lr,[r10,#0xC9*4]
-1:
+	ldreq pc,=FF46_dma_wait		@(ROM) the wait loop runs at once, back to FF46_W_wait_done
+FF46_W_wait_done:
 	@are we on scanline 100 or higher (but not in vblank time)
 	ldrb_ r0,scanline
 	tst cycles,#CYC_LCD_ENABLED
