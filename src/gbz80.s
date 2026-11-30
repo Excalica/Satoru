@@ -253,6 +253,8 @@ _18:@	JR *	relative jump
 @----------------------------------------------------------------------------
 	ldrsb r0,[gb_pc],#1
 	add gb_pc,gb_pc,r0
+	cmn r0,#2			@jr $ waits for an interrupt (Deadly Skies' main loop): the rest of
+	andeq cycles,cycles,#CYC_MASK	@the line goes by at once, as in HALT
 	jr_wrapcheck
 	fetch 8
 #if SPEEDHACKS_NEW
