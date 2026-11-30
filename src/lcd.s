@@ -4258,6 +4258,19 @@ FF41_more:
 	ldrb r0,[gb_pc]
 	ldrb r1,[gb_pc,#1]
 	ldrb r2,[gb_pc,#2]
+	cmp r0,#0xE6			@and 3 \ jr z|nz,-5: while mode 0, until mode 0 (Road Rash waits
+	cmpeq r1,#0x03			@so for the HBlank of every line of its road, one pair of loops
+	bne 3f				@for each strip: a third of its time went into these passes)
+	ldrb r12,[gb_pc,#3]
+	cmp r12,#0xFB
+	bne 3f
+	cmp r2,#0x20
+	ldreq r12,=FF41_want_mode0_7
+	beq add_handler
+	cmp r2,#0x28
+	ldreq r12,=FF41_want_mode123_7
+	beq add_handler
+3:
 	cmp r0,#0xCB			@bit 0,a \ jr z|nz,-5 (Barbie Pet Rescue: mode 3, then HBlank)
 	cmpeq r1,#0x47
 	beq .L_ld_a_c_bit0
@@ -4292,6 +4305,12 @@ FF41_more:
 	ldreq r12,=FF41_want_nobit0_7
 	beq add_handler
 	b ff41_notsupported
+FF41_want_mode0_7:	@ROM: ld a,(c) \ and 3 \ jr nz,-5 (7 M-cycles a pass) waits for mode 0
+	ldr r1,=0x00072493
+	ldr pc,=FF41_want_mode0
+FF41_want_mode123_7:	@ROM: ld a,(c) \ and 3 \ jr z,-5 waits while mode 0
+	ldr r1,=0x00072493
+	ldr pc,=FF41_want_mode123
 FF41_want_bit0_7:	@ROM: ld a,(c) \ bit 0,a \ jr z,-5 (7 M-cycles a pass) waits for mode 3 (or 1):
 	@mode 2 skips whole passes to mode 3, mode 0 to the end of the line
 	ldr r1,=0x00072493
