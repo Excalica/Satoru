@@ -43,9 +43,10 @@ the patch's first bytes, whatever the file is called, and can be mixed:
 | PPF 1-3 | .ppf | the 1024 bytes of the image a patch may carry | 1 GB |
 | Paper Mario Star Rod | .mod | Paper Mario (USA) 1.0 only | 256 MB |
 
-xdelta patches packed with LZMA (xdelta3's usual setting) or not at all are read; the rare ones
-made with `-S djw` or `-S fgk` are refused with a message (the DJW decoder is Apache-licensed code,
-which this GPL-2 project does not take in). The formats beyond IPS, BPS and UPS are read the way
+xdelta patches are read however xdelta3 packed them: with LZMA (its usual setting), with `-S djw`
+or not at all; only the rare `-S fgk` is refused with a message. The DJW decoder (djw.go) is a
+translation of xdelta 3.0.11's, which is under the GPL 2 or later like this project (later xdelta
+versions are under the Apache License). The formats beyond IPS, BPS and UPS are read the way
 [RomPatcher.js](https://github.com/marcrobledo/RomPatcher.js) reads them.
 
 The largest result has a standard limit per format, fixed in the program (`formats` in patch.go):
@@ -112,8 +113,8 @@ publisher ("More info", "Run anyway"). The workflow marks where a signing step b
 Tested: the joining (`go test`, and against `make`'s output byte for byte through the argument
 form on Linux). Patching: `go test` with patches built in the tests, and IPS and BPS patches made
 by other tools (ips_util, python-bps) applied through the argument form with the same result; xdelta
-and BDF patches made by xdelta3 3.0.11 (LZMA, unpacked, several windows, without a source, a 24 MB
-pair) and bsdiff 4.3 gave the same files, and small ones are in `testdata` for `go test`. UPS, APS,
+and BDF patches made by xdelta3 3.0.11 (LZMA, DJW, unpacked, several windows, without a source, a
+24 MB pair) and bsdiff 4.3 gave the same files, and small ones are in `testdata` for `go test`. UPS, APS,
 RUP, PPF and EBP only against the tests' own encoders, written from the formats' descriptions and
 RomPatcher.js's source; a Star Rod mod only as far as refusing another ROM. Saves: `go test`
 compares every import and export byte for byte with `tools/satorusave.py`, which is itself tested

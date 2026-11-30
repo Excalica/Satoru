@@ -9,8 +9,8 @@ import (
 )
 
 // fixture: the two files the patches in testdata were made from and for, by xdelta3 3.0.11
-// (lzma.xdelta: its usual settings, in 7 windows; plain.xdelta: -S none; djw.xdelta: -S djw) and
-// bsdiff 4.3 (bsdiff.bdf).
+// (lzma.xdelta: its usual settings, in 7 windows; plain.xdelta: -S none; djw.xdelta: -S djw;
+// fgk.xdelta: -S fgk, which is not read) and bsdiff 4.3 (bsdiff.bdf).
 func fixture() (src, dst []byte) {
 	const n = 100000
 	src = make([]byte, n)
@@ -41,7 +41,7 @@ func testdata(t *testing.T, name string) []byte {
 
 func TestXdeltaAndBDF(t *testing.T) {
 	src, dst := fixture()
-	for _, name := range []string{"lzma.xdelta", "plain.xdelta", "bsdiff.bdf"} {
+	for _, name := range []string{"lzma.xdelta", "plain.xdelta", "djw.xdelta", "bsdiff.bdf"} {
 		p := testdata(t, name)
 		out, err := applyPatch(src, p)
 		if err != nil || !bytes.Equal(out, dst) {
@@ -60,7 +60,7 @@ func TestXdeltaAndBDF(t *testing.T) {
 	// xdelta's windows carry a checksum of the result: another ROM is noticed
 	other := append([]byte(nil), src...)
 	other[70000] ^= 1
-	for _, name := range []string{"lzma.xdelta", "plain.xdelta"} {
+	for _, name := range []string{"lzma.xdelta", "plain.xdelta", "djw.xdelta"} {
 		if _, err := applyPatch(other, testdata(t, name)); err != errWrongROM {
 			t.Errorf("%s on another ROM: %v", name, err)
 		}
@@ -68,8 +68,17 @@ func TestXdeltaAndBDF(t *testing.T) {
 			t.Errorf("%s on a shorter ROM: %v", name, err)
 		}
 	}
-	if _, err := applyPatch(src, testdata(t, "djw.xdelta")); err != errUnsupported {
-		t.Errorf("djw: %v", err)
+	if _, err := applyPatch(src, testdata(t, "fgk.xdelta")); err != errUnsupported {
+		t.Errorf("fgk: %v", err)
+	}
+	// a DJW section changed anywhere is an error, not a crash or another file
+	p := testdata(t, "djw.xdelta")
+	for i := 20; i < len(p); i += 37 {
+		bad := append([]byte(nil), p...)
+		bad[i] ^= 0x10
+		if out, err := applyPatch(src, bad); err == nil && !bytes.Equal(out, dst) {
+			t.Errorf("djw.xdelta with byte %d changed: another file and no error", i)
+		}
 	}
 }
 

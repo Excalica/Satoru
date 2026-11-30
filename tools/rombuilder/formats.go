@@ -366,7 +366,7 @@ func applyBDF(rom, patch []byte, limit int) (out []byte, err error) {
 }
 
 // --- xdelta (VCDIFF, RFC 3284, with xdelta3's additions: a checksum per window, and the
-// sections of a window packed a second time, by default with LZMA)
+// sections of a window packed a second time: by default with LZMA, or with DJW, djw.go)
 
 // vcStream: one section of a window.
 type vcStream struct{ d []byte }
@@ -427,12 +427,16 @@ func applyVCDIFF(rom, patch []byte, limit int) (out []byte, err error) {
 	defer damaged(&err)
 	p := &vcStream{patch[4:]}
 	header := p.byte()
-	var packed [3]*lzma // one LZMA stream per kind of section, running through all windows
+	var packed [3]interface{ section([]byte) []byte } // what unpacks each kind of section, if packed
 	if header&1 != 0 {
-		if p.byte() != 2 { // 1: DJW, 16: FGK
+		switch p.byte() {
+		case 1: // DJW (djw.go)
+			packed[0], packed[1], packed[2] = djw{}, djw{}, djw{}
+		case 2: // LZMA: a stream per kind of section, running through all windows
+			packed[0], packed[1], packed[2] = new(lzma), new(lzma), new(lzma)
+		default: // 16: FGK
 			return nil, errUnsupported
 		}
-		packed = [3]*lzma{new(lzma), new(lzma), new(lzma)}
 	}
 	if header&2 != 0 && p.number() != 0 { // its own code table
 		return nil, errUnsupported
