@@ -19,49 +19,74 @@ var (
 	errPatchTooBig  = errors.New("the patched ROM would be too big")
 )
 
-// formats: the patch formats, by the bytes a patch of each starts with. APS10 (N64) comes before
-// APS1 (GBA), which it starts with too.
-var formats = []struct {
+// format: a patch format: the bytes a patch of it starts with, its name, and the longest result
+// a patch of it may make: what the format can address, or the largest medium it is used for, so
+// that a damaged or hostile patch cannot ask for all the memory there is.
+type format struct {
 	magic, name string
-	apply       func(rom, patch []byte) ([]byte, error)
-}{
-	{"PATCH", "IPS", applyIPS},
-	{"BPS1", "BPS", applyBPS},
-	{"UPS1", "UPS", applyUPS},
-	{"\xD6\xC3\xC4", "xdelta", applyVCDIFF},
-	{"BSDIFF40", "BDF", applyBDF},
-	{"APS10", "APS", applyAPSN64},
-	{"APS1", "APS", applyAPSGBA},
-	{"NINJA2", "RUP", applyRUP},
-	{"PPF", "PPF", applyPPF},
-	{"PMSR", "Star Rod", applyPMSR},
+	limit       int
+	apply       func(rom, patch []byte, limit int) ([]byte, error)
+}
+
+const mb = 1 << 20
+
+// formats: APS10 (N64) comes before APS1 (GBA), which it starts with too.
+var formats = []format{
+	{"PATCH", "IPS", 16*mb + 0xFFFF, applyIPS},         // 24-bit offsets and 16-bit lengths reach no further
+	{"BPS1", "BPS", 512 * mb, applyBPS},                // cartridges up to the DS
+	{"UPS1", "UPS", 512 * mb, applyUPS},                //
+	{"\xD6\xC3\xC4", "xdelta", 1024 * mb, applyVCDIFF}, // also disc images
+	{"BSDIFF40", "BDF", 1024 * mb, applyBDF},           //
+	{"APS10", "APS", 256 * mb, applyAPSN64},            // N64 ROMs, expanded ones too
+	{"APS1", "APS", 32 * mb, applyAPSGBA},              // a GBA cart
+	{"NINJA2", "RUP", 512 * mb, applyRUP},              // cartridges
+	{"PPF", "PPF", 1024 * mb, applyPPF},                // CD images
+	{"PMSR", "Star Rod", 256 * mb, applyPMSR},          // Paper Mario, expanded
+}
+
+// maxPatchSize, when not 0, replaces every format's limit (the argument --max-size).
+var maxPatchSize int
+
+// patchFormat: the format a patch is in, or nil for anything that is no patch.
+func patchFormat(p []byte) *format {
+	for i := range formats {
+		if bytes.HasPrefix(p, []byte(formats[i].magic)) {
+			f := formats[i]
+			if maxPatchSize != 0 {
+				f.limit = min(maxPatchSize, maxPatched)
+			}
+			return &f
+		}
+	}
+	return nil
 }
 
 // patchKind: the format's name ("IPS", "xdelta", ...), or "" for anything that is no patch.
 func patchKind(p []byte) string {
-	for _, f := range formats {
-		if bytes.HasPrefix(p, []byte(f.magic)) {
-			return f.name
-		}
+	if f := patchFormat(p); f != nil {
+		return f.name
 	}
 	return ""
 }
 
 // applyPatch: rom with the patch applied, as a new slice.
 func applyPatch(rom, patch []byte) ([]byte, error) {
-	for _, f := range formats {
-		if bytes.HasPrefix(patch, []byte(f.magic)) {
-			return f.apply(rom, patch)
-		}
+	f := patchFormat(patch)
+	if f == nil {
+		return nil, errNoPatch
 	}
-	return nil, errNoPatch
+	out, err := f.apply(rom, patch, f.limit)
+	if err == nil && len(out) > f.limit {
+		return nil, errPatchTooBig
+	}
+	return out, err
 }
 
 // applyIPS: "PATCH", then records of a 3-byte offset, a 2-byte length and that many bytes (length
 // 0: a 2-byte count and one byte to repeat), then "EOF" and, in some patches, the 3-byte length
 // the result is cut to. An EBP patch is an IPS patch with a text in braces after the EOF. An IPS
 // patch has no checksums: it applies to any file.
-func applyIPS(rom, patch []byte) ([]byte, error) {
+func applyIPS(rom, patch []byte, limit int) ([]byte, error) {
 	out := append([]byte(nil), rom...)
 	p := patch[5:]
 	for {
@@ -151,7 +176,7 @@ func footer(patch []byte) (src, dst uint32, ok bool) {
 
 // applyBPS: "BPS1", the source's and the target's size, a text, then actions that copy from the
 // source, the patch or the target written so far.
-func applyBPS(rom, patch []byte) ([]byte, error) {
+func applyBPS(rom, patch []byte, limit int) ([]byte, error) {
 	srcSum, dstSum, ok := footer(patch)
 	if !ok {
 		return nil, errPatchDamaged
@@ -163,7 +188,7 @@ func applyBPS(rom, patch []byte) ([]byte, error) {
 		return nil, errPatchDamaged
 	}
 	r.d = r.d[meta:]
-	if dstSize > maxPatched {
+	if dstSize > limit {
 		return nil, errPatchTooBig
 	}
 	if srcSize != len(rom) || crc32.ChecksumIEEE(rom) != srcSum {
@@ -225,7 +250,7 @@ func applyBPS(rom, patch []byte) ([]byte, error) {
 
 // applyUPS: "UPS1", the two sizes, then runs: how far to skip, and bytes to XOR with the source up
 // to a 0. The same patch would turn the target back into the source; here it only goes forward.
-func applyUPS(rom, patch []byte) ([]byte, error) {
+func applyUPS(rom, patch []byte, limit int) ([]byte, error) {
 	srcSum, dstSum, ok := footer(patch)
 	if !ok {
 		return nil, errPatchDamaged
@@ -235,7 +260,7 @@ func applyUPS(rom, patch []byte) ([]byte, error) {
 	if r.bad {
 		return nil, errPatchDamaged
 	}
-	if dstSize > maxPatched {
+	if dstSize > limit {
 		return nil, errPatchTooBig
 	}
 	if srcSize != len(rom) || crc32.ChecksumIEEE(rom) != srcSum {
@@ -316,10 +341,6 @@ func patchROM(rom []byte, patches [][]byte, fix bool) (patchResult, error) {
 		if out, err = applyPatch(out, p); err != nil {
 			res.failedAt = i
 			return res, err
-		}
-		if len(out) > maxPatched {
-			res.failedAt = i
-			return res, errPatchTooBig
 		}
 	}
 	if fix {

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -64,9 +65,9 @@ var enTools = toolTexts{
 	pDamaged:     "%s\n\nis damaged or incomplete, or its result does not match its checksum.",
 	pWrongROM:    "%s\n\nwas made for another ROM (the checksum or the size differs). Use the exact ROM version the patch names.",
 	pApplied:     "%s\n\nis already applied to this ROM.",
-	pTooBig:      "The patched file would be bigger than 1 GB.",
+	pTooBig:      "%s\n\nwould make a file bigger than %s, the most this program allows for %s patches.",
 	pIsPatch:     "%s\n\nis a patch, not a ROM.",
-	pUsage:       "usage: satoru-rom-builder patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header]\n",
+	pUsage:       "usage: satoru-rom-builder patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header] [--max-size MB]\n",
 
 	sIntro:         "Moves a Game Boy save between Satoru and everything else: emulators (.sav, .srm, with or without clock data), the EverDrive GB, cartridge readers, and GBA saves of Goomba.",
 	sIn:            "Into Satoru",
@@ -158,9 +159,9 @@ var deTools = toolTexts{
 	pDamaged:     "%s\n\nist beschädigt oder unvollständig, oder das Ergebnis passt nicht zu seiner Prüfsumme.",
 	pWrongROM:    "%s\n\nist für eine andere ROM gemacht (Prüfsumme oder Größe weichen ab). Nimm genau die ROM-Version, die der Patch nennt.",
 	pApplied:     "%s\n\nist auf diese ROM schon angewendet.",
-	pTooBig:      "Die gepatchte Datei wäre größer als 1 GB.",
+	pTooBig:      "%s\n\nergäbe eine Datei über %s, das Maximum, das dieses Programm für %s-Patches zulässt.",
 	pIsPatch:     "%s\n\nist ein Patch, keine ROM.",
-	pUsage:       "Aufruf: satoru-rom-builder patch rom.gbc patch.ips [zweiter.ips] [-o aus.gbc] [--keep-header]\n",
+	pUsage:       "Aufruf: satoru-rom-builder patch rom.gbc patch.ips [zweiter.ips] [-o aus.gbc] [--keep-header] [--max-size MB]\n",
 
 	sIntro:         "Bringt einen Game-Boy-Spielstand von und zu Satoru: Emulatoren (.sav, .srm, mit oder ohne Uhrdaten), EverDrive GB, Modul-Auslesegeräte und GBA-Spielstände von Goomba.",
 	sIn:            "Nach Satoru",
@@ -282,7 +283,8 @@ func patchFiles(romPath string, patchPaths []string, out string, fix bool) ([]by
 		case errApplied:
 			return nil, "", said(tt.pApplied, p)
 		case errPatchTooBig:
-			return nil, "", said(tt.pTooBig)
+			f := patchFormat(patches[res.failedAt])
+			return nil, "", said(tt.pTooBig, p, sizeText(f.limit), f.name)
 		case errNoPatch:
 			return nil, "", said(tt.pNoPatch, p)
 		case errUnsupported:
@@ -494,8 +496,14 @@ func finish(msg string, err error, plain bool) int {
 
 func runPatch(args []string) int {
 	var keep bool
-	var out string
-	rest, ok := flags(args, map[string]*bool{"--keep-header": &keep}, map[string]*string{"-o": &out})
+	var out, size string
+	maxPatchSize = 0
+	rest, ok := flags(args, map[string]*bool{"--keep-header": &keep}, map[string]*string{"-o": &out, "--max-size": &size})
+	if size != "" { // megabytes, in place of each format's own limit
+		n, err := strconv.Atoi(size)
+		ok = ok && err == nil && n > 0 && n <= maxPatched/mb
+		maxPatchSize = n * mb
+	}
 	if !ok || len(rest) < 2 || len(rest) > 3 {
 		fmt.Fprint(os.Stderr, tt.pUsage)
 		return 2

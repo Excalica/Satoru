@@ -30,23 +30,28 @@ Applies a patch to a ROM, and optionally a second one to the result, as a transl
 needs: step 1 is the ROM and its patch, step 2 the second patch. The formats are told apart by
 the patch's first bytes, whatever the file is called, and can be mixed:
 
-| Format | Files | Checks the ROM it is applied to |
-|---|---|---|
-| IPS, EBP | .ips, .ebp | no |
-| BPS | .bps | CRC32 before and after |
-| UPS | .ups | CRC32 before and after |
-| xdelta (VCDIFF) | .xdelta, .vcdiff | a checksum of the result per window, unless made without |
-| BDF (bsdiff) | .bdf, .bsdiff | no |
-| APS (GBA) | .aps | size, CRC16 of each 64KB block before and after |
-| APS (N64) | .aps | cart id and checksum of an N64 ROM |
-| RUP (NINJA 2) | .rup | MD5 before and after |
-| PPF 1-3 | .ppf | the 1024 bytes of the image a patch may carry |
-| Paper Mario Star Rod | .mod | Paper Mario (USA) 1.0 only |
+| Format | Files | Checks the ROM it is applied to | Largest result |
+|---|---|---|---|
+| IPS, EBP | .ips, .ebp | no | 16 MB |
+| BPS | .bps | CRC32 before and after | 512 MB |
+| UPS | .ups | CRC32 before and after | 512 MB |
+| xdelta (VCDIFF) | .xdelta, .vcdiff | a checksum of the result per window, unless made without | 1 GB |
+| BDF (bsdiff) | .bdf, .bsdiff | no | 1 GB |
+| APS (GBA) | .aps | size, CRC16 of each 64KB block before and after | 32 MB |
+| APS (N64) | .aps | cart id and checksum of an N64 ROM | 256 MB |
+| RUP (NINJA 2) | .rup | MD5 before and after | 512 MB |
+| PPF 1-3 | .ppf | the 1024 bytes of the image a patch may carry | 1 GB |
+| Paper Mario Star Rod | .mod | Paper Mario (USA) 1.0 only | 256 MB |
 
 xdelta patches packed with LZMA (xdelta3's usual setting) or not at all are read; the rare ones
 made with `-S djw` or `-S fgk` are refused with a message (the DJW decoder is Apache-licensed code,
 which this GPL-2 project does not take in). The formats beyond IPS, BPS and UPS are read the way
-[RomPatcher.js](https://github.com/marcrobledo/RomPatcher.js) reads them. A result may be up to 1 GB. The original file is not changed; the result is saved
+[RomPatcher.js](https://github.com/marcrobledo/RomPatcher.js) reads them.
+
+The largest result is set per format (`formats` in patch.go): what the format can address, or the
+largest medium it is used for, so that a damaged patch cannot ask for all the memory there is. A
+patch that would make more is refused with a message naming the limit. `--max-size MB` (argument
+form only, up to 1024) replaces the limit of every format. The original file is not changed; the result is saved
 beside it as `name (patched).gbc` unless another name is chosen.
 
 - Where a format carries checksums, a patch for another ROM version, a patch that is already
@@ -60,7 +65,7 @@ beside it as `name (patched).gbc` unless another name is chosen.
 
 Without a window:
 
-    satoru-rom-builder patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header]
+    satoru-rom-builder patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header] [--max-size MB]
 
 ### Saves
 

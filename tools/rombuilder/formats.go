@@ -14,8 +14,8 @@ import (
 	"io"
 )
 
-// maxPatched: the longest result a patch may ask for. ROMs are far smaller; PPF patches are made
-// for CD images.
+// maxPatched: the longest result any patch may ask for; each format has a limit of its own below
+// it (formats, in patch.go).
 const maxPatched = 1 << 30
 
 // errUnsupported: an xdelta patch packed in a way this program does not read.
@@ -60,14 +60,14 @@ func crc16(d []byte) uint16 { // CCITT-FALSE
 	return crc
 }
 
-func applyAPSGBA(rom, patch []byte) (out []byte, err error) {
+func applyAPSGBA(rom, patch []byte, limit int) (out []byte, err error) {
 	defer damaged(&err)
 	const block, record = 0x10000, 4 + 2 + 2 + 0x10000
 	if len(patch) < 12+record || (len(patch)-12)%record != 0 {
 		return nil, errPatchDamaged
 	}
 	srcSize, dstSize := int(le.Uint32(patch[4:])), int(le.Uint32(patch[8:]))
-	if dstSize > maxPatched {
+	if dstSize > limit {
 		return nil, errPatchTooBig
 	}
 	if srcSize != len(rom) {
@@ -108,7 +108,7 @@ func applyAPSGBA(rom, patch []byte) (out []byte, err error) {
 // --- APS (N64): "APS10", a description, for an N64 ROM its cart id and checksum, the result's
 // size, then records: where, how many bytes, the bytes (0 bytes: one byte and how often).
 
-func applyAPSN64(rom, patch []byte) (out []byte, err error) {
+func applyAPSN64(rom, patch []byte, limit int) (out []byte, err error) {
 	defer damaged(&err)
 	p := patch[5:]
 	n64 := p[0] == 1
@@ -120,7 +120,7 @@ func applyAPSN64(rom, patch []byte) (out []byte, err error) {
 		p = p[1+3+8+5:]
 	}
 	size := int(le.Uint32(p))
-	if size > maxPatched {
+	if size > limit {
 		return nil, errPatchTooBig
 	}
 	out = sized(rom, size)
@@ -141,7 +141,7 @@ func applyAPSN64(rom, patch []byte) (out []byte, err error) {
 // image to tell it by, then records: where (64 bits in version 3), how many bytes, the bytes, and
 // in version 3 optionally the bytes they replace.
 
-func applyPPF(rom, patch []byte) (out []byte, err error) {
+func applyPPF(rom, patch []byte, limit int) (out []byte, err error) {
 	defer damaged(&err)
 	version := int(patch[5]) + 1
 	if string(patch[3:5]) != []string{"", "10", "20", "30"}[version] {
@@ -178,7 +178,7 @@ func applyPPF(rom, patch []byte) (out []byte, err error) {
 			at, p = uint64(le.Uint32(p)), p[4:]
 		}
 		n := int(p[0])
-		if at+uint64(n) > maxPatched {
+		if at+uint64(n) > uint64(limit) {
 			return nil, errPatchTooBig
 		}
 		r := record{int(at), p[1 : 1+n]}
@@ -209,7 +209,7 @@ func applyPPF(rom, patch []byte) (out []byte, err error) {
 // --- Paper Mario Star Rod mod: "PMSR", how many records, then where, how many bytes, the bytes,
 // all big-endian. They are made for one ROM: Paper Mario (USA) 1.0.
 
-func applyPMSR(rom, patch []byte) (out []byte, err error) {
+func applyPMSR(rom, patch []byte, limit int) (out []byte, err error) {
 	defer damaged(&err)
 	const paperMario, paperMarioSum = 41943040, 0xA7F5CD7E
 	if len(rom) != paperMario || crc32.ChecksumIEEE(rom) != paperMarioSum {
@@ -219,7 +219,7 @@ func applyPMSR(rom, patch []byte) (out []byte, err error) {
 	p := patch[8:]
 	for n := be.Uint32(patch[4:]); n > 0; n-- {
 		at, size := int(be.Uint32(p)), int(be.Uint32(p[4:]))
-		if at+size > maxPatched {
+		if at+size > limit {
 			return nil, errPatchTooBig
 		}
 		if at+size > len(out) {
@@ -234,7 +234,7 @@ func applyPMSR(rom, patch []byte) (out []byte, err error) {
 // --- RUP (NINJA 2): "NINJA2", 2KB of texts, then per file it can patch: its sizes and MD5 sums
 // before and after, what is beyond the shorter of the two, and records to XOR with.
 
-func applyRUP(rom, patch []byte) (out []byte, err error) {
+func applyRUP(rom, patch []byte, limit int) (out []byte, err error) {
 	defer damaged(&err)
 	p := patch[0x800:]
 	number := func() int {
@@ -274,7 +274,7 @@ func applyRUP(rom, patch []byte) (out []byte, err error) {
 			p = p[number():] // its name
 			p = p[1:]        // the kind of ROM
 			srcSize, dstSize := number(), number()
-			if dstSize > maxPatched {
+			if dstSize > limit {
 				return nil, errPatchTooBig
 			}
 			from, to := [16]byte(p[:16]), p[16:32]
@@ -319,10 +319,10 @@ func applyRUP(rom, patch []byte) (out []byte, err error) {
 // (bytes to add to the source's, bytes to take as they are, how far to move in the source), the
 // bytes to add, the bytes to take. It has no checksum: on another ROM it makes something else.
 
-func applyBDF(rom, patch []byte) (out []byte, err error) {
+func applyBDF(rom, patch []byte, limit int) (out []byte, err error) {
 	defer damaged(&err)
 	ctrlLen, diffLen, size := int(le.Uint64(patch[8:])), int(le.Uint64(patch[16:])), le.Uint64(patch[24:])
-	if size > maxPatched {
+	if size > uint64(limit) {
 		return nil, errPatchTooBig
 	}
 	p := patch[32:]
@@ -423,7 +423,7 @@ var vcTable = func() (t [256][2]vcInst) {
 	return t
 }()
 
-func applyVCDIFF(rom, patch []byte) (out []byte, err error) {
+func applyVCDIFF(rom, patch []byte, limit int) (out []byte, err error) {
 	defer damaged(&err)
 	p := &vcStream{patch[4:]}
 	header := p.byte()
@@ -448,7 +448,7 @@ func applyVCDIFF(rom, patch []byte) (out []byte, err error) {
 		}
 		p.number() // the length of what follows
 		size := p.number()
-		if len(out)+size > maxPatched {
+		if len(out)+size > limit {
 			return nil, errPatchTooBig
 		}
 		comp := p.byte()

@@ -337,3 +337,49 @@ func TestGarbage(t *testing.T) {
 		}
 	}
 }
+
+// Every format has its own limit for the result; --max-size replaces them all.
+func TestLimits(t *testing.T) {
+	defer func() { maxPatchSize = 0 }()
+	src, dst := fixture()
+	huge := func(magic string, size int) []byte { // a UPS or BPS patch that announces a result of size
+		b := append([]byte(magic), number(len(src))...)
+		b = append(b, number(size)...)
+		return sealed(append(b, number(0)...), src, nil)
+	}
+	for name, c := range map[string]struct {
+		patch []byte
+		over  bool
+	}{
+		"UPS at its limit":   {huge("UPS1", 512*mb), false},
+		"UPS over it":        {huge("UPS1", 512*mb+1), true},
+		"BPS over it":        {huge("BPS1", 512*mb+1), true},
+		"APS (GBA) over it":  {append([]byte("APS1\xA0\x86\x01\x00\x01\x00\x00\x02"), make([]byte, 8+0x10000)...), true},
+		"APS (GBA) under it": {append([]byte("APS1\xA0\x86\x01\x00\x00\x00\x00\x02"), make([]byte, 8+0x10000)...), false},
+	} {
+		if _, err := applyPatch(src, c.patch); (err == errPatchTooBig) != c.over {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	for _, f := range formats {
+		if f.limit <= 0 || f.limit > maxPatched {
+			t.Errorf("%s: limit %d", f.name, f.limit)
+		}
+	}
+	// the fixture's result is 103000 bytes
+	for _, name := range []string{"lzma.xdelta", "plain.xdelta", "bsdiff.bdf"} {
+		maxPatchSize = 102999
+		if _, err := applyPatch(src, testdata(t, name)); err != errPatchTooBig {
+			t.Errorf("%s with a limit one byte short: %v", name, err)
+		}
+		maxPatchSize = 103000
+		if out, err := applyPatch(src, testdata(t, name)); err != nil || !bytes.Equal(out, dst) {
+			t.Errorf("%s with a limit that just fits: %v", name, err)
+		}
+	}
+	maxPatchSize = 0x100
+	ips := append([]byte("PATCH"), ipsRecord(0x100, 1)...)
+	if _, err := applyPatch(src[:0x100], append(ips, "EOF"...)); err != errPatchTooBig {
+		t.Errorf("IPS growing past the limit: %v", err)
+	}
+}

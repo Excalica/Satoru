@@ -70,6 +70,12 @@ func TestArguments(t *testing.T) {
 			t.Errorf("%s: wrote a file all the same", name)
 		}
 	}
+	if c := run([]string{"patch", path("game.gbc"), path("hack.ips"), "-o", path("x.gbc"), "--max-size", "0"}); c != 2 {
+		t.Error("--max-size 0: exit", c)
+	}
+	if c := run([]string{"patch", path("game.gbc"), path("hack.ips"), "-o", path("ok.gbc"), "--max-size", "1"}); c != 0 {
+		t.Error("--max-size 1 for a 64KB ROM: exit", c)
+	}
 	if c := run([]string{"patch", path("game.gbc")}); c != 2 {
 		t.Error("patch without a patch: exit", c)
 	}
