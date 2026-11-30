@@ -222,6 +222,26 @@ en plein écran, 81 % en moyenne. Les plus lents sont des jeux hi-colour : The F
 parcouru 83 scénarios allant jusqu'à 60 000 images (environ 21 heures de jeu par mode) : 98 % en moyenne en
 mode normal, 89 % en plein écran ; les sauvegardes qu'il a écrites se chargent dans mGBA.
 
+**Test complet des jeux (v0.9-rc1)** : 1 922 ROM (1 145 Game Boy, 350 compatibles Super Game Boy, 427 Game
+Boy Color ; sous licence, sans licence, hacks et multicarts) ont tourné 20 000 images chacune en mode normal
+et en plein écran, à côté du cœur Game Boy de mGBA. Classées selon la vitesse (très bien ≥ 98 %, bien ≥ 92 %,
+jouable ≥ 80 %, limité ≥ 60 %, en dessous à peine jouable) :
+
+| Note | Normal | Plein écran |
+|---|--:|--:|
+| très bien | 1 737 | 1 306 |
+| bien | 85 | 341 |
+| jouable | 54 | 187 |
+| limité | 37 | 72 |
+| à peine jouable | 4 | 10 |
+| injouable (bloque) | 5 | 6 |
+
+Vitesse médiane 100 % en mode normal, 99,5 % en plein écran ; les jeux Game Boy Color 98 % et 90 % en
+moyenne. Parmi ceux qui bloquent, Turok 3 en plein écran (image 6062) est le seul vrai jeu ; les autres sont
+un BIOS de copieur, des dumps défectueux et des ROM que mGBA ne charge pas non plus. Mesuré dans le banc de
+test, pas sur du vrai matériel. Tous les jeux : [docs/satoru_spieletest.html](docs/satoru_spieletest.html)
+(en allemand ; à télécharger et ouvrir dans un navigateur).
+
 ### Problèmes connus : attention aux mauvais réglages
 
 Certains réglages du menu échangent précision ou vitesse contre autre chose. Mal réglé, un jeu semble cassé

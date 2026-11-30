@@ -216,6 +216,25 @@ in the Dark: The New Nightmare 67 %. Pokémon Polished Crystal lief 83 Szenarien
 (etwa 21 Stunden Spielzeit je Modus): im Mittel 98 % im Normalmodus, 89 % im Vollbild; die dabei
 geschriebenen Spielstände laden in mGBA.
 
+**Kompletter Spieletest (v0.9-rc1)**: 1.922 ROMs (1.145 Game Boy, 350 mit Super-Game-Boy-Unterstützung,
+427 Game Boy Color; lizenziert, inoffiziell, Hacks und Multicarts) liefen je 20.000 Bilder im Normalmodus und
+im Vollbild, neben mGBAs Game-Boy-Kern. Bewertet nach Tempo (sehr gut ≥ 98 %, gut ≥ 92 %, spielbar ≥ 80 %,
+eingeschränkt ≥ 60 %, darunter kaum spielbar):
+
+| Bewertung | Normal | Vollbild |
+|---|--:|--:|
+| sehr gut | 1.737 | 1.306 |
+| gut | 85 | 341 |
+| spielbar | 54 | 187 |
+| eingeschränkt | 37 | 72 |
+| kaum spielbar | 4 | 10 |
+| nicht spielbar (hängt) | 5 | 6 |
+
+Median-Tempo 100 % im Normalmodus, 99,5 % im Vollbild; Game-Boy-Color-Spiele im Mittel 98 % und 90 %. Unter
+den hängenden ist Turok 3 im Vollbild (Bild 6062) das einzige echte Spiel; die übrigen sind ein Kopierer-BIOS,
+defekte Dumps und ROMs, die auch mGBA nicht lädt. Gemessen im Test-Harness, nicht auf echter Hardware. Alle
+Spiele einzeln: [docs/satoru_spieletest.html](docs/satoru_spieletest.html) (herunterladen und im Browser öffnen).
+
 ### Bekannte Probleme: Achtung vor falschen Einstellungen
 
 Einige Menü-Einstellungen tauschen Genauigkeit oder Tempo gegen etwas anderes. Falsch gesetzt sieht ein Spiel

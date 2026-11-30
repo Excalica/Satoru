@@ -219,6 +219,26 @@ Skies 57 %, The New Addams Family 60 %, Alone in the Dark: The New Nightmare 67 
 ha percorso 83 scenari fino a 60.000 fotogrammi (circa 21 ore di gioco per modalità): 98 % in media in
 modalità normale, 89 % a schermo intero; i salvataggi che ha scritto si caricano in mGBA.
 
+**Test completo dei giochi (v0.9-rc1)**: 1.922 ROM (1.145 Game Boy, 350 con supporto Super Game Boy, 427
+Game Boy Color; con licenza, senza licenza, hack e multicart) hanno girato 20.000 fotogrammi ciascuna in
+modalità normale e a schermo intero, accanto al core Game Boy di mGBA. Valutate in base alla velocità (ottimo
+≥ 98 %, buono ≥ 92 %, giocabile ≥ 80 %, limitato ≥ 60 %, sotto appena giocabile):
+
+| Valutazione | Normale | Schermo intero |
+|---|--:|--:|
+| ottimo | 1.737 | 1.306 |
+| buono | 85 | 341 |
+| giocabile | 54 | 187 |
+| limitato | 37 | 72 |
+| appena giocabile | 4 | 10 |
+| non giocabile (si blocca) | 5 | 6 |
+
+Velocità mediana 100 % in modalità normale, 99,5 % a schermo intero; i giochi Game Boy Color 98 % e 90 % in
+media. Tra quelli che si bloccano, Turok 3 a schermo intero (fotogramma 6062) è l'unico vero gioco; gli altri
+sono un BIOS di copiatrice, dump difettosi e ROM che nemmeno mGBA carica. Misurato nel banco di prova, non su
+hardware reale. Tutti i giochi: [docs/satoru_spieletest.html](docs/satoru_spieletest.html) (in tedesco;
+scaricalo e aprilo in un browser).
+
 ### Problemi noti: attenzione alle impostazioni sbagliate
 
 Alcune impostazioni del menu scambiano precisione o velocità con altro. Impostate male, un gioco sembra rotto

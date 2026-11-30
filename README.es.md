@@ -220,6 +220,26 @@ Files 57 %, Deadly Skies 57 %, The New Addams Family 60 %, Alone in the Dark: Th
 Pokémon Polished Crystal recorrió 83 escenarios de hasta 60.000 fotogramas (unas 21 horas de juego por
 modo): 98 % de media en modo normal, 89 % en pantalla completa; las partidas que guardó cargan en mGBA.
 
+**Prueba completa de juegos (v0.9-rc1)**: 1.922 ROMs (1.145 de Game Boy, 350 con soporte de Super Game Boy,
+427 de Game Boy Color; con licencia, sin licencia, hacks y multicarts) funcionaron 20.000 fotogramas cada una
+en modo normal y en pantalla completa, junto al núcleo de Game Boy de mGBA. Valoradas por velocidad (muy bien
+≥ 98 %, bien ≥ 92 %, jugable ≥ 80 %, limitado ≥ 60 %, por debajo apenas jugable):
+
+| Valoración | Normal | Pantalla completa |
+|---|--:|--:|
+| muy bien | 1.737 | 1.306 |
+| bien | 85 | 341 |
+| jugable | 54 | 187 |
+| limitado | 37 | 72 |
+| apenas jugable | 4 | 10 |
+| no jugable (se cuelga) | 5 | 6 |
+
+Velocidad mediana 100 % en modo normal, 99,5 % en pantalla completa; los juegos de Game Boy Color 98 % y 90 %
+de media. Entre los que se cuelgan, Turok 3 en pantalla completa (fotograma 6062) es el único juego real; los
+demás son una BIOS de copiadora, volcados defectuosos y ROMs que tampoco carga mGBA. Medido en el arnés de
+pruebas, no en hardware real. Todos los juegos: [docs/satoru_spieletest.html](docs/satoru_spieletest.html)
+(en alemán; descárgalo y ábrelo en un navegador).
+
 ### Problemas conocidos: cuidado con los ajustes incorrectos
 
 Algunos ajustes del menú cambian precisión o velocidad por otra cosa. Mal puestos, un juego parece roto o
