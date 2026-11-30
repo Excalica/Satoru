@@ -12,42 +12,55 @@ import (
 
 // Errors of applyPatch; the caller words them for the user.
 var (
-	errNoPatch      = errors.New("not an IPS, BPS or UPS patch")
+	errNoPatch      = errors.New("not a patch of a known format")
 	errPatchDamaged = errors.New("damaged patch")
 	errWrongROM     = errors.New("the patch is for another ROM")
 	errApplied      = errors.New("the ROM already has this patch")
 	errPatchTooBig  = errors.New("the patched ROM would be too big")
 )
 
-// patchKind: "IPS", "BPS", "UPS", or "" for anything else.
+// formats: the patch formats, by the bytes a patch of each starts with. APS10 (N64) comes before
+// APS1 (GBA), which it starts with too.
+var formats = []struct {
+	magic, name string
+	apply       func(rom, patch []byte) ([]byte, error)
+}{
+	{"PATCH", "IPS", applyIPS},
+	{"BPS1", "BPS", applyBPS},
+	{"UPS1", "UPS", applyUPS},
+	{"\xD6\xC3\xC4", "xdelta", applyVCDIFF},
+	{"BSDIFF40", "BDF", applyBDF},
+	{"APS10", "APS", applyAPSN64},
+	{"APS1", "APS", applyAPSGBA},
+	{"NINJA2", "RUP", applyRUP},
+	{"PPF", "PPF", applyPPF},
+	{"PMSR", "Star Rod", applyPMSR},
+}
+
+// patchKind: the format's name ("IPS", "xdelta", ...), or "" for anything that is no patch.
 func patchKind(p []byte) string {
-	switch {
-	case bytes.HasPrefix(p, []byte("PATCH")):
-		return "IPS"
-	case bytes.HasPrefix(p, []byte("BPS1")):
-		return "BPS"
-	case bytes.HasPrefix(p, []byte("UPS1")):
-		return "UPS"
+	for _, f := range formats {
+		if bytes.HasPrefix(p, []byte(f.magic)) {
+			return f.name
+		}
 	}
 	return ""
 }
 
 // applyPatch: rom with the patch applied, as a new slice.
 func applyPatch(rom, patch []byte) ([]byte, error) {
-	switch patchKind(patch) {
-	case "IPS":
-		return applyIPS(rom, patch)
-	case "BPS":
-		return applyBPS(rom, patch)
-	case "UPS":
-		return applyUPS(rom, patch)
+	for _, f := range formats {
+		if bytes.HasPrefix(patch, []byte(f.magic)) {
+			return f.apply(rom, patch)
+		}
 	}
 	return nil, errNoPatch
 }
 
 // applyIPS: "PATCH", then records of a 3-byte offset, a 2-byte length and that many bytes (length
 // 0: a 2-byte count and one byte to repeat), then "EOF" and, in some patches, the 3-byte length
-// the result is cut to. An IPS patch has no checksums: it applies to any file.
+// the result is cut to. An EBP patch is an IPS patch with a text in braces after the EOF. An IPS
+// patch has no checksums: it applies to any file.
 func applyIPS(rom, patch []byte) ([]byte, error) {
 	out := append([]byte(nil), rom...)
 	p := patch[5:]
@@ -55,7 +68,7 @@ func applyIPS(rom, patch []byte) ([]byte, error) {
 		if len(p) < 3 {
 			return nil, errPatchDamaged
 		}
-		if string(p[:3]) == "EOF" && (len(p) == 3 || len(p) == 6) {
+		if string(p[:3]) == "EOF" && (len(p) == 3 || len(p) == 6 || (p[3] == '{' && bytes.HasSuffix(bytes.TrimSpace(p), []byte("}")))) {
 			if len(p) == 6 {
 				if n := int(p[3])<<16 | int(p[4])<<8 | int(p[5]); n < len(out) {
 					out = out[:n]
@@ -150,7 +163,7 @@ func applyBPS(rom, patch []byte) ([]byte, error) {
 		return nil, errPatchDamaged
 	}
 	r.d = r.d[meta:]
-	if dstSize > maxSize {
+	if dstSize > maxPatched {
 		return nil, errPatchTooBig
 	}
 	if srcSize != len(rom) || crc32.ChecksumIEEE(rom) != srcSum {
@@ -222,7 +235,7 @@ func applyUPS(rom, patch []byte) ([]byte, error) {
 	if r.bad {
 		return nil, errPatchDamaged
 	}
-	if dstSize > maxSize {
+	if dstSize > maxPatched {
 		return nil, errPatchTooBig
 	}
 	if srcSize != len(rom) || crc32.ChecksumIEEE(rom) != srcSum {
@@ -304,7 +317,7 @@ func patchROM(rom []byte, patches [][]byte, fix bool) (patchResult, error) {
 			res.failedAt = i
 			return res, err
 		}
-		if len(out) > maxSize {
+		if len(out) > maxPatched {
 			res.failedAt = i
 			return res, errPatchTooBig
 		}

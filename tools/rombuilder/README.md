@@ -4,7 +4,7 @@ Makes a playable GBA ROM: a Satoru build followed by one or more Game Boy ROMs, 
 the size its header declares, as `make game.gbc` does (see "Making a playable ROM" in the main README).
 For people who would rather not type `copy /b satoru.gba + game.gbc game.gba`.
 
-The same program patches ROMs (IPS, BPS, UPS) and converts battery saves between Satoru and
+The same program patches ROMs (IPS, BPS, UPS, xdelta and more) and converts battery saves between Satoru and
 everything else, so one tool does all a game needs before it goes on the flash cart.
 
 ## satoru-rom-builder.exe (Windows)
@@ -27,12 +27,31 @@ The window has three tabs. "Create ROM" is the above. The other two:
 ### Patch ROM
 
 Applies a patch to a ROM, and optionally a second one to the result, as a translation of a ROM hack
-needs: step 1 is the ROM and its patch, step 2 the second patch. IPS, BPS and UPS patches are told
-apart by their first bytes and can be mixed. The original file is not changed; the result is saved
+needs: step 1 is the ROM and its patch, step 2 the second patch. The formats are told apart by
+the patch's first bytes, whatever the file is called, and can be mixed:
+
+| Format | Files | Checks the ROM it is applied to |
+|---|---|---|
+| IPS, EBP | .ips, .ebp | no |
+| BPS | .bps | CRC32 before and after |
+| UPS | .ups | CRC32 before and after |
+| xdelta (VCDIFF) | .xdelta, .vcdiff | a checksum of the result per window, unless made without |
+| BDF (bsdiff) | .bdf, .bsdiff | no |
+| APS (GBA) | .aps | size, CRC16 of each 64KB block before and after |
+| APS (N64) | .aps | cart id and checksum of an N64 ROM |
+| RUP (NINJA 2) | .rup | MD5 before and after |
+| PPF 1-3 | .ppf | the 1024 bytes of the image a patch may carry |
+| Paper Mario Star Rod | .mod | Paper Mario (USA) 1.0 only |
+
+xdelta patches packed with LZMA (xdelta3's usual setting) or not at all are read; the rare ones
+made with `-S djw` or `-S fgk` are refused with a message (the DJW decoder is Apache-licensed code,
+which this GPL-2 project does not take in). The formats beyond IPS, BPS and UPS are read the way
+[RomPatcher.js](https://github.com/marcrobledo/RomPatcher.js) reads them. A result may be up to 1 GB. The original file is not changed; the result is saved
 beside it as `name (patched).gbc` unless another name is chosen.
 
-- BPS and UPS carry checksums: a patch for another ROM version, a patch that is already applied
-  and a damaged patch are refused, each with its own message. IPS has none and applies to anything.
+- Where a format carries checksums, a patch for another ROM version, a patch that is already
+  applied and a damaged patch are refused, each with its own message. IPS and BDF have none and
+  apply to anything.
 - A copier's 512-byte header is removed from a Game Boy ROM first (patches are made for the plain ROM).
 - "Correct the Game Boy header checksums" (on by default) puts the header checksum (0x14D, without
   which a Game Boy does not start the game) and the ROM checksum (0x14E-0x14F) right after patching.
@@ -82,8 +101,11 @@ publisher ("More info", "Run anyway"). The workflow marks where a signing step b
 
 Tested: the joining (`go test`, and against `make`'s output byte for byte through the argument
 form on Linux). Patching: `go test` with patches built in the tests, and IPS and BPS patches made
-by other tools (ips_util, python-bps) applied through the argument form with the same result; UPS
-only against the tests' own encoder, written from the format's description. Saves: `go test`
+by other tools (ips_util, python-bps) applied through the argument form with the same result; xdelta
+and BDF patches made by xdelta3 3.0.11 (LZMA, unpacked, several windows, without a source, a 24 MB
+pair) and bsdiff 4.3 gave the same files, and small ones are in `testdata` for `go test`. UPS, APS,
+RUP, PPF and EBP only against the tests' own encoders, written from the formats' descriptions and
+RomPatcher.js's source; a Star Rod mod only as far as refusing another ROM. Saves: `go test`
 compares every import and export byte for byte with `tools/satorusave.py`, which is itself tested
 with Satoru (`tools/gbtest/satorusave_test.py`); reading a Goomba save rests on the layout being
 the same and has not been tried with a real one. The window and the dialogs are plain Win32 calls (ui_windows.go); they compile, and

@@ -229,8 +229,8 @@ func pickSave(title string, filter *uint16, def, ext string) string {
 }
 
 var (
-	romFilter   = []string{"ROM (*.gb;*.gbc;*.sgb;*.cgb;*.gba)", "*.gb;*.gbc;*.sgb;*.cgb;*.gba", "*.*", "*.*"}
-	patchFilter = []string{"Patch (*.ips;*.bps;*.ups)", "*.ips;*.bps;*.ups", "*.*", "*.*"}
+	romFilter   = []string{"Game Boy, GBA (*.gb;*.gbc;*.sgb;*.cgb;*.gba)", "*.gb;*.gbc;*.sgb;*.cgb;*.gba", "*.*", "*.*"}
+	patchFilter = []string{"Patch (*.ips;*.bps;*.ups;*.xdelta;...)", "*.ips;*.ebp;*.bps;*.ups;*.xdelta;*.vcdiff;*.bdf;*.bsdiff;*.aps;*.rup;*.ppf;*.mod", "*.*", "*.*"}
 	gameFilter  = []string{"Game Boy (*.gb;*.gbc;*.sgb;*.cgb)", "*.gb;*.gbc;*.sgb;*.cgb", "*.*", "*.*"}
 	saveFilter  = []string{"Save (*.sav;*.srm;*.ram;*.sa1)", "*.sav;*.srm;*.ram;*.sa1", "*.*", "*.*"}
 )
