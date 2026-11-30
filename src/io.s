@@ -249,6 +249,14 @@ refreshNESjoypads:	@call every frame
 	bne mbc7_joypad		@MBC7: the D-pad may tilt the cart instead (mappers.s)
 	
 	str_ r0,joy0state
+	ldrb_ r1,sgbmode		@FF00 reads the buttons as they are now, not as at the last FF00
+	cmp r1,#0			@write: RoboCop writes $00 once, then reads until all are released
+	bxne lr				@(it stayed on "On patrol in Detroit"). SGB: joy0_W_SGB's player logic
+	stmfd sp!,{r0,lr}
+	ldrb_ r0,joy0serial		@its select bits 4-5 are the last write's
+	bl_long joy0_W_set
+	ldmfd sp!,{r0,lr}
+	cmp r0,r0			@Z=1
 	bx lr
 	.ltorg
 	.popsection
