@@ -124,8 +124,3 @@ the structures passed have the sizes the API wants. They can only be tried on Wi
 tabs "Patch ROM" and "Saves" have not been run there yet. Of build.sh:
 the icon and the version details are in the .exe's resource directory, and the Linux program runs.
 The workflow job and the macOS programs have not run anywhere yet.
-
-## satoru-rom-builder.html (any system)
-
-The same in a browser page: open it with a double click, choose the files, and the browser saves
-the result. It runs offline and uploads nothing.

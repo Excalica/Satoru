@@ -2233,12 +2233,8 @@ Ein spielbares ROM ist der Emulator mit angehängtem Game-Boy-ROM:
 
 Unter Windows: `copy /b satoru.gba + spiel.gbc spiel.gba`.
 
-Ohne Kommandozeile: [tools/rombuilder/satoru-rom-builder.html](tools/rombuilder/satoru-rom-builder.html) im Browser öffnen (Doppelklick; läuft
-ohne Internet und lädt nichts hoch), die Satoru-Datei und das Spiel auswählen, und die fertige ROM wird gespeichert.
-Mehrere Spiele und Namen mit Leerzeichen gehen dort ebenfalls.
-
-Das ROM-Builder-Programm (Windows mit Fenster, Linux und macOS; bei den Release-Downloads) kann dasselbe und mehr:
-Es patcht auch ROMs (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod; ein zweiter Patch obendrauf, etwa die
+Ohne Kommandozeile: Das ROM-Builder-Programm (Windows mit Fenster, Linux und macOS; bei den Release-Downloads)
+baut die ROM, auch mit mehreren Spielen und Namen mit Leerzeichen. Es patcht auch ROMs (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod; ein zweiter Patch obendrauf, etwa die
 Übersetzung eines Hacks) und wandelt Spielstände zwischen Satoru und anderen Emulatoren, Flash-Modulen und
 Modul-Lesegeräten um. Details: [tools/rombuilder/README.md](tools/rombuilder/README.md).
 
