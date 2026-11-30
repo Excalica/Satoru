@@ -2920,7 +2920,7 @@ rommap:	.skip 8*4		@$0000-7FFF (rommap only used for savestates)
 cpustate:
 	@group these together for save/loadstate
 	.skip 8*4 @cpuregs (flg,a,bc,de,hl,cycles,pc)
-	.byte 0 @unused, was gb_ime (interrupt master enable)
+	.byte 0 @nr50: NR50 as written (was gb_ime, not used)
 _gb_ie:
 	.byte 0 @gb_ie:	(interrupt enable, adr $FFFF)
 _gb_if:

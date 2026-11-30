@@ -343,7 +343,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ writemem_tbl,16*4
  _m_ memmap_tbl,16*4
  _m_ cpuregs,8*4
- _m_ ,1 @gb_ime,1  @not used
+ _m_ nr50,1 @NR50 as written (was gb_ime, not used)
  _m_ gb_ie,1
  _m_ gb_if,1
  _m_ oamdma_reg,1   @last value written to $FF46 (slot was gb_interrupt_lines, unused)
