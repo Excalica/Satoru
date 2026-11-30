@@ -238,7 +238,7 @@ Velocidad mediana 100 % en modo normal, 99,5 % en pantalla completa; los juegos 
 de media. Entre los que se cuelgan, Turok 3 en pantalla completa (fotograma 6062) es el único juego real; los
 demás son una BIOS de copiadora, volcados defectuosos y ROMs que tampoco carga mGBA. Medido en el arnés de
 pruebas, no en hardware real. Todos los juegos: [docs/satoru_spieletest.html](docs/satoru_spieletest.html)
-(en alemán; descárgalo y ábrelo en un navegador).
+(en alemán; descárgalo y ábrelo en un navegador) o como lista desplegable en el [README en inglés](README.md#compatibility).
 
 ### Problemas conocidos: cuidado con los ajustes incorrectos
 

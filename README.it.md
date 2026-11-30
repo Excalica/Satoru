@@ -237,7 +237,7 @@ Velocità mediana 100 % in modalità normale, 99,5 % a schermo intero; i giochi 
 media. Tra quelli che si bloccano, Turok 3 a schermo intero (fotogramma 6062) è l'unico vero gioco; gli altri
 sono un BIOS di copiatrice, dump difettosi e ROM che nemmeno mGBA carica. Misurato nel banco di prova, non su
 hardware reale. Tutti i giochi: [docs/satoru_spieletest.html](docs/satoru_spieletest.html) (in tedesco;
-scaricalo e aprilo in un browser).
+scaricalo e aprilo in un browser) o come elenco espandibile nel [README inglese](README.md#compatibility).
 
 ### Problemi noti: attenzione alle impostazioni sbagliate
 

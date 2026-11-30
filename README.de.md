@@ -233,7 +233,8 @@ eingeschränkt ≥ 60 %, darunter kaum spielbar):
 Median-Tempo 100 % im Normalmodus, 99,5 % im Vollbild; Game-Boy-Color-Spiele im Mittel 98 % und 90 %. Unter
 den hängenden ist Turok 3 im Vollbild (Bild 6062) das einzige echte Spiel; die übrigen sind ein Kopierer-BIOS,
 defekte Dumps und ROMs, die auch mGBA nicht lädt. Gemessen im Test-Harness, nicht auf echter Hardware. Alle
-Spiele einzeln: [docs/satoru_spieletest.html](docs/satoru_spieletest.html) (herunterladen und im Browser öffnen).
+Spiele einzeln: [docs/satoru_spieletest.html](docs/satoru_spieletest.html) (herunterladen und im Browser öffnen) oder als
+aufklappbare Liste im [englischen README](README.md#compatibility).
 
 ### Bekannte Probleme: Achtung vor falschen Einstellungen
 
