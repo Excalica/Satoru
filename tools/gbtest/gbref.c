@@ -14,7 +14,7 @@
  *   cgbpal              print the 64 CGB palette words (BG 0-31, OBJ 32-63) in hex
  *   iolog N PATH [LO HI]  run N GB frames one instruction at a time and append each write to a video register
  *                       (FF40-FF4F, FF51-FF55, FF68-FF6B), or to LO-HI (hex), to PATH as "frame ly pc reg value"
- *   pclog N PATH LO HI  run N GB frames one instruction at a time and append "frame ly pc a sp" for each
+ *   pclog N PATH LO HI  run N GB frames one instruction at a time and append "frame ly pc a sp time" for each
  *                       instruction executed at LO-HI (hex) to PATH
  *   quit
  */
@@ -237,7 +237,7 @@ int main(int argc, char** argv) {
 			uint32_t end = core->frameCounter(core) + strtoul(arg, NULL, 10);
 			while (f && core->frameCounter(core) < end) {
 				if (cpu->executionState == SM83_CORE_FETCH && cpu->pc >= lo && cpu->pc <= hi) {
-					fprintf(f, "%u %u %04x %02x %04x\n", core->frameCounter(core), gb->memory.io[GB_REG_LY], cpu->pc, cpu->a, cpu->sp);
+					fprintf(f, "%u %u %04x %02x %04x %d\n", core->frameCounter(core), gb->memory.io[GB_REG_LY], cpu->pc, cpu->a, cpu->sp, (int) mTimingCurrentTime(&gb->timing));
 				}
 				core->step(core);
 			}
