@@ -801,6 +801,15 @@ game_specific_hacks_reset:
 	ldr r0,=0xE3520076		@cmp r2,#0x76
 	str r0,[r1]
 	mov r0,#0
+	ldr r1,=mode3_band_on		@mode3_sprites per 8-line band: off
+	strb r0,[r1]
+	ldr r1,=mode3_banded
+	strb r0,[r1]
+	ldr r1,=mode3_hook_a		@the line handlers: no mode3_band_hook
+	ldr r2,=0xE1A00000		@mov r0,r0
+	str r2,[r1]
+	ldr r1,=mode3_hook_b
+	str r2,[r1]
 	strb_ r0,speedhack_mode
 	strb_ r0,lcdhack
 
@@ -818,7 +827,7 @@ game_specific_hacks_reset:
 	str r1,[r10,#0xBE*4]
 
 	@clear wayforward hacks
-	adr r12,wayforward_hack_bytes
+	ldr r12,=wayforward_hack_bytes
 	ldr r1,=_xx
 	mov r2,#10
 0:
@@ -852,6 +861,7 @@ hack_table:
 	.word hack_heroes		@heroes of might and magic
 	.word hack_popeye		@popeye (j)
 	.word hack_halt_flag		@star wars episode i
+	.word hack_mode3_bands		@pocket love 2
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -875,6 +885,7 @@ hack_game_names:
 	.asciz "HEROES M&M"		@2C8D: waits for its interrupt counting passes nothing reads
 	.asciz "POPEYE"			@0690: 16x16 multiply in HRAM with CB shifts on (hl)
 	.asciz "STAR WARS EBOWP"	@01EF: its 30 fps loop needs a VBlank due as it reaches HALT taken first
+	.asciz "POCKET LOVE 2"	@VRAM copy retrying in mode 2/3: mode 3 longer only on the bands with sprites
 	.byte 0
 	.align 2
 	
@@ -1021,6 +1032,24 @@ hack_heroes:	@2C8D: ld a,($C50D) \ or a \ jr z,+9 \ ...($C507)>=($C506) exits \ 
 	ldr r1,=0x2C9E
 	bl _pokevram
 	b hack_done
+
+hack_mode3_bands:	@mode3_sprites per 8-line band (lcd.s mode3_count_bands; Pocket Love 2)
+	ldr r1,=mode3_band_on
+	mov r0,#1
+	strb r0,[r1]
+	ldr r1,=mode3_hook_a		@the line handlers call mode3_band_hook
+	bl 0f
+	ldr r1,=mode3_hook_b
+	bl 0f
+	b hack_done
+0:	ldr r2,=mode3_band_hook	@bl mode3_band_hook at r1
+	sub r2,r2,r1
+	sub r2,r2,#8
+	mov r2,r2,lsl#6
+	mov r2,r2,lsr#8
+	orr r2,r2,#0xEB000000
+	str r2,[r1]
+	bx lr
 
 hack_halt_flag:	@only the HALT flag counts as halted in checkIRQDelayed (Star Wars Episode I)
 	ldr r1,=halt_at_pc_cmp

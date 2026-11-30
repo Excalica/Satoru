@@ -145,6 +145,7 @@ line1_to_71: @------------------------
 	ldrb_ r1,scanline
 	add r1,r1,#1
 	strb_ r1,scanline
+mode3_hook_a:	mov r0,r0		@gamespecific.s: bl mode3_band_hook (Pocket Love 2)
 	cmp r1,#75		@was 71
 	ldrmi_ pc,scanlinehook
 @--------------------------------------------- between 71 and 72
@@ -170,6 +171,7 @@ line72_to_143: @------------------------
 	ldrb_ r1,scanline
 	add r1,r1,#1
 	strb_ r1,scanline
+mode3_hook_b:	mov r0,r0		@gamespecific.s: bl mode3_band_hook (Pocket Love 2)
 	cmp r1,#143
 	ldrmi_ pc,scanlinehook
 

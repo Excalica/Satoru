@@ -2976,6 +2976,9 @@ after_upload_sprites_early:
 	stmfd sp!,{r0,r3,r4,lr}
 	bl memcpy32
 	ldr r1,[sp]
+	ldrb r0,mode3_band_on		@Pocket Love 2 (gamespecific.s): per 8-line band
+	cmp r0,#0
+	bne mode3_bands_go
 	@most sprites starting in one 8-line band (Y 1-159), for mode3_sprites
 	mov r0,#0
 	sub sp,sp,#20			@20 band counts
@@ -3004,7 +3007,22 @@ after_upload_sprites_early:
 	bxeq lr
 	str r0,mode3_count
 	b_long mode3_sprites
-mode3_count:	.word 0		@most sprites in a band at the last OAM DMA (0 after updatespeed)
+mode3_count:	.word 0		@sprites of the band mode3_sprites is set for (0 after updatespeed)
+mode3_bands:	.skip 20	@sprites on each 8-line band (lines 0-143: 18), at the last OAM DMA
+mode3_banded:	.byte 0		@1: the bands differ, mode3_band_hook follows them line by line
+mode3_band_on:	.byte 0		@1: count the bands at each OAM DMA (set per game in gamespecific.s)
+	.align 2
+mode3_band_hook:	@from the line handlers (timeout.s mode3_hook_a/b, Pocket Love 2), r1 = the line (kept):
+	cmp r1,#1		@at line 1 (band 0) and lines 8, 16, ... 136 the band changes
+	tstne r1,#7
+	bxne lr
+	ldrb r0,mode3_banded
+	cmp r0,#0
+	bxeq lr
+	ldr pc,=mode3_band_next
+mode3_bands_go:
+	ldmfd sp!,{r1,r3,r4,lr}		@r1 = the OAM copied
+	ldr pc,=mode3_count_bands
 
 .pushsection .text
 ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = source
@@ -3080,6 +3098,79 @@ upload_sprites_early:
 	strb_ r0,consume_buffer
 	ldmfd sp!,{r0,r1,r12,lr}
 	b_long after_upload_sprites_early
+.popsection
+
+.pushsection .text
+mode3_count_bands:	@from after_upload_sprites_early (Pocket Love 2: every OAM DMA): r1 = the OAM.
+	@Sprites on each 8-line band, so mode3_sprites makes mode 3 longer only on the bands with
+	@sprites: with one value for all lines (the busiest band's), Pocket Love 2's VRAM copy, which
+	@checks STAT after each byte and retries in mode 2/3, failed on every line; on hardware (and
+	@mGBA) it fails on its portrait lines and gets done on the others. r0-r2 = ?
+	stmfd sp!,{r3-r6,lr}
+	ldr r6,=mode3_bands
+	mov r0,#0
+	mov r2,#20
+1:	subs r2,r2,#1
+	strb r0,[r6,r2]
+	bne 1b
+	ldrb_ r2,lcdctrl
+	tst r2,#4
+	moveq r5,#7
+	movne r5,#15		@height - 1
+	mov r2,#40
+0:	ldrb r3,[r1],#4
+	subs r3,r3,#16			@top line
+	add r4,r3,r5			@bottom line
+	movmi r3,#0
+	cmp r4,#0
+	blt 1f
+	cmp r3,#143
+	bgt 1f
+	cmp r4,#143
+	movgt r4,#143
+	mov r3,r3,lsr#3
+	mov r4,r4,lsr#3
+2:	ldrb r0,[r6,r3]			@(mode3_sprites caps at 10)
+	add r0,r0,#1
+	strb r0,[r6,r3]
+	add r3,r3,#1
+	cmp r3,r4
+	ble 2b
+1:	subs r2,r2,#1
+	bne 0b
+	ldmfd sp!,{r3-r6,lr}
+mode3_bands_done:	@from mode3_count_bands: do the 18 bands differ? Then the current line's band
+	stmfd sp!,{r3,lr}
+	ldr r2,=mode3_bands
+	ldrb r0,[r2]
+	mov r1,#17
+1:	ldrb r3,[r2,r1]
+	cmp r3,r0
+	bne 2f
+	subs r1,r1,#1
+	bne 1b
+2:	movs r1,r1
+	movne r1,#1
+	strb r1,[r2,#20]		@mode3_banded
+	ldrb_ r1,scanline		@(band 0 outside the lines)
+	tst cycles,#CYC_LCD_ENABLED
+	moveq r1,#0
+	cmp r1,#144
+	movhs r1,#0
+	bl mode3_band_next
+	ldmfd sp!,{r3,pc}
+mode3_band_next:	@r1 = a line (kept): mode3_sprites for its band if that differs
+	stmfd sp!,{r1,lr}
+	ldr r2,=mode3_bands
+	ldrb r0,[r2,r1,lsr#3]
+	ldr r2,=mode3_count
+	ldr r1,[r2]
+	cmp r0,r1
+	ldmeqfd sp!,{r1,pc}
+	str r0,[r2]
+	bl mode3_sprites
+	ldmfd sp!,{r1,pc}
+	.ltorg
 .popsection
 
 	.pushsection .text
