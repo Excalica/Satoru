@@ -337,6 +337,7 @@ var (
 	// The tabs: a strip at the top; each tab's controls are shown while it is chosen.
 	tab      uintptr
 	building = -1 // the tab whose controls are being made (-1: belongs to none)
+	lower    int  // how much further down the controls being made go
 	shown    int
 	pages    [4][]uintptr
 )
@@ -380,7 +381,7 @@ func commonControls() {
 
 func control(class, text string, style, exStyle uintptr, x, y, w, h int, id uintptr, f uintptr) uintptr {
 	if building >= 0 {
-		y += tabsHeight
+		y += tabsHeight + lower
 	}
 	hwnd, _, _ := createWindow.Call(exStyle, uintptr(unsafe.Pointer(u16(class))), uintptr(unsafe.Pointer(u16(text))),
 		wsChild|wsVisible|style, uintptr(x), uintptr(y), uintptr(w), uintptr(h), mainWnd, id, instance, 0)
@@ -711,7 +712,7 @@ func window(args []string) int {
 	if a, _, _ := registerClass.Call(uintptr(unsafe.Pointer(&wc))); a == 0 {
 		return 1
 	}
-	const cw, ch = 640, 560 + tabsHeight // the client area
+	const cw, ch = 640, 576 + tabsHeight // the client area
 	r := rect{0, 0, cw, ch}
 	adjustRect.Call(uintptr(unsafe.Pointer(&r)), wsMain, 0, wsExAcceptFiles)
 	w, h := int(r.right-r.left), int(r.bottom-r.top)
@@ -823,7 +824,9 @@ var (
 func patchControls(cw, m, bw int) {
 	fw := cw - 3*m - bw
 	bx := m + fw + m
-	label(tt.pIntro, m, 12, cw-2*m, 40, font)
+	label(tt.pIntro, m, 12, cw-2*m, 56, font) // three lines in German
+	lower = 16
+	defer func() { lower = 0 }()
 
 	label(tt.pH1, m, 62, cw-2*m, 20, bold)
 	label(tt.pHintROM, m, 86, cw-2*m, 18, font)
