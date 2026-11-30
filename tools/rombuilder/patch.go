@@ -7,6 +7,7 @@ import (
 	"errors"
 	"hash/crc32"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -19,42 +20,91 @@ var (
 	errPatchTooBig  = errors.New("the patched ROM would be too big")
 )
 
-// format: a patch format: the bytes a patch of it starts with, its name, and the longest result
-// a patch of it may make: what the format can address, or the largest medium it is used for, so
-// that a damaged or hostile patch cannot ask for all the memory there is.
+// format: a patch format: the bytes a patch of it starts with, its name (short, and as a list
+// shows it), and the longest result a patch of it may make by default: what the format can
+// address, or the largest medium it is used for, so that a damaged or wrong patch cannot ask for
+// all the memory there is.
 type format struct {
-	magic, name string
-	limit       int
-	apply       func(rom, patch []byte, limit int) ([]byte, error)
+	magic, name, label string
+	limit              int
+	apply              func(rom, patch []byte, limit int) ([]byte, error)
 }
 
 const mb = 1 << 20
 
-// formats: APS10 (N64) comes before APS1 (GBA), which it starts with too.
+// formats, with the standard limits. APS10 (N64) comes before APS1 (GBA), which it starts with too.
 var formats = []format{
-	{"PATCH", "IPS", 16*mb + 0xFFFF, applyIPS},         // 24-bit offsets and 16-bit lengths reach no further
-	{"BPS1", "BPS", 512 * mb, applyBPS},                // cartridges up to the DS
-	{"UPS1", "UPS", 512 * mb, applyUPS},                //
-	{"\xD6\xC3\xC4", "xdelta", 1024 * mb, applyVCDIFF}, // also disc images
-	{"BSDIFF40", "BDF", 1024 * mb, applyBDF},           //
-	{"APS10", "APS", 256 * mb, applyAPSN64},            // N64 ROMs, expanded ones too
-	{"APS1", "APS", 32 * mb, applyAPSGBA},              // a GBA cart
-	{"NINJA2", "RUP", 512 * mb, applyRUP},              // cartridges
-	{"PPF", "PPF", 1024 * mb, applyPPF},                // CD images
-	{"PMSR", "Star Rod", 256 * mb, applyPMSR},          // Paper Mario, expanded
+	{"PATCH", "IPS", "IPS, EBP", 16*mb + 0xFFFF, applyIPS},                // 24-bit offsets and 16-bit lengths reach no further
+	{"BPS1", "BPS", "BPS", 512 * mb, applyBPS},                            // cartridges up to the DS
+	{"UPS1", "UPS", "UPS", 512 * mb, applyUPS},                            //
+	{"\xD6\xC3\xC4", "xdelta", "xdelta (VCDIFF)", 1024 * mb, applyVCDIFF}, // also disc images
+	{"BSDIFF40", "BDF", "BDF (bsdiff)", 1024 * mb, applyBDF},              //
+	{"APS10", "APS", "APS (N64)", 256 * mb, applyAPSN64},                  // N64 ROMs, expanded ones too
+	{"APS1", "APS", "APS (GBA)", 32 * mb, applyAPSGBA},                    // a GBA cart
+	{"NINJA2", "RUP", "RUP", 512 * mb, applyRUP},                          // cartridges
+	{"PPF", "PPF", "PPF", 1024 * mb, applyPPF},                            // CD images
+	{"PMSR", "Star Rod", "Star Rod (Paper Mario)", 256 * mb, applyPMSR},   // Paper Mario, expanded
 }
 
-// maxPatchSize, when not 0, replaces every format's limit (the argument --max-size).
-var maxPatchSize int
+// The limits in use: the standard ones unless changed. customLimits holds a limit per format
+// that was changed (advanced mode in the window), by its place in formats; maxPatchSize, when not
+// 0, replaces every format's limit (the argument --max-size).
+var (
+	customLimits = map[int]int{}
+	maxPatchSize int
+)
 
-// patchFormat: the format a patch is in, or nil for anything that is no patch.
+// limitOf: the limit in use for format i.
+func limitOf(i int) int {
+	limit := formats[i].limit
+	if n, ok := customLimits[i]; ok {
+		limit = n
+	}
+	if maxPatchSize != 0 {
+		limit = maxPatchSize
+	}
+	return min(limit, maxPatched)
+}
+
+// limitMB: a limit as megabytes, rounded up (the IPS limit is 16 MB and a little).
+func limitMB(n int) int { return (n + mb - 1) / mb }
+
+// parseLimit: a limit typed in as whole megabytes, from 1 to what maxPatched allows.
+func parseLimit(s string) (int, bool) {
+	n, err := strconv.Atoi(strings.TrimSpace(s))
+	if err != nil || n < 1 || n > maxPatched/mb {
+		return 0, false
+	}
+	return n * mb, true
+}
+
+// setLimits: limits for all formats, in megabytes as typed, in the order of formats. A value that
+// is the standard one (as limitMB shows it) leaves the standard limit. It changes nothing and
+// returns the place of the first value that is no limit, or -1 when all were taken.
+func setLimits(typed []string) int {
+	fresh := map[int]int{}
+	for i, s := range typed {
+		n, ok := parseLimit(s)
+		if !ok {
+			return i
+		}
+		if n != limitMB(formats[i].limit)*mb {
+			fresh[i] = n
+		}
+	}
+	customLimits = fresh
+	return -1
+}
+
+// resetLimits: the standard limits again.
+func resetLimits() { customLimits = map[int]int{} }
+
+// patchFormat: the format a patch is in, with the limit in use, or nil for anything that is no patch.
 func patchFormat(p []byte) *format {
 	for i := range formats {
 		if bytes.HasPrefix(p, []byte(formats[i].magic)) {
 			f := formats[i]
-			if maxPatchSize != 0 {
-				f.limit = min(maxPatchSize, maxPatched)
-			}
+			f.limit = limitOf(i)
 			return &f
 		}
 	}

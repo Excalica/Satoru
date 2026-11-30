@@ -21,7 +21,10 @@ type toolTexts struct {
 	pickROM, pickPatch, pickPatched                                                     string
 	pNotReady, pReady, pDone, pCopier, pFixed, pTwo                                     string
 	pNoPatch, pDamaged, pWrongROM, pApplied, pTooBig, pIsPatch, pUnsupported            string
-	pUsage                                                                              string
+
+	// advanced mode: the limits
+	advanced, advWarn, tabLimits, lIntro, lStandard, lApply, lReset, lBad, lDone, lResetDone string
+	pUsage                                                                                   string
 
 	// saves
 	sIntro, sIn, sOut, sH1, sHint1, sH2, sHint2In, sHint2Out, sH3, sHint3In, sHint3Out               string
@@ -67,6 +70,16 @@ var enTools = toolTexts{
 	pApplied:     "%s\n\nis already applied to this ROM.",
 	pTooBig:      "%s\n\nwould make a file bigger than %s, the most this program allows for %s patches.",
 	pIsPatch:     "%s\n\nis a patch, not a ROM.",
+	advanced:     "Advanced mode (change the size limits)",
+	advWarn:      "Advanced mode adds the tab \"Limits\", where you can change the largest file a patch of each format may create.\n\nThe standard limits protect you: a damaged patch, or one for another ROM, can ask for a file of several GB. With a higher limit the program then takes that much memory, the computer can become very slow, and Windows may close the program.\n\nRaise a limit only for a patch you trust and that needs it. Turning advanced mode off brings the standard limits back.\n\nTurn advanced mode on?",
+	tabLimits:    "Limits",
+	lIntro:       "The largest file a patch of each format may create, in MB (1 to %d). A patch that would make more is refused. The changes hold until advanced mode is turned off or the program is closed.",
+	lStandard:    "MB    (standard: %d MB)",
+	lApply:       "Apply",
+	lReset:       "Standard limits",
+	lBad:         "%s: \"%s\" is not a limit. Enter a whole number of MB from 1 to %d.",
+	lDone:        "The limits are in use. Changed: %s.",
+	lResetDone:   "The standard limits are in use.",
 	pUsage:       "usage: satoru-rom-builder patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header] [--max-size MB]\n",
 
 	sIntro:         "Moves a Game Boy save between Satoru and everything else: emulators (.sav, .srm, with or without clock data), the EverDrive GB, cartridge readers, and GBA saves of Goomba.",
@@ -161,6 +174,16 @@ var deTools = toolTexts{
 	pApplied:     "%s\n\nist auf diese ROM schon angewendet.",
 	pTooBig:      "%s\n\nergäbe eine Datei über %s, das Maximum, das dieses Programm für %s-Patches zulässt.",
 	pIsPatch:     "%s\n\nist ein Patch, keine ROM.",
+	advanced:     "Fortgeschrittenenmodus (Größenlimits ändern)",
+	advWarn:      "Der Fortgeschrittenenmodus ergänzt den Reiter \"Limits\". Dort lässt sich ändern, wie groß die Datei höchstens werden darf, die ein Patch eines Formats erzeugt.\n\nDie Standardlimits schützen dich: Ein beschädigter Patch oder einer für eine andere ROM kann eine Datei von mehreren GB verlangen. Mit einem höheren Limit belegt das Programm dann so viel Arbeitsspeicher, der Computer kann sehr langsam werden, und Windows beendet das Programm unter Umständen.\n\nErhöhe ein Limit nur für einen Patch, dem du vertraust und der es braucht. Beim Ausschalten des Fortgeschrittenenmodus gelten wieder die Standardlimits.\n\nFortgeschrittenenmodus einschalten?",
+	tabLimits:    "Limits",
+	lIntro:       "Wie groß die Datei höchstens werden darf, die ein Patch des Formats erzeugt, in MB (1 bis %d). Ein Patch, der mehr ergäbe, wird abgelehnt. Die Änderungen gelten, bis der Fortgeschrittenenmodus ausgeschaltet oder das Programm beendet wird.",
+	lStandard:    "MB    (Standard: %d MB)",
+	lApply:       "Übernehmen",
+	lReset:       "Standardlimits",
+	lBad:         "%s: \"%s\" ist kein Limit. Gib eine ganze Zahl von 1 bis %d MB ein.",
+	lDone:        "Die Limits gelten jetzt. Geändert: %s.",
+	lResetDone:   "Es gelten die Standardlimits.",
 	pUsage:       "Aufruf: satoru-rom-builder patch rom.gbc patch.ips [zweiter.ips] [-o aus.gbc] [--keep-header] [--max-size MB]\n",
 
 	sIntro:         "Bringt einen Game-Boy-Spielstand von und zu Satoru: Emulatoren (.sav, .srm, mit oder ohne Uhrdaten), EverDrive GB, Modul-Auslesegeräte und GBA-Spielstände von Goomba.",
@@ -587,4 +610,15 @@ func savNote(path string, rom []byte) string {
 		}
 	}
 	return note
+}
+
+// changedLimits: the limits that are not the standard ones, as a text ("" none).
+func changedLimits() string {
+	var parts []string
+	for i, f := range formats {
+		if _, ok := customLimits[i]; ok {
+			parts = append(parts, fmt.Sprintf("%s %d MB", f.label, limitMB(limitOf(i))))
+		}
+	}
+	return strings.Join(parts, ", ")
 }

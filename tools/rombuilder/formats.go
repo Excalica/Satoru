@@ -14,9 +14,9 @@ import (
 	"io"
 )
 
-// maxPatched: the longest result any patch may ask for; each format has a limit of its own below
-// it (formats, in patch.go).
-const maxPatched = 1 << 30
+// maxPatched: the longest result any patch may ask for, whatever limit is set; each format has a
+// standard limit of its own below it (formats, in patch.go).
+const maxPatched = 4 << 30
 
 // errUnsupported: an xdelta patch packed in a way this program does not read.
 var errUnsupported = errUnsupportedT{}

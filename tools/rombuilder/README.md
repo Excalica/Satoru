@@ -48,11 +48,16 @@ made with `-S djw` or `-S fgk` are refused with a message (the DJW decoder is Ap
 which this GPL-2 project does not take in). The formats beyond IPS, BPS and UPS are read the way
 [RomPatcher.js](https://github.com/marcrobledo/RomPatcher.js) reads them.
 
-The largest result is set per format (`formats` in patch.go): what the format can address, or the
-largest medium it is used for, so that a damaged patch cannot ask for all the memory there is. A
-patch that would make more is refused with a message naming the limit. `--max-size MB` (argument
-form only, up to 1024) replaces the limit of every format. The original file is not changed; the result is saved
-beside it as `name (patched).gbc` unless another name is chosen.
+The largest result has a standard limit per format, fixed in the program (`formats` in patch.go):
+what the format can address, or the largest medium it is used for, so that a damaged or wrong patch
+cannot ask for all the memory there is. A patch that would make more is refused with a message
+naming the limit.
+
+"Advanced mode" at the bottom of the tab changes them: ticking it shows a warning (what the limits
+protect from) that has to be agreed to, and then adds a fourth tab, "Limits", with a field per
+format in MB (1 to 4096), "Apply" and "Standard limits". Nothing is taken unless every field holds
+a limit. The changes are not saved: unticking advanced mode or closing the program brings the
+standard limits back. In the argument form `--max-size MB` replaces the limit of every format.
 
 - Where a format carries checksums, a patch for another ROM version, a patch that is already
   applied and a damaged patch are refused, each with its own message. IPS and BDF have none and

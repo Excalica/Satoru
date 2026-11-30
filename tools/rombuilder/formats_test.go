@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/md5"
 	"os"
+	"strconv"
 	"testing"
 )
 
@@ -381,5 +382,60 @@ func TestLimits(t *testing.T) {
 	ips := append([]byte("PATCH"), ipsRecord(0x100, 1)...)
 	if _, err := applyPatch(src[:0x100], append(ips, "EOF"...)); err != errPatchTooBig {
 		t.Errorf("IPS growing past the limit: %v", err)
+	}
+}
+
+// The limits advanced mode sets: taken all or none, and the standard ones come back.
+func TestCustomLimits(t *testing.T) {
+	defer resetLimits()
+	src, dst := fixture()
+	standard := func() (typed []string) {
+		for _, f := range formats {
+			typed = append(typed, strconv.Itoa(limitMB(f.limit)))
+		}
+		return typed
+	}
+	if bad := setLimits(standard()); bad != -1 || len(customLimits) != 0 || changedLimits() != "" {
+		t.Errorf("the standard values typed in: %d, %v", bad, customLimits)
+	}
+	if limitOf(0) != 16*mb+0xFFFF {
+		t.Error("the IPS limit lost its last 64KB")
+	}
+	typed := standard()
+	typed[1], typed[6] = " 2048 ", "64" // BPS, APS (GBA)
+	if bad := setLimits(typed); bad != -1 || limitOf(1) != 2048*mb || limitOf(6) != 64*mb || limitOf(2) != 512*mb {
+		t.Errorf("two changed: %d, %v", bad, customLimits)
+	}
+	if c := changedLimits(); c != "BPS 2048 MB, APS (GBA) 64 MB" {
+		t.Error(c)
+	}
+	p := append([]byte("APS1\xA0\x86\x01\x00\x01\x00\x00\x02"), make([]byte, 8+0x10000)...) // a result of 32 MB and a byte
+	if _, err := applyPatch(src, p); err == errPatchTooBig {
+		t.Error("APS (GBA) refused under the raised limit")
+	}
+	for _, v := range []string{"", "0", "-5", "12.5", "abc", "4097", "99999999999999999999"} {
+		typed[3] = v
+		if bad := setLimits(typed); bad != 3 || limitOf(1) != 2048*mb {
+			t.Errorf("%q: %d, %v", v, bad, customLimits)
+		}
+	}
+	typed[3] = "4096"
+	if bad := setLimits(typed); bad != -1 || limitOf(3) != maxPatched {
+		t.Errorf("the most there is: %d", bad)
+	}
+	// lowered, a limit refuses what the standard one lets through
+	typed = standard()
+	typed[3] = "1"
+	setLimits(typed)
+	if out, err := applyPatch(src, testdata(t, "lzma.xdelta")); err != nil || !bytes.Equal(out, dst) {
+		t.Errorf("103000 bytes under a limit of 1 MB: %v", err)
+	}
+	big := append(append([]byte(nil), dst...), make([]byte, mb)...)
+	if _, err := applyPatch(src, makeUPS(src, big)); err != nil {
+		t.Errorf("another format is not affected: %v", err)
+	}
+	resetLimits()
+	if _, err := applyPatch(src, p); err != errPatchTooBig || limitOf(1) != 512*mb {
+		t.Errorf("after the reset: %v", err)
 	}
 }

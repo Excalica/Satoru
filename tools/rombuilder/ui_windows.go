@@ -42,6 +42,7 @@ var (
 	postQuit       = user32.NewProc("PostQuitMessage")
 	sendMessage    = user32.NewProc("SendMessageW")
 	setWindowText  = user32.NewProc("SetWindowTextW")
+	getWindowText  = user32.NewProc("GetWindowTextW")
 	enableWindow   = user32.NewProc("EnableWindow")
 	setWindowPos   = user32.NewProc("SetWindowPos")
 	loadCursor     = user32.NewProc("LoadCursorW")
@@ -251,6 +252,8 @@ const (
 	wmNotify                                     = 0x004E
 	bmGetCheck, bmSetCheck                       = 0x00F0, 0x00F1
 	tcmInsertItem, tcmGetCurSel, tcmSetCurSel    = 0x133E, 0x130B, 0x130C // TCM_INSERTITEMW
+	tcmDeleteItem                                = 0x1308
+	esNumber                                     = 0x2000
 	lbAddString, lbResetContent                  = 0x0180, 0x0184
 	lbSetCurSel, lbGetCurSel                     = 0x0186, 0x0188
 
@@ -258,6 +261,9 @@ const (
 	idTab                                                       = 100
 	// the patch tab
 	idPatchROM, idPatch1, idPatch2, idPatch2Clear, idPatchOut, idPatchGo = 201, 202, 203, 204, 205, 206
+	idAdvanced                                                           = 207
+	// the limits tab (advanced mode)
+	idLimitsApply, idLimitsReset = 401, 402
 	// the saves tab
 	idSaveIn, idSaveOut, idSaveROM, idSaveSav, idSaveOther, idSaveGo = 301, 302, 303, 304, 305, 306
 )
@@ -332,7 +338,7 @@ var (
 	tab      uintptr
 	building = -1 // the tab whose controls are being made (-1: belongs to none)
 	shown    int
-	pages    [3][]uintptr
+	pages    [4][]uintptr
 )
 
 const tabsHeight = 40 // the strip and the space under it: what a tab's controls are moved down by
@@ -578,7 +584,11 @@ func create() {
 }
 
 func command(id int) {
-	if id >= idPatchROM && id <= idPatchGo {
+	if id == idLimitsApply || id == idLimitsReset {
+		limitsCommand(id)
+		return
+	}
+	if id >= idPatchROM && id <= idAdvanced {
 		patchCommand(id)
 		return
 	}
@@ -638,6 +648,7 @@ func dropped(hDrop uintptr) {
 			patchTake(path)
 		case 2:
 			saveTake(path)
+		case 3: // the limits take no files
 		default:
 			take(path, true, true)
 		}
@@ -759,6 +770,8 @@ func window(args []string) int {
 	patchControls(cw, m, bw)
 	building = 2
 	saveControls(cw, m, bw)
+	building = 3
+	limitsControls(cw, m)
 	building = -1
 
 	// Files given: a patch among them means patching (the ROM with it is the one to patch).
@@ -834,7 +847,8 @@ func patchControls(cw, m, bw int) {
 	pFixBox = checkbox(tt.pFix, m, 378, cw-2*m, true)
 	pUseBox = checkbox(tt.pUse, m, 402, cw-2*m, false)
 	pGoBtn = control("BUTTON", tt.pGo, wsTabStop, 0, m, 436, cw-2*m, 38, idPatchGo, bold)
-	pStatus = label("", m, 482, cw-2*m, 72, font)
+	pStatus = label("", m, 482, cw-2*m, 44, font)
+	advBox = button(tt.advanced, m, 532, cw-2*m, 22, idAdvanced, bsAutoCheckBox)
 }
 
 func patchRefresh() {
@@ -925,6 +939,9 @@ func patchCommand(id int) {
 		}
 	case idPatchGo:
 		patchGo()
+		return
+	case idAdvanced:
+		setAdvanced(checked(advBox))
 		return
 	}
 	patchRefresh()
@@ -1125,4 +1142,79 @@ func saveGo() {
 		return
 	}
 	info(msg)
+}
+
+// --- advanced mode: the tab "Limits"
+
+var (
+	advBox, lStatus uintptr
+	lEdits          []uintptr // a field per format, in the order of formats
+)
+
+func getText(hwnd uintptr) string {
+	buf := make([]uint16, 64)
+	getWindowText.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	return syscall.UTF16ToString(buf)
+}
+
+func limitsControls(cw, m int) {
+	label(fmt.Sprintf(tt.lIntro, maxPatched/mb), m, 12, cw-2*m, 56, font)
+	for i, f := range formats {
+		y := 76 + i*32
+		label(f.label, m, y+3, 220, 20, font)
+		lEdits = append(lEdits, control("EDIT", "", wsTabStop|esAutoHScroll|esNumber, wsExClientEdge, m+230, y, 90, 24, 0, font))
+		label(fmt.Sprintf(tt.lStandard, limitMB(f.limit)), m+330, y+3, cw-2*m-330, 20, font)
+	}
+	y := 76 + len(formats)*32 + 12
+	control("BUTTON", tt.lApply, wsTabStop, 0, m, y, 200, 34, idLimitsApply, bold)
+	button(tt.lReset, m+216, y, 200, 34, idLimitsReset, 0)
+	lStatus = label("", m, y+46, cw-2*m, 72, font)
+}
+
+// limitsFill: the fields show the limits in use.
+func limitsFill() {
+	for i, h := range lEdits {
+		setText(h, fmt.Sprint(limitMB(limitOf(i))))
+	}
+	if c := changedLimits(); c != "" {
+		setText(lStatus, fmt.Sprintf(tt.lDone, c))
+	} else {
+		setText(lStatus, tt.lResetDone)
+	}
+}
+
+func limitsCommand(id int) {
+	if id == idLimitsReset {
+		resetLimits()
+	} else {
+		var typed []string
+		for _, h := range lEdits {
+			typed = append(typed, getText(h))
+		}
+		if bad := setLimits(typed); bad >= 0 {
+			fail(fmt.Sprintf(tt.lBad, formats[bad].label, typed[bad], maxPatched/mb))
+			return
+		}
+	}
+	limitsFill()
+}
+
+// setAdvanced: advanced mode on (after a warning the user has to agree to) or off. On, the tab
+// "Limits" exists; off, it is gone and the standard limits are in use again.
+func setAdvanced(on bool) {
+	if on {
+		if !ask(tt.advWarn) {
+			setCheck(advBox, false)
+			return
+		}
+		item := tcItem{mask: 1, text: u16(tt.tabLimits)} // TCIF_TEXT
+		sendMessage.Call(tab, tcmInsertItem, 3, uintptr(unsafe.Pointer(&item)))
+		limitsFill()
+		return
+	}
+	resetLimits()
+	sendMessage.Call(tab, tcmDeleteItem, 3, 0)
+	if shown == 3 {
+		show(1)
+	}
 }
