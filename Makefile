@@ -206,9 +206,13 @@ romfile: $(BUILD)
 		if [ ! -f "$$f" ]; then rm "$$out.tmp"; echo "$$f: no such file"; exit 1; fi; \
 		if [ "$$(od -An -tx1 -j 260 -N4 "$$f" | tr -d ' \n')" != "ceed6666" ]; then \
 			rm "$$out.tmp"; echo "$$f: not a Game Boy ROM (no header)"; exit 1; fi; \
-		code=$$(od -An -tu1 -j 328 -N1 "$$f" | tr -d ' \n'); \
+		code=$$(od -An -tu1 -j 328 -N1 "$$f" | tr -d ' \n'); type=$$(od -An -tu1 -j 327 -N1 "$$f" | tr -d ' \n'); \
+		have=$$(wc -c < "$$f" | tr -d ' '); odd=0; \
+		case " 0 1 2 3 5 6 8 9 11 12 13 15 16 17 18 19 21 22 23 25 26 27 28 29 30 32 34 252 253 254 255 " in *" $$type "*) ;; *) odd=1;; esac; \
+		if [ $$type -eq 0 ] && [ $$have -gt 32768 ] && [ "$$(od -An -tx1 -j 308 -N26 "$$f" | tr -d ' \n')" = "00000000000000000000000000000000000000000000000000e7" ]; then odd=1; fi; \
+		if [ $$odd = 1 ]; then size=$$(( (have + 32767) / 32768 * 32768 )); else \
 		if [ "$$code" -gt 8 ]; then rm "$$out.tmp"; echo "$$f: unsupported ROM size code $$code"; exit 1; fi; \
-		size=$$((32768 << code)); have=$$(wc -c < "$$f" | tr -d ' '); \
+		size=$$((32768 << code)); fi; \
 		head -c $$size "$$f" >> "$$out.tmp"; \
 		if [ $$have -lt $$size ]; then head -c $$((size - have)) /dev/zero >> "$$out.tmp"; fi; \
 		n=$$((n + 1)); \

@@ -59,15 +59,47 @@ type sizeCodeError struct{ code byte }
 
 func (e sizeCodeError) Error() string { return fmt.Sprintf("unsupported ROM size code %d", e.code) }
 
+// oddSize: a ROM whose header says nothing about its size: a Wisdom Tree cart (an empty header,
+// WISDOM TREE in the code, as mGBA detects them) or a cart type Satoru runs as MBC5 because it has no
+// mapper for it (pirate carts with garbage in the header). Satoru (main.c gb_rom_size) takes such a
+// ROM up to the next game's header, so it is kept whole, padded to 32KB steps.
+func oddSize(d []byte) bool {
+	if len(d) < 0x150 {
+		return false
+	}
+	t := d[0x147]
+	if t == 0 && d[0x14D] == 0xE7 && bytes.Count(d[0x134:0x14D], []byte{0}) == 0x19 &&
+		bytes.Count(d[0xF0:0x100], []byte{0}) == 0x10 {
+		end := len(d)
+		if end > 0x20000 {
+			end = 0x20000
+		}
+		for i := 0x300; i+11 <= end; i++ {
+			if string(d[i:i+6]) == "WISDOM" && string(d[i+7:i+11]) == "TREE" {
+				return true
+			}
+		}
+	}
+	known := t <= 3 || t == 5 || t == 6 || t == 8 || t == 9 || (t >= 0x0B && t <= 0x0D) ||
+		(t >= 0x0F && t <= 0x13) || (t >= 0x15 && t <= 0x17) || (t >= 0x19 && t <= 0x1E) ||
+		t == 0x20 || t == 0x22 || t >= 0xFC
+	return !known
+}
+
 // gameImage: a Game Boy ROM as Satoru wants it: without a copier's header and exactly as long as
 // its header says (0x8000 << the code at 0x148), padded with zeros or cut. Satoru finds the next
-// game of a compilation by that size.
+// game of a compilation by that size. A ROM whose header says no size (oddSize) is kept whole.
 func gameImage(d []byte) ([]byte, error) {
 	if !hasLogo(d, 0x104) && hasLogo(d, 0x304) {
 		d = d[512:]
 	}
 	if !hasLogo(d, 0x104) || len(d) < 0x150 {
 		return nil, errNoGame
+	}
+	if oddSize(d) {
+		img := make([]byte, (len(d)+0x7FFF)&^0x7FFF)
+		copy(img, d)
+		return img, nil
 	}
 	code := d[0x148]
 	if code > 8 {

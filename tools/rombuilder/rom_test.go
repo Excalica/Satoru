@@ -11,6 +11,7 @@ func fakeGame(code byte, length int, fill byte) []byte {
 	for i := 0x134; i <= 0x14C; i++ {
 		d[i] = byte(i)
 	}
+	d[0x147] = 0x01 // MBC1: a cart type Satoru knows (oddSize)
 	d[0x148] = code
 	var x byte
 	for i := 0x134; i <= 0x14C; i++ {
@@ -107,5 +108,28 @@ func TestOutName(t *testing.T) {
 	}
 	if n := outName([]string{"/x/a.gb", "/y/b.gbc"}); n != "/x/compilation.gba" {
 		t.Fatal(n)
+	}
+}
+
+func TestOddSizeKeptWhole(t *testing.T) {
+	// Wisdom Tree: an empty header, checksum $E7, WISDOM TREE in the code; 3 x 32KB + 1 byte
+	d := make([]byte, 0x18001)
+	copy(d[0x104:], logo)
+	d[0x14D] = 0xE7
+	copy(d[0x400:], "WISDOM TREE")
+	img, err := gameImage(d)
+	if err != nil || len(img) != 0x20000 {
+		t.Fatalf("Wisdom Tree: %v, %d bytes", err, len(img))
+	}
+	// an unknown cart type (Sonic 3D Blast 5: $EA, size code 0, 256KB)
+	u := fakeGame(0, 0x40000, 0)
+	u[0x147] = 0xEA
+	if img, err := gameImage(u); err != nil || len(img) != 0x40000 {
+		t.Fatalf("unknown type: %v, %d bytes", err, len(img))
+	}
+	// a size code past 8 on an unknown type is no error either
+	u[0x148] = 0x37
+	if _, err := gameImage(u); err != nil {
+		t.Fatalf("unknown type, size code $37: %v", err)
 	}
 }

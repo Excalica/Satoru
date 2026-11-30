@@ -453,6 +453,9 @@ func describe(g game) string {
 		notes = append(notes, t.copier)
 	}
 	want := 0x8000 << d[0x148]
+	if oddSize(d) {
+		want = (len(d) + 0x7FFF) &^ 0x7FFF
+	}
 	if len(d) < want {
 		notes = append(notes, t.padded)
 	} else if len(d) > want {
