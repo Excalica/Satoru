@@ -241,7 +241,7 @@ Vitesse médiane 100 % en mode normal, 99,5 % en plein écran ; les jeux Game Bo
 moyenne. Parmi ceux qui bloquent, Turok 3 en plein écran (image 6062) est le seul vrai jeu ; les autres sont
 un BIOS de copieur, des dumps défectueux et des ROM que mGBA ne charge pas non plus. Mesuré dans le banc de
 test, pas sur du vrai matériel. Tous les jeux : [docs/satoru_spieletest.html](docs/satoru_spieletest.html)
-(en allemand ; à télécharger et ouvrir dans un navigateur) ou dans la liste ci-dessus :
+(en allemand ; à télécharger et ouvrir dans un navigateur) ou dans la liste ci-dessous :
 
 <details>
 <summary><b>Les 1 922 jeux avec leurs résultats</b> (cliquer pour ouvrir ; trouver un jeu avec Ctrl+F / Cmd+F)</summary>
