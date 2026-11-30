@@ -349,6 +349,23 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	str_ r1,rommask
 	b 3f
 2:
+	stmfd sp!,{r3,r12}
+	mov r0,r3
+	blx_long odd_cart	@Wisdom Tree or an unknown cart type (main.c): its header says no sizes
+	ldmfd sp!,{r3,r12}
+	cmp r0,#0
+	beq 4f
+	mov r0,#0
+	strb_ r0,sramsize	@no cart RAM
+	str_ r0,rammask
+	stmfd sp!,{r3,r12}
+	mov r0,r3
+	blx_long odd_cart_rommask	@the ROM size up to the next ROM in the image
+	ldmfd sp!,{r3,r12}
+	str_ r0,rommask
+	mov r0,#0		@no flags
+	b 3f
+4:
 	ldrb r0,[r3,#0x147]	@get mbc#
 	cmp r0,#0xFC		@Pocket Camera, TAMA5, HuC-3, HuC-1: RAM + battery
 	movhs r0,#3
@@ -452,9 +469,19 @@ dont_use_true_sram:
 	cmp r0,#0
 	ldrne r1,=sachen_entry+8
 	bne lc1
+	stmfd sp!,{r3,r12}
+	mov r0,r3
+	blx_long odd_cart
+	ldmfd sp!,{r3,r12}
+	cmp r0,#1
+	ldreq r1,=wisdomtree_entry+8	@Wisdom Tree
+	beq lc1
+	cmp r0,#2
+	ldreq r1,=mbc5_entry+8		@an unknown cart type: MBC5, as mGBA
+	beq lc1
 	ldrb r0,[r3,#0x147]	@get mapper#
 				@lookup mapper*init
-	adr r1,mappertbl
+	ldr r1,=mappertbl
 lc0:	ldr r2,[r1],#8
 	teq r2,r0
 	beq lc1

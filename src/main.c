@@ -76,12 +76,64 @@ static int header_checksum_ok(const u8 *p)
 	return (u8)c==p[0x14D];
 }
 
+//Wisdom Tree carts (Exodus, Joshua, Spiritual Warfare, the Bibles): an empty header (title, type,
+//sizes 0, so its checksum is $E7) and WISDOM TREE in the code, as mGBA detects them. Their mapper
+//switches 32KB at once by the address written to $0000-$3FFF (mappers.s wisdomtree_W).
+int wisdom_tree(const u8 *p)
+{
+	int i;
+	if (p[0x147]!=0 || p[0x14D]!=0xE7)
+		return 0;
+	for (i=0x134; i<0x14D; i++)
+		if (p[i])
+			return 0;
+	for (i=0xF0; i<0x100; i++)
+		if (p[i])
+			return 0;
+	for (i=0x300; i<0x20000-11; i++)
+		if (p[i]=='W' && !memcmp(p+i,"WISDOM",6) && !memcmp(p+i+7,"TREE",4))
+			return 1;
+	return 0;
+}
+
+//A cart type Satoru has no mapper for (pirate carts such as Sonic 3D Blast 5, Beast Fighter,
+//La Sa Ma Chuan Qi): its header bytes are garbage, so runs as MBC5 like mGBA does (cart.s).
+static int known_cart_type(int t)
+{
+	return t<=3 || t==5 || t==6 || t==8 || t==9 || (t>=0x0B && t<=0x0D) || (t>=0x0F && t<=0x13) ||
+		(t>=0x15 && t<=0x17) || (t>=0x19 && t<=0x1E) || t==0x20 || t==0x22 || t>=0xFC;
+}
+
+//cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 0 any other (also Sachen: sachen_kind)
+int odd_cart(const u8 *p)
+{
+	if (sachen_header(p))
+		return 0;
+	if (wisdom_tree(p))
+		return 1;
+	return known_cart_type(p[0x147]) ? 0 : 2;
+}
+
 //ROM size from the header. A Sachen header doesn't say (scrambled, or 32KB on the 8-in-1): up to
 //the next ROM's header (a plain one with its checksum: the banks inside a Sachen cart have
-//scrambled headers too), else 1MB (the last ROM; batteryless saves go after it).
+//scrambled headers too), else 1MB (the last ROM; batteryless saves go after it). Wisdom Tree and
+//unknown cart types don't say either (the ROM builder keeps them whole, in 32KB steps): up to the
+//next ROM's header, else 4MB.
 u32 gb_rom_size(const u8 *p)
 {
 	u32 s;
+	if (odd_cart(p))
+	{
+		for (s=0x8000; s<0x400000; s+=0x8000)
+		{
+			const u8 *n=p+s;
+			if (*(u32*)(n+0x104)!=GB_LOGO_ID && *(u32*)(n+0x304)==GB_LOGO_ID)
+				n+=512;
+			if (*(u32*)(n+0x104)==GB_LOGO_ID && header_checksum_ok(n) && memcmp(n+0x134,p+0x134,0x1A))
+				return s;	//(a Wisdom Tree cart repeats its header in every 32KB bank)
+		}
+		return 0x400000;
+	}
 	if (!sachen_header(p))
 		return 0x8000<<p[0x148];
 	for (s=0x8000; s<0x100000; s<<=1)
@@ -93,6 +145,15 @@ u32 gb_rom_size(const u8 *p)
 			return s;
 	}
 	return 0x100000;
+}
+
+//cart.s: the ROM bank mask of a Wisdom Tree or unknown-type cart: its size up to a power of two, less 1
+u32 odd_cart_rommask(const u8 *p)
+{
+	u32 s=gb_rom_size(p), m=0x8000;
+	while (m<s)
+		m<<=1;
+	return m-1;
 }
 
 //82048 is an upper bound on the save state size
@@ -780,6 +841,8 @@ char *getcartname(u8 *rom_base)
 			}
 		}
 	}
+	if (!cartname[0] && wisdom_tree(rom_base))	//a Wisdom Tree cart has no title in its header
+		strcpy(cartname,"WISDOM TREE");
 	return cartname;
 }
 

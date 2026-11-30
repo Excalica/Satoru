@@ -865,6 +865,23 @@ mbc6_erased:	@an 8KB flash bank, erased
 @----------------------------------------------------------------------------
 sachen_entry:
 	.word 0x5AC,sachen_init
+@----------------------------------------------------------------------------
+wisdomtreeinit:	@Wisdom Tree: a write to $0000-$3FFF maps the 32KB bank (address & $3F) at $0000-$7FFF
+@----------------------------------------------------------------------------
+	.word wisdomtree_W,wisdomtree_W,void,void
+	mov pc,lr
+wisdomtree_W:
+	and r0,addy,#0x3F
+	mov r0,r0,lsl#1
+	stmfd sp!,{r0,lr}
+	bl map0123_
+	ldmfd sp!,{r0,lr}
+	add r0,r0,#1
+	b map4567_
+wisdomtree_entry:		@cart.s loadcart: Wisdom Tree carts (main.c wisdom_tree)
+	.word 0x200,wisdomtreeinit
+mbc5_entry:			@cart.s loadcart: cart types without a mapper here, as mGBA does
+	.word 0x19,mbc5init
 sachen_kind:	@in: r3 = ROM header page. out: r0 = 1 scrambled Sachen, 2 Sachen logo, 0 other
 	ldr r0,[r3,#0x104]		@(main.c sachen_header: the same)
 	ldr r12,=0x6666EDCE		@the plain Nintendo logo: no
