@@ -346,9 +346,7 @@ GFX_reset:	@called with CPU reset
 	@get GBC palette
 	ldr_ r0,memmap_tbl
 	blx_long GetGamePaletteNumber	@chosen by hand for this game (sram.c), else GBC or SGB built-in
-	@if zero, pick greyscale (GetAutoPaletteNumber now always returns one: SGB 1-A at least)
-	cmp r0,#0
-	moveq r0,#01
+	@0 is Pea Soup, a valid choice (the automatic palette is never 0: SGB 1-A at least)
 	ldr r1,=palettebank
 	strb r0,[r1]
 	bl paletteinit
