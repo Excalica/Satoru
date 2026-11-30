@@ -469,6 +469,10 @@ GFX_reset:	@called with CPU reset
 	strb_ r0,vrambank
 	strb_ r0,BCPS_index
 	strb_ r0,OCPS_index
+	ldrb_ r1,gbcmode		@GBC games: $80, as the CGB boot ROM leaves it (as in mGBA). Jurassic
+	cmp r1,#0			@Boy 2 writes its BG palettes to FF69 without setting FF68 (black
+	strneb_ r2,BCPS_index		@background). Not for DMG games: their FF69 writes would then
+					@reach all 32 colours of the automatic palette (age m3-bg-*-nocgb)
 	strb_ r0,doublespeed
 	str_ r0,dma_src @and dma_dest
 
