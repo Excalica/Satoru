@@ -220,24 +220,25 @@ Alone in the Dark: The New Nightmare 67 %. Pokémon Polished Crystal ran 83 scen
 (about 21 hours of play per mode): 98 % on average in normal mode, 89 % in full screen; the saves it wrote
 load in mGBA.
 
-**Full game test (v0.9-rc1)**: 1,922 ROMs (1,145 Game Boy, 350 with Super Game Boy support, 427 Game Boy
-Color; licensed, unlicensed, hacks and multicarts) each ran 20,000 frames in normal mode and in full screen,
-side by side with mGBA's Game Boy core. Rated by speed (very good ≥ 98 %, good ≥ 92 %, playable ≥ 80 %,
-limited ≥ 60 %, barely playable below):
-
-| Rating | Normal | Full screen |
-|---|--:|--:|
-| very good | 1,737 | 1,306 |
-| good | 85 | 341 |
-| playable | 54 | 187 |
-| limited | 37 | 72 |
-| barely playable | 4 | 10 |
-| not playable (hangs) | 5 | 6 |
-
-Median speed 100 % in normal mode, 99.5 % in full screen; Game Boy Color games 98 % and 90 % on average.
-Of the ones that hang, Turok 3 in full screen (frame 6062) is the only real game; the others are a copier
-BIOS, bad dumps and ROMs that mGBA can't load either. Measured in the test harness, not on hardware. Every
-game: [docs/satoru_spieletest.html](docs/satoru_spieletest.html) (German; download and open in a browser).
+> [!CAUTION]
+> **Full game test (v0.9-rc1)**: 1,922 ROMs (1,145 Game Boy, 350 with Super Game Boy support, 427 Game Boy
+> Color; licensed, unlicensed, hacks and multicarts) each ran 20,000 frames in normal mode and in full screen,
+> side by side with mGBA's Game Boy core. Rated by speed (very good ≥ 98 %, good ≥ 92 %, playable ≥ 80 %,
+> limited ≥ 60 %, barely playable below):
+>
+> | Rating | Normal | Full screen |
+> |---|--:|--:|
+> | very good | 1,737 | 1,306 |
+> | good | 85 | 341 |
+> | playable | 54 | 187 |
+> | limited | 37 | 72 |
+> | barely playable | 4 | 10 |
+> | not playable (hangs) | 5 | 6 |
+>
+> Median speed 100 % in normal mode, 99.5 % in full screen; Game Boy Color games 98 % and 90 % on average.
+> Of the ones that hang, Turok 3 in full screen (frame 6062) is the only real game; the others are a copier
+> BIOS, bad dumps and ROMs that mGBA can't load either. Measured in the test harness, not on hardware. Every
+> game: [docs/satoru_spieletest.html](docs/satoru_spieletest.html) (German; download and open in a browser).
 
 <details>
 <summary><b>All 1,922 games with their results</b> (click to open; find a game with Ctrl+F / Cmd+F)</summary>
