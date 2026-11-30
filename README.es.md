@@ -846,8 +846,8 @@ pruebas, no en hardware real. Todos los juegos: [docs/satoru_spieletest.html](do
 | Game Boy Digital Sampling Oscilloscope (Europa) (v3.6) (GBDSO) (Unl) | DMG | 100,0 % muy bien | 96,5 % bien |
 | Game Boy Wars Turbo - Famitsu Version (SGB Enhanced) (Japan) | SGB | 100,0 % muy bien | 100,0 % muy bien |
 | Game of Harmony, The (USA) | DMG | 98,5 % muy bien | 98,0 % muy bien |
-| Gameboy Camera (USA/Europa) | SGB | 107,7 % muy bien | 100,0 % muy bien |
-| Gameboy Camera Gold - Zelda Edition (USA) | SGB | 107,7 % muy bien | 100,0 % muy bien |
+| Gameboy Camera (USA/Europa) – **no compatible** | SGB | 107,7 % muy bien | 100,0 % muy bien |
+| Gameboy Camera Gold - Zelda Edition (USA) – **no compatible** | SGB | 107,7 % muy bien | 100,0 % muy bien |
 | Gameboy Gallery (Japan) | SGB | 103,3 % muy bien | 100,3 % muy bien |
 | Gameboy Gallery (USA) | SGB | 100,0 % muy bien | 100,0 % muy bien |
 | Gameboy Gallery 2 (A) | SGB | 100,7 % muy bien | 99,5 % muy bien |
@@ -1559,7 +1559,7 @@ pruebas, no en hardware real. Todos los juegos: [docs/satoru_spieletest.html](do
 | Pocket Bass Fishing (Japan) | DMG | 100,5 % muy bien | 98,2 % muy bien |
 | Pocket Battle (Japan) | DMG | 100,0 % muy bien | 98,6 % muy bien |
 | Pocket Bomberman (Japan) | SGB | 99,9 % muy bien | 98,2 % muy bien |
-| Pocket Camera (Japan) | SGB | 73,1 % limitado | 75,6 % limitado |
+| Pocket Camera (Japan) – **no compatible** | SGB | 73,1 % limitado | 75,6 % limitado |
 | Pocket Densha (Japan) | SGB | 100,0 % muy bien | 99,3 % muy bien |
 | Pocket Family (Japan) | SGB | 100,8 % muy bien | 99,7 % muy bien |
 | Pocket Golf (Japan) | DMG | 100,2 % muy bien | 98,3 % muy bien |
@@ -2170,6 +2170,13 @@ pruebas, no en hardware real. Todos los juegos: [docs/satoru_spieletest.html](do
 | Zoop (Japan) | DMG | 100,0 % muy bien | 100,0 % muy bien |
 
 </details>
+
+### No compatible
+
+- **Game Boy Camera / Pocket Camera** (tipo de cartucho $FC): la cámara guarda sus 30 fotos en 128 KB de RAM
+  del cartucho, cuatro veces lo que Satoru tiene para la RAM del cartucho, y la GBA no tiene cámara. Las tres
+  ROMs de la cámara arrancan (su velocidad en la lista de arriba está medida), pero hacer y guardar fotos no
+  funciona.
 
 ### Problemas conocidos: cuidado con los ajustes incorrectos
 

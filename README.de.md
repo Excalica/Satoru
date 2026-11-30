@@ -842,8 +842,8 @@ Liste hier:
 | Game Boy Digital Sampling Oscilloscope (Europa) (v3.6) (GBDSO) (Unl) | DMG | 100,0 % sehr gut | 96,5 % gut |
 | Game Boy Wars Turbo - Famitsu Version (SGB Enhanced) (Japan) | SGB | 100,0 % sehr gut | 100,0 % sehr gut |
 | Game of Harmony, The (USA) | DMG | 98,5 % sehr gut | 98,0 % sehr gut |
-| Gameboy Camera (USA/Europa) | SGB | 107,7 % sehr gut | 100,0 % sehr gut |
-| Gameboy Camera Gold - Zelda Edition (USA) | SGB | 107,7 % sehr gut | 100,0 % sehr gut |
+| Gameboy Camera (USA/Europa) – **nicht unterstützt** | SGB | 107,7 % sehr gut | 100,0 % sehr gut |
+| Gameboy Camera Gold - Zelda Edition (USA) – **nicht unterstützt** | SGB | 107,7 % sehr gut | 100,0 % sehr gut |
 | Gameboy Gallery (Japan) | SGB | 103,3 % sehr gut | 100,3 % sehr gut |
 | Gameboy Gallery (USA) | SGB | 100,0 % sehr gut | 100,0 % sehr gut |
 | Gameboy Gallery 2 (A) | SGB | 100,7 % sehr gut | 99,5 % sehr gut |
@@ -1555,7 +1555,7 @@ Liste hier:
 | Pocket Bass Fishing (Japan) | DMG | 100,5 % sehr gut | 98,2 % sehr gut |
 | Pocket Battle (Japan) | DMG | 100,0 % sehr gut | 98,6 % sehr gut |
 | Pocket Bomberman (Japan) | SGB | 99,9 % sehr gut | 98,2 % sehr gut |
-| Pocket Camera (Japan) | SGB | 73,1 % eingeschränkt | 75,6 % eingeschränkt |
+| Pocket Camera (Japan) – **nicht unterstützt** | SGB | 73,1 % eingeschränkt | 75,6 % eingeschränkt |
 | Pocket Densha (Japan) | SGB | 100,0 % sehr gut | 99,3 % sehr gut |
 | Pocket Family (Japan) | SGB | 100,8 % sehr gut | 99,7 % sehr gut |
 | Pocket Golf (Japan) | DMG | 100,2 % sehr gut | 98,3 % sehr gut |
@@ -2166,6 +2166,12 @@ Liste hier:
 | Zoop (Japan) | DMG | 100,0 % sehr gut | 100,0 % sehr gut |
 
 </details>
+
+### Nicht unterstützt
+
+- **Game Boy Camera / Pocket Camera** (Cartridge-Typ $FC): Die Kamera speichert ihre 30 Fotos in 128 KB
+  Cartridge-RAM, viermal so viel, wie Satoru für Cartridge-RAM hat, und der GBA hat keine Kamera. Die drei
+  Kamera-ROMs starten (ihr Tempo in der Liste oben ist gemessen), Fotos aufnehmen und behalten geht aber nicht.
 
 ### Bekannte Probleme: Achtung vor falschen Einstellungen
 

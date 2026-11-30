@@ -845,8 +845,8 @@ load in mGBA.
 | Game Boy Digital Sampling Oscilloscope (Europa) (v3.6) (GBDSO) (Unl) | DMG | 100.0 % very good | 96.5 % good |
 | Game Boy Wars Turbo - Famitsu Version (SGB Enhanced) (Japan) | SGB | 100.0 % very good | 100.0 % very good |
 | Game of Harmony, The (USA) | DMG | 98.5 % very good | 98.0 % very good |
-| Gameboy Camera (USA/Europa) | SGB | 107.7 % very good | 100.0 % very good |
-| Gameboy Camera Gold - Zelda Edition (USA) | SGB | 107.7 % very good | 100.0 % very good |
+| Gameboy Camera (USA/Europa) – **not supported** | SGB | 107.7 % very good | 100.0 % very good |
+| Gameboy Camera Gold - Zelda Edition (USA) – **not supported** | SGB | 107.7 % very good | 100.0 % very good |
 | Gameboy Gallery (Japan) | SGB | 103.3 % very good | 100.3 % very good |
 | Gameboy Gallery (USA) | SGB | 100.0 % very good | 100.0 % very good |
 | Gameboy Gallery 2 (A) | SGB | 100.7 % very good | 99.5 % very good |
@@ -1558,7 +1558,7 @@ load in mGBA.
 | Pocket Bass Fishing (Japan) | DMG | 100.5 % very good | 98.2 % very good |
 | Pocket Battle (Japan) | DMG | 100.0 % very good | 98.6 % very good |
 | Pocket Bomberman (Japan) | SGB | 99.9 % very good | 98.2 % very good |
-| Pocket Camera (Japan) | SGB | 73.1 % limited | 75.6 % limited |
+| Pocket Camera (Japan) – **not supported** | SGB | 73.1 % limited | 75.6 % limited |
 | Pocket Densha (Japan) | SGB | 100.0 % very good | 99.3 % very good |
 | Pocket Family (Japan) | SGB | 100.8 % very good | 99.7 % very good |
 | Pocket Golf (Japan) | DMG | 100.2 % very good | 98.3 % very good |
@@ -2169,6 +2169,12 @@ load in mGBA.
 | Zoop (Japan) | DMG | 100.0 % very good | 100.0 % very good |
 
 </details>
+
+### Not supported
+
+- **Game Boy Camera / Pocket Camera** (cart type $FC): the camera keeps its 30 photos in 128 KB of cart RAM,
+  four times what Satoru has for cart RAM, and the GBA has no camera. The three camera ROMs start (their
+  speed in the list above is measured), but taking and keeping photos does not work.
 
 ### Known issues: watch out for settings
 

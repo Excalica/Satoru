@@ -238,7 +238,7 @@ Velocità mediana 100 % in modalità normale, 99,5 % a schermo intero; i giochi 
 media. Tra quelli che si bloccano, Turok 3 a schermo intero (fotogramma 6062) è l'unico vero gioco; gli altri
 sono un BIOS di copiatrice, dump difettosi e ROM che nemmeno mGBA carica. Misurato nel banco di prova, non su
 hardware reale. Tutti i giochi: [docs/satoru_spieletest.html](docs/satoru_spieletest.html) (in tedesco;
-scaricalo e aprilo in un browser) o nell'elenco qui sotto:
+scaricalo e aprilo in un browser) o nell'elenco qui sopra:
 
 <details>
 <summary><b>Tutti i 1.922 giochi con i loro risultati</b> (clicca per aprire; trova un gioco con Ctrl+F / Cmd+F)</summary>
@@ -845,8 +845,8 @@ scaricalo e aprilo in un browser) o nell'elenco qui sotto:
 | Game Boy Digital Sampling Oscilloscope (Europa) (v3.6) (GBDSO) (Unl) | DMG | 100,0 % ottimo | 96,5 % buono |
 | Game Boy Wars Turbo - Famitsu Version (SGB Enhanced) (Japan) | SGB | 100,0 % ottimo | 100,0 % ottimo |
 | Game of Harmony, The (USA) | DMG | 98,5 % ottimo | 98,0 % ottimo |
-| Gameboy Camera (USA/Europa) | SGB | 107,7 % ottimo | 100,0 % ottimo |
-| Gameboy Camera Gold - Zelda Edition (USA) | SGB | 107,7 % ottimo | 100,0 % ottimo |
+| Gameboy Camera (USA/Europa) – **non supportato** | SGB | 107,7 % ottimo | 100,0 % ottimo |
+| Gameboy Camera Gold - Zelda Edition (USA) – **non supportato** | SGB | 107,7 % ottimo | 100,0 % ottimo |
 | Gameboy Gallery (Japan) | SGB | 103,3 % ottimo | 100,3 % ottimo |
 | Gameboy Gallery (USA) | SGB | 100,0 % ottimo | 100,0 % ottimo |
 | Gameboy Gallery 2 (A) | SGB | 100,7 % ottimo | 99,5 % ottimo |
@@ -1558,7 +1558,7 @@ scaricalo e aprilo in un browser) o nell'elenco qui sotto:
 | Pocket Bass Fishing (Japan) | DMG | 100,5 % ottimo | 98,2 % ottimo |
 | Pocket Battle (Japan) | DMG | 100,0 % ottimo | 98,6 % ottimo |
 | Pocket Bomberman (Japan) | SGB | 99,9 % ottimo | 98,2 % ottimo |
-| Pocket Camera (Japan) | SGB | 73,1 % limitato | 75,6 % limitato |
+| Pocket Camera (Japan) – **non supportato** | SGB | 73,1 % limitato | 75,6 % limitato |
 | Pocket Densha (Japan) | SGB | 100,0 % ottimo | 99,3 % ottimo |
 | Pocket Family (Japan) | SGB | 100,8 % ottimo | 99,7 % ottimo |
 | Pocket Golf (Japan) | DMG | 100,2 % ottimo | 98,3 % ottimo |
@@ -2169,6 +2169,13 @@ scaricalo e aprilo in un browser) o nell'elenco qui sotto:
 | Zoop (Japan) | DMG | 100,0 % ottimo | 100,0 % ottimo |
 
 </details>
+
+### Non supportato
+
+- **Game Boy Camera / Pocket Camera** (tipo di cartuccia $FC): la fotocamera tiene le sue 30 foto in 128 KB di
+  RAM della cartuccia, quattro volte quanto Satoru ha per la RAM della cartuccia, e il GBA non ha una
+  fotocamera. Le tre ROM della fotocamera si avviano (la loro velocità nell'elenco qui sopra è misurata), ma
+  scattare e conservare foto non funziona.
 
 ### Problemi noti: attenzione alle impostazioni sbagliate
 
