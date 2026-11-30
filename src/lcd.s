@@ -2935,9 +2935,7 @@ FF46_dma_wait:	@from FF46_W: ld a,n / dec a / jr nz,-3 / ret after the DMA write
 .popsection
 
 @----------------------------------------------------------------------------
- .if EZFLASH_DE_BUILD
-	.pushsection .text	@once a frame: out of IWRAM, room for the Omega DE rumble code
- .endif
+	.pushsection .text	@once a frame (a few times in some games): out of IWRAM
 FF46_W:@		sprite DMA transfer
 @----------------------------------------------------------------------------
 	strb_ r0,oamdma_reg		@reads of $FF46 return the last value written
@@ -2970,11 +2968,9 @@ FF46_W_wait_done:
 	mov r0,#1
 	strb_ r0,gboamdirty
 	ldr_ r0,gb_oam_buffer_writing
- .if EZFLASH_DE_BUILD
 	b_long after_upload_sprites_early
 	.ltorg
 	.popsection
- .endif
 after_upload_sprites_early:
 	mov r2,#160		@number of sprites on the GB
 	stmfd sp!,{r0,r3,r4,lr}
