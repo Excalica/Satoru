@@ -205,6 +205,11 @@ RECENT_TILENUM_SIZE = 128
  COLOR_CACHE = Next - 128
  Next = COLOR_CACHE
 
+@STAT polling loops seen (lcd.s FF41_R_look_at_top_3): 256 x 2 x {PC, handler} by (PC + PC>>8) & 255. Save code
+@may run over it: cleanup_ewram and cpu_reset clear it (ff41_cache_clear)
+ FF41_CACHE = Next - 4096
+ Next = FF41_CACHE
+
 	.if SPEEDHACKS_OLD
  SPEEDHACK_FIND_JR_Z_BUF		= Next - 64
  SPEEDHACK_FIND_JR_NZ_BUF	= SPEEDHACK_FIND_JR_Z_BUF-64

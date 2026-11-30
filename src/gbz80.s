@@ -2595,13 +2595,7 @@ cpu_reset:
 	ldr r1,=sram_W2_modify
 	str r0,[r1]
 
-	mov r0,#0
-	str_ r0,FF41_PC
-	str_ r0,FF41_PC_2
-	str_ r0,FF41_PC_3
-	str_ r0,FF41_PC_4
-	str_ r0,FF41_PC_5
-	str_ r0,FF41_PC_6
+	bl_long ff41_cache_clear	@no STAT polling loops known
 
 	
 @---cpu reset

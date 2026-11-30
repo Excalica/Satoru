@@ -4188,26 +4188,29 @@ FF41_modify2:
 #else  //LCD_HACKS
 0:
 FF41_R_look_at_top_3:
-@	mov r11,r11
-	@look at top 3 handlers
+	@the handler of the polling loop this read is in: the last one used or the one last added
+	@before it, else from FF41_CACHE
+	@(256 x 2 loops by PC), else FF41_more (ROM) looks at the code and adds one. in: r0 = STAT.
+	@Was a list of 6: Road Rash's road has two loops for each of its 48 strips and 30 more
+	@for its palettes, and each one was looked at again every frame (14% of its time). r1,r2 = ?
 	ldr_ r1,FF41_PC
 	cmp gb_pc,r1
 	ldreq_ pc,FF41_handler
-	ldr_ r1,FF41_PC_2
+	ldr_ r1,FF41_PC_2		@(most games poll from one or two places)
 	cmp gb_pc,r1
 	ldreq_ pc,FF41_handler_2
-	ldr_ r1,FF41_PC_3
-	cmp gb_pc,r1
-	ldreq_ pc,FF41_handler_3
-	ldr_ r1,FF41_PC_4
-	cmp gb_pc,r1
-	ldreq_ pc,FF41_handler_4
-	ldr_ r1,FF41_PC_5
-	cmp gb_pc,r1
-	ldreq_ pc,FF41_handler_5
-	ldr_ r1,FF41_PC_6
-	cmp gb_pc,r1
-	ldreq_ pc,FF41_handler_6
+	ldr r1,=FF41_CACHE
+	add r2,gb_pc,gb_pc,lsr#8	@(V-Rally's 160 loops are in blocks $100 apart)
+	and r2,r2,#255
+	add r1,r1,r2,lsl#4
+	ldr r2,[r1]
+	cmp r2,gb_pc
+	ldrne r2,[r1,#8]!		@the second of the two with these PC bits
+	cmpne r2,gb_pc
+	ldreq r2,[r1,#4]
+	streq_ gb_pc,FF41_PC
+	streq_ r2,FF41_handler
+	bxeq r2
 	b_long FF41_more
 @	b_long FF41_lookup_last_5
  .popsection
@@ -4635,53 +4638,32 @@ add_wantmode123_handler_8:
 @	b add_handler
 
 
+	global_func ff41_cache_clear
+ff41_cache_clear:	@no polling loops known (cpu_reset, cleanup_ewram). r0-r2 = ?
+	ldr r0,=FF41_CACHE
+	mov r1,#0
+	mov r2,#1024
+0:	str r1,[r0],#4
+	subs r2,r2,#1
+	bne 0b
+	ldr r0,=_FF41_PC		@(called from C: no globalptr)
+	str r1,[r0]
+	str r1,[r0,#8]			@FF41_PC_2
+	bx lr
 ff41_notsupported:
 @	mov r11,r11
 	ldr r12,=FF41_null_handler
 add_handler:
 	@r12 = address of handler, gb_pc = value of PC associated with this handler
-	@search through list of bottom 5 for an empty slot
-@	ldr r1,=_FF41_PC_4
-@	mov r0,#21
-@0:
-@	ldr r2,[r1],#8
-@	movs r2,r2
-@	beq found_empty_ff41_handler
-@	subs r0,r0,#1
-@	bne 0b
-@	@didn't find one... just use the last slot instead.
-@found_empty_ff41_handler:
-@	mov r2,gb_pc
-@	b 1f
-@found_ff41_handler:
-@	@found: move it to top 3:
-@	@do the swap: this one > #1 > #2 > #3 > this one
-@	@then jump to handler
-@	@r1 = address in handler table + 8
-@
-@	ldr r12,[r1,#-4]
-@	@r2 = PC value, r12 = address of handler
-@1:
-@	ldr_ r0,FF41_handler_3
-@	str r0,[r1,#-8]
-@	ldr_ r0,FF41_PC_3
-@	str r0,[r1,#-4]
-	ldr_ r0,FF41_PC_5
-	str_ r0,FF41_PC_6
-	ldr_ r0,FF41_handler_5
-	str_ r0,FF41_handler_6
-	ldr_ r0,FF41_PC_4
-	str_ r0,FF41_PC_5
-	ldr_ r0,FF41_handler_4
-	str_ r0,FF41_handler_5
-	ldr_ r0,FF41_PC_3
-	str_ r0,FF41_PC_4
-	ldr_ r0,FF41_handler_3
-	str_ r0,FF41_handler_4
-	ldr_ r0,FF41_PC_2
-	str_ r0,FF41_PC_3
-	ldr_ r0,FF41_handler_2
-	str_ r0,FF41_handler_3
+	ldr r1,=FF41_CACHE		@first of its two; the one there becomes the second
+	add r2,gb_pc,gb_pc,lsr#8
+	and r2,r2,#255
+	add r1,r1,r2,lsl#4
+	ldmia r1,{r0,r2}
+	str r0,[r1,#8]
+	str r2,[r1,#12]
+	str gb_pc,[r1]
+	str r12,[r1,#4]
 	ldr_ r0,FF41_PC
 	str_ r0,FF41_PC_2
 	ldr_ r0,FF41_handler
@@ -7375,15 +7357,15 @@ _vram_packet_dest:
 _vram_packet_source:
 	.word 0			@vram_packet_src
 
-_FF41_PC: 			.word 0
+_FF41_PC: 			.word 0		@the polling loop of the last STAT read (FF41_R_look_at_top_3)
 _FF41_handler:		.word 0
-_FF41_PC_2:			.word 0
+_FF41_PC_2:			.word 0		@the one added before it
 _FF41_handler_2:	.word 0
-_FF41_PC_3:			.word 0
+_FF41_PC_3:			.word 0		@_3 to _6: unused (the list of 6 before FF41_CACHE)
 _FF41_handler_3:	.word 0
 _FF41_PC_4:			.word 0
 _FF41_handler_4:	.word 0
-_FF41_PC_5:			.word 0		@6 slots: Austin Powers polls STAT from 5 places in turn
+_FF41_PC_5:			.word 0
 _FF41_handler_5:	.word 0
 _FF41_PC_6:			.word 0
 _FF41_handler_6:	.word 0

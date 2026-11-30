@@ -2053,6 +2053,10 @@ void cleanup_ewram()
 		extern u32 tb_state[];
 		tb_state[0] = 0;	//and the per-line register buffers: tobuffer (lcd.s) writes them again
 	}
+	{
+		extern void ff41_cache_clear(void);
+		ff41_cache_clear();	//the STAT polling loops seen (FF41_CACHE) may have been overwritten
+	}
 
 	//check EWRAM canaries and rebuild tables
 	if (ewram_canary_1 != 0xDEADBEEF)
