@@ -14,6 +14,8 @@
  *   cgbpal              print the 64 CGB palette words (BG 0-31, OBJ 32-63) in hex
  *   iolog N PATH [LO HI]  run N GB frames one instruction at a time and append each write to a video register
  *                       (FF40-FF4F, FF51-FF55, FF68-FF6B), or to LO-HI (hex), to PATH as "frame ly pc reg value"
+ *   pclog N PATH LO HI  run N GB frames one instruction at a time and append "frame ly pc a sp" for each
+ *                       instruction executed at LO-HI (hex) to PATH
  *   quit
  */
 #include <mgba/core/core.h>
@@ -219,6 +221,25 @@ int main(int argc, char** argv) {
 				if (addr >= 0) {
 					fprintf(f, hi ? "%u %u %04x %04x %02x\n" : "%u %u %04x %02x %02x\n", fr, ly, pc, hi ? addr : addr & 0xFF, v);
 				}
+			}
+			if (f) {
+				fclose(f);
+			} else {
+				printf("error cannot open %s\n", path);
+			}
+		} else if (!strcmp(cmd, "pclog") && n >= 2) {
+			char path[900] = { 0 };
+			unsigned lo = 0, hi = 0xFFFF;
+			sscanf(line, "%*s %*s %899s %x %x", path, &lo, &hi);
+			FILE* f = fopen(path, "a");
+			struct GB* gb = core->board;
+			struct SM83Core* cpu = core->cpu;
+			uint32_t end = core->frameCounter(core) + strtoul(arg, NULL, 10);
+			while (f && core->frameCounter(core) < end) {
+				if (cpu->executionState == SM83_CORE_FETCH && cpu->pc >= lo && cpu->pc <= hi) {
+					fprintf(f, "%u %u %04x %02x %04x\n", core->frameCounter(core), gb->memory.io[GB_REG_LY], cpu->pc, cpu->a, cpu->sp);
+				}
+				core->step(core);
 			}
 			if (f) {
 				fclose(f);
