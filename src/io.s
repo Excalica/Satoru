@@ -256,6 +256,10 @@ refreshNESjoypads:	@call every frame
 	ldrb_ r0,joy0serial		@its select bits 4-5 are the last write's
 	bl_long joy0_W_set
 	ldmfd sp!,{r0,lr}
+	tst r0,#0xFF			@a button held: the joypad interrupt, once a frame (Double Dragon 3
+	ldrneb_ r1,gb_if		@reads its buttons only in that handler). Hardware raises it when an
+	orrne r1,r1,#0x10		@FF00 write or a press pulls a selected line low; Satoru has no
+	strneb_ r1,gb_if		@room for that in joy0_W (IWRAM), and mGBA raises it every frame here
 	cmp r0,r0			@Z=1
 	bx lr
 	.ltorg
