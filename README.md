@@ -35,7 +35,7 @@ not a goal.
   only last until power-off (so the clock jumps at every start).
 - **`tools/satorusave.py`** moves saves between Satoru's GBA save and plain Game Boy saves (real carts,
   EverDrive GB, emulators), including the MBC3 clock for carts with one (48-byte block in the
-  BGB/VBA-M/mGBA format).
+  BGB/VBA-M/mGBA format). The ROM builder program does the same in a window (tab *Saves*).
 - **Repro carts without a save battery**: the separate build `satoru_batteryless_carts.gba` keeps the GBA SRAM
   in the cart's flash ROM as well and copies it back at power-on. It writes when the menu opens or closes
   (it asks first: A yes, B no), after a quick save and on Sleep, Restart and Exit, each time only if
@@ -2232,6 +2232,11 @@ Without a command line: open [tools/rombuilder/satoru-rom-builder.html](tools/ro
 works offline and uploads nothing), choose the Satoru file and the game, and it saves the finished ROM. Several games
 and names with spaces are fine there.
 
+The ROM builder program (Windows with a window, Linux and macOS; in the release downloads) does the same and
+more: it also patches ROMs (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod; a second patch on top, e.g.
+a translation of a hack) and converts saves between Satoru and other emulators, flash carts and cartridge readers.
+Details: [tools/rombuilder/README.md](tools/rombuilder/README.md).
+
 `make` does this too, also for several games with a selection menu:
 
     make path/to/game.gbc [OUT=name.gba]                # -> game.gba
@@ -2274,6 +2279,8 @@ switching off.
 The tool needs the game's ROM and creates `SATORU.sav.bak` on import (with `--out NEW.sav` it writes a new
 file instead). For carts with a clock, export writes the clock block along, and import takes it over
 (`--no-clock` turns that off).
+
+Without Python: the ROM builder program's *Saves* tab does the same.
 
 ## Testing
 

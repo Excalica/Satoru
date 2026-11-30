@@ -6,6 +6,18 @@
 
 ## English
 
+### Next version (not released yet)
+
+**New**
+- **ROM builder** (program for Windows, Linux, macOS), now with tabs:
+  - *Patch ROM*: applies IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA and N64), RUP, PPF and Paper Mario Star Rod patches, optionally a second one on top (e.g. the translation of a hack); corrects the Game Boy header checksums afterwards.
+  - *Saves*: moves a game's save between Satoru and plain saves (emulators, EverDrive GB, cartridge readers, Goomba), like `tools/satorusave.py`.
+  - A size limit per patch format, changeable in an *Advanced mode* with a warning.
+- **Game test**: 1,922 ROMs ran 20,000 frames each in normal mode and full screen; the results are in the README and in `docs/satoru_spieletest.html`.
+
+**Fixed**
+- The *Pea Soup* palette fell back to greyscale at the next start of the game (issue #1).
+
 ### v0.9-rc1 (2026-11-29)
 
 The first release candidate on the way to 1.0: from here on the focus is on stability, not on new features. Please report anything that worked in v0.32.0 and doesn't any more.
@@ -477,6 +489,18 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ---
 
 ## Deutsch
+
+### Nächste Version (noch nicht veröffentlicht)
+
+**Neu**
+- **ROM Builder** (Programm für Windows, Linux, macOS), jetzt mit Reitern:
+  - *ROM patchen*: wendet Patches in IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA und N64), RUP, PPF und Paper Mario Star Rod an, auf Wunsch einen zweiten obendrauf (etwa die Übersetzung eines Hacks); korrigiert danach die Prüfsummen im Game-Boy-Header.
+  - *Spielstände*: bringt den Spielstand eines Spiels zwischen Satoru und normalen Spielständen hin und her (Emulatoren, EverDrive GB, Modul-Lesegeräte, Goomba), wie `tools/satorusave.py`.
+  - Eine Größengrenze je Patch-Format, änderbar im *Fortgeschrittenenmodus* mit Warnung.
+- **Spieletest**: 1.922 ROMs liefen je 20.000 Bilder im Normalmodus und im Vollbild; die Ergebnisse stehen im README und in `docs/satoru_spieletest.html`.
+
+**Behoben**
+- Die Palette *Pea Soup* fiel beim nächsten Start des Spiels auf Graustufen zurück (Issue #1).
 
 ### v0.9-rc1 (29.11.2026)
 
@@ -950,6 +974,18 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 
 ## Español
 
+### Próxima versión (aún no publicada)
+
+**Novedades**
+- **ROM builder** (programa para Windows, Linux, macOS), ahora con pestañas:
+  - *Patch ROM*: aplica parches IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA y N64), RUP, PPF y Paper Mario Star Rod, si se quiere un segundo encima (p. ej. la traducción de un hack); después corrige las sumas de comprobación de la cabecera de Game Boy.
+  - *Saves*: lleva la partida de un juego entre Satoru y partidas normales (emuladores, EverDrive GB, lectores de cartuchos, Goomba), como `tools/satorusave.py`.
+  - Un límite de tamaño por formato de parche, modificable en el *Advanced mode* con aviso.
+- **Prueba de juegos**: 1.922 ROMs funcionaron 20.000 fotogramas cada una en modo normal y en pantalla completa; los resultados están en el README y en `docs/satoru_spieletest.html`.
+
+**Corregido**
+- La paleta *Pea Soup* volvía a escala de grises al siguiente inicio del juego (issue #1).
+
 ### v0.9-rc1 (29/11/2026)
 
 El primer candidato a versión en el camino hacia 1.0: a partir de ahora se trata de estabilidad, no de funciones nuevas. Por favor, informad de todo lo que funcionaba en v0.32.0 y ya no funciona.
@@ -1422,6 +1458,18 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 
 ## Français
 
+### Prochaine version (pas encore publiée)
+
+**Nouveau**
+- **ROM builder** (programme pour Windows, Linux, macOS), désormais avec des onglets :
+  - *Patch ROM* : applique les patchs IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA et N64), RUP, PPF et Paper Mario Star Rod, au besoin un second par-dessus (p. ex. la traduction d'un hack) ; corrige ensuite les sommes de contrôle de l'en-tête Game Boy.
+  - *Saves* : transfère la sauvegarde d'un jeu entre Satoru et des sauvegardes ordinaires (émulateurs, EverDrive GB, lecteurs de cartouches, Goomba), comme `tools/satorusave.py`.
+  - Une taille maximale par format de patch, modifiable dans l'*Advanced mode* avec avertissement.
+- **Test des jeux** : 1 922 ROM ont tourné 20 000 images chacune en mode normal et en plein écran ; les résultats sont dans le README et dans `docs/satoru_spieletest.html`.
+
+**Corrigé**
+- La palette *Pea Soup* revenait aux niveaux de gris au démarrage suivant du jeu (issue #1).
+
 ### v0.9-rc1 (29/11/2026)
 
 Le premier candidat à la version 1.0 : désormais l'accent est mis sur la stabilité, pas sur de nouvelles fonctions. Merci de signaler tout ce qui marchait en v0.32.0 et ne marche plus.
@@ -1893,6 +1941,18 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ---
 
 ## Italiano
+
+### Prossima versione (non ancora pubblicata)
+
+**Novità**
+- **ROM builder** (programma per Windows, Linux, macOS), ora con schede:
+  - *Patch ROM*: applica patch IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA e N64), RUP, PPF e Paper Mario Star Rod, se serve una seconda sopra (ad es. la traduzione di un hack); poi corregge le somme di controllo dell'intestazione Game Boy.
+  - *Saves*: sposta il salvataggio di un gioco tra Satoru e salvataggi normali (emulatori, EverDrive GB, lettori di cartucce, Goomba), come `tools/satorusave.py`.
+  - Un limite di dimensione per formato di patch, modificabile nell'*Advanced mode* con avviso.
+- **Test dei giochi**: 1.922 ROM hanno girato 20.000 fotogrammi ciascuna in modalità normale e a schermo intero; i risultati sono nel README e in `docs/satoru_spieletest.html`.
+
+**Corretto**
+- La palette *Pea Soup* tornava in scala di grigi al successivo avvio del gioco (issue #1).
 
 ### v0.9-rc1 (29/11/2026)
 

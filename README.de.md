@@ -26,7 +26,8 @@ Pixelgenaue Darstellung ist kein Ziel.
   (die Uhr springt deshalb bei jedem Start).
 - **`tools/satorusave.py`** überträgt Spielstände zwischen dem GBA-Spielstand und normalen
   Game-Boy-Spielständen (echte Module, EverDrive GB, Emulatoren), bei Modulen mit Uhr einschließlich der
-  MBC3-Uhr (48-Byte-Block nach BGB/VBA-M/mGBA-Format).
+  MBC3-Uhr (48-Byte-Block nach BGB/VBA-M/mGBA-Format). Das ROM-Builder-Programm macht dasselbe im Fenster
+  (Reiter *Spielstände*).
 - **Repro-Module ohne Batterie**: der eigene Build `satoru_batteryless_carts.gba` legt das GBA-SRAM
   zusätzlich im Flash-ROM des Moduls ab und kopiert es beim Einschalten zurück. Er schreibt beim Öffnen und
   Schließen des Menüs (mit Nachfrage: A ja, B nein), nach einem Quicksave sowie bei Ruhemodus, Neustart und
@@ -2230,6 +2231,11 @@ Ohne Kommandozeile: [tools/rombuilder/satoru-rom-builder.html](tools/rombuilder/
 ohne Internet und lädt nichts hoch), die Satoru-Datei und das Spiel auswählen, und die fertige ROM wird gespeichert.
 Mehrere Spiele und Namen mit Leerzeichen gehen dort ebenfalls.
 
+Das ROM-Builder-Programm (Windows mit Fenster, Linux und macOS; bei den Release-Downloads) kann dasselbe und mehr:
+Es patcht auch ROMs (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod; ein zweiter Patch obendrauf, etwa die
+Übersetzung eines Hacks) und wandelt Spielstände zwischen Satoru und anderen Emulatoren, Flash-Modulen und
+Modul-Lesegeräten um. Details: [tools/rombuilder/README.md](tools/rombuilder/README.md).
+
 `make` erledigt das ebenfalls, auch für mehrere Spiele mit Auswahlmenü:
 
     make pfad/zu/spiel.gbc [OUT=name.gba]               # -> spiel.gba
@@ -2272,6 +2278,8 @@ bevor ausgeschaltet wird.
 Das Werkzeug braucht das ROM des Spiels und legt beim Import `SATORU.sav.bak` an (mit `--out NEU.sav`
 schreibt er stattdessen eine neue Datei). Bei Modulen mit Uhr schreibt der Export den Uhr-Block mit, der
 Import übernimmt ihn (`--no-clock` schaltet das ab).
+
+Ohne Python: Der Reiter *Spielstände* des ROM-Builder-Programms macht dasselbe.
 
 ## Testen
 

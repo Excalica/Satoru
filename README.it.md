@@ -27,7 +27,8 @@ perfetto al pixel non è un obiettivo.
   spegnimento (quindi l'orologio salta a ogni avvio).
 - **`tools/satorusave.py`** trasferisce i salvataggi tra il salvataggio GBA di Satoru e normali salvataggi
   Game Boy (cartucce reali, EverDrive GB, emulatori), incluso l'orologio MBC3 per le cartucce che ne hanno
-  uno (blocco da 48 byte nel formato BGB/VBA-M/mGBA).
+  uno (blocco da 48 byte nel formato BGB/VBA-M/mGBA). Il programma ROM builder fa lo stesso in una finestra
+  (scheda *Saves*).
 - **Cartucce repro senza batteria**: il build separato `satoru_batteryless_carts.gba` tiene la SRAM della
   GBA anche nella flash ROM della cartuccia e la ricopia all'accensione. Scrive all'apertura e alla chiusura
   del menu (chiede prima: A sì, B no), dopo un salvataggio rapido e con Sospendi, Riavvia ed Esci, ogni
@@ -2233,6 +2234,11 @@ Senza riga di comando: apri [tools/rombuilder/satoru-rom-builder.html](tools/rom
 funziona offline e non carica nulla), scegli il file di Satoru e il gioco, e salva la ROM finita.
 Vanno bene anche più giochi e nomi con spazi.
 
+Il programma ROM builder (Windows con finestra, Linux e macOS; tra i download di ogni versione) fa lo stesso e di più:
+applica anche patch alle ROM (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod; una seconda patch sopra, ad
+es. la traduzione di un hack) e converte i salvataggi tra Satoru e altri emulatori, flash cart e lettori di
+cartucce. Dettagli: [tools/rombuilder/README.md](tools/rombuilder/README.md).
+
 Anche `make` lo fa, pure per più giochi con un menu di selezione:
 
     make path/to/game.gbc [OUT=name.gba]                # -> game.gba
@@ -2276,6 +2282,8 @@ di spegnere.
 Lo strumento ha bisogno della ROM del gioco e crea `SATORU.sav.bak` durante l'importazione (con `--out
 NUOVO.sav` scrive invece un nuovo file). Per le cartucce con orologio, l'esportazione scrive anche il blocco
 dell'orologio e l'importazione lo riprende (`--no-clock` lo disattiva).
+
+Senza Python: la scheda *Saves* del programma ROM builder fa lo stesso.
 
 ## Test
 

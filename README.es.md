@@ -26,7 +26,8 @@ perfecta al píxel no es un objetivo.
   eso el reloj salta en cada inicio).
 - **`tools/satorusave.py`** transfiere partidas entre el guardado de GBA de Satoru y partidas normales de
   Game Boy (cartuchos reales, EverDrive GB, emuladores), incluido el reloj MBC3 en los cartuchos que lo
-  tienen (bloque de 48 bytes en el formato de BGB/VBA-M/mGBA).
+  tienen (bloque de 48 bytes en el formato de BGB/VBA-M/mGBA). El programa ROM builder hace lo mismo en una
+  ventana (pestaña *Saves*).
 - **Cartuchos repro sin pila**: el build aparte `satoru_batteryless_carts.gba` guarda la SRAM de la GBA
   también en la flash ROM del cartucho y la copia de vuelta al encender. Escribe al abrir y cerrar el menú
   (pregunta antes: A sí, B no), tras un guardado rápido y en Suspender, Reiniciar y Salir, cada vez solo si
@@ -2234,6 +2235,11 @@ Sin línea de comandos: abre [tools/rombuilder/satoru-rom-builder.html](tools/ro
 funciona sin conexión y no sube nada), elige el archivo de Satoru y el juego, y guarda la ROM terminada.
 También admite varios juegos y nombres con espacios.
 
+El programa ROM builder (Windows con ventana, Linux y macOS; en las descargas de cada versión) hace lo mismo y más:
+también parchea ROMs (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod; un segundo parche encima, p. ej. la
+traducción de un hack) y convierte partidas entre Satoru y otros emuladores, flash carts y lectores de cartuchos.
+Detalles: [tools/rombuilder/README.md](tools/rombuilder/README.md).
+
 `make` también lo hace, incluso para varios juegos con un menú de selección:
 
     make path/to/game.gbc [OUT=name.gba]                # -> game.gba
@@ -2277,6 +2283,8 @@ de apagar.
 La herramienta necesita la ROM del juego y crea `SATORU.sav.bak` al importar (con `--out NUEVO.sav` escribe
 en su lugar un archivo nuevo). En cartuchos con reloj, la exportación escribe también el bloque del reloj y
 la importación lo adopta (`--no-clock` lo desactiva).
+
+Sin Python: la pestaña *Saves* del programa ROM builder hace lo mismo.
 
 ## Pruebas
 

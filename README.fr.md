@@ -27,7 +27,8 @@ parfait au pixel près n'est pas un objectif.
   jusqu'à l'extinction (l'horloge saute donc à chaque démarrage).
 - **`tools/satorusave.py`** transfère les sauvegardes entre la sauvegarde GBA de Satoru et des sauvegardes
   Game Boy ordinaires (vraies cartouches, EverDrive GB, émulateurs), y compris l'horloge MBC3 pour les
-  cartouches qui en ont une (bloc de 48 octets au format BGB/VBA-M/mGBA).
+  cartouches qui en ont une (bloc de 48 octets au format BGB/VBA-M/mGBA). Le programme ROM builder fait de
+  même dans une fenêtre (onglet *Saves*).
 - **Cartouches repro sans pile** : le build séparé `satoru_batteryless_carts.gba` garde la SRAM de la GBA
   aussi dans la flash ROM de la cartouche et la recopie à l'allumage. Il écrit à l'ouverture et à la
   fermeture du menu (il demande d'abord : A oui, B non), après une sauvegarde rapide et avec Veille,
@@ -2238,6 +2239,11 @@ Sans ligne de commande : ouvrez [tools/rombuilder/satoru-rom-builder.html](tools
 fonctionne hors ligne et n'envoie rien), choisissez le fichier Satoru et le jeu, et la ROM terminée est enregistrée.
 Plusieurs jeux et des noms avec espaces y sont possibles aussi.
 
+Le programme ROM builder (Windows avec fenêtre, Linux et macOS ; dans les téléchargements de chaque version) fait
+de même et plus : il patche aussi les ROM (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod ; un second patch
+par-dessus, p. ex. la traduction d'un hack) et convertit les sauvegardes entre Satoru et d'autres émulateurs, linkers
+et lecteurs de cartouches. Détails : [tools/rombuilder/README.md](tools/rombuilder/README.md).
+
 `make` le fait aussi, y compris pour plusieurs jeux avec un menu de sélection :
 
     make path/to/game.gbc [OUT=name.gba]                # -> game.gba
@@ -2282,6 +2288,8 @@ sauvegardé avant d'éteindre.
 L'outil a besoin de la ROM du jeu et crée `SATORU.sav.bak` lors de l'import (avec `--out NOUVEAU.sav`, il
 écrit plutôt un nouveau fichier). Pour les cartouches avec horloge, l'export écrit aussi le bloc d'horloge,
 et l'import le reprend (`--no-clock` désactive cela).
+
+Sans Python : l'onglet *Saves* du programme ROM builder fait de même.
 
 ## Tests
 
