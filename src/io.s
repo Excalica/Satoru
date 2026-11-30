@@ -225,6 +225,11 @@ refreshNESjoypads:	@call every frame
 @is my multiplayer code butt-ugly?  yes, I thought so.
 @i'm not trying to win any contests here.
 @----------------------------------------------------------------------------
+	mov r1,#0			@new buttons: polling FF00 counts from here (joy0_R_subsequent_check).
+	strb_ r1,joy_read_count		@Here, not in joy0_W_live: SGB games write FF00 through joy0_W_SGB,
+					@which never reads live, and their count never cleared (Millipede/
+					@Centipede: every read ended the line, its VBlank handler ran into
+					@line 0 and its wait for LY 150 never ended)
 	ldr_ r1,frame
 	movs r0,r1,lsr#2 @C=frame&2 (autofire alternates every other frame)
 	ldr_ r1,XGBjoypad
@@ -872,8 +877,6 @@ joy0_W_live:	@the buttons now, handled as line0 and refreshNESjoypads do (L or R
 	@Select/Start, autofire, swap A-B). in: r0 = value (kept), r2 = frame and line/16
 	ldr r1,=joy_live_at
 	str r2,[r1]
-	mov r1,#0
-	strb_ r1,joy_read_count		@(joy0_R_subsequent_check)
 	stmfd sp!,{r0,lr}
 	ldr r1,=REG_P1
 	ldrh r0,[r1]
@@ -904,7 +907,7 @@ joy0_R:		@FF00
 
 joy0_R_subsequent_check:
 	@a game reading FF00 more than JOY_POLL_LIMIT times between two live button reads (one
-	@every 16 lines, joy0_W_live clears the count) is polling in a loop: it cannot see a
+	@every 16 lines, refreshNESjoypads clears the count) is polling in a loop: it cannot see a
 	@change before the next one, so each further read ends the line (Toy Story Racer waits for
 	@Start so, calling its joypad routine over and over). Runs of ldh a,($00) count once
 	ldrb_ r1,joy_read_count
