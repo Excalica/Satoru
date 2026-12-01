@@ -5831,6 +5831,20 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	ldrb_ r2,lcdctrl0frame
 	tst r2,#0x80
 	moveq r1,#0			@LCD off: nothing to show
+	cmp r1,#0			@POP DE: _D1h while the palettes change mid-frame, once the
+	ldr r2,=_D1			@game has shown a run for it (d1h_seen: d1h_scan_). Until
+	beq 0f				@then in one recorded frame of 8 only: the check costs every
+	ldr r3,=d1h_from		@other POP DE (Tomb Raider's palette code pops BC and DE:
+	ldr r2,[r3,#8]			@+5 % with _D1h in every frame)
+	cmp r2,#0x01000000
+	bhs 1f
+	add r2,r2,#1
+	str r2,[r3,#8]
+	tst r2,#7
+	ldrne r2,=_D1
+	bne 0f
+1:	ldr r2,=_D1h
+0:	str r2,[globalptr,#0xD1*4]
 	ldrb r2,[r12,#CP_LAST]
 	strb r0,[r12,#CP_LAST]
 	strb r0,[r12,#CP_MID]
@@ -6922,7 +6936,7 @@ FF69_W:	@BCPD - BG Color Palette Data
 	ldrne pc,=cgbp_newline		@first write for this line: per-line palettes (comes back)
 FF69_W_write:
 	tst cycles,#CYC_LCD_ENABLED	@a write in mode 3 is ignored (below): not in
-	beq FF69_W_store		@HBlank, nor in the line's first 13/16 (mode 2, 80 dots,
+	beq FF69_W_store		@HBlank, nor in the line's first 3/16 (mode 2, 80 dots,
 	ldr_ r1,scanline_oam_position	@plus 5 for the line start Satoru sees late)
 	cmp cycles,r1
 	blt FF69_W_store
@@ -6953,6 +6967,141 @@ FF69_W_count:
 	bx lr
 cgbp_scan: .byte 0xFF		@line (scanline, +1 in HBlank) of the last FF69 write
 	.align 2
+@----------------------------------------------------------------------------
+_D1h:	@POP DE while the BG palettes change mid-frame (cgbp_frame_end puts it into the opcode table).
+	@Hi-colour pictures write 16 colours a line as pop de / ld (hl),e / ld (hl),d with HL=$FF69, 15
+	@times in a row, from HBlank into the next line's mode 2 (double speed): 150 cycles each
+	@through FF69_W. Where FF69_W_write would store all of them (HBlank, or the line's first
+	@3/16) the pairs of a run go straight from the table SP points at into gbc_palette here:
+	@17 cycles each (Moorhuhn Jagd, Fish Files, The New Addams Family, Diva Starz: 40 % of
+	@all work was those three instructions)
+@----------------------------------------------------------------------------
+	ldrb r0,[gb_pc]
+	cmp r0,#0x73			@ld (hl),e (first: any other pop de leaves here after 3
+	bne _D1				@instructions; Tomb Raider pops BC and DE for its palettes)
+	ldrb r1,[gb_pc,#1]
+	cmp r1,#0x72			@ld (hl),d
+	moveq r0,gb_hl,lsr#16
+	eoreq r0,r0,#0xFF00
+	cmpeq r0,#0x69			@HL = BCPD
+	ldreqb_ r1,BCPS_index
+	eoreq r0,r1,#0x80
+	tsteq r0,#0x80			@with auto-increment
+	bne _D1
+	@r12: cycles left after this pair's second write (20 cycles on) in the phase the writes
+	@are stored in. r0: the line they are for
+	ldr_ r2,scanline_oam_position
+	ldrb_ r0,scanline
+	cmp cycles,r2
+	sublt r12,cycles,#20*CYCLE	@HBlank: to the end of the line
+	addlt r0,r0,#1
+	ldrge_ r2,cyclesperscanline	@or the line's first 3/16, as FF69_W_write
+	subge r12,cycles,#20*CYCLE
+	subge r12,r12,r2
+	addge r12,r12,r2,lsr#3
+	addge r12,r12,r2,lsr#4
+	cmp r12,#0
+	blt _D1
+	ldr r2,=io_write_tbl+0x69*4
+	ldr r2,[r2]
+	adr lr,FF69_W_write
+	cmp r2,lr
+	beq 1f
+	adr lr,FF69_W			@a recorded frame: after the line's first write (cgbp_newline)
+	cmp r2,lr
+	ldreqb r2,cgbp_scan
+	cmpeq r2,r0
+	bne _D1				@(or FF69 is someone else's: full screen)
+1:	@the run of pairs this one is in: d1h_from (after its first pop de) to d1h_to
+	ldr r0,d1h_from
+	cmp gb_pc,r0
+	ldrhs r0,d1h_to
+	cmphs r0,gb_pc
+	blls d1h_scan			@another run: -> r0 = its end
+	sub r0,r0,gb_pc
+	add r0,r0,#1			@3 bytes a pair
+	mov r2,#171
+	mul r0,r2,r0
+	mov r0,r0,lsr#9			@pairs left in the run
+	mov r12,r12,lsr#6		@as many as fit the phase: 28 cycles each (x*9/4096 <= x/448)
+	add r12,r12,r12,lsl#3
+	mov r12,r12,lsr#6
+	add r12,r12,#1
+	cmp r12,r0
+	movhi r12,r0
+	mov r0,gb_sp,lsl#4		@and up to the end of SP's 4 KB (its memory is looked up
+	rsb r0,r0,#0			@again there)
+	movs r0,r0,lsr#21
+	adc r0,r0,#0			@(a pair across the end reads on, like pop16)
+	cmp r0,#0			@(0: SP at the start of a 4 KB)
+	cmpne r12,r0
+	movhi r12,r0
+	and r0,gb_sp,#0xF0000000
+	adr_ lr,memmap_tbl
+	ldr lr,[lr,r0,lsr#26]
+	add r0,lr,gb_sp,lsr#16		@the table
+	add gb_sp,gb_sp,r12,lsl#17
+	add gb_pc,gb_pc,r12
+	add gb_pc,gb_pc,r12,lsl#1
+	sub gb_pc,gb_pc,#1
+	rsb lr,r12,r12,lsl#3
+	sub cycles,cycles,lr,lsl#6	@28 cycles a pair; the last instruction's 8 come with the fetch
+	add cycles,cycles,#8*CYCLE
+	ldr r2,=gbc_palette
+	mov r1,r1,lsl#26		@BCPS: the index in the top 6 bits
+	tst r0,#1
+	bne 3f
+0:	ldrh gb_de,[r0],#2
+	strb gb_de,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	mov lr,gb_de,lsr#8
+	strb lr,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	subs r12,r12,#1
+	bne 0b
+2:	mov r1,r1,lsr#26
+	orr r1,r1,#0x80
+	strb_ r1,BCPS_index
+	mov gb_de,gb_de,lsl#16
+	fetch 8
+3:	ldrb gb_de,[r0],#1		@(a table at an odd address)
+	ldrb lr,[r0],#1
+	strb gb_de,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	strb lr,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	orr gb_de,gb_de,lr,lsl#8
+	subs r12,r12,#1
+	bne 3b
+	b 2b
+d1h_scan:	@-> r0 = the end of the run gb_pc is in (ROM: once a run)
+	ldr pc,=d1h_scan_
+d1h_from: .word 0		@the run counted last: after its first pop de,
+d1h_to: .word 0			@and behind its last ld (hl),d (ROM addresses only: 0 = none)
+d1h_seen: .word 0		@a run was counted (an address), or the frames cgbp_frame_end has tried
+	.ltorg
+	.pushsection .text
+d1h_scan_:	@gb_pc: after a pop de with ld (hl),e / ld (hl),d behind it. Counts the pop de / ld (hl),e /
+	@ld (hl),d that follow -> r0 = behind the last; kept for the next time in d1h_from/d1h_to
+	@if this is ROM (RAM code can change). r2 = ?
+	add r0,gb_pc,#2
+0:	ldrb r2,[r0]
+	cmp r2,#0xD1
+	ldreqb r2,[r0,#1]
+	cmpeq r2,#0x73
+	ldreqb r2,[r0,#2]
+	cmpeq r2,#0x72
+	addeq r0,r0,#3
+	beq 0b
+	ldr r2,=d1h_from
+	str gb_pc,[r2,#8]		@d1h_seen
+	cmp gb_pc,#0x06000000		@(GB ROM: the cart, or bank 0's copy in VRAM)
+	bxlo lr
+	str gb_pc,[r2]
+	str r0,[r2,#4]
+	bx lr
+	.ltorg
+	.popsection
 @FF69_W	;BCPD - BG Color Palette Data
 @	ldrb r1,BCPS_index
 @	and r2,r1,#0x3F
