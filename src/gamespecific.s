@@ -850,7 +850,7 @@ game_specific_hacks_reset:
 	
 	bl hack_get_game_number
 	ldrpl pc,[pc,r0,lsl#2]
-	b hack_unsupported_game
+	b hack_countwait
 hack_table:
 	.word wayforward_hacks	@shantae
 	.word wayforward_hacks	@wendy
@@ -1163,6 +1163,61 @@ wayforward_hacks:
 	ldreq r1,=_EB_2
 	streq r1,[r10,#0xEB*4]
 
+hack_countwait:	@a game without an entry above: the wait loop that Heroes of Might and Magic has too
+	@(hack_heroes), found by its bytes in bank 0:
+	@  L: ld hl,limit / ld a,(count) / cp (hl) / jr nc,exit / ld hl,passes / ld a,(hl+) /
+	@     ld h,(hl) / ld l,a / inc hl / ld a,l / ld (passes),a / ld a,h / ld (passes+1),a / jr L
+	@  exit: xor a / ld (count),a / ld (passes),a / ld (passes+1),a
+	@It counts its passes, in a word nothing else reads, until its interrupt has counted to the
+	@limit: 340,000 cycles a frame in Barbie - Ocean Discovery (6 languages) and wherever Harry
+	@Potter 1 and 2, Caterpillar Construction Zone, Ironman - X-O Manowar and Super Return of the
+	@Jedi wait. "ld hl,passes" becomes halt / jr L, which waits as the GB did
+	ldr_ r4,memmap_tbl+0
+	add r5,r4,#0x4000
+	sub r5,r5,#32
+	add r4,r4,#0x150
+0:	ldrb r0,[r4],#1
+	cmp r0,#0x21			@ld hl,nn / ld a,(nn)
+	ldreqb r0,[r4,#2]
+	cmpeq r0,#0xFA
+	beq 2f
+1:	cmp r4,r5
+	blo 0b
+	b hack_done
+2:	adr r2,.L_countwait_bytes	@the other bytes: (place from the first ld hl, byte)
+3:	ldrb r0,[r2],#1
+	ldrb r1,[r2],#1
+	cmp r0,#0xFF
+	beq 4f
+	add r0,r4,r0
+	ldrb r0,[r0,#-1]
+	cmp r0,r1
+	beq 3b
+	b 1b
+4:	ldrb r0,[r4,#9]			@the same word in ld hl,passes and ld (passes),a
+	ldrb r1,[r4,#17]
+	cmp r0,r1
+	ldreqb r0,[r4,#10]
+	ldreqb r1,[r4,#18]
+	cmpeq r0,r1
+	bne 1b
+	ldr_ r2,memmap_tbl+0
+	sub r6,r4,r2
+	add r6,r6,#8			@ld hl,passes
+	mov r0,#0x76			@halt
+	mov r1,r6
+	bl _pokevram
+	mov r0,#0x18			@jr L
+	add r1,r6,#1
+	bl _pokevram
+	mov r0,#0xF4
+	add r1,r6,#2
+	bl _pokevram
+	b hack_done
+.L_countwait_bytes:
+	.byte 6,0xBE, 7,0x30, 8,0x11, 9,0x21, 12,0x2A, 13,0x66, 14,0x6F, 15,0x23, 16,0x7D, 17,0xEA
+	.byte 20,0x7C, 21,0xEA, 24,0x18, 25,0xE6, 0xFF,0xFF
+	.align 2
 hack_done:
 hack_unsupported_game:
 	ldmfd sp!,{r3-r9,r11,lr}
