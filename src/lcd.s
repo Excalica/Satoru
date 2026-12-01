@@ -5061,6 +5061,31 @@ FF44_analyze_code:
 	@ld a,(FF00+c)  F2, c = $44
 	cmp r2,#0xF2
 	beq ff44_ld_a_c
+	@ld a,(hl)  7E, hl = $FF44 (not bit 7,(hl): CB 7E)
+	cmp r2,#0x7E
+	bne ff44_not_supported
+	cmp r1,#0xCB
+	bne ff44_ld_a_hl
+	b ff44_not_supported
+ff44_ld_a_hl:
+	@ld a,(hl) \ cp xx \ jp cc,T with T this ld and HL = LY: as ld a,(LY) \ cp xx \ jp cc
+	@(King James Bible, Exodus, Joshua: jp nz waits for line xx, jp nc for the end of
+	@VBlank. They had a wait loop hack by mistake while quickhackfinder read JP loops
+	@from their second byte)
+	ldrb r1,[gb_pc]
+	ldrb r2,[gb_pc,#2]
+	cmp r1,#0xFE
+	bne ff44_not_supported
+	stmfd sp!,{r3}
+	ldrb r1,[gb_pc,#3]
+	ldrb r3,[gb_pc,#4]
+	orr r1,r1,r3,lsl#8		@T
+	ldr_ r3,lastbank
+	sub r3,gb_pc,r3
+	sub r3,r3,#1			@GB address of the ld
+	cmp r1,r3
+	ldmfd sp!,{r3}
+	beq .L_cp_x_jp_cc
 	b ff44_not_supported
 ff44_ld_a_c:
 	@ld a,(c) \ cp xx \ jr nc,+2 \ jr nz,-7: waits for LY >= xx (Gold and Glory)
@@ -5176,7 +5201,9 @@ ff44_want_ne_0_handler:
 	cmp r2,#0xDA
 	beq .L_cp_x_jpc
 	b ff44_not_supported
-0:	ldr r1,=ff44_null_handler
+0:
+.L_cp_x_jp_cc:
+	ldr r1,=ff44_null_handler
 	cmp r2,#0xC2
 	ldreq r1,=ff44_want_eq_x_handler
 	cmp r2,#0xDA
@@ -5267,50 +5294,44 @@ ff44_want_ne_x_handler:	@ld a,(LY) / cp xx / jr z: the line ends now, the loop r
 	cmp r0,r1
 	andeq cycles,cycles,#CYC_MASK
 	bx lr
+	.macro ff44_cp_reg eq_handler, ge_handler
+	@ld a,(LY) \ cp r \ jr nz,-5 or jr c,-5; or jp nz,T / jp c,T with T this ld (Pachi-Slot
+	@Hisshou Guide GB: cp d \ jp nz. It had a wait loop hack by mistake while
+	@quickhackfinder read JP loops from their second byte)
+	ldrb r1,[gb_pc,#2]
+	cmp r2,#0xC2
+	cmpne r2,#0xDA
+	beq 5f
+	@branch value of -5 (FB)
+	cmp r1,#0xFB
+	bne ff44_not_supported
+4:	ldr r1,=ff44_null_handler
+	cmp r2,#0x20  @jr nz
+	cmpne r2,#0xC2
+	ldreq r1,=\eq_handler
+	cmp r2,#0x38  @jr c
+	cmpne r2,#0xDA
+	ldreq r1,=\ge_handler
+	b ff44_install_handler
+5:	stmfd sp!,{r3}
+	ldrb r3,[gb_pc,#3]
+	orr r1,r1,r3,lsl#8		@T
+	ldr_ r3,lastbank
+	sub r3,gb_pc,r3
+	sub r3,r3,#2			@GB address of the ld
+	cmp r1,r3
+	ldmfd sp!,{r3}
+	beq 4b
+	b ff44_not_supported
+	.endm
 .L_cp_b:
-	ldrb r1,[gb_pc,#2]
-	@branch value of -5 (FB)
-	cmp r1,#0xFB
-	bne ff44_not_supported
-	ldr r1,=ff44_null_handler
-	cmp r2,#0x20  @jr nz
-	ldreq r1,=ff44_want_eq_b_handler
-	cmp r2,#0x38  @jr c
-	ldreq r1,=ff44_want_ge_b_handler
-	b ff44_install_handler
+	ff44_cp_reg ff44_want_eq_b_handler, ff44_want_ge_b_handler
 .L_cp_c:
-	ldrb r1,[gb_pc,#2]
-	@branch value of -5 (FB)
-	cmp r1,#0xFB
-	bne ff44_not_supported
-	ldr r1,=ff44_null_handler
-	cmp r2,#0x20  @jr nz
-	ldreq r1,=ff44_want_eq_c_handler
-	cmp r2,#0x38  @jr c
-	ldreq r1,=ff44_want_ge_c_handler
-	b ff44_install_handler
+	ff44_cp_reg ff44_want_eq_c_handler, ff44_want_ge_c_handler
 .L_cp_d:
-	ldrb r1,[gb_pc,#2]
-	@branch value of -5 (FB)
-	cmp r1,#0xFB
-	bne ff44_not_supported
-	ldr r1,=ff44_null_handler
-	cmp r2,#0x20  @jr nz
-	ldreq r1,=ff44_want_eq_d_handler
-	cmp r2,#0x38  @jr c
-	ldreq r1,=ff44_want_ge_d_handler
-	b ff44_install_handler
+	ff44_cp_reg ff44_want_eq_d_handler, ff44_want_ge_d_handler
 .L_cp_e:
-	ldrb r1,[gb_pc,#2]
-	@branch value of -5 (FB)
-	cmp r1,#0xFB
-	bne ff44_not_supported
-	ldr r1,=ff44_null_handler
-	cmp r2,#0x20  @jr nz
-	ldreq r1,=ff44_want_eq_e_handler
-	cmp r2,#0x38  @jr c
-	ldreq r1,=ff44_want_ge_e_handler
-	b ff44_install_handler
+	ff44_cp_reg ff44_want_eq_e_handler, ff44_want_ge_e_handler
 ff44_cp_hl:
 	ldrb r1,[gb_pc,#1]
 	@branch value of -3 (FD)

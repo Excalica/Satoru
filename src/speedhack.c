@@ -361,10 +361,12 @@ static const u8 *find_first_instruction(const u8 *initpc, const u8 *lastbank, co
 				{
 					targetPc = getu16(pc,1);
 					int pc16 = pc - lastbank;
-					int branchLength = targetPc - (pc16 + 2);
+					int branchLength = targetPc - (pc16 + 3);
 					
 					if (targetPc <= init_pc_16 && branchLength >= -LOOKBACK)
 					{
+						//(this was the target + 1: the loop was read from its second byte, and
+						//"ldh a,($41) / bit 1,a / jp nz" passed as a loop without a STAT read)
 						*branchpc = pc;
 						return pc + 3 + branchLength;
 					}
