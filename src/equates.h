@@ -210,6 +210,11 @@ RECENT_TILENUM_SIZE = 128
  FF41_CACHE = Next - 4096
  Next = FF41_CACHE
 
+@what quickhackfinder knows of the game's wait loops (speedhack.c quickhack_t). Save code may run
+@over it: cleanup_ewram and cpu_reset take the hacks out and clear it (speedhack_reset)
+ QUICKHACK_STATE = Next - 56
+ Next = QUICKHACK_STATE
+
 	.if SPEEDHACKS_OLD
  SPEEDHACK_FIND_JR_Z_BUF		= Next - 64
  SPEEDHACK_FIND_JR_NZ_BUF	= SPEEDHACK_FIND_JR_Z_BUF-64
@@ -556,13 +561,13 @@ RECENT_TILENUM_SIZE = 128
  _m_ FF41_handler,4
  _m_ FF41_PC_2,4
  _m_ FF41_handler_2,4
- _m_ FF41_PC_3,4
- _m_ FF41_handler_3,4
- _m_ FF41_PC_4,4
+ _m_ speedhack_pc2,4	@(were FF41_PC_3, FF41_handler_3)
+ _m_ irq_pc,4
+ _m_ FF41_PC_4,4		@(unused, as FF41_handler_6)
  _m_ FF41_handler_4,4
- _m_ FF41_PC_5,4
- _m_ FF41_handler_5,4
- _m_ FF41_PC_6,4
+ _m_ ,4			@(unused: was FF41_PC_5; the next two FF41_handler_5, FF41_PC_6)
+ _m_ speedhack_uses2,4
+ _m_ speedhack_pattern2,4
  _m_ FF41_handler_6,4
  
  _m_ FF44_PC,4

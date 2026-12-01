@@ -286,9 +286,13 @@ extern u8 g_update_border_palette;
 extern u8 _quickhackcount;
 extern u8 _quickhackused;
 extern const u8* _speedhack_pc;
+extern const u8* _speedhack_pc2;
+extern const u8* _irq_pc;
 
 void speedhack_reset(void);
-void install_speedhack(const u8 *speedhack_pc, int isJump);
+void speedhack_unhook(void);
+void install_speedhack(const u8 *speedhack_pc, int flags);	//1: a jump, 2: with the loop's pattern
+void speedhack_swap(void);
 
 #endif
 

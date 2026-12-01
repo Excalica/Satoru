@@ -72,6 +72,8 @@
 #if SPEEDHACKS_NEW
 	global_func install_speedhack
 	global_func speedhack_reset
+	global_func speedhack_unhook
+	global_func speedhack_swap
 	.global _speedhack_pc
 	.global _quickhackused
 	.global _quickhackcounter
@@ -263,6 +265,8 @@ _18x:@	JR *	relative jump
 @----------------------------------------------------------------------------
 	ldrsb r0,[gb_pc],#1
 	add gb_pc,gb_pc,r0
+	cmn r0,#2			@jr $, as in _18
+	andeq cycles,cycles,#CYC_MASK
 	jr_wrapcheck
 _18x_modify:
 	cmp r0,#-4
@@ -342,23 +346,37 @@ _20x_modify:
 	bleq speedhack_check
 fetch12:
 	fetch 12
-speedhack_check:
+speedhack_check:	@a branch back with a hack's offset was taken: if it is of a hack's loop, the rest
+	@of the line goes by at once (the loop only waits). r1,r2 = ?
 	ldr_ r1,speedhack_pc
 	cmp gb_pc,r1
 	beq speedhack_apply
+	ldr_ r1,speedhack_pc2
+	cmp gb_pc,r1
+	beq speedhack_apply2
 speedhack_modify:
 	bx lr
-	@second chance using RAM address (for games that have lots of scattered polling loops)
-	ldrb r2,[r9,#0]
-	cmp r2,#0xFA	@ld a,(nnnn)
-	bxne lr
+	@second chance: a loop that begins with the same 3 bytes as a hack's, for games with
+	@the same short polling loop in many places (Mask of Zorro waits for ($FF91) = 1 so
+	@wherever it wants a delay, Judge Dredd has cp (hl) / jr z,-3 four times in a row)
+	ldrb r2,[r9]
 	ldrb r1,[r9,#1]
-	ldrb r2,[r9,#2]
-	orr r1,r1,r2,lsl#8
-	ldrh_ r12,speedhack_ram_address
-	cmp r1,r12
+	orr r2,r2,r1,lsl#8
+	ldrb r1,[r9,#2]
+	orr r2,r2,r1,lsl#16
+	ldr_ r1,speedhack_ram_address
+	cmp r2,r1
+	beq speedhack_apply
+	ldr_ r1,speedhack_pattern2
+	cmp r2,r1
 	bxne lr
-speedhack_apply:
+speedhack_apply2:	@the second hack: counted on its own, quickhackfinder takes it out if it is
+	and cycles,cycles,#CYC_MASK	@hardly used
+	ldr_ r1,speedhack_uses2
+	add r1,r1,#1
+	str_ r1,speedhack_uses2
+	bx lr
+speedhack_apply:	@the first (and jumps: _C3x)
 	and cycles,cycles,#CYC_MASK
 	mov r1,#1
 	strb_ r1,quickhackused
@@ -1378,7 +1396,9 @@ _C3x:@	JP $nnnn
 @----------------------------------------------------------------------------
 	ldr_ r1,speedhack_pc
 	cmp gb_pc,r1
-	bleq speedhack_3
+	ldrne_ r1,speedhack_pc2
+	cmpne gb_pc,r1
+	bleq speedhack_apply
 #endif
 @----------------------------------------------------------------------------
 _C3:@	JP $nnnn
@@ -1388,13 +1408,6 @@ _C3:@	JP $nnnn
 	orr gb_pc,r0,r1,lsl#8
 	encodePC
 	fetch 16
-#if SPEEDHACKS_NEW
-speedhack_3:
-	and cycles,cycles,#CYC_MASK
-	mov r1,#1
-	strb_ r1,quickhackused
-	bx lr
-#endif
 
 @----------------------------------------------------------------------------
 _C4:@	CALL NZ,$nnnn
@@ -2674,12 +2687,25 @@ run:	@r0=0 to return after frame
 
 
 #if SPEEDHACKS_NEW
-speedhack_reset:
+speedhack_reset:	@no hacks, and nothing known of the game's loops. r0-r3 = ?
+	ldr r1,=QUICKHACK_STATE
+	mov r0,#0
+	mov r2,#14
+0:	str r0,[r1],#4
+	subs r2,r2,#1
+	bne 0b
+	ldr r1,=_speedhack_uses
+	str r0,[r1,#4]			@speedhack_uses2
+speedhack_unhook:	@the opcode handlers as they are without hacks. r0-r3 = ?
+	mov r3,r10			@(called from C too)
 	ldr r10,=GLOBAL_PTR_BASE
 	mov r0,#0
 	str_ r0,speedhack_pc
+	str_ r0,speedhack_pc2
 	strb_ r0,quickhackused
-	strb_ r0,quickhackcounter
+	mvn r1,#0			@no patterns
+	str_ r1,speedhack_ram_address
+	str_ r1,speedhack_pattern2
 	
 	ldr r2,=speedhack_modify
 	ldr r0,speedhack_modify_values+0
@@ -2705,59 +2731,77 @@ speedhack_reset:
 	str r0,[r10,#0xD2 * 4]
 	ldr r0,=_DA
 	str r0,[r10,#0xDA * 4]
+	mov r10,r3
 	bx lr
 speedhack_modify_values:
 	bx lr
 	nop
+speedhack_swap:	@the two hacks change places: the first is the one counted then (from C). r0-r3 = ?
+	ldr r3,=GLOBAL_PTR_BASE
+	ldr r0,[r3,#speedhack_pc]
+	ldr r1,[r3,#speedhack_pc2]
+	str r1,[r3,#speedhack_pc]
+	str r0,[r3,#speedhack_pc2]
+	ldr r0,[r3,#speedhack_ram_address]
+	ldr r1,[r3,#speedhack_pattern2]
+	str r1,[r3,#speedhack_ram_address]
+	str r0,[r3,#speedhack_pattern2]
+	bx lr
 	
 install_speedhack:
 	mov r11,r11
-	@r0 = speedhack_pc
-	cmp r1,#0
+	@r0 = PC after the loop's branch (or after a jump's opcode), r1 = bit 0: it is a jump, bit 1:
+	@the loop's pattern counts. Its loop becomes the first of the two hacks (speedhack_pc, its
+	@pattern) and the first the second, unless it is the first's already (another branch of
+	@it). Each kind of branch has one offset to look for (_20x_modify ...): the last one put
+	@counts. r0-r3,r12 = ?
+	stmfd sp!,{r10,lr}
+	ldr r10,=GLOBAL_PTR_BASE
+	mov lr,r1
+	tst r1,#1
 	mov r1,r0
-	stmfd sp!,{lr}
-	bl speedhack_reset
-	adr lr,0f
 	bne speedhack_jumps
-	ldrb r0,[r1,#-2]
+	ldrb r0,[r1,#-2]		@the branch: 18, 20, 28, 30, 38
 	ldrsb r2,[r1,#-1]
-	add r12,r1,r2
-	str_ r12,speedhack_pc
+	add r12,r1,r2			@the loop's first instruction
 	and r2,r2,#0xFF
 	rsb r2,r2,#0x100
-	
-	@new code: speedhacks with RAM values if first instruction is FA, and branch length is 8 or less
-	cmp r2,#0x09
-	bgt 1f
+	sub r3,r0,#0x18
+	tst r3,#0xC7
+	bne 0f
+	cmp r3,#0x20
+	bhi 0f
+	adr r1,speedhack_branches
+	add r3,r1,r3
+	ldr r1,[r3,#4]			@its hack handler
+	ldr r3,[r3]			@where its offset goes
+	strb r2,[r3]
+	str r1,[r10,r0,lsl#2]
+	@the loop's pattern for the second chance of speedhack_check: its first 3 bytes, for a
+	@loop of 6 bytes or less (at most one of them is not in the 3 or the branch), or of 9
+	@if it begins with ld a,(nnnn), as before
 	ldrb r1,[r12]
 	cmp r1,#0xFA
-	bne 1f
-	@ldrb_ r1,speedhack_mode
-	@tst r1,#0x01
-	@beq 1f
-	
-	ldrb r1,[r12,#1]
-	ldrb r12,[r12,#2]
-	orr r1,r1,r12,lsl#8
-	strh_ r1,speedhack_ram_address
-	ldr r1,=speedhack_modify
-	ldr r12,speedhack_modify_values+4
-	str r12,[r1]
-	
-1:	
-	cmp r0,#0x18  @jr
-	beq speedhack_jr  
-	cmp r0,#0x20  @jr nz
-	beq speedhack_jrnz
-	cmp r0,#0x28  @jr z
-	beq speedhack_jrz
-	cmp r0,#0x30  @jr nc
-	beq speedhack_jrnc
-	cmp r0,#0x38  @jr c
-	beq speedhack_jrc
+	moveq r3,#0x09
+	movne r3,#0x06
+	cmp r2,r3
+	mvngt r1,#0
+	ldrleb r3,[r12,#1]
+	orrle r1,r1,r3,lsl#8
+	ldrleb r3,[r12,#2]
+	orrle r1,r1,r3,lsl#16
+	tst lr,#2
+	mvneq r1,#0
+	bl speedhack_slot
+0:
+	ldmfd sp!,{r10,lr}
 	bx lr
 speedhack_jumps:
-	str_ r1,speedhack_pc
+	mov r12,r1
+	mvn r1,#0
+	bl speedhack_slot
+	mov r1,r12
+	adr lr,0b
 	ldrb r0,[r1,#-1]
 	cmp r0,#0xC2
 	beq speedhack_jpnz
@@ -2769,39 +2813,31 @@ speedhack_jumps:
 	beq speedhack_jpnc
 	cmp r0,#0xDA
 	beq speedhack_jpc
-0:
-	ldmfd sp!,{lr}
+	b 0b
+speedhack_slot:	@r12 = the PC kept for the hack, r1 = its loop's pattern or -1. r2,r3 = ?
+	ldr_ r3,speedhack_pc
+	cmp r3,r12
+	beq 1f
+	str_ r3,speedhack_pc2
+	str_ r12,speedhack_pc
+	ldr_ r3,speedhack_ram_address
+	str_ r3,speedhack_pattern2
+	str_ r1,speedhack_ram_address
+	b 2f
+1:	cmn r1,#1			@(the first already: its pattern stays if this branch has none)
+	beq 2f
+	str_ r1,speedhack_ram_address
+2:	ldr_ r3,speedhack_ram_address	@the second chance is on while there is a pattern
+	ldr_ r2,speedhack_pattern2
+	and r3,r3,r2
+	cmn r3,#1
+	ldreq r3,speedhack_modify_values+0
+	ldrne r3,speedhack_modify_values+4
+	ldr r2,=speedhack_modify
+	str r3,[r2]
 	bx lr
-speedhack_jr:
-	ldr r0,=_18x_modify
-	strb r2,[r0]
-	ldr r0,=_18x
-	str r0,[r10,#0x18*4]
-	bx lr
-speedhack_jrnz:
-	ldr r0,=_20x_modify
-	strb r2,[r0]
-	ldr r0,=_20x
-	str r0,[r10,#0x20*4]
-	bx lr
-speedhack_jrz:
-	ldr r0,=_28x_modify
-	strb r2,[r0]
-	ldr r0,=_28x
-	str r0,[r10,#0x28*4]
-	bx lr
-speedhack_jrnc:
-	ldr r0,=_30x_modify
-	strb r2,[r0]
-	ldr r0,=_30x
-	str r0,[r10,#0x30*4]
-	bx lr
-speedhack_jrc:
-	ldr r0,=_38x_modify
-	strb r2,[r0]
-	ldr r0,=_38x
-	str r0,[r10,#0x38*4]
-	bx lr
+speedhack_branches:
+	.word _18x_modify,_18x,_20x_modify,_20x,_28x_modify,_28x,_30x_modify,_30x,_38x_modify,_38x
 
 speedhack_jp:
 	ldr r0,=_C3x

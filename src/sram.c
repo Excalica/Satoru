@@ -2057,6 +2057,9 @@ void cleanup_ewram()
 		extern void ff41_cache_clear(void);
 		ff41_cache_clear();	//the STAT polling loops seen (FF41_CACHE) may have been overwritten
 	}
+#if SPEEDHACKS_NEW
+	speedhack_reset();	//and what quickhackfinder knows of the game's wait loops (QUICKHACK_STATE)
+#endif
 
 	//check EWRAM canaries and rebuild tables
 	if (ewram_canary_1 != 0xDEADBEEF)

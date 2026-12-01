@@ -4,6 +4,7 @@
 	#include "gbz80mac.h"
 	
 	.global MULTIBOOT_LIMIT
+	.global QUICKHACK_STATE
 	
 	#include "gbz80.s"
 	#include "timeout.s"

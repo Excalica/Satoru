@@ -7401,14 +7401,16 @@ _FF41_PC: 			.word 0		@the polling loop of the last STAT read (FF41_R_look_at_to
 _FF41_handler:		.word 0
 _FF41_PC_2:			.word 0		@the one added before it
 _FF41_handler_2:	.word 0
-_FF41_PC_3:			.word 0		@_3 to _6: unused (the list of 6 before FF41_CACHE)
-_FF41_handler_3:	.word 0
-_FF41_PC_4:			.word 0
-_FF41_handler_4:	.word 0
-_FF41_PC_5:			.word 0
-_FF41_handler_5:	.word 0
-_FF41_PC_6:			.word 0
-_FF41_handler_6:	.word 0
+	.global _speedhack_pc2
+	.global _irq_pc
+_speedhack_pc2:		.word 0		@the wait loop found before speedhack_pc's (gbz80.s install_speedhack)
+_irq_pc:			.word 0		@PC at which the last interrupt was taken (timeout.s doIRQ), for quickhackfinder
+	.word 0,0			@unused (FF41_PC_4, FF41_handler_4 of the list of 6 before FF41_CACHE)
+_speedhack_uses:
+	.word 0				@(unused)
+	.word 0				@speedhack_uses2: times the second hack ended a line since quickhack_frame
+	.word -1			@speedhack_pattern2: the second's loop for the second chance (gbz80.s)
+_FF41_handler_6:	.word 0		@unused (the last of the list of 6 before FF41_CACHE)
 
 _FF44_PC:
 	.word 0

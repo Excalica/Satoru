@@ -184,32 +184,11 @@ line144: @------------------------
 #if SPEEDHACKS_NEW
 	@quick hack finder code
 	
-	@quick hack finder used?
-	ldrb_ r0,quickhackused
-	movs r0,r0
-	bne 0f
-	@increment counter
-	ldrb_ r0,quickhackcounter
-	adds r0,r0,#1
+	ldrb_ r0,quickhackcounter	@every 3rd or 4th frame: quickhack_frame (ROM)
+	add r0,r0,#1
 	strb_ r0,quickhackcounter
-	cmp r0,#8
-	@under 8, don't search
-	blt 1f
-	stmfd sp!,{r3}
-
-	adr_ r0,cpuregs
-	stmia r0,{gb_flg-gb_pc,gb_sp}
-	
-	mov r0,gb_pc
-	ldr_ r1,lastbank
-	blx_long quickhackfinder
-	ldmfd sp!,{r3}
-0:	
-	@if quick hack finder was called, or hack was used, reset counter to 0
-	mov r0,#0
-	strb_ r0,quickhackcounter
-	strb_ r0,quickhackused
-1:
+	tst r0,#3
+	bleq_long quickhack_frame
 #endif	
 	ldrb_ r0,doubletimer_
 	tst r0,#1
@@ -778,6 +757,7 @@ irqGBZ80_nothalt:
 
 doIRQ:
 	strb_ r1,gb_if
+	str_ gb_pc,irq_pc		@for quickhackfinder: a game waiting in a loop is taken from it here
 	ldr_ r0,lastbank
 	sub r0,gb_pc,r0
 	mov gb_pc,r2			@get IRQ vector
@@ -792,6 +772,26 @@ doIRQ_pushed:
 	.ltorg
 
 .pushsection .text
+#if SPEEDHACKS_NEW
+@----------------------------------------------------------------------------
+quickhack_frame:	@from line144, every 3rd or 4th frame: quickhackfinder (speedhack.c) gets what use the
+	@hacks were in these frames, takes out what is not worth its cost and looks for wait
+	@loops where the CPU is and where the last interrupt was taken. r0-r2,r12 = ?
+@----------------------------------------------------------------------------
+	mov r0,#0
+	stmfd sp!,{r3,lr}
+	adr_ r1,cpuregs
+	stmia r1,{gb_flg-gb_pc,gb_sp}
+	ldrb_ r2,quickhackused		@the first was used
+	ldr_ r3,speedhack_uses2
+	strb_ r0,quickhackused
+	str_ r0,speedhack_uses2
+	mov r0,gb_pc
+	ldr_ r1,lastbank
+	blx_long quickhackfinder
+	strb_ r0,quickhackcounter	@0: again in 4 frames, 1: in 3
+	ldmfd sp!,{r3,pc}
+#endif
 @----------------------------------------------------------------------------
 frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_wait is set
 @----------------------------------------------------------------------------
