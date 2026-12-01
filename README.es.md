@@ -26,7 +26,7 @@ perfecta al píxel no es un objetivo.
   eso el reloj salta en cada inicio).
 - **`tools/satorusave.py`** transfiere partidas entre el guardado de GBA de Satoru y partidas normales de
   Game Boy (cartuchos reales, EverDrive GB, emuladores), incluido el reloj MBC3 en los cartuchos que lo
-  tienen (bloque de 48 bytes en el formato de BGB/VBA-M/mGBA). El programa ROM builder hace lo mismo en una
+  tienen (bloque de 48 bytes en el formato de BGB/VBA-M/mGBA). El programa Satoru-Multi-Patcher hace lo mismo en una
   ventana (pestaña *Saves*).
 - **Cartuchos repro sin pila**: el build aparte `satoru_batteryless_carts.gba` guarda la SRAM de la GBA
   también en la flash ROM del cartucho y la copia de vuelta al encender. Escribe al abrir y cerrar el menú
@@ -2240,10 +2240,10 @@ Una ROM jugable es el emulador con una ROM de Game Boy añadida al final:
 
 En Windows: `copy /b satoru.gba + game.gbc game.gba`.
 
-Sin línea de comandos: el programa ROM builder (Windows con ventana, Linux y macOS; en las descargas de cada
+Sin línea de comandos: Satoru-Multi-Patcher, el programa que se llamaba ROM builder (Windows con ventana, Linux y macOS; en las descargas de cada
 versión) crea la ROM, también con varios juegos y nombres con espacios. También parchea ROMs (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod; un segundo parche encima, p. ej. la
 traducción de un hack) y convierte partidas entre Satoru y otros emuladores, flash carts y lectores de cartuchos.
-Detalles: [tools/rombuilder/README.md](tools/rombuilder/README.md).
+Detalles: [tools/multipatcher/README.md](tools/multipatcher/README.md).
 
 `make` también lo hace, incluso para varios juegos con un menú de selección:
 
@@ -2290,7 +2290,7 @@ La herramienta necesita la ROM del juego y crea `SATORU.sav.bak` al importar (co
 en su lugar un archivo nuevo). En cartuchos con reloj, la exportación escribe también el bloque del reloj y
 la importación lo adopta (`--no-clock` lo desactiva).
 
-Sin Python: la pestaña *Saves* del programa ROM builder hace lo mismo.
+Sin Python: la pestaña *Saves* de Satoru-Multi-Patcher hace lo mismo.
 
 ## Pruebas
 

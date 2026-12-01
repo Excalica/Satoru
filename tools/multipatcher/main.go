@@ -1,16 +1,16 @@
-// Satoru ROM Builder, the program. On Windows it opens a window with the three steps (the Satoru
+// Satoru-Multi-Patcher, the program. On Windows it opens a window with the three steps (the Satoru
 // file, the game or games, where to save), each explained there; files given as arguments or
 // dropped on the .exe or the window are filled in. With -o, and on other systems, it works from
 // the arguments alone: the Satoru build and the games are told apart by their headers.
 //
-//	satoru-rom-builder.exe [satoru.gba] [game.gbc ...]          the window (Windows)
-//	satoru-rom-builder satoru.gba game.gbc [more.gb ...] -o out.gba
+//	satoru-multi-patcher.exe [satoru.gba] [game.gbc ...]          the window (Windows)
+//	satoru-multi-patcher satoru.gba game.gbc [more.gb ...] -o out.gba
 //
 // The window's other two tabs patch a ROM (IPS, BPS, UPS; patch.go) and convert battery saves
 // (save.go); without a window they are the arguments "patch" and "save" (tools.go):
 //
-//	satoru-rom-builder patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header]
-//	satoru-rom-builder save list|export|import ...
+//	satoru-multi-patcher patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header]
+//	satoru-multi-patcher save list|export|import ...
 //
 // Build: go build (for Windows from anywhere: GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui").
 // Without Windows there are no dialogs, only the arguments.
@@ -21,8 +21,9 @@ import (
 	"os"
 )
 
-// version is set by build.sh (-X main.version=v0.33.0); a plain go build says "dev".
-var version = "dev"
+// version is the program's own version, not the emulator's: build.sh reads it from this line for the
+// file names and the details Windows shows.
+var version = "1.0"
 
 type texts struct {
 	title, pickEmu, pickGames, pickOut                           string
@@ -36,7 +37,7 @@ type texts struct {
 }
 
 var en = texts{
-	title:     "Satoru ROM Builder",
+	title:     "Satoru-Multi-Patcher",
 	pickEmu:   "Choose the Satoru file (for example satoru_v0.32.0_superchis.gba)",
 	pickGames: "Choose the Game Boy ROM (several: a selection menu)",
 	pickOut:   "Save the finished ROM as",
@@ -54,7 +55,7 @@ var en = texts{
 	twoEmu:    "Two of the files are Satoru builds:\n\n%s\n%s\n\nGive one.",
 	exists:    "%s\n\nexists already. Replace it?",
 	what:      "%s\n\nis neither a Satoru build nor a Game Boy ROM.",
-	usage:     "usage: satoru-rom-builder satoru.gba game.gbc [more.gb ...] [-o out.gba]\n",
+	usage:     "usage: satoru-multi-patcher satoru.gba game.gbc [more.gb ...] [-o out.gba]\n",
 
 	intro:     "Makes a playable GBA ROM from Satoru and your Game Boy game. Choose the two files below, then press \"Create ROM\". You can also drop the files on this window.",
 	h1:        "1.  Satoru (the emulator)",
@@ -84,7 +85,7 @@ var en = texts{
 }
 
 var de = texts{
-	title:     "Satoru ROM Builder",
+	title:     "Satoru-Multi-Patcher",
 	pickEmu:   "Satoru-Datei auswählen (zum Beispiel satoru_v0.32.0_superchis.gba)",
 	pickGames: "Game-Boy-ROM auswählen (mehrere: Auswahlmenü)",
 	pickOut:   "Fertige ROM speichern unter",
@@ -102,7 +103,7 @@ var de = texts{
 	twoEmu:    "Zwei der Dateien sind Satoru-Builds:\n\n%s\n%s\n\nGib nur einen an.",
 	exists:    "%s\n\ngibt es schon. Ersetzen?",
 	what:      "%s\n\nist weder ein Satoru-Build noch eine Game-Boy-ROM.",
-	usage:     "Aufruf: satoru-rom-builder satoru.gba spiel.gbc [mehr.gb ...] [-o aus.gba]\n",
+	usage:     "Aufruf: satoru-multi-patcher satoru.gba spiel.gbc [mehr.gb ...] [-o aus.gba]\n",
 
 	intro:     "Erstellt aus Satoru und deinem Game-Boy-Spiel eine spielbare GBA-ROM. Wähle unten die beiden Dateien und drücke dann \"ROM erstellen\". Du kannst die Dateien auch auf dieses Fenster ziehen.",
 	h1:        "1.  Satoru (der Emulator)",

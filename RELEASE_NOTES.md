@@ -9,7 +9,7 @@
 ### Next version (not released yet)
 
 **New**
-- **ROM builder** (program for Windows, Linux, macOS), now with tabs:
+- **Satoru-Multi-Patcher 1.0**: the ROM builder under a new name and with a version number of its own (program for Windows, Linux, macOS; the files are called `satoru-multi-patcher_1.0_...`), now with tabs:
   - *Patch ROM*: applies IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA and N64), RUP, PPF and Paper Mario Star Rod patches, optionally a second one on top (e.g. the translation of a hack); corrects the Game Boy header checksums afterwards.
   - *Saves*: moves a game's save between Satoru and plain saves (emulators, EverDrive GB, cartridge readers, Goomba), like `tools/satorusave.py`.
   - A size limit per patch format, changeable in an *Advanced mode* with a warning.
@@ -19,7 +19,7 @@
 - **Game code `SATR` in every build** (before: `GMBC`, Goomba Color's code, and `RTCX` in the EverDrive build). The separate EverDrive test build with `SATR` is gone. Where an emulator or a flash cart is told the save type by game code (mGBA: `[override.GMBC]`), the entry now needs `SATR`. `make GAMECODE=XXXX` still builds with a code of your own.
 
 **Removed**
-- The browser page of the ROM builder (`satoru-rom-builder.html`): the ROM builder program does all it did and more.
+- The browser page of the ROM builder (`satoru-rom-builder.html`): Satoru-Multi-Patcher does all it did and more.
 
 **Fixed**
 - The *Pea Soup* palette fell back to greyscale at the next start of the game (issue #1).
@@ -499,7 +499,7 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 ### Nächste Version (noch nicht veröffentlicht)
 
 **Neu**
-- **ROM Builder** (Programm für Windows, Linux, macOS), jetzt mit Reitern:
+- **Satoru-Multi-Patcher 1.0**: der ROM Builder unter neuem Namen und mit eigener Versionsnummer (Programm für Windows, Linux, macOS; die Dateien heißen `satoru-multi-patcher_1.0_...`), jetzt mit Reitern:
   - *ROM patchen*: wendet Patches in IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA und N64), RUP, PPF und Paper Mario Star Rod an, auf Wunsch einen zweiten obendrauf (etwa die Übersetzung eines Hacks); korrigiert danach die Prüfsummen im Game-Boy-Header.
   - *Spielstände*: bringt den Spielstand eines Spiels zwischen Satoru und normalen Spielständen hin und her (Emulatoren, EverDrive GB, Modul-Lesegeräte, Goomba), wie `tools/satorusave.py`.
   - Eine Größengrenze je Patch-Format, änderbar im *Fortgeschrittenenmodus* mit Warnung.
@@ -509,7 +509,7 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
 - **Spielcode `SATR` in jedem Build** (bisher: `GMBC`, der Code von Goomba Color, und `RTCX` im EverDrive-Build). Den eigenen EverDrive-Testbuild mit `SATR` gibt es nicht mehr. Wo ein Emulator oder eine Flashkarte den Speichertyp über den Spielcode erfährt (mGBA: `[override.GMBC]`), braucht der Eintrag jetzt `SATR`. `make GAMECODE=XXXX` baut weiterhin mit einem eigenen Code.
 
 **Entfernt**
-- Die Browser-Seite des ROM Builders (`satoru-rom-builder.html`): Das ROM-Builder-Programm kann alles, was sie konnte, und mehr.
+- Die Browser-Seite des ROM Builders (`satoru-rom-builder.html`): Der Satoru-Multi-Patcher kann alles, was sie konnte, und mehr.
 
 **Behoben**
 - Die Palette *Pea Soup* fiel beim nächsten Start des Spiels auf Graustufen zurück (Issue #1).
@@ -989,7 +989,7 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 ### Próxima versión (aún no publicada)
 
 **Novedades**
-- **ROM builder** (programa para Windows, Linux, macOS), ahora con pestañas:
+- **Satoru-Multi-Patcher 1.0**: el ROM builder con nuevo nombre y número de versión propio (programa para Windows, Linux, macOS; los archivos se llaman `satoru-multi-patcher_1.0_...`), ahora con pestañas:
   - *Patch ROM*: aplica parches IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA y N64), RUP, PPF y Paper Mario Star Rod, si se quiere un segundo encima (p. ej. la traducción de un hack); después corrige las sumas de comprobación de la cabecera de Game Boy.
   - *Saves*: lleva la partida de un juego entre Satoru y partidas normales (emuladores, EverDrive GB, lectores de cartuchos, Goomba), como `tools/satorusave.py`.
   - Un límite de tamaño por formato de parche, modificable en el *Advanced mode* con aviso.
@@ -999,7 +999,7 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
 - **Código de juego `SATR` en todos los builds** (antes: `GMBC`, el código de Goomba Color, y `RTCX` en el build EverDrive). El build de prueba EverDrive aparte con `SATR` ya no existe. Donde un emulador o un cartucho flash recibe el tipo de guardado por el código de juego (mGBA: `[override.GMBC]`), la entrada necesita ahora `SATR`. `make GAMECODE=XXXX` sigue compilando con un código propio.
 
 **Eliminado**
-- La página para el navegador del ROM builder (`satoru-rom-builder.html`): el programa ROM builder hace todo lo que hacía y más.
+- La página para el navegador del ROM builder (`satoru-rom-builder.html`): Satoru-Multi-Patcher hace todo lo que hacía y más.
 
 **Corregido**
 - La paleta *Pea Soup* volvía a escala de grises al siguiente inicio del juego (issue #1).
@@ -1479,7 +1479,7 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 ### Prochaine version (pas encore publiée)
 
 **Nouveau**
-- **ROM builder** (programme pour Windows, Linux, macOS), désormais avec des onglets :
+- **Satoru-Multi-Patcher 1.0** : le ROM builder sous un nouveau nom et avec son propre numéro de version (programme pour Windows, Linux, macOS ; les fichiers s'appellent `satoru-multi-patcher_1.0_...`), désormais avec des onglets :
   - *Patch ROM* : applique les patchs IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA et N64), RUP, PPF et Paper Mario Star Rod, au besoin un second par-dessus (p. ex. la traduction d'un hack) ; corrige ensuite les sommes de contrôle de l'en-tête Game Boy.
   - *Saves* : transfère la sauvegarde d'un jeu entre Satoru et des sauvegardes ordinaires (émulateurs, EverDrive GB, lecteurs de cartouches, Goomba), comme `tools/satorusave.py`.
   - Une taille maximale par format de patch, modifiable dans l'*Advanced mode* avec avertissement.
@@ -1489,7 +1489,7 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
 - **Code de jeu `SATR` dans tous les builds** (avant : `GMBC`, le code de Goomba Color, et `RTCX` dans le build EverDrive). Le build de test EverDrive séparé avec `SATR` n'existe plus. Là où un émulateur ou une cartouche flash reçoit le type de sauvegarde par le code de jeu (mGBA : `[override.GMBC]`), l'entrée a maintenant besoin de `SATR`. `make GAMECODE=XXXX` compile toujours avec un code à soi.
 
 **Supprimé**
-- La page pour navigateur du ROM builder (`satoru-rom-builder.html`) : le programme ROM builder fait tout ce qu'elle faisait, et plus.
+- La page pour navigateur du ROM builder (`satoru-rom-builder.html`) : Satoru-Multi-Patcher fait tout ce qu'elle faisait, et plus.
 
 **Corrigé**
 - La palette *Pea Soup* revenait aux niveaux de gris au démarrage suivant du jeu (issue #1).
@@ -1969,7 +1969,7 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 ### Prossima versione (non ancora pubblicata)
 
 **Novità**
-- **ROM builder** (programma per Windows, Linux, macOS), ora con schede:
+- **Satoru-Multi-Patcher 1.0**: il ROM builder con un nuovo nome e un numero di versione proprio (programma per Windows, Linux, macOS; i file si chiamano `satoru-multi-patcher_1.0_...`), ora con schede:
   - *Patch ROM*: applica patch IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA e N64), RUP, PPF e Paper Mario Star Rod, se serve una seconda sopra (ad es. la traduzione di un hack); poi corregge le somme di controllo dell'intestazione Game Boy.
   - *Saves*: sposta il salvataggio di un gioco tra Satoru e salvataggi normali (emulatori, EverDrive GB, lettori di cartucce, Goomba), come `tools/satorusave.py`.
   - Un limite di dimensione per formato di patch, modificabile nell'*Advanced mode* con avviso.
@@ -1979,7 +1979,7 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
 - **Codice gioco `SATR` in tutti i build** (prima: `GMBC`, il codice di Goomba Color, e `RTCX` nel build EverDrive). Il build di test EverDrive separato con `SATR` non c'è più. Dove un emulatore o una flash cart riceve il tipo di salvataggio dal codice gioco (mGBA: `[override.GMBC]`), la voce ora richiede `SATR`. `make GAMECODE=XXXX` compila ancora con un codice proprio.
 
 **Rimosso**
-- La pagina per il browser del ROM builder (`satoru-rom-builder.html`): il programma ROM builder fa tutto ciò che faceva, e di più.
+- La pagina per il browser del ROM builder (`satoru-rom-builder.html`): Satoru-Multi-Patcher fa tutto ciò che faceva, e di più.
 
 **Corretto**
 - La palette *Pea Soup* tornava in scala di grigi al successivo avvio del gioco (issue #1).

@@ -1,4 +1,4 @@
-// Satoru ROM Builder: makes a playable GBA ROM, a Satoru build followed by Game Boy ROMs, as
+// Satoru-Multi-Patcher: makes a playable GBA ROM, a Satoru build followed by Game Boy ROMs, as
 // "copy /b satoru.gba + game.gbc game.gba" and "make game.gbc" do (Makefile, romfile). This file is
 // the part that does not depend on the system: what a Satoru build and a Game Boy ROM look like,
 // and how they are joined.

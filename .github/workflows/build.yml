@@ -60,8 +60,9 @@ jobs:
           files: out/*.gba
           generate_release_notes: true
 
-  # The ROM builder (tools/rombuilder): one program per system, on a tag added to the same release.
-  rombuilder:
+  # Satoru-Multi-Patcher (tools/multipatcher; it has its own version, in main.go): one program per system, on a
+  # tag added to the same release.
+  multipatcher:
     needs: build                  # after build: only one job creates a new release
     runs-on: ubuntu-latest
     permissions:
@@ -81,15 +82,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y binutils-mingw-w64-x86-64 zip
-          tools/rombuilder/build.sh "$NAME" out
+          tools/multipatcher/build.sh out
 
-      # Signing the .exe goes here, once there is a certificate: sign out/satoru-rom-builder.exe,
-      # then pack it again (zip -j out/satoru-rom-builder_${NAME}_windows.zip out/satoru-rom-builder.exe).
+      # Signing the .exe goes here, once there is a certificate: sign out/satoru-multi-patcher.exe,
+      # then pack it again (zip -j out/satoru-multi-patcher_VERSION_windows.zip out/satoru-multi-patcher.exe).
       # Until then Windows shows "unknown publisher" on the first start.
 
       - uses: actions/upload-artifact@v4
         with:
-          name: satoru-rom-builder
+          name: satoru-multi-patcher
           path: |
             out/*.zip
             out/*.tar.gz

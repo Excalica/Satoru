@@ -353,7 +353,7 @@ func themed() {
 <dependency><dependentAssembly><assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls"
  version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/>
 </dependentAssembly></dependency></assembly>`
-	f, err := os.CreateTemp("", "satoru-rom-builder-*.manifest")
+	f, err := os.CreateTemp("", "satoru-multi-patcher-*.manifest")
 	if err != nil {
 		return
 	}
@@ -701,7 +701,7 @@ func window(args []string) int {
 	}
 	font, bold = newFont(^uintptr(14), 400), newFont(^uintptr(15), 700) // -15, -16 pixels
 
-	className := u16("SatoruRomBuilder")
+	className := u16("SatoruMultiPatcher")
 	cursor, _, _ := loadCursor.Call(0, 32512) // IDC_ARROW
 	// The program's own icon (resource 1, linked in by build.sh); Windows picks the small size from
 	// it. A plain go build has no resources and shows the system's.
@@ -725,7 +725,7 @@ func window(args []string) int {
 	if x < 0 || y < 0 {
 		x, y = 0, 0
 	}
-	mainWnd, _, _ = createWindow.Call(wsExAcceptFiles, uintptr(unsafe.Pointer(className)), uintptr(unsafe.Pointer(u16(t.title))),
+	mainWnd, _, _ = createWindow.Call(wsExAcceptFiles, uintptr(unsafe.Pointer(className)), uintptr(unsafe.Pointer(u16(t.title+" "+version))),
 		wsMain, uintptr(x), uintptr(y), uintptr(w), uintptr(h), 0, 0, instance, 0)
 	if mainWnd == 0 {
 		return 1

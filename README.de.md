@@ -26,7 +26,7 @@ Pixelgenaue Darstellung ist kein Ziel.
   (die Uhr springt deshalb bei jedem Start).
 - **`tools/satorusave.py`** überträgt Spielstände zwischen dem GBA-Spielstand und normalen
   Game-Boy-Spielständen (echte Module, EverDrive GB, Emulatoren), bei Modulen mit Uhr einschließlich der
-  MBC3-Uhr (48-Byte-Block nach BGB/VBA-M/mGBA-Format). Das ROM-Builder-Programm macht dasselbe im Fenster
+  MBC3-Uhr (48-Byte-Block nach BGB/VBA-M/mGBA-Format). Der Satoru-Multi-Patcher macht dasselbe im Fenster
   (Reiter *Spielstände*).
 - **Repro-Module ohne Batterie**: der eigene Build `satoru_batteryless_carts.gba` legt das GBA-SRAM
   zusätzlich im Flash-ROM des Moduls ab und kopiert es beim Einschalten zurück. Er schreibt beim Öffnen und
@@ -2235,10 +2235,10 @@ Ein spielbares ROM ist der Emulator mit angehängtem Game-Boy-ROM:
 
 Unter Windows: `copy /b satoru.gba + spiel.gbc spiel.gba`.
 
-Ohne Kommandozeile: Das ROM-Builder-Programm (Windows mit Fenster, Linux und macOS; bei den Release-Downloads)
+Ohne Kommandozeile: Der Satoru-Multi-Patcher, das bisherige ROM-Builder-Programm (Windows mit Fenster, Linux und macOS; bei den Release-Downloads)
 baut die ROM, auch mit mehreren Spielen und Namen mit Leerzeichen. Es patcht auch ROMs (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod; ein zweiter Patch obendrauf, etwa die
 Übersetzung eines Hacks) und wandelt Spielstände zwischen Satoru und anderen Emulatoren, Flash-Modulen und
-Modul-Lesegeräten um. Details: [tools/rombuilder/README.md](tools/rombuilder/README.md).
+Modul-Lesegeräten um. Details: [tools/multipatcher/README.md](tools/multipatcher/README.md).
 
 `make` erledigt das ebenfalls, auch für mehrere Spiele mit Auswahlmenü:
 
@@ -2283,7 +2283,7 @@ Das Werkzeug braucht das ROM des Spiels und legt beim Import `SATORU.sav.bak` an
 schreibt er stattdessen eine neue Datei). Bei Modulen mit Uhr schreibt der Export den Uhr-Block mit, der
 Import übernimmt ihn (`--no-clock` schaltet das ab).
 
-Ohne Python: Der Reiter *Spielstände* des ROM-Builder-Programms macht dasselbe.
+Ohne Python: Der Reiter *Spielstände* des Satoru-Multi-Patchers macht dasselbe.
 
 ## Testen
 

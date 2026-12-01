@@ -80,7 +80,7 @@ var enTools = toolTexts{
 	lBad:         "%s: \"%s\" is not a limit. Enter a whole number of MB from 1 to %d.",
 	lDone:        "The limits are in use. Changed: %s.",
 	lResetDone:   "The standard limits are in use.",
-	pUsage:       "usage: satoru-rom-builder patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header] [--max-size MB]\n",
+	pUsage:       "usage: satoru-multi-patcher patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header] [--max-size MB]\n",
 
 	sIntro:         "Moves a Game Boy save between Satoru and everything else: emulators (.sav, .srm, with or without clock data), the EverDrive GB, cartridge readers, and GBA saves of Goomba.",
 	sIn:            "Into Satoru",
@@ -136,9 +136,9 @@ var enTools = toolTexts{
 	sListLine:      "\n  %-10s %-16s %5d bytes  %08x%s",
 	sLive:          "  (live copy is newer)",
 	sKinds:         "state,save,config",
-	sUsage: "usage: satoru-rom-builder save list satoru.sav\n" +
-		"       satoru-rom-builder save export satoru.sav game.gbc out.sav [--no-clock]\n" +
-		"       satoru-rom-builder save import satoru.sav game.gbc in.sav [-o new.sav] [--no-clock] [--delete-states] [--new-size 32]\n",
+	sUsage: "usage: satoru-multi-patcher save list satoru.sav\n" +
+		"       satoru-multi-patcher save export satoru.sav game.gbc out.sav [--no-clock]\n" +
+		"       satoru-multi-patcher save import satoru.sav game.gbc in.sav [-o new.sav] [--no-clock] [--delete-states] [--new-size 32]\n",
 }
 
 var deTools = toolTexts{
@@ -184,7 +184,7 @@ var deTools = toolTexts{
 	lBad:         "%s: \"%s\" ist kein Limit. Gib eine ganze Zahl von 1 bis %d MB ein.",
 	lDone:        "Die Limits gelten jetzt. Geändert: %s.",
 	lResetDone:   "Es gelten die Standardlimits.",
-	pUsage:       "Aufruf: satoru-rom-builder patch rom.gbc patch.ips [zweiter.ips] [-o aus.gbc] [--keep-header] [--max-size MB]\n",
+	pUsage:       "Aufruf: satoru-multi-patcher patch rom.gbc patch.ips [zweiter.ips] [-o aus.gbc] [--keep-header] [--max-size MB]\n",
 
 	sIntro:         "Bringt einen Game-Boy-Spielstand von und zu Satoru: Emulatoren (.sav, .srm, mit oder ohne Uhrdaten), EverDrive GB, Modul-Auslesegeräte und GBA-Spielstände von Goomba.",
 	sIn:            "Nach Satoru",
@@ -240,9 +240,9 @@ var deTools = toolTexts{
 	sListLine:      "\n  %-10s %-16s %5d Bytes  %08x%s",
 	sLive:          "  (aktive Kopie ist neuer)",
 	sKinds:         "Savestate,Spielstand,Einstellungen",
-	sUsage: "Aufruf: satoru-rom-builder save list satoru.sav\n" +
-		"        satoru-rom-builder save export satoru.sav spiel.gbc aus.sav [--no-clock]\n" +
-		"        satoru-rom-builder save import satoru.sav spiel.gbc ein.sav [-o neu.sav] [--no-clock] [--delete-states] [--new-size 32]\n",
+	sUsage: "Aufruf: satoru-multi-patcher save list satoru.sav\n" +
+		"        satoru-multi-patcher save export satoru.sav spiel.gbc aus.sav [--no-clock]\n" +
+		"        satoru-multi-patcher save import satoru.sav spiel.gbc ein.sav [-o neu.sav] [--no-clock] [--delete-states] [--new-size 32]\n",
 }
 
 var tt = &enTools

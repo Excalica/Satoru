@@ -27,7 +27,7 @@ perfetto al pixel non è un obiettivo.
   spegnimento (quindi l'orologio salta a ogni avvio).
 - **`tools/satorusave.py`** trasferisce i salvataggi tra il salvataggio GBA di Satoru e normali salvataggi
   Game Boy (cartucce reali, EverDrive GB, emulatori), incluso l'orologio MBC3 per le cartucce che ne hanno
-  uno (blocco da 48 byte nel formato BGB/VBA-M/mGBA). Il programma ROM builder fa lo stesso in una finestra
+  uno (blocco da 48 byte nel formato BGB/VBA-M/mGBA). Il programma Satoru-Multi-Patcher fa lo stesso in una finestra
   (scheda *Saves*).
 - **Cartucce repro senza batteria**: il build separato `satoru_batteryless_carts.gba` tiene la SRAM della
   GBA anche nella flash ROM della cartuccia e la ricopia all'accensione. Scrive all'apertura e alla chiusura
@@ -2239,10 +2239,10 @@ Una ROM giocabile è l'emulatore con una ROM Game Boy aggiunta in coda:
 
 Su Windows: `copy /b satoru.gba + game.gbc game.gba`.
 
-Senza riga di comando: il programma ROM builder (Windows con finestra, Linux e macOS; tra i download di ogni
+Senza riga di comando: Satoru-Multi-Patcher, il programma che si chiamava ROM builder (Windows con finestra, Linux e macOS; tra i download di ogni
 versione) crea la ROM, anche con più giochi e nomi con spazi. Applica anche patch alle ROM (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod; una seconda patch sopra, ad
 es. la traduzione di un hack) e converte i salvataggi tra Satoru e altri emulatori, flash cart e lettori di
-cartucce. Dettagli: [tools/rombuilder/README.md](tools/rombuilder/README.md).
+cartucce. Dettagli: [tools/multipatcher/README.md](tools/multipatcher/README.md).
 
 Anche `make` lo fa, pure per più giochi con un menu di selezione:
 
@@ -2289,7 +2289,7 @@ Lo strumento ha bisogno della ROM del gioco e crea `SATORU.sav.bak` durante l'im
 NUOVO.sav` scrive invece un nuovo file). Per le cartucce con orologio, l'esportazione scrive anche il blocco
 dell'orologio e l'importazione lo riprende (`--no-clock` lo disattiva).
 
-Senza Python: la scheda *Saves* del programma ROM builder fa lo stesso.
+Senza Python: la scheda *Saves* di Satoru-Multi-Patcher fa lo stesso.
 
 ## Test
 

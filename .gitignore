@@ -5,4 +5,4 @@ SymbolTable.txt
 build
 build_*
 hwtest/
-tools/rombuilder/*.syso
+tools/multipatcher/*.syso

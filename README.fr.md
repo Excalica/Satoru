@@ -27,7 +27,7 @@ parfait au pixel près n'est pas un objectif.
   jusqu'à l'extinction (l'horloge saute donc à chaque démarrage).
 - **`tools/satorusave.py`** transfère les sauvegardes entre la sauvegarde GBA de Satoru et des sauvegardes
   Game Boy ordinaires (vraies cartouches, EverDrive GB, émulateurs), y compris l'horloge MBC3 pour les
-  cartouches qui en ont une (bloc de 48 octets au format BGB/VBA-M/mGBA). Le programme ROM builder fait de
+  cartouches qui en ont une (bloc de 48 octets au format BGB/VBA-M/mGBA). Le programme Satoru-Multi-Patcher fait de
   même dans une fenêtre (onglet *Saves*).
 - **Cartouches repro sans pile** : le build séparé `satoru_batteryless_carts.gba` garde la SRAM de la GBA
   aussi dans la flash ROM de la cartouche et la recopie à l'allumage. Il écrit à l'ouverture et à la
@@ -2244,10 +2244,10 @@ Une ROM jouable est l'émulateur suivi d'une ROM Game Boy :
 
 Sous Windows : `copy /b satoru.gba + game.gbc game.gba`.
 
-Sans ligne de commande : le programme ROM builder (Windows avec fenêtre, Linux et macOS ; dans les téléchargements
+Sans ligne de commande : Satoru-Multi-Patcher, le programme qui s'appelait ROM builder (Windows avec fenêtre, Linux et macOS ; dans les téléchargements
 de chaque version) crée la ROM, aussi avec plusieurs jeux et des noms avec espaces. Il patche aussi les ROM (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod ; un second patch
 par-dessus, p. ex. la traduction d'un hack) et convertit les sauvegardes entre Satoru et d'autres émulateurs, linkers
-et lecteurs de cartouches. Détails : [tools/rombuilder/README.md](tools/rombuilder/README.md).
+et lecteurs de cartouches. Détails : [tools/multipatcher/README.md](tools/multipatcher/README.md).
 
 `make` le fait aussi, y compris pour plusieurs jeux avec un menu de sélection :
 
@@ -2295,7 +2295,7 @@ L'outil a besoin de la ROM du jeu et crée `SATORU.sav.bak` lors de l'import (av
 écrit plutôt un nouveau fichier). Pour les cartouches avec horloge, l'export écrit aussi le bloc d'horloge,
 et l'import le reprend (`--no-clock` désactive cela).
 
-Sans Python : l'onglet *Saves* du programme ROM builder fait de même.
+Sans Python : l'onglet *Saves* de Satoru-Multi-Patcher fait de même.
 
 ## Tests
 

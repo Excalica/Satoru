@@ -1,4 +1,6 @@
-# ROM builder
+# Satoru-Multi-Patcher
+
+The program that was called ROM builder, with its own version number (1.0) now.
 
 Makes a playable GBA ROM: a Satoru build followed by one or more Game Boy ROMs, each padded or cut to
 the size its header declares, as `make game.gbc` does (see "Making a playable ROM" in the main README).
@@ -7,7 +9,7 @@ For people who would rather not type `copy /b satoru.gba + game.gbc game.gba`.
 The same program patches ROMs (IPS, BPS, UPS, xdelta and more) and converts battery saves between Satoru and
 everything else, so one tool does all a game needs before it goes on the flash cart.
 
-## satoru-rom-builder.exe (Windows)
+## satoru-multi-patcher.exe (Windows)
 
 A double click opens a window with the three steps, each explained in the window itself: the Satoru
 file, the game (several: Satoru then shows a selection menu; the list can be reordered), and where
@@ -15,8 +17,8 @@ the finished ROM is saved (by default next to the game, under its name). "Create
 buttons open the usual file dialogs; files can also be dropped on the window or on the .exe, and are
 told apart by their headers.
 
-    satoru-rom-builder.exe [satoru.gba] [game.gbc ...]            the window, with these filled in
-    satoru-rom-builder.exe satoru.gba game.gbc [more.gb ...] -o out.gba      no window
+    satoru-multi-patcher.exe [satoru.gba] [game.gbc ...]            the window, with these filled in
+    satoru-multi-patcher.exe satoru.gba game.gbc [more.gb ...] -o out.gba      no window
 
 It refuses a file that is not a Satoru build (no SATORU in the GBA header) or not a Game Boy ROM
 (no header logo), removes a copier's 512-byte header, and stops at 32 MB. Texts in English or
@@ -71,7 +73,7 @@ standard limits back. In the argument form `--max-size MB` replaces the limit of
 
 Without a window:
 
-    satoru-rom-builder patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header] [--max-size MB]
+    satoru-multi-patcher patch rom.gbc patch.ips [second.ips] [-o out.gbc] [--keep-header] [--max-size MB]
 
 ### Saves
 
@@ -90,21 +92,21 @@ game's ROM is needed in both directions, as Satoru finds a game's save by a chec
 
 Without a window:
 
-    satoru-rom-builder save list satoru.sav
-    satoru-rom-builder save export satoru.sav game.gbc out.sav [--no-clock]
-    satoru-rom-builder save import satoru.sav game.gbc in.sav [-o new.sav] [--no-clock] [--delete-states] [--new-size 32]
+    satoru-multi-patcher save list satoru.sav
+    satoru-multi-patcher save export satoru.sav game.gbc out.sav [--no-clock]
+    satoru-multi-patcher save import satoru.sav game.gbc in.sav [-o new.sav] [--no-clock] [--delete-states] [--new-size 32]
 
 Build (Go 1.21 or later, on any system):
 
-    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui -s -w" -o satoru-rom-builder.exe .
+    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui -s -w" -o satoru-multi-patcher.exe .
     go test ./...
 
 `go build` on Linux or macOS gives the same program without a window (arguments only).
 
-`./build.sh VERSION OUTDIR` builds what a release offers: the .exe with its icon (`satoru.ico`, drawn
+`./build.sh OUTDIR` builds what a release offers (the version comes from `var version` in `main.go`): the .exe with its icon (`satoru.ico`, drawn
 by `make_icon.py`) and version details in the file's properties, zipped, and the programs for Linux
 (x64, arm64) and macOS (Intel, Apple silicon) as .tar.gz. It also needs `zip` and
-`x86_64-w64-mingw32-windres` (Debian/Ubuntu: `binutils-mingw-w64-x86-64`). The `rombuilder` job in
+`x86_64-w64-mingw32-windres` (Debian/Ubuntu: `binutils-mingw-w64-x86-64`). The `multipatcher` job in
 `.github/workflows/build.yml` runs it on every push and adds the files to the release on a tag.
 
 The .exe is not signed: on the first start Windows shows "Windows protected your PC" with an unknown

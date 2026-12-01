@@ -35,7 +35,7 @@ not a goal.
   only last until power-off (so the clock jumps at every start).
 - **`tools/satorusave.py`** moves saves between Satoru's GBA save and plain Game Boy saves (real carts,
   EverDrive GB, emulators), including the MBC3 clock for carts with one (48-byte block in the
-  BGB/VBA-M/mGBA format). The ROM builder program does the same in a window (tab *Saves*).
+  BGB/VBA-M/mGBA format). Satoru-Multi-Patcher does the same in a window (tab *Saves*).
 - **Repro carts without a save battery**: the separate build `satoru_batteryless_carts.gba` keeps the GBA SRAM
   in the cart's flash ROM as well and copies it back at power-on. It writes when the menu opens or closes
   (it asks first: A yes, B no), after a quick save and on Sleep, Restart and Exit, each time only if
@@ -2236,10 +2236,10 @@ A playable ROM is the emulator with a Game Boy ROM appended:
 
 On Windows: `copy /b satoru.gba + game.gbc game.gba`.
 
-Without a command line: the ROM builder program (Windows with a window, Linux and macOS; in the release
+Without a command line: Satoru-Multi-Patcher, the program that was called ROM builder (Windows with a window, Linux and macOS; in the release
 downloads) builds the ROM, also with several games and names with spaces. It also patches ROMs (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod; a second patch on top, e.g.
 a translation of a hack) and converts saves between Satoru and other emulators, flash carts and cartridge readers.
-Details: [tools/rombuilder/README.md](tools/rombuilder/README.md).
+Details: [tools/multipatcher/README.md](tools/multipatcher/README.md).
 
 `make` does this too, also for several games with a selection menu:
 
@@ -2284,7 +2284,7 @@ The tool needs the game's ROM and creates `SATORU.sav.bak` on import (with `--ou
 file instead). For carts with a clock, export writes the clock block along, and import takes it over
 (`--no-clock` turns that off).
 
-Without Python: the ROM builder program's *Saves* tab does the same.
+Without Python: the *Saves* tab of Satoru-Multi-Patcher does the same.
 
 ## Testing
 

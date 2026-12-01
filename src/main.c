@@ -117,7 +117,7 @@ int odd_cart(const u8 *p)
 //ROM size from the header. A Sachen header doesn't say (scrambled, or 32KB on the 8-in-1): up to
 //the next ROM's header (a plain one with its checksum: the banks inside a Sachen cart have
 //scrambled headers too), else 1MB (the last ROM; batteryless saves go after it). Wisdom Tree and
-//unknown cart types don't say either (the ROM builder keeps them whole, in 32KB steps): up to the
+//unknown cart types don't say either (Satoru-Multi-Patcher keeps them whole, in 32KB steps): up to the
 //next ROM's header, else 4MB.
 u32 gb_rom_size(const u8 *p)
 {
