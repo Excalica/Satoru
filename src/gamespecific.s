@@ -800,13 +800,16 @@ game_specific_hacks_reset:
 	ldr r1,=halt_at_pc_cmp		@checkIRQDelayed: a HALT at PC counts as halted
 	ldr r0,=0xE3520076		@cmp r2,#0x76
 	str r0,[r1]
-	ldr r0,=_D1			@POP DE: not _D1h (lcd.s cgbp_frame_end)
+	ldr r0,=_D1			@POP DE, POP BC: not _D1h (lcd.s cgbp_frame_end)
 	str r0,[r10,#0xD1*4]
+	ldr r0,=_C1
+	str r0,[r10,#0xC1*4]
 	ldr r1,=d1h_from		@and no run of palette pairs known or seen
 	mov r0,#0
-	str r0,[r1]
-	str r0,[r1,#4]
-	str r0,[r1,#8]
+	mov r2,#15
+0:	str r0,[r1],#4
+	subs r2,r2,#1
+	bne 0b
 	mov r0,#0
 	ldr r1,=mode3_band_on		@mode3_sprites per 8-line band: off
 	strb r0,[r1]

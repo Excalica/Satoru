@@ -5947,6 +5947,20 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	bne 0f
 1:	ldr r2,=_D1h
 0:	str r2,[globalptr,#0xD1*4]
+	cmp r1,#0			@POP BC: _C1h likewise, for the runs that start with it
+	ldr r2,=_C1			@(d1h_seenbc)
+	beq 0f
+	ldr r3,=d1h_from
+	ldr r2,[r3,#56]
+	cmp r2,#0x01000000
+	bhs 1f
+	add r2,r2,#1
+	str r2,[r3,#56]
+	tst r2,#7
+	ldrne r2,=_C1
+	bne 0f
+1:	ldr r2,=_C1h
+0:	str r2,[globalptr,#0xC1*4]
 	ldrb r2,[r12,#CP_LAST]
 	strb r0,[r12,#CP_LAST]
 	strb r0,[r12,#CP_MID]
@@ -7070,27 +7084,35 @@ FF69_W_count:
 cgbp_scan: .byte 0xFF		@line (scanline, +1 in HBlank) of the last FF69 write
 	.align 2
 @----------------------------------------------------------------------------
-_D1h:	@POP DE while the BG palettes change mid-frame (cgbp_frame_end puts it into the opcode table).
-	@Hi-colour pictures write 16 colours a line as pop de / ld (hl),e / ld (hl),d with HL=$FF69, 15
-	@times in a row, from HBlank into the next line's mode 2 (double speed): 150 cycles each
-	@through FF69_W. Where FF69_W_write would store all of them (HBlank, or the line's first
-	@3/16) the pairs of a run go straight from the table SP points at into gbc_palette here:
-	@17 cycles each (Moorhuhn Jagd, Fish Files, The New Addams Family, Diva Starz: 40 % of
-	@all work was those three instructions)
+_D1h:	@POP DE (and _C1h, below: POP BC) while the BG palettes change mid-frame (cgbp_frame_end puts them into the opcode table).
+	@Hi-colour pictures write 16 colours a line with HL=$FF69 as a run of one of these units, from
+	@HBlank into the next line's mode 2 (double speed):
+	@  pop de / ld (hl),e / ld (hl),d				57 games (Moorhuhn, Fish Files, Hugo ...)
+	@  pop bc / pop de / ld (hl),c / ld (hl),b / ld (hl),e / ld (hl),d	Beach'n Ball, Magical Drop,
+	@								Barbie - Pet Rescue, Tom and Jerry - Mouse Hunt
+	@  pop bc / ld (hl),c / ld (hl),b				Donkey Kong Country, Resident Evil Gaiden
+	@  pop de / pop bc / ld (hl),e / ld (hl),d / ld (hl),c / ld (hl),b	Tomb Raider (both), Bionic Commando -
+	@								Elite Forces
+	@150 cycles a pair of bytes through FF69_W. Where FF69_W_write would store all of them (HBlank,
+	@or the line's first 3/16) the pairs of a run go straight from the table SP points at into
+	@gbc_palette here, 17 cycles each, and BC and DE get what the last pops would have left
+	@(Moorhuhn Jagd, Fish Files, The New Addams Family, Diva Starz: 40 % of all work was those
+	@three instructions)
 @----------------------------------------------------------------------------
-	ldrb r0,[gb_pc]
-	cmp r0,#0x73			@ld (hl),e (first: any other pop de leaves here after 3
-	bne _D1				@instructions; Tomb Raider pops BC and DE for its palettes)
-	ldrb r1,[gb_pc,#1]
-	cmp r1,#0x72			@ld (hl),d
-	moveq r0,gb_hl,lsr#16
-	eoreq r0,r0,#0xFF00
-	cmpeq r0,#0x69			@HL = BCPD
-	ldreqb_ r1,BCPS_index
-	eoreq r0,r1,#0x80
-	tsteq r0,#0x80			@with auto-increment
+	eor r0,gb_hl,#0xFF000000
+	cmp r0,#0x00690000		@HL = BCPD
 	bne _D1
-	@r12: cycles left after this pair's second write (20 cycles on) in the phase the writes
+	ldrb r0,[gb_pc]			@and what follows is a unit's second instruction: pop bc
+	cmp r0,#0xC1			@(first: Tomb Raider comes here 580 times a frame),
+	beq d1h_in
+	cmp r0,#0x73			@or ld (hl),e / ld (hl),d (not ld (hl),e alone: Alfred's
+	ldreqb r0,[gb_pc,#1]		@Adventure has pop de / ld (hl),e / ld a,d / ld (c),a
+	cmpeq r0,#0x72			@between its runs)
+	bne _D1
+d1h_in:	ldrb_ r1,BCPS_index
+	tst r1,#0x80			@with auto-increment
+	beq d1h_plain
+	@r12: cycles left after a pair's second write (20 cycles on) in the phase the writes
 	@are stored in. r0: the line they are for
 	ldr_ r2,scanline_oam_position
 	ldrb_ r0,scanline
@@ -7103,7 +7125,7 @@ _D1h:	@POP DE while the BG palettes change mid-frame (cgbp_frame_end puts it int
 	addge r12,r12,r2,lsr#3
 	addge r12,r12,r2,lsr#4
 	cmp r12,#0
-	blt _D1
+	blt d1h_plain
 	ldr r2,=io_write_tbl+0x69*4
 	ldr r2,[r2]
 	adr lr,FF69_W_write
@@ -7113,17 +7135,18 @@ _D1h:	@POP DE while the BG palettes change mid-frame (cgbp_frame_end puts it int
 	cmp r2,lr
 	ldreqb r2,cgbp_scan
 	cmpeq r2,r0
-	bne _D1				@(or FF69 is someone else's: full screen)
-1:	@the run of pairs this one is in: d1h_from (after its first pop de) to d1h_to
+	bne d1h_plain			@(or FF69 is someone else's: full screen)
+1:	@the run this pop is in: d1h_from (after its first pop) to d1h_to, of the kind d1h_kind
 	ldr r0,d1h_from
 	cmp gb_pc,r0
 	ldrhs r0,d1h_to
 	cmphs r0,gb_pc
-	blls d1h_scan			@another run: -> r0 = its end
+	ldrhib r2,d1h_kind
+	blls d1h_miss			@another one: -> r0 = its end, r2 = its kind (none: d1h_plain)
 	sub r0,r0,gb_pc
 	add r0,r0,#1			@3 bytes a pair
-	mov r2,#171
-	mul r0,r2,r0
+	mov lr,#171
+	mul r0,lr,r0
 	mov r0,r0,lsr#9			@pairs left in the run
 	mov r12,r12,lsr#6		@as many as fit the phase: 28 cycles each (x*9/4096 <= x/448)
 	add r12,r12,r12,lsl#3
@@ -7131,14 +7154,16 @@ _D1h:	@POP DE while the BG palettes change mid-frame (cgbp_frame_end puts it int
 	add r12,r12,#1
 	cmp r12,r0
 	movhi r12,r0
-	mov r0,gb_sp,lsl#4		@and up to the end of SP's 4 KB (its memory is looked up
-	rsb r0,r0,#0			@again there)
-	movs r0,r0,lsr#21
-	adc r0,r0,#0			@(a pair across the end reads on, like pop16)
-	cmp r0,#0			@(0: SP at the start of a 4 KB)
-	cmpne r12,r0
-	movhi r12,r0
-	and r0,gb_sp,#0xF0000000
+	mov lr,gb_sp,lsl#4		@and up to the end of SP's 4 KB (its memory is looked up
+	rsb lr,lr,#0			@again there)
+	movs lr,lr,lsr#21
+	adc lr,lr,#0			@(a pair across the end reads on, like pop16)
+	cmp lr,#0			@(0: SP at the start of a 4 KB)
+	cmpne r12,lr
+	movhi r12,lr
+	cmp r2,#0
+	bne d1h_k2			@(units of two pairs: whole ones)
+d1h_go:	and r0,gb_sp,#0xF0000000
 	adr_ lr,memmap_tbl
 	ldr lr,[lr,r0,lsr#26]
 	add r0,lr,gb_sp,lsr#16		@the table
@@ -7149,6 +7174,9 @@ _D1h:	@POP DE while the BG palettes change mid-frame (cgbp_frame_end puts it int
 	rsb lr,r12,r12,lsl#3
 	sub cycles,cycles,lr,lsl#6	@28 cycles a pair; the last instruction's 8 come with the fetch
 	add cycles,cycles,#8*CYCLE
+	cmp r2,#0
+	bne d1h_k3			@(pop bc in the unit)
+d1h_copy:
 	ldr r2,=gbc_palette
 	mov r1,r1,lsl#26		@BCPS: the index in the top 6 bits
 	tst r0,#1
@@ -7161,10 +7189,10 @@ _D1h:	@POP DE while the BG palettes change mid-frame (cgbp_frame_end puts it int
 	add r1,r1,#1<<26
 	subs r12,r12,#1
 	bne 0b
-2:	mov r1,r1,lsr#26
+2:	mov gb_de,gb_de,lsl#16
+4:	mov r1,r1,lsr#26
 	orr r1,r1,#0x80
 	strb_ r1,BCPS_index
-	mov gb_de,gb_de,lsl#16
 	fetch 8
 3:	ldrb gb_de,[r0],#1		@(a table at an odd address)
 	ldrb lr,[r0],#1
@@ -7176,16 +7204,94 @@ _D1h:	@POP DE while the BG palettes change mid-frame (cgbp_frame_end puts it int
 	subs r12,r12,#1
 	bne 3b
 	b 2b
-d1h_scan:	@-> r0 = the end of the run gb_pc is in (ROM: once a run)
-	ldr pc,=d1h_scan_
-d1h_from: .word 0		@the run counted last: after its first pop de,
-d1h_to: .word 0			@and behind its last ld (hl),d (ROM addresses only: 0 = none)
+d1h_k2:	@in: r0 = pairs left in the run, r12 = those to do
+	tst r2,#1			@units of two pairs:
+	beq d1h_go
+	tst r0,#1			@not from a unit's second pop,
+	bne d1h_plain
+	bics r12,r12,#1			@whole units
+	bne d1h_go
+d1h_plain:	@the pop itself
+	ldrb r0,[gb_pc,#-1]
+	cmp r0,#0xD1
+	beq _D1
+	b _C1
+d1h_k3:	@in: r0 = the table, r12 = pairs
+	movs r2,r2,lsr#1		@r2: the last pair goes to BC. Carry: units of two pairs,
+	beq 5f				@the pair before the last goes to the other register
+	bcc 6f
+	add lr,r0,r12,lsl#1
+	ldrb gb_de,[lr,#-4]
+	ldrb lr,[lr,#-3]
+	orr gb_de,gb_de,lr,lsl#8
+	mov gb_de,gb_de,lsl#16
+6:	ldr r2,=gbc_palette
+	mov r1,r1,lsl#26
+0:	ldrb gb_bc,[r0],#1
+	ldrb lr,[r0],#1
+	strb gb_bc,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	strb lr,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	orr gb_bc,gb_bc,lr,lsl#8
+	subs r12,r12,#1
+	bne 0b
+	mov gb_bc,gb_bc,lsl#16
+	b 4b
+5:	add lr,r0,r12,lsl#1
+	ldrb gb_bc,[lr,#-4]
+	ldrb lr,[lr,#-3]
+	orr gb_bc,gb_bc,lr,lsl#8
+	mov gb_bc,gb_bc,lsl#16
+	b d1h_copy
+_C1h:	@POP BC while the BG palettes change mid-frame
+	eor r0,gb_hl,#0xFF000000
+	cmp r0,#0x00690000
+	bne _C1
+	ldrb r0,[gb_pc]
+	cmp r0,#0xD1
+	cmpne r0,#0x71
+	bne _C1
+	b d1h_in
+d1h_miss:	@-> r0 = the end of the run gb_pc is in, r2 = its kind: one of the three others known
+	@(d1h_more: Beach'n Ball writes each line with two runs, Alfred's Adventure with three), or
+	@it is counted (ROM). d1h_not: the pop looked at last that starts none
+	ldr r0,d1h_not
+	cmp r0,gb_pc
+	beq d1h_plain
+	adr r2,d1h_more
+0:	ldr r0,[r2],#12
+	cmp gb_pc,r0
+	ldrhs r0,[r2,#-8]
+	cmphs r0,gb_pc
+	ldrhib r2,[r2,#-4]
+	bxhi lr
+	adr r0,d1h_more+36
+	cmp r2,r0
+	blo 0b
+	ldr pc,=d1h_miss_
+d1h_from: .word 0		@the run met last: after its first pop,
+d1h_to: .word 0			@and behind its last ld (hl),r (ROM addresses only: 0 = none)
 d1h_seen: .word 0		@a run was counted (an address), or the frames cgbp_frame_end has tried
+d1h_kind: .word 0		@its unit: bit 0 two pairs, bit 1 the last pair goes to BC
+d1h_not: .word 0
+d1h_more: .space 36		@three more runs: from, to, kind
+d1h_seenbc: .word 0		@as d1h_seen, for the runs that start with pop bc (_C1h)
 	.ltorg
 	.pushsection .text
-d1h_scan_:	@gb_pc: after a pop de with ld (hl),e / ld (hl),d behind it. Counts the pop de / ld (hl),e /
-	@ld (hl),d that follow -> r0 = behind the last; kept for the next time in d1h_from/d1h_to
-	@if this is ROM (RAM code can change). r2 = ?
+d1h_miss_:	@gb_pc: after a pop de or pop bc, HL = BCPD: in none of the runs known.
+	@-> r0 = the end of the run it is in, r2 = its kind: counted from this pop on and, if this is
+	@ROM, kept as the first, the others moving down (RAM code can change). No unit there: d1h_not
+	@(ROM), the plain pop
+	ldrb r0,[gb_pc,#-1]
+	ldrb r2,[gb_pc]
+	cmp r0,#0xD1
+	bne 5f
+	cmp r2,#0x73
+	bne 4f
+	ldrb r2,[gb_pc,#1]		@pop de / ld (hl),e / ld (hl),d
+	cmp r2,#0x72
+	bne 9f
 	add r0,gb_pc,#2
 0:	ldrb r2,[r0]
 	cmp r2,#0xD1
@@ -7198,10 +7304,80 @@ d1h_scan_:	@gb_pc: after a pop de with ld (hl),e / ld (hl),d behind it. Counts t
 	ldr r2,=d1h_from
 	str gb_pc,[r2,#8]		@d1h_seen
 	cmp gb_pc,#0x06000000		@(GB ROM: the cart, or bank 0's copy in VRAM)
+	mov r2,#0
 	bxlo lr
-	str gb_pc,[r2]
-	str r0,[r2,#4]
+	b 8f
+4:	cmp r2,#0xC1			@pop de / pop bc / ...
+	bne 9f
+	adr r2,d1h_unit3
+	b 6f
+5:	cmp r2,#0xD1			@pop bc / pop de / ...
+	adreq r2,d1h_unit1
+	beq 6f
+	cmp r2,#0x71			@pop bc / ld (hl),c / ld (hl),b
+	bne 9f
+	adr r2,d1h_unit2
+6:	@the units equal to r2's (bytes, kind, the unit) from this pop on
+	stmfd sp!,{r1,r3,r4,r12,lr}
+	sub r0,gb_pc,#1
+	ldrb r4,[r2],#2
+7:	mov lr,#0
+1:	ldrb r3,[r2,lr]
+	ldrb r1,[r0],#1
+	cmp r3,r1
+	bne 2f
+	add lr,lr,#1
+	cmp lr,r4
+	blo 1b
+	b 7b
+2:	sub r0,r0,lr
+	sub r0,r0,#1			@behind the last whole unit
+	ldrb r2,[r2,#-1]
+	ldmfd sp!,{r1,r3,r4,r12,lr}
+	cmp r0,gb_pc
+	blo 9f				@none
+	stmfd sp!,{r1}
+	ldr r1,=d1h_from
+	cmp r2,#3
+	streq gb_pc,[r1,#8]		@d1h_seen,
+	strne gb_pc,[r1,#56]		@or d1h_seenbc: the run starts with pop bc
+	ldmfd sp!,{r1}
+	cmp gb_pc,#0x06000000
+	bxlo lr
+8:	@ROM: the first, the others move down
+	stmfd sp!,{r1,r3,r12}
+	ldr r1,=d1h_from
+	add r3,r1,#20
+	ldr r12,[r3,#12]
+	str r12,[r3,#24]
+	ldr r12,[r3,#16]
+	str r12,[r3,#28]
+	ldr r12,[r3,#20]
+	str r12,[r3,#32]
+	ldr r12,[r3]
+	str r12,[r3,#12]
+	ldr r12,[r3,#4]
+	str r12,[r3,#16]
+	ldr r12,[r3,#8]
+	str r12,[r3,#20]
+	ldr r12,[r1]
+	str r12,[r3]
+	ldr r12,[r1,#4]
+	str r12,[r3,#4]
+	ldr r12,[r1,#12]
+	str r12,[r3,#8]
+	str gb_pc,[r1]
+	str r0,[r1,#4]
+	str r2,[r1,#12]
+	ldmfd sp!,{r1,r3,r12}
 	bx lr
+9:	cmp gb_pc,#0x06000000
+	ldrhs r2,=d1h_from
+	strhs gb_pc,[r2,#16]		@d1h_not
+	ldr pc,=d1h_plain
+d1h_unit1: .byte 6,1, 0xC1,0xD1,0x71,0x70,0x73,0x72
+d1h_unit2: .byte 3,2, 0xC1,0x71,0x70, 0,0,0
+d1h_unit3: .byte 6,3, 0xD1,0xC1,0x73,0x72,0x71,0x70
 	.ltorg
 	.popsection
 @FF69_W	;BCPD - BG Color Palette Data
