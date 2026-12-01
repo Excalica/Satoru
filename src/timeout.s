@@ -234,22 +234,7 @@ line144: @------------------------
 	@ldrb_ r0,lcdctrl		@LCD turned on?
 	@tst r0,#0x80
 	beq novbirq
-
-	adrl_ r1,FF41_R_vblank_function
-	ldr r0,[r1]
-@	ldr r0,=FF41_R_vblank
-	ldr r1,=FF41_R_ptr
-	str r0,[r1]
-
-	adrl r1,lcdstat
-	ldrb r0,[r1]		@vbl flag
-	and r0,r0,#0xFC
-	orr r0,r0,#0x01
-	strb r0,[r1]		@vbl flag
-	strb r0,[r1,#-12] @FIXME
-
-
-	b_long vbl_irq		@1=VBL (and line 143's HBlank STAT first, if enabled)
+	b_long vbl_irq		@STAT mode 1, 1=VBL (and line 143's HBlank STAT first, if enabled)
 vbl_irq_ret:
 novbirq:
 	mov r0,#24*CYCLE
@@ -327,8 +312,18 @@ toLineZero_modify2:
 #endif
 
 	.pushsection .text
-vbl_irq:	@line144, LCD on: raise VBlank. Line 143's HBlank STAT came at its HBlank
-	@(stat_line_irq), before this, as on hardware.
+vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank STAT came at its
+	@HBlank (stat_line_irq), before this, as on hardware. (Once a frame: ROM)
+	adrl_ r1,FF41_R_vblank_function
+	ldr r0,[r1]
+	ldr r1,=FF41_R_ptr
+	str r0,[r1]
+	ldr r1,=lcdstat
+	ldrb r0,[r1]		@vbl flag
+	and r0,r0,#0xFC
+	orr r0,r0,#0x01
+	strb r0,[r1]		@vbl flag
+	strb r0,[r1,#-12] @FIXME
 	ldrb_ r0,gb_if
 	orr r0,r0,#0x01		@1=VBL
 	strb_ r0,gb_if

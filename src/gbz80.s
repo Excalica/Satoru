@@ -162,9 +162,8 @@ _07:@	RLCA	rotate accu left
 	orrcs gb_a,gb_a,#0x01000000
 	fetch 4
 @----------------------------------------------------------------------------
-	.pushsection .text	@rare (once where a routine borrows SP): in ROM
-_08:@	LD (nnnn),SP	write SP to (nnnn)
-@----------------------------------------------------------------------------
+_08:@	LD (nnnn),SP	write SP to (nnnn)	(IWRAM: the Game Boy Camera runs it about 1,000 times
+@----------------------------------------------------------------------------	a frame, 40 % slower from ROM)
 	ldrb addy,[gb_pc],#1
 	ldrb r0,[gb_pc],#1
 	orr addy,addy,r0,lsl#8
@@ -174,8 +173,6 @@ _08:@	LD (nnnn),SP	write SP to (nnnn)
 	mov r0,gb_sp,lsr#24
 	writemem
 	fetch 20
-	.ltorg
-	.popsection
 @----------------------------------------------------------------------------
 _09:@	ADD HL,BC
 @----------------------------------------------------------------------------
@@ -1170,6 +1167,12 @@ _8D:@	ADC L
 @----------------------------------------------------------------------------
 	mov r0,gb_hl,lsr#16
 	and r0,r0,#0xFF
+	b adc_r0
+@----------------------------------------------------------------------------
+_CE:@	ADC #nn	(here to fall into adc_r0: "adc a,0" carries into the high byte in many games, about
+@----------------------------------------------------------------------------	700 times a frame in Aladdin)
+	ldrb r0,[gb_pc],#1
+	sub cycles,cycles,#4*CYCLE	@(8 cycles: 4 here, 4 at adc_r0)
 adc_r0:	@ADC r0. One copy for the six registers (they are rare: at most 1 % of a game's
 	@instructions in 120 games profiled): 220 bytes of IWRAM for _D1h (lcd.s), a branch each
 	opADC
@@ -1519,12 +1522,6 @@ _CD:@	CALL $nnnn
 	push16_novram
 	encodePC_afterpush16
 	fetch 24
-@----------------------------------------------------------------------------
-_CE:@	ADC #nn
-@----------------------------------------------------------------------------
-	ldrb r0,[gb_pc],#1
-	sub cycles,cycles,#4*CYCLE
-	b adc_r0
 @----------------------------------------------------------------------------
 _D0:@	RET NC
 @----------------------------------------------------------------------------
