@@ -773,7 +773,10 @@ typedef struct
 	const u8 *start;	//its first instruction
 	const u8 *hack[2];	//for install_speedhack: its other branch back to start (NULL if it has one only), and the one found:
 				//put last, it counts if both are of one kind
-	u32 sig;		//its first 3 bytes and the branch's offset: the same loop elsewhere in the code has the same
+	u32 sig;		//its first 3 bytes and the branch (opcode ^ offset): the same loop elsewhere in the code
+				//has the same. (With the offset alone Wizardry Gaiden 3's "ld a,($DD97) / and c /
+				//jr nz,-6" and the "... jr z,-6" behind it were one loop met at two places, and
+				//the first got no hack.)
 } loop_t;
 
 //What quickhackfinder knows (EWRAM: QUICKHACK_STATE in equates.h, cleared by speedhack_reset)
@@ -826,10 +829,10 @@ static int find_loop(const u8 *pc, const u8 *lastbank, int regreads, loop_t *l)
 	if (l->hack[1] == NULL) return 0;
 	l->start = start;
 	l->hack[0] = NULL;
-	l->sig = start[0] | (start[1] << 8) | (start[2] << 16) | (found[1] << 24);
+	l->sig = start[0] | (start[1] << 8) | (start[2] << 16) | ((found[0] ^ found[1]) << 24);
 	//its first two branches back to start: the one that is not the one found
 	if (find_first_instruction(start, lastbank, &b1) != start) return 1;
-	l->sig = (l->sig & 0x00FFFFFF) | (b1[1] << 24);	//(the same from wherever it was found)
+	l->sig = (l->sig & 0x00FFFFFF) | ((b1[0] ^ b1[1]) << 24);	//(the same from wherever it was found)
 	other = b1;
 	if (b1 == found)
 	{
