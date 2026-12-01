@@ -4333,6 +4333,7 @@ FF41_want_bit0_7:	@ROM: ld a,(c) \ bit 0,a \ jr z,-5 (7 M-cycles a pass) waits f
 FF41_want_mode23_8:	@ROM: ld a,(ff00+41) \ and 2 \ jr z,-6 waits for mode 2 or 3: mode 0 and 1
 	@skip to the end of the line (the next line starts in mode 2, VBlank lines go by)
 	ldr r1,=0x00082000
+FF41_want_mode23:
 	tst r0,#2
 	bxne lr
 	ldr pc,=stealcycles
@@ -4394,6 +4395,7 @@ FF41_want_mode1_line:	@ROM: a loop waiting for STAT mode 1 (VBlank) ends this li
 
 FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 8 M-cycles per pass
 	ldr r1,=0x00082000
+FF41_want_not_mode1:
 	and r2,r0,#3
 	cmp r2,#1
 	ldreq pc,=stealcycles
@@ -4420,6 +4422,12 @@ FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 
 	cmp r0,#0xA1
 	beq .L_and_c
 
+	@'ld e,a' \ ld a,n \ and e: compiled C
+	cmp r0,#0x5F
+	cmpeq r1,#0x3E
+	cmpeq r12,#0xA3
+	beq .L_c_stat
+
 	@'rra' \ jr c|nc,-5: STAT bit 0 (Austin Powers: jr c, while mode 3 or 1)
 	cmp r0,#0x1F
 	cmpeq r2,#0xFB
@@ -4431,7 +4439,83 @@ FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 
 	ldreq r12,=FF41_want_bit0_7
 	beq add_handler
 	b ff41_notsupported
-	
+
+.L_c_stat:
+	@ld a,(ff00+41) \ ld e,a \ ld a,n \ and e \ ld e,a \ cp v \ jp z|nz,back: what GBDK's
+	@compiler makes of "while ((STAT_REG & n) == v);" and of "!= v", 14 M-cycles a pass.
+	@Kaept'n Blaubaer waits so for mode 0 on every line of its title, menus and map (37
+	@such loops), LEGO Stunt Rally, Suske en Wiske - De Tijdtemmers, Tiny Toon Adventures -
+	@Dizzy's Candy Quest and Tiny One for mode 0, HBlank or VBlank. r2 = n
+	ldrb r0,[gb_pc,#4]
+	ldrb r1,[gb_pc,#5]
+	cmp r0,#0x5F
+	cmpeq r1,#0xFE
+	bne ff41_notsupported
+	ldrb r0,[gb_pc,#8]
+	ldrb r1,[gb_pc,#9]
+	orr r0,r0,r1,lsl#8
+	ldr_ r1,lastbank
+	sub r1,gb_pc,r1
+	sub r1,r1,#2			@GB address of the ld: the jump must go back to it
+	cmp r0,r1
+	bne ff41_notsupported
+	ldrb r0,[gb_pc,#6]		@v
+	ldrb r1,[gb_pc,#7]		@jp z (CA): while it is v. jp nz (C2): until it is v
+	cmp r0,#4
+	cmplo r2,#4
+	bhs ff41_notsupported
+	orr r0,r0,r2,lsl#4
+	cmp r1,#0xC2
+	beq 1f
+	cmp r1,#0xCA
+	bne ff41_notsupported
+	cmp r0,#0x30			@while mode 0
+	ldreq r12,=FF41_want_mode123_14
+	beq add_handler
+	cmp r0,#0x33			@while mode 3
+	ldreq r12,=FF41_want_not_mode3_14
+	beq add_handler
+	cmp r0,#0x31			@while mode 1
+	ldreq r12,=FF41_want_not_mode1_14
+	beq add_handler
+	cmp r0,#0x20			@while mode 0 or 1
+	ldreq r12,=FF41_want_mode23_14
+	beq add_handler
+	b ff41_notsupported
+1:
+	cmp r0,#0x30			@until mode 0
+	ldreq r12,=FF41_want_mode0_14
+	beq add_handler
+	cmp r0,#0x31			@until mode 1
+	ldreq r12,=FF41_want_mode1_line
+	beq add_handler
+	cmp r0,#0x20			@until mode 0 or 1
+	ldreq r12,=FF41_want_mode01_14
+	beq add_handler
+	b ff41_notsupported
+FF41_want_mode0_14:	@ROM: the handlers of these loops
+	ldr r1,=0x000E124A
+	ldr pc,=FF41_want_mode0
+FF41_want_mode123_14:
+	ldr r1,=0x000E124A
+	ldr pc,=FF41_want_mode123
+FF41_want_mode01_14:
+	ldr r1,=0x000E124A
+	ldr pc,=FF41_want_mode01
+FF41_want_mode23_14:
+	ldr r1,=0x000E124A
+	b FF41_want_mode23
+FF41_want_not_mode1_14:
+	ldr r1,=0x000E124A
+	b FF41_want_not_mode1
+FF41_want_not_mode3_14:	@mode 3 skips whole passes to mode 0
+	ldr r1,=0x000E124A
+	and r2,r0,#3
+	cmp r2,#3
+	ldreq pc,=FF41_hack_setmode0
+	bx lr
+	.ltorg
+
 .L_ld_a_and_x:	
 	@ld a,(ff00+41) \ and x
 	
