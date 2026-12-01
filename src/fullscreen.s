@@ -2035,6 +2035,13 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	mov r2,#572
 	bl_long memset32
 	bl_long bgp_reset		@per-line palettes and sprites off (unhooks objl)
+	ldr r0,=GLOBAL_PTR_BASE		@POP DE, POP BC and LD (HL),n as plain: the hi-colour fast paths
+	ldr r1,=_D1			@(lcd.s _D1h, _C1h, _36h) take no run with fs_ff69, and
+	str r1,[r0,#0xD1*4]		@cgbp_frame_end, which puts them in and out, does not run in this
+	ldr r1,=_C1			@mode: one that was in when the mode came on stayed and looked at
+	str r1,[r0,#0xC1*4]		@every POP for nothing (Fish Files: 134,000 cycles a frame)
+	ldr r1,=_36
+	str r1,[r0,#0x36*4]
 	ldr r0,=objl_learning		@their state's EWRAM holds the back buffer: no learning of
 	ldr r1,=OBJL_LEARN_OFF		@per-line sprites, no recording of per-line CGB palettes
 	str r1,[r0]			@(FF69 straight to FF69_W_write; DMG: FF47_W_ skips
