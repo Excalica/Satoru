@@ -416,6 +416,8 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 	//address (HL_STACK): ld h,n or ld l,n after it leaves HL unknown. (The table had the
 	//instruction as 3 bytes long and rejected.)
 	const int HL_STACK = 0x1D000;
+	//A is a constant: the instruction before was ld a,n or xor a, or a write of it (below)
+	int aConst = 0;
 	while (pc < branchpc)
 	{
 		u8 ins = ins_table(*pc);
@@ -428,6 +430,20 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 		}
 		int action = (ins & 0x0F);
 		int isWrite = (ins >> 6);
+		if (aConst && (*pc == 0xEA || *pc == 0xE0))
+		{
+			//ld (nn),a / ldh (n),a of that constant into WRAM or HRAM: every pass writes the
+			//same there, so the passes left out change nothing. Qix Adventure spends 56 % of
+			//its time in "ei / ld a,1 / ld ($D00B),a / ld a,($C5DC) / cp d / jr nz,out /
+			//ldh a,($BF) / cp e / jr z,back"
+			int a = (*pc == 0xEA) ? getu16(pc, 1) : 0xFF00 + pc[1];
+			if ((a >= 0xC000 && a < 0xE000) || (a >= 0xFF80 && a < 0xFFFF))
+			{
+				pc += len;
+				continue;
+			}
+		}
+		aConst = (*pc == 0x3E || *pc == 0xAF);
 		if (*pc == 0x21)
 		{
 			hlKnown = getu16(pc, 1);
