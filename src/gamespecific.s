@@ -1181,19 +1181,56 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 	ldreqb r0,[r4,#2]
 	cmpeq r0,#0xFA
 	beq 2f
+	ldrb r0,[r4,#-1]
+	cmp r0,#0xFA			@ld a,(nn) / add a,n (hack_addwait, below)
+	ldreqb r0,[r4,#2]
+	cmpeq r0,#0xC6
+	beq 5f
 1:	cmp r4,r5
 	blo 0b
 	b hack_done
 2:	adr r2,.L_countwait_bytes	@the other bytes: (place from the first ld hl, byte)
-3:	ldrb r0,[r2],#1
+	bl 3f
+	bne 1b
+	b 4f
+3:	ldrb r0,[r2],#1			@-> eq: the bytes at r4-1 are those of the list r2
 	ldrb r1,[r2],#1
 	cmp r0,#0xFF
-	beq 4f
+	bxeq lr
 	add r0,r4,r0
 	ldrb r0,[r0,#-1]
 	cmp r0,r1
 	beq 3b
-	b 1b
+	bx lr
+5:	@hack_addwait: a loop that waits for its interrupt to set a byte of HRAM and adds a constant
+	@to a byte of RAM on every pass, 18 M-cycles each:
+	@  L: ld a,(nn) / add a,n / ld (nn),a / ldh a,(m) / cp k / jr c,L
+	@Adventures of the Smurfs stirs its random number so wherever it waits for a frame: 86 % of
+	@its time. The ld a,(nn) becomes _EB_addwait, which does the passes of the line at once
+	adr r2,.L_addwait_bytes
+	bl 3b
+	bne 1b
+	ldrb r0,[r4]			@the same nn twice, in $C000-$CFFF; m in HRAM
+	ldrb r1,[r4,#5]
+	cmp r0,r1
+	ldreqb r0,[r4,#1]
+	ldreqb r1,[r4,#6]
+	cmpeq r0,r1
+	bne 1b
+	and r0,r0,#0xF0
+	cmp r0,#0xC0
+	bne 1b
+	ldrb r0,[r4,#8]
+	cmp r0,#0x80
+	blo 1b
+	ldr_ r2,memmap_tbl+0
+	sub r1,r4,r2
+	sub r1,r1,#1
+	mov r0,#0xEB
+	bl _pokevram
+	ldr r1,=_EB_addwait
+	str r1,[r10,#0xEB*4]
+	b hack_done
 4:	ldrb r0,[r4,#9]			@the same word in ld hl,passes and ld (passes),a
 	ldrb r1,[r4,#17]
 	cmp r0,r1
@@ -1214,6 +1251,8 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 	add r1,r6,#2
 	bl _pokevram
 	b hack_done
+.L_addwait_bytes:
+	.byte 5,0xEA, 8,0xF0, 10,0xFE, 12,0x38, 13,0xF2, 0xFF,0xFF
 .L_countwait_bytes:
 	.byte 6,0xBE, 7,0x30, 8,0x11, 9,0x21, 12,0x2A, 13,0x66, 14,0x6F, 15,0x23, 16,0x7D, 17,0xEA
 	.byte 20,0x7C, 21,0xEA, 24,0x18, 25,0xE6, 0xFF,0xFF
@@ -1222,6 +1261,42 @@ hack_done:
 hack_unsupported_game:
 	ldmfd sp!,{r3-r9,r11,lr}
 	bx lr
+	.ltorg
+_EB_addwait:	@ld a,(nn) at the head of "ld a,(nn) / add a,n / ld (nn),a / ldh a,(m) / cp k / jr c,-14"
+	@(hack_addwait). While (m) < k nothing but the line's end can end the loop, so the passes
+	@that end within the line, 72 cycles each, are done at once: (nn) gets n times their number.
+	@Then the ld a,(nn) itself: the pass across the line's end is run as it is
+	ldrb r0,[gb_pc,#8]
+	adr_ r1,xgb_hram-0x80
+	ldrb r0,[r1,r0]
+	ldrb r1,[gb_pc,#10]
+	cmp r0,r1
+	bhs 1f
+	mov r1,cycles,asr#4
+	cmp r1,#72
+	blt 1f
+	mov r2,#227			@passes: x*227/16384 <= x/72
+	mul r1,r2,r1
+	mov r1,r1,lsr#14
+	ldrb r0,[gb_pc]
+	ldrb r2,[gb_pc,#1]
+	orr r0,r0,r2,lsl#8
+	ldr r2,=XGB_RAM-0xC000
+	add r12,r2,r0
+	ldrb r0,[gb_pc,#3]
+	mul r0,r1,r0
+	ldrb r2,[r12]
+	add r2,r2,r0
+	strb r2,[r12]
+	add r0,r1,r1,lsl#3
+	sub cycles,cycles,r0,lsl#7
+1:	ldrb r0,[gb_pc],#1
+	ldrb r2,[gb_pc],#1
+	orr r0,r0,r2,lsl#8
+	ldr r2,=XGB_RAM-0xC000
+	ldrb r0,[r2,r0]
+	mov gb_a,r0,lsl#24
+	fetch 16
 	
 wayforward_hack_bytes:
 	.byte 0xFC,0xEB,0xEC,0xFD,0xE3,0xE4,0xDB,0xDD,0xD3,0xF4
