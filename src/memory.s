@@ -193,8 +193,9 @@ echo_W:
 	tst addy,#0x1000
 	beq wram_W
 	b_long wram_W_2
- .section .iwram.2, "ax", %progbits
-
+ .text		@memset32 and memcpy32 run from ROM: they move 8 words with one instruction, so what the
+		@instructions cost there is little (memcpy32 46 instructions a frame, memset32 0-30), and
+		@IWRAM has 224 bytes more for what runs all the time
 
 memset32:
 @word aligned only
@@ -269,11 +270,15 @@ memcpy32:
 	bgt 0b
 	bxeq lr
 	@trailing bytes
-	@fall thru to bytecopy_plus4
-
-global_func bytecopy
-bytecopy_plus4:
 	add r2,r2,#4
+0:	ldrb r12,[r1],#1
+	strb r12,[r0],#1
+	subs r2,r2,#1
+	bgt 0b
+	bx lr
+
+ .section .iwram.2, "ax", %progbits
+global_func bytecopy
 bytecopy:
 	ldrb r12,[r1],#1
 	strb r12,[r0],#1
@@ -303,7 +308,7 @@ memcpy_unaligned_src:
 	@get shift values/alignment
 	ands r12,r1,#3
 	@use aligned memcpy if aligned
-	beq memcpy32
+	beq_long memcpy32
 	stmfd sp!,{r3,r4,lr}
 	mov r12,r12,lsl#3
 	rsb lr,r12,#32
@@ -340,9 +345,9 @@ memcpy_unaligned_src:
  .align
  .pool
 memset32_:
-	b_long memset32
+	b memset32
 memcpy32_:
-	b_long memcpy32
+	b memcpy32
 
  
 @filler_ ;r0=data r1=dest r2=word count
