@@ -2436,6 +2436,7 @@ _move_ui_2_core:
 	bne 0b
 	bx lr
 
+	.pushsection .text	@once a frame: in ROM
 add_ui_border:
 	@Check if state of UI and border is correct
 	ldr_ r1,_ui_border_screen
@@ -2465,6 +2466,7 @@ _add_ui_border_3:
 	@now check if UI or border has moved
 	cmp r1,r0
 	bxeq lr
+	b _add_ui_border_4		@(all of this is in .text now: around _add_ui_border_2)
 
 	.pushsection .text
 _add_ui_border_2:
@@ -2492,9 +2494,8 @@ _add_ui_border_2:
 	strneh r12,[r3,#REG_WININ+2]
 	b_long _add_ui_border_3
 	.popsection
-
-	
-	b_long _add_ui_border_4
+	.ltorg
+	.popsection
 	.pushsection .text
 _add_ui_border_4:
 	@now apply the settings to the active (to be displayed) scanline buffers
