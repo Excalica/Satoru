@@ -45,22 +45,19 @@ include $(DEVKITARM)/gba_rules
 # SOURCES is a list of directories containing source code
 # INCLUDES is a list of directories containing extra header files
 # VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
-# (EverDrive GBA: clock always on, game code RTCX), superchis (SuperChis / SuperCard with SuperFW:
-# the standard build, clock detected, game code GMBC, but the ROM wait states stay as they are:
+# (EverDrive GBA: clock always on), superchis (SuperChis / SuperCard with SuperFW:
+# the standard build, clock detected, but the ROM wait states stay as they are:
 # SLOW_ROM_CART), rumble (rumble also on GPIO pin 3) or
 # batteryless_carts (repro carts without a save battery: SRAM kept in the flash ROM, batteryless.c;
 # only this build has that code)
 #---------------------------------------------------------------------------------
-# GAMECODE sets the 4-character game code in the ROM header (default GMBC, EverDrive build RTCX).
-# Flash carts and emulators may pick the save type by it: test a new one on your carts before
+# GAMECODE sets the 4-character game code in the ROM header: SATR in every build (up to v0.9-rc1
+# GMBC, Goomba Color's code, and RTCX in the EverDrive build).
+# Flash carts and emulators may pick the save type by it: test another one on your carts before
 # using it, and pick one no commercial GBA game uses. Given on the command line, it also names the
-# output (satoru_SATR.gba).
+# output (satoru_XXXX.gba).
 #---------------------------------------------------------------------------------
-ifeq ($(VARIANT),everdrive)
-GAMECODE	?=	RTCX
-else
-GAMECODE	?=	GMBC
-endif
+GAMECODE	?=	SATR
 ifneq ($(words $(subst  , ,$(GAMECODE))) $(shell printf '%s' '$(GAMECODE)' | wc -c | tr -d ' '),1 4)
 $(error GAMECODE must be 4 characters, not "$(GAMECODE)")
 endif

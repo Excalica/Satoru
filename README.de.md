@@ -2213,14 +2213,15 @@ Wenn du eines davon ausprobierst, sag uns bitte in einem
 | `make` | `satoru.gba` | alle Module | |
 | `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | Uhr angenommen statt erkannt; Einstellungen werden beim Schließen des Menüs und mit Beenden nicht gespeichert (Neustart speichert sie) |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | Uhr angenommen; Rumble über das Modul |
-| `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | Uhr angenommen; ROM-Header SATORU / RTCX |
+| `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | Uhr angenommen |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | Module mit Rumble über GPIO | Rumble zusätzlich über GPIO-Pin 3 |
 | `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | Repro-Module mit SRAM, aber ohne Batterie | der Spielstand liegt zusätzlich im Flash-ROM (siehe Speichern); nur dieser Build enthält den Code |
-| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard mit SuperFW | **Testbuild**: wie der Standard-Build (Uhr erkannt, Spielcode GMBC), aber *ROM-Zugriff* bleibt immer *Normal*: SuperCard-Speicher ist für die schnellen Wartezyklen zu langsam |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard mit SuperFW | **Testbuild**: wie der Standard-Build (Uhr erkannt), aber *ROM-Zugriff* bleibt immer *Normal*: SuperCard-Speicher ist für die schnellen Wartezyklen zu langsam |
 
-Der ROM-Header trägt den Titel `SATORU` und den Spielcode `GMBC` (EverDrive-Build: `RTCX`).
+Der ROM-Header trägt den Titel `SATORU` und in jedem Build den Spielcode `SATR` (bis v0.9-rc1: `GMBC`,
+der Code von Goomba Color, und `RTCX` im EverDrive-Build).
 
-Den Spielcode legt `make GAMECODE=XXXX` fest (4 Zeichen; die Ausgabe heißt dann `satoru_XXXX.gba`).
+Einen anderen Spielcode legt `make GAMECODE=XXXX` fest (4 Zeichen; die Ausgabe heißt dann `satoru_XXXX.gba`).
 Flashmodule und Emulatoren können den Speichertyp nach dem Spielcode wählen, und das ROM enthält keine
 Speichertyp-Kennung, an der sie ihn sonst erkennen. Einen eigenen Code deshalb erst auf den eigenen
 Modulen testen (speichern, ausschalten, wieder einschalten; auch ein Spiel mit 32 KB Cart-RAM und das
@@ -2267,9 +2268,9 @@ Einstellungen so wählen, dass der Spielstand auf der SD-Karte landet. Rückmeld
 bevor ausgeschaltet wird.
 
 **mGBA** gibt GBA-Spielen 32 KB SRAM. Für 64 KB: Tools -> Game Overrides -> Save type "SRAM 64kB
-(bootlegs only)", oder in `~/.config/mgba/config.ini`:
+(bootlegs only)", oder in `~/.config/mgba/config.ini` (`[override.GMBC]` für Builds bis v0.9-rc1):
 
-    [override.GMBC]
+    [override.SATR]
     savetype=SRAM512
 
 ### Spielstände übertragen

@@ -3,7 +3,6 @@ name: Build
 # Every push builds the ROMs as workflow artifacts; a v* tag also publishes them as a release.
 # Started by hand with release_tag (and target, a commit), it builds that commit and publishes it as the
 # release release_tag, creating the tag if it doesn't exist (for when a tag can't be pushed).
-# satoru_*_everdrive_SATR.gba: the EverDrive build with the game code SATR (test build, see README).
 on:
   push:
     branches: [main]
@@ -39,12 +38,11 @@ jobs:
           make VARIANT=ezo
           make VARIANT=ezode
           make VARIANT=everdrive
-          make VARIANT=everdrive GAMECODE=SATR
           make VARIANT=rumble
           make VARIANT=superchis
           make VARIANT=batteryless_carts
           mkdir out
-          for v in "" _ezo _ezode _everdrive _everdrive_SATR _rumble _superchis _batteryless_carts; do
+          for v in "" _ezo _ezode _everdrive _rumble _superchis _batteryless_carts; do
             cp "satoru${v}.gba" "out/satoru_${NAME}${v}.gba"
           done
 

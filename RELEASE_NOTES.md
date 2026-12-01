@@ -15,6 +15,9 @@
   - A size limit per patch format, changeable in an *Advanced mode* with a warning.
 - **Game test**: 1,922 ROMs ran 20,000 frames each in normal mode and full screen; the results are in the README and in `docs/satoru_spieletest.html`.
 
+**Changed**
+- **Game code `SATR` in every build** (before: `GMBC`, Goomba Color's code, and `RTCX` in the EverDrive build). The separate EverDrive test build with `SATR` is gone. Where an emulator or a flash cart is told the save type by game code (mGBA: `[override.GMBC]`), the entry now needs `SATR`. `make GAMECODE=XXXX` still builds with a code of your own.
+
 **Removed**
 - The browser page of the ROM builder (`satoru-rom-builder.html`): the ROM builder program does all it did and more.
 
@@ -501,6 +504,9 @@ First alpha. It added direct saving without the menu, auto-save, the full MBC3 c
   - *Spielstände*: bringt den Spielstand eines Spiels zwischen Satoru und normalen Spielständen hin und her (Emulatoren, EverDrive GB, Modul-Lesegeräte, Goomba), wie `tools/satorusave.py`.
   - Eine Größengrenze je Patch-Format, änderbar im *Fortgeschrittenenmodus* mit Warnung.
 - **Spieletest**: 1.922 ROMs liefen je 20.000 Bilder im Normalmodus und im Vollbild; die Ergebnisse stehen im README und in `docs/satoru_spieletest.html`.
+
+**Geändert**
+- **Spielcode `SATR` in jedem Build** (bisher: `GMBC`, der Code von Goomba Color, und `RTCX` im EverDrive-Build). Den eigenen EverDrive-Testbuild mit `SATR` gibt es nicht mehr. Wo ein Emulator oder eine Flashkarte den Speichertyp über den Spielcode erfährt (mGBA: `[override.GMBC]`), braucht der Eintrag jetzt `SATR`. `make GAMECODE=XXXX` baut weiterhin mit einem eigenen Code.
 
 **Entfernt**
 - Die Browser-Seite des ROM Builders (`satoru-rom-builder.html`): Das ROM-Builder-Programm kann alles, was sie konnte, und mehr.
@@ -989,6 +995,9 @@ Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermo
   - Un límite de tamaño por formato de parche, modificable en el *Advanced mode* con aviso.
 - **Prueba de juegos**: 1.922 ROMs funcionaron 20.000 fotogramas cada una en modo normal y en pantalla completa; los resultados están en el README y en `docs/satoru_spieletest.html`.
 
+**Cambiado**
+- **Código de juego `SATR` en todos los builds** (antes: `GMBC`, el código de Goomba Color, y `RTCX` en el build EverDrive). El build de prueba EverDrive aparte con `SATR` ya no existe. Donde un emulador o un cartucho flash recibe el tipo de guardado por el código de juego (mGBA: `[override.GMBC]`), la entrada necesita ahora `SATR`. `make GAMECODE=XXXX` sigue compilando con un código propio.
+
 **Eliminado**
 - La página para el navegador del ROM builder (`satoru-rom-builder.html`): el programa ROM builder hace todo lo que hacía y más.
 
@@ -1476,6 +1485,9 @@ Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo,
   - Une taille maximale par format de patch, modifiable dans l'*Advanced mode* avec avertissement.
 - **Test des jeux** : 1 922 ROM ont tourné 20 000 images chacune en mode normal et en plein écran ; les résultats sont dans le README et dans `docs/satoru_spieletest.html`.
 
+**Modifié**
+- **Code de jeu `SATR` dans tous les builds** (avant : `GMBC`, le code de Goomba Color, et `RTCX` dans le build EverDrive). Le build de test EverDrive séparé avec `SATR` n'existe plus. Là où un émulateur ou une cartouche flash reçoit le type de sauvegarde par le code de jeu (mGBA : `[override.GMBC]`), l'entrée a maintenant besoin de `SATR`. `make GAMECODE=XXXX` compile toujours avec un code à soi.
+
 **Supprimé**
 - La page pour navigateur du ROM builder (`satoru-rom-builder.html`) : le programme ROM builder fait tout ce qu'elle faisait, et plus.
 
@@ -1962,6 +1974,9 @@ Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horlo
   - *Saves*: sposta il salvataggio di un gioco tra Satoru e salvataggi normali (emulatori, EverDrive GB, lettori di cartucce, Goomba), come `tools/satorusave.py`.
   - Un limite di dimensione per formato di patch, modificabile nell'*Advanced mode* con avviso.
 - **Test dei giochi**: 1.922 ROM hanno girato 20.000 fotogrammi ciascuna in modalità normale e a schermo intero; i risultati sono nel README e in `docs/satoru_spieletest.html`.
+
+**Modificato**
+- **Codice gioco `SATR` in tutti i build** (prima: `GMBC`, il codice di Goomba Color, e `RTCX` nel build EverDrive). Il build di test EverDrive separato con `SATR` non c'è più. Dove un emulatore o una flash cart riceve il tipo di salvataggio dal codice gioco (mGBA: `[override.GMBC]`), la voce ora richiede `SATR`. `make GAMECODE=XXXX` compila ancora con un codice proprio.
 
 **Rimosso**
 - La pagina per il browser del ROM builder (`satoru-rom-builder.html`): il programma ROM builder fa tutto ciò che faceva, e di più.

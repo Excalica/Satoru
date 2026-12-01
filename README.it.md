@@ -2217,14 +2217,15 @@ Se ne provi una, facci sapere in una
 | `make` | `satoru.gba` | tutte le cartucce | |
 | `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | orologio presunto invece che rilevato; le impostazioni non vengono salvate alla chiusura del menu né con Esci (Riavvia le salva) |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | orologio presunto; vibrazione tramite la cartuccia |
-| `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | orologio presunto; intestazione ROM SATORU / RTCX |
+| `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | orologio presunto |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | cartucce con vibrazione su GPIO | vibrazione anche sul pin GPIO 3 |
 | `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | cartucce repro con SRAM ma senza batteria | il salvataggio è tenuto anche nella flash ROM (vedi Salvataggio); solo questo build ha quel codice |
-| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard con SuperFW | **build di test**: come il build standard (orologio rilevato, codice gioco GMBC), ma *Accesso ROM* resta sempre su *Normale*: la memoria della SuperCard è troppo lenta per i cicli di attesa veloci |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard con SuperFW | **build di test**: come il build standard (orologio rilevato), ma *Accesso ROM* resta sempre su *Normale*: la memoria della SuperCard è troppo lenta per i cicli di attesa veloci |
 
-L'intestazione della ROM ha il titolo `SATORU` e il codice gioco `GMBC` (build EverDrive: `RTCX`).
+L'intestazione della ROM ha il titolo `SATORU` e, in tutti i build, il codice gioco `SATR` (fino a v0.9-rc1:
+`GMBC`, il codice di Goomba Color, e `RTCX` nel build EverDrive).
 
-`make GAMECODE=XXXX` imposta il codice gioco (4 caratteri; l'output si chiama allora `satoru_XXXX.gba`).
+`make GAMECODE=XXXX` imposta un altro codice gioco (4 caratteri; l'output si chiama allora `satoru_XXXX.gba`).
 Flashcart ed emulatori possono scegliere il tipo di salvataggio in base al codice gioco, e la ROM non ha
 altri indicatori del tipo di salvataggio da cui riconoscerlo. Quindi prova prima il tuo codice sulle tue
 cartucce (salvare, spegnere, riaccendere; anche con un gioco da 32 KB di RAM della cartuccia e Pokémon
@@ -2272,9 +2273,10 @@ SD. Le segnalazioni sono benvenute.
 di spegnere.
 
 **mGBA** dà ai giochi GBA 32 KB di SRAM. Per 64 KB: Tools -> Game Overrides -> tipo di salvataggio
-"SRAM 64kB (bootlegs only)", oppure in `~/.config/mgba/config.ini`:
+"SRAM 64kB (bootlegs only)", oppure in `~/.config/mgba/config.ini` (`[override.GMBC]` per i build fino a
+v0.9-rc1):
 
-    [override.GMBC]
+    [override.SATR]
     savetype=SRAM512
 
 ### Trasferire i salvataggi

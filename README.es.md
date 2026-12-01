@@ -2218,14 +2218,15 @@ Si pruebas alguna de ellas, dinos por favor en un
 | `make` | `satoru.gba` | todos los cartuchos | |
 | `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | reloj supuesto en vez de detectado; los ajustes no se guardan al cerrar el menú ni con Salir (Reiniciar sí los guarda) |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | reloj supuesto; vibración a través del cartucho |
-| `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | reloj supuesto; cabecera de ROM SATORU / RTCX |
+| `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | reloj supuesto |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | cartuchos con vibración por GPIO | vibración también por el pin GPIO 3 |
 | `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila | la partida se guarda también en la flash ROM (ver Guardado); solo este build tiene ese código |
-| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard con SuperFW | **build de prueba**: como el build estándar (reloj detectado, código de juego GMBC), pero *Acceso ROM* se queda siempre en *Normal*: la memoria de la SuperCard es demasiado lenta para los ciclos de espera rápidos |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard con SuperFW | **build de prueba**: como el build estándar (reloj detectado), pero *Acceso ROM* se queda siempre en *Normal*: la memoria de la SuperCard es demasiado lenta para los ciclos de espera rápidos |
 
-La cabecera de la ROM tiene el título `SATORU` y el código de juego `GMBC` (build EverDrive: `RTCX`).
+La cabecera de la ROM tiene el título `SATORU` y, en todos los builds, el código de juego `SATR` (hasta
+v0.9-rc1: `GMBC`, el código de Goomba Color, y `RTCX` en el build EverDrive).
 
-`make GAMECODE=XXXX` establece el código de juego (4 caracteres; la salida se llama entonces
+`make GAMECODE=XXXX` establece otro código de juego (4 caracteres; la salida se llama entonces
 `satoru_XXXX.gba`). Los flashcarts y emuladores pueden elegir el tipo de guardado según el código de
 juego, y la ROM no tiene otro marcador de tipo de guardado por el que reconocerlo. Así que prueba primero
 tu propio código en tus propios cartuchos (guardar, apagar, encender; también un juego con 32 KB de RAM de
@@ -2273,9 +2274,10 @@ los informes.
 de apagar.
 
 **mGBA** da a los juegos de GBA 32 KB de SRAM. Para 64 KB: Tools -> Game Overrides -> tipo de guardado
-"SRAM 64kB (bootlegs only)", o en `~/.config/mgba/config.ini`:
+"SRAM 64kB (bootlegs only)", o en `~/.config/mgba/config.ini` (`[override.GMBC]` para los builds hasta
+v0.9-rc1):
 
-    [override.GMBC]
+    [override.SATR]
     savetype=SRAM512
 
 ### Transferir partidas

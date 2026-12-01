@@ -2214,14 +2214,15 @@ If you try one of them, please tell us whether it works, with your console and c
 | `make` | `satoru.gba` | all carts | |
 | `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | clock assumed instead of detected; settings are not saved when the menu closes or with Exit (Restart saves them) |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | clock assumed; rumble through the cart |
-| `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | clock assumed; ROM header SATORU / RTCX |
+| `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | clock assumed |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | carts with rumble on GPIO | rumble also on GPIO pin 3 |
 | `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | repro carts with SRAM but no battery | the save is also kept in the flash ROM (see Saving); only this build has that code |
-| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard with SuperFW | **test build**: as the standard build (clock detected, game code GMBC), but *ROM access* always stays *Normal*: SuperCard memory is too slow for the fast wait states |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard with SuperFW | **test build**: as the standard build (clock detected), but *ROM access* always stays *Normal*: SuperCard memory is too slow for the fast wait states |
 
-The ROM header has the title `SATORU` and the game code `GMBC` (EverDrive build: `RTCX`).
+The ROM header has the title `SATORU` and the game code `SATR` in every build (up to v0.9-rc1: `GMBC`,
+Goomba Color's code, and `RTCX` in the EverDrive build).
 
-`make GAMECODE=XXXX` sets the game code (4 characters; the output is then called `satoru_XXXX.gba`).
+`make GAMECODE=XXXX` sets another game code (4 characters; the output is then called `satoru_XXXX.gba`).
 Flash carts and emulators may pick the save type by the game code, and the ROM has no save type marker
 they could recognise it by otherwise. So test your own code on your own carts first (save, power off,
 power on; also a game with 32 KB cart RAM and Japanese Pokémon Crystal) and pick a code no commercial GBA
@@ -2268,9 +2269,9 @@ the save reaches the SD card. Reports are welcome.
 switching off.
 
 **mGBA** gives GBA games 32 KB of SRAM. For 64 KB: Tools -> Game Overrides -> Save type "SRAM 64kB
-(bootlegs only)", or in `~/.config/mgba/config.ini`:
+(bootlegs only)", or in `~/.config/mgba/config.ini` (`[override.GMBC]` for builds up to v0.9-rc1):
 
-    [override.GMBC]
+    [override.SATR]
     savetype=SRAM512
 
 ### Transferring saves
