@@ -3686,7 +3686,11 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	tst r0,#0x80
 	streqb_ r0,lcdctrl0midframe
 	ldrneb_ r0,lcdctrl0midframe	
+	ldr_ r1,lcd_fresh		@(the frame the LCD was turned on in: as off)
+	bic r0,r0,r1
 	strb_ r0,lcdctrl0frame
+	mov r1,#0
+	str_ r1,lcd_fresh
 	
 	@swap "big" buffer
 	ldr_ r0,bigbufferbase
@@ -4008,6 +4012,12 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	str_ r2,nexttimeout
 	mov r2,#0
 	strb_ r2,scanline
+	ldrb_ r2,lcdctrl0frame		@the screen is white, the LCD having been off: it stays so for
+	mvn r2,r2			@the frame that starts here, as on hardware (blank for the
+	and r2,r2,#0x80			@first frame after LCD on). Games do not set that frame up
+	str_ r2,lcd_fresh		@(Bionic Commando: half-loaded tiles), and a hi-colour picture
+					@has no palettes for its first lines yet (Army Men). A picture
+					@still on screen (off and on within a frame) goes on as before
 #else
 	ldr r2,=line145_to_end
 	str_ r2,nexttimeout
@@ -4020,7 +4030,11 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	ldreq r2,=FF41_R
 	ldrne r2,=FF41_R_hack
 	b 2f
-1:	ldr r2,=FF41_R_lcdoff		@off: STAT reads mode 0 (as on hardware) until it is turned on.
+1:	ldr r2,=cgbp_state		@off with a table of line palettes on screen: white with the
+	ldr r2,[r2,#CP_DISPLAY]		@next GBA frame, not a frame later. The game replaces the tiles
+	cmp r2,#0			@at once, and they showed with the old picture's lines
+	strneb_ r0,lcdctrl0frame
+	ldr r2,=FF41_R_lcdoff		@STAT reads mode 0 (as on hardware) until it is turned on.
 2:	str_ r2,FF41_R_function		@Looney Tunes Racing waits with HALT, the LCD off, for STAT to leave
 	stmfd sp!,{r1}			@modes 2 and 3: they never did, nothing woke it (white screen)
 	ldr r1,=FF41_R_ptr
@@ -5921,14 +5935,23 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	cmp r2,#0
 	beq 1f
 	@a reused frame (FF69 writes went straight to FF69_W_write): keep showing the
-	@last recorded table; record again once CP_SKIP frames have reused it
+	@last recorded table; record again once CP_SKIP frames have reused it.
+	@Not with the LCD off: the game is changing the picture, and for up to 3 frames
+	@the screen stayed on and showed the tiles being replaced with the old picture's
+	@lines (Army Men's pictures went away scrambled). The reuse ends, and 1: shows
+	@one palette set, white
+	ldrb_ r1,lcdctrl0frame
+	tst r1,#0x80
+	moveq r2,#1
 	subs r2,r2,#1
 	strb r2,[r12,#CP_SKIP]
 	bxne lr
 	ldr r1,=io_write_tbl
 	ldr r2,=FF69_W
 	str r2,[r1,#0x69*4]
-	bx lr
+	ldrb_ r1,lcdctrl0frame
+	tst r1,#0x80
+	bxne lr
 1:	ldrb r1,[r12,#CP_MID]
 	ldrb_ r2,lcdctrl0frame
 	tst r2,#0x80
