@@ -81,7 +81,7 @@ const u8 INS_TABLE[] =
 /*C0*/0x18,0x1F,0x26,0x27,0x2F,0x1F,0x1A,0x1F,0x18,0x19,0x26,0x2E,0x2F,0x2F,0x2A,0x1F,
 /*D0*/0x18,0x1F,0x26,0x1F,0x2F,0x1F,0x1A,0x1F,0x18,0x19,0x26,0x1F,0x2F,0x1F,0x2A,0x1F,
 /*E0*/0xA1,0x1F,0x9B,0x1F,0x1F,0x1F,0x2A,0x1F,0x3F,0x1F,0xB3,0x1F,0x1F,0x1F,0x2A,0x1F,
-/*F0*/0x21,0x1F,0x1F,0x1F,0x1F,0x1F,0x2A,0x1F,0x3F,0x1F,0x73,0x10,0x1F,0x1F,0x22,0x1F
+/*F0*/0x21,0x1F,0x1F,0x1F,0x1F,0x1F,0x2A,0x1F,0x22,0x1F,0x73,0x10,0x1F,0x1F,0x22,0x1F
 };
 
 
@@ -409,6 +409,13 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 	//whatever the registers are, and it may count HL up or down (Muhammad Ali's Boxing waits in
 	//"ld hl,$DE8C / ld a,(hl+) / or (hl) / jr z,out / ld a,($C0A2) / or a / jp z")
 	int hlKnown = -1;
+	//ld hl,sp+d: HL is the same in every pass (push, pop, call and whatever else moves SP are
+	//rejected) and it is the stack, no register: what the loop reads through it is allowed as
+	//with ld hl,nn. Compiled C waits so on a local variable (Magical Drop counts frames in
+	//"ld a,($C0E2) / ld e,a / ld hl,sp+3 / ld a,e / cp (hl) / jp c,back"). Kept apart from an
+	//address (HL_STACK): ld h,n or ld l,n after it leaves HL unknown. (The table had the
+	//instruction as 3 bytes long and rejected.)
+	const int HL_STACK = 0x1D000;
 	while (pc < branchpc)
 	{
 		u8 ins = ins_table(*pc);
@@ -424,6 +431,14 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 		if (*pc == 0x21)
 		{
 			hlKnown = getu16(pc, 1);
+		}
+		else if (*pc == 0xF8)
+		{
+			hlKnown = HL_STACK;
+		}
+		else if (hlKnown >= HL_STACK - 0x100 && (*pc == 0x26 || *pc == 0x2E))
+		{
+			hlKnown = -1;
 		}
 		else if (hlKnown >= 0)
 		{
