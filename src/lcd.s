@@ -5961,6 +5961,20 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	bne 0f
 1:	ldr r2,=_C1h
 0:	str r2,[globalptr,#0xC1*4]
+	cmp r1,#0			@LD (HL),n: _36h likewise (d1h_seen36)
+	ldr r2,=_36
+	beq 0f
+	ldr r3,=d1h_from
+	ldr r2,[r3,#60]
+	cmp r2,#0x01000000
+	bhs 1f
+	add r2,r2,#1
+	str r2,[r3,#60]
+	tst r2,#7
+	ldrne r2,=_36
+	bne 0f
+1:	ldr r2,=_36h
+0:	str r2,[globalptr,#0x36*4]
 	ldrb r2,[r12,#CP_LAST]
 	strb r0,[r12,#CP_LAST]
 	strb r0,[r12,#CP_MID]
@@ -7277,6 +7291,70 @@ d1h_kind: .word 0		@its unit: bit 0 two pairs, bit 1 the last pair goes to BC
 d1h_not: .word 0
 d1h_more: .space 36		@three more runs: from, to, kind
 d1h_seenbc: .word 0		@as d1h_seen, for the runs that start with pop bc (_C1h)
+d1h_seen36: .word 0		@and for runs of ld (hl),n (_36h)
+@----------------------------------------------------------------------------
+_36h:	@LD (HL),n while the BG palettes change mid-frame (cgbp_frame_end). Other hi-colour pictures
+	@write their 32 or 64 bytes a line as a run of ld (hl),n with HL=$FF69, the code in RAM and
+	@the bytes patched into it (Thunderbirds, European Super League: 30 to 60 % of their work
+	@in such frames). As _D1h: the writes that start where FF69_W_write stores them (HBlank,
+	@or the line's first 3/16), one every 12 cycles, go straight to gbc_palette, as long as
+	@the next instruction is another ld (hl),n. The code is read as it runs (it changes)
+@----------------------------------------------------------------------------
+	eor r0,gb_hl,#0xFF000000
+	cmp r0,#0x00690000		@HL = BCPD
+	bne _36
+	ldrb_ r1,BCPS_index
+	tst r1,#0x80			@with auto-increment
+	beq _36
+	@r12: cycles left in the phase the writes are stored in. r0: the line they are for
+	ldr_ r2,scanline_oam_position
+	ldrb_ r0,scanline
+	cmp cycles,r2
+	movlt r12,cycles		@HBlank: to the end of the line
+	addlt r0,r0,#1
+	ldrge_ r2,cyclesperscanline	@or the line's first 3/16
+	subge r12,cycles,r2
+	addge r12,r12,r2,lsr#3
+	addge r12,r12,r2,lsr#4
+	cmp r12,#0
+	blt _36
+	ldr r2,=io_write_tbl+0x69*4
+	ldr r2,[r2]
+	ldr lr,=FF69_W_write
+	cmp r2,lr
+	beq 1f
+	ldr lr,=FF69_W			@a recorded frame: after the line's first write (cgbp_newline)
+	cmp r2,lr
+	ldreq r2,=cgbp_scan
+	ldreqb r2,[r2]
+	cmpeq r2,r0
+	bne _36
+1:	str gb_pc,d1h_seen36
+	mov r12,r12,lsr#6		@a write every 12 cycles: (x >> 6) / 3 + 1
+	mov r2,#171
+	mul r12,r2,r12
+	mov r12,r12,lsr#9
+	add r12,r12,#1
+	mov lr,r12
+	ldr r2,=gbc_palette
+	mov r1,r1,lsl#26		@BCPS: the index in the top 6 bits
+0:	ldrb r0,[gb_pc],#1
+	strb r0,[r2,r1,lsr#26]
+	add r1,r1,#1<<26
+	subs r12,r12,#1
+	beq 1f
+	ldrb r0,[gb_pc],#1
+	cmp r0,#0x36
+	beq 0b
+	sub gb_pc,gb_pc,#1
+1:	sub lr,lr,r12			@the writes done
+	add lr,lr,lr,lsl#1
+	sub cycles,cycles,lr,lsl#6	@12 cycles each; the last one's come with the fetch
+	add cycles,cycles,#12*CYCLE
+	mov r1,r1,lsr#26
+	orr r1,r1,#0x80
+	strb_ r1,BCPS_index
+	fetch 12
 	.ltorg
 	.pushsection .text
 d1h_miss_:	@gb_pc: after a pop de or pop bc, HL = BCPD: in none of the runs known.

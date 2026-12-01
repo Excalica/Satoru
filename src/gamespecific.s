@@ -804,9 +804,11 @@ game_specific_hacks_reset:
 	str r0,[r10,#0xD1*4]
 	ldr r0,=_C1
 	str r0,[r10,#0xC1*4]
+	ldr r0,=_36
+	str r0,[r10,#0x36*4]
 	ldr r1,=d1h_from		@and no run of palette pairs known or seen
 	mov r0,#0
-	mov r2,#15
+	mov r2,#16
 0:	str r0,[r1],#4
 	subs r2,r2,#1
 	bne 0b
