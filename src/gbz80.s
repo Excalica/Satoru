@@ -1824,12 +1824,17 @@ _FB:@	EI, enable interrupt
 	cmp r2,#0xF3
 	beq _GO
 	cmp r2,#0xC9
+	cmpne r2,#0xD9
 	bne irqGBZ80
 	b_long ei_ret		@EI;RET: the RET first (Sachen 4B-008 Captain Knick-Knack)
 	.ltorg
 	.pushsection .text
-ei_ret:	@EI, an interrupt pending, then RET: hardware returns before it takes the interrupt. A game
-	@that returns from another ROM bank (and whose handler switches banks) needs that
+ei_ret:	@EI, an interrupt pending, then RET or RETI: hardware returns before it takes the interrupt.
+	@A game that returns from another ROM bank (and whose handler switches banks) needs that,
+	@and one whose handler ends in EI / RETI and can take longer than a frame: taken in front
+	@of the RETI, each such interrupt left a return address on the stack (Bubble Bobble (J):
+	@17 of them while a level is built ran over the stack of a sleeping task, which then
+	@returned to $B40C)
 	pop16 gb_pc
 	encodePC
 	sub cycles,cycles,#16*CYCLE
