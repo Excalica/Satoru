@@ -427,9 +427,12 @@ MBC5RAMB:
 	ldr r1,=DoRumble
 	str r0,[r1]
  .if EZFLASH_DE_BUILD
-    cmp r0,#0x8
-	bne no_Rumble
-	STMFD   SP!, {R1-R3}
+	cmp r0,#0x8
+	beq ezode_rumble		@the Omega DE's rumble sequence; back to no_Rumble
+no_Rumble:
+	.pushsection .ewram,"ax",%progbits	@in EWRAM: not in ROM, as it addresses the cart, and not
+ezode_rumble:				@in IWRAM: its 120 bytes there left the stack too short
+	STMFD   SP!, {R1-R3}		@(stackcheck.py on this build: -52 bytes while saving)
 	ldr 	r1,=0xD200
 	ldr 	r2,=0x1500
 	ldr 	r3,=0x9fe0000
@@ -456,8 +459,9 @@ set_off:
 	mov		r3,#0
 	strh  r3,[r2]
 	LDMFD   SP!, {R1-R3}
-no_Rumble:
-	@--
+	b no_Rumble
+	.ltorg
+	.popsection
  .endif
  .endif
  .if RUMBLE && RUMBLE_GPIO_BUILD
