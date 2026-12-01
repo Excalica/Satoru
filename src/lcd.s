@@ -4422,6 +4422,14 @@ FF41_want_not_mode1:
 	cmp r0,#0xA1
 	beq .L_and_c
 
+	@'and b' \ jr nz,-5: as 'and c', the mask in B (Radikal Bikers waits so with B = 2
+	@before each block it sends by GDMA)
+	cmp r0,#0xA0
+	cmpeq r1,#0x20
+	cmpeq r2,#0xFB
+	ldreq r12,=FF41_want_modeB_7
+	beq add_handler
+
 	@'ld e,a' \ ld a,n \ and e: compiled C
 	cmp r0,#0x5F
 	cmpeq r1,#0x3E
@@ -4493,6 +4501,14 @@ FF41_want_not_mode1:
 	ldreq r12,=FF41_want_mode01_14
 	beq add_handler
 	b ff41_notsupported
+FF41_want_modeB_7:	@ROM: ld a,(ff00+41) \ and b \ jr nz,-5 (7 M-cycles a pass): as FF41_want_modeC
+	ldr r1,=0x00072493
+	and r2,gb_bc,#0xFF000000
+	cmp r2,#0x03000000
+	ldreq pc,=FF41_want_mode0
+	cmp r2,#0x02000000
+	ldreq pc,=FF41_want_mode01
+	bx lr
 FF41_want_mode0_14:	@ROM: the handlers of these loops
 	ldr r1,=0x000E124A
 	ldr pc,=FF41_want_mode0
