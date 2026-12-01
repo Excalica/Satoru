@@ -60,6 +60,9 @@ void go_multiboot(void);
 void changeautoborder(void);
 void changelcdhack(void);
 void ewramset(void);
+void romspeedset(void);
+int rom_fast(void);		//main.c
+void rom_speed(int fast);
 extern u8 fast_ewram;
 void changedmamode(void);
 

@@ -154,6 +154,7 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 | Double Speed: Full / Half speed | *Full*: double-speed GBC games get double-speed CPU time; *Half speed*: only their timers run at double speed (less GBA time, the game itself may run slower) |
 | LCD scanline hack: OFF / Low / Medium / High | Low/Medium/High: a loop that polls LY with `cp n` ends the line at once; each STAT read moves time forward by 0, 32 or 240 dots. Waiting loops end sooner, less exact. Set per game at each start (a few games get it automatically), not saved |
 | EWRAM (not Micro/DS): Normal / Fast | GBA work RAM with 1 wait state instead of 2 (a few % faster); crashes on GB Micro, DS and DS Lite; not saved |
+| ROM access: Normal / Fast | Game Pak ROM with the wait states games use (3 and 1, prefetch buffer on) instead of the power-on 4 and 2: 2-10 % faster. *Fast* from the start on carts that pass a read test at power-on; carts too slow for it (SuperCard) stay on *Normal*; not saved |
 
 <p align="center">
   <img src="docs/satoru_display.png" alt="Satoru's Display menu in English and German" width="640">
@@ -2216,7 +2217,7 @@ If you try one of them, please tell us whether it works, with your console and c
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | clock assumed; ROM header SATORU / RTCX |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | carts with rumble on GPIO | rumble also on GPIO pin 3 |
 | `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | repro carts with SRAM but no battery | the save is also kept in the flash ROM (see Saving); only this build has that code |
-| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard with SuperFW | **test build**: for now the same as the standard build (clock detected, game code GMBC) |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard with SuperFW | **test build**: as the standard build (clock detected, game code GMBC), but *ROM access* always stays *Normal*: SuperCard memory is too slow for the fast wait states |
 
 The ROM header has the title `SATORU` and the game code `GMBC` (EverDrive build: `RTCX`).
 

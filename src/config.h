@@ -45,6 +45,11 @@
 #ifndef EZFLASH_DE_BUILD
 #define EZFLASH_DE_BUILD 0
 #endif
+//SLOW_ROM_CART is set by make VARIANT=superchis: the cart's memory is too slow for the ROM wait states
+//games use (its loaders patch them not to set WAITCNT), so rom_speed (main.c) leaves them alone
+#ifndef SLOW_ROM_CART
+#define SLOW_ROM_CART 0
+#endif
 //RTC_ALWAYS_ON is set by make VARIANT=everdrive: the cart's clock is assumed instead of detected
 #ifndef RTC_ALWAYS_ON
 #define RTC_ALWAYS_ON 0

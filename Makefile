@@ -46,7 +46,8 @@ include $(DEVKITARM)/gba_rules
 # INCLUDES is a list of directories containing extra header files
 # VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
 # (EverDrive GBA: clock always on, game code RTCX), superchis (SuperChis / SuperCard with SuperFW:
-# for now the standard build, clock detected, game code GMBC), rumble (rumble also on GPIO pin 3) or
+# the standard build, clock detected, game code GMBC, but the ROM wait states stay as they are:
+# SLOW_ROM_CART), rumble (rumble also on GPIO pin 3) or
 # batteryless_carts (repro carts without a save battery: SRAM kept in the flash ROM, batteryless.c;
 # only this build has that code)
 #---------------------------------------------------------------------------------
@@ -96,7 +97,7 @@ VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1
 else ifeq ($(VARIANT),everdrive)
 VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1
 else ifeq ($(VARIANT),superchis)
-VARIANTDEFS	:=
+VARIANTDEFS	:=	-DSLOW_ROM_CART=1
 else ifeq ($(VARIANT),rumble)
 VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),batteryless_carts)

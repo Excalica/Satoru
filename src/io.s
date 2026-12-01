@@ -32,6 +32,8 @@
 @	global_func resetSIO
 	global_func thumbcall_r1
 	global_func gettime
+	.global romsum
+	.global romsum_end
 	global_func vbaprint
 	global_func waitframe
 	global_func LZ77UnCompVram
@@ -157,6 +159,12 @@ thumbcall_r1: bx r1
 @----------------------------------------------------------------------------
 gettime:	@called from ui.c and mappers.s
 @----------------------------------------------------------------------------
+	stmfd sp!,{r4}
+	ldr r3,=REG_WAITCNT		@the clock chip gets the timing it always had here: 4 and 2 ROM wait
+	ldrh r4,[r3]			@states and no prefetch, whatever rom_speed (main.c) chose
+	bic r1,r4,#0x4000
+	bic r1,r1,#0x1C
+	strh r1,[r3]
 	ldr r3,=0x080000c4		@base address for RTC
 	mov r1,#1
 	strh r1,[r3,#4]			@enable RTC
@@ -213,8 +221,41 @@ RTCLoop3:
 	bne RTCLoop3
 	str_ r2,mapperdata+24
 	str_ r0,mapperdata+28
-
+	ldr r3,=REG_WAITCNT
+	strh r4,[r3]
+	ldmfd sp!,{r4}
 	bx lr
+@----------------------------------------------------------------------------
+romsum:	@r0=ROM address (word aligned), r1=bytes (a multiple of 32) -> r0=a checksum of them, read in
+	@bursts (sequential accesses) and byte by byte (first accesses). rom_speed (main.c) runs a
+	@copy of this in RAM: with wait states the cart is too slow for, ROM code would not survive
+@----------------------------------------------------------------------------
+	stmfd sp!,{r4-r10,lr}
+	mov r2,#0
+	mov r12,r0
+	mov lr,r1
+0:	ldmia r12!,{r3-r10}
+	eor r2,r3,r2,ror#31
+	eor r2,r4,r2,ror#31
+	eor r2,r5,r2,ror#31
+	eor r2,r6,r2,ror#31
+	eor r2,r7,r2,ror#31
+	eor r2,r8,r2,ror#31
+	eor r2,r9,r2,ror#31
+	eor r2,r10,r2,ror#31
+	subs lr,lr,#32
+	bne 0b
+1:	subs r1,r1,#13
+	ldrplb r3,[r0,r1]
+	eorpl r2,r3,r2,ror#31
+	bpl 1b
+	mov r0,r2
+	ldmfd sp!,{r4-r10,lr}
+	bx lr
+romsum_end:
+	.if romsum_end - romsum > 96	@rom_speed's buffer
+	.error "romsum too long"
+	.endif
 
  .section .iwram.1, "ax", %progbits
 

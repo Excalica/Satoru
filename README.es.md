@@ -153,6 +153,7 @@ La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ello
 | Doble velocidad: Completa / Media | *Completa*: los juegos de GBC a doble velocidad reciben tiempo de CPU doble; *Media*: solo sus temporizadores van al doble (menos tiempo de GBA, el juego puede ir más lento) |
 | Hack lineas LCD: NO / Bajo / Medio / Alto | Bajo/Medio/Alto: un bucle que consulta LY con `cp n` termina la línea al instante; cada lectura de STAT adelanta el tiempo 0, 32 o 240 puntos. Los bucles de espera terminan antes, menos exacto. Se fija por juego en cada arranque (algunos juegos lo reciben automáticamente), no se guarda |
 | EWRAM (no Micro/DS): Normal / Rapida | RAM de trabajo de la GBA con 1 ciclo de espera en vez de 2 (unos % más rápido); falla en GB Micro, DS y DS Lite; no se guarda |
+| Acceso ROM: Normal / Rapida | ROM del cartucho con los ciclos de espera que usan los juegos (3 y 1, búfer de prefetch activado) en vez de los 4 y 2 del arranque: 2-10 % más rápido. *Rapida* desde el inicio en cartuchos que superan una prueba de lectura al encender; los cartuchos demasiado lentos (SuperCard) se quedan en *Normal*; no se guarda |
 
 <p align="center">
   <img src="docs/satoru_display.png" alt="Menú Pantalla de Satoru en inglés y alemán" width="640">
@@ -2220,7 +2221,7 @@ Si pruebas alguna de ellas, dinos por favor en un
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | reloj supuesto; cabecera de ROM SATORU / RTCX |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | cartuchos con vibración por GPIO | vibración también por el pin GPIO 3 |
 | `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila | la partida se guarda también en la flash ROM (ver Guardado); solo este build tiene ese código |
-| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard con SuperFW | **build de prueba**: por ahora igual que el build estándar (reloj detectado, código de juego GMBC) |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard con SuperFW | **build de prueba**: como el build estándar (reloj detectado, código de juego GMBC), pero *Acceso ROM* se queda siempre en *Normal*: la memoria de la SuperCard es demasiado lenta para los ciclos de espera rápidos |
 
 La cabecera de la ROM tiene el título `SATORU` y el código de juego `GMBC` (build EverDrive: `RTCX`).
 

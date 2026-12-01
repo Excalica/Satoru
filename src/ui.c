@@ -122,7 +122,7 @@ const fptr fnlist4[]={
 #if SPEEDHACKS_OLD
 autodetect_speedhack,
 #endif
-timermode,changelcdhack,ewramset}; //,changedmamode};
+timermode,changelcdhack,ewramset,romspeedset}; //,changedmamode};
 
 const fptr fnlist5[]={autoBset,autoAset,swapAB};	//buttons (a tile of the icon menu)
 
@@ -157,7 +157,7 @@ static const u8 vals4[]={
 #if SPEEDHACKS_OLD
 0,
 #endif
-2,4,2};
+2,4,2,2};
 static const u8 vals5[]={3,3,2};
 static const u8 *const valsX[]={vals1,vals_multi,vals2,vals3,vals4,vals5};
 
@@ -830,6 +830,7 @@ void drawui4()
 	print_2(L->dblspeed,L->clockv[doubletimer==1]);
 	print_2(L->lcdhack,L->lcdv[g_lcdhack]);
 	print_2(L->ewram,L->ewramv[fast_ewram]);
+	print_2(L->romspeed,L->ewramv[rom_fast()]);
     // Maybe we should add an option here for our HDMA experiment
 //	print_2("DMA Mode: ", dmamodetxt[_dmamode]);
 }
@@ -1432,6 +1433,11 @@ void ewramset()
 {
 	fast_ewram=!fast_ewram;
 	REG_WRWAITCTL=fast_ewram?0x0E000020:0x0D000020;
+}
+//ROM wait states (rom_speed, main.c): fast from the start where the cart can do it, and only there
+void romspeedset()
+{
+	rom_speed(!rom_fast());
 }
 void changelcdhack()
 {

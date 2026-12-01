@@ -315,6 +315,48 @@ int enable_ram()
 
 
 
+//ROM wait states (WAITCNT). The BIOS leaves 4 for a first access and 2 for a sequential one. Games set
+//3 and 1 and turn the prefetch buffer on, which every cart that runs them unpatched can do; with that
+//a GB opcode fetched from the cart costs a cycle less and Satoru's ROM code runs a third faster (3-7 %
+//of all work in most games, up to 18 %). SuperCard-type carts are too slow for it (their loaders patch
+//games not to set WAITCNT): so romsum (io.s), run from RAM, has to read Satoru's own ROM image the
+//same with the new setting, twice, or the old one comes back. WAITCNT's other fields (SRAM, the ROM
+//mirrors) stay as they are. gettime (the cart's clock) and batteryless.c (flash writes) keep the
+//old timing. Not saved: every start tests again.
+#define REG_WAITCNT (*(vu16*)0x4000204)
+#define ROM_WAIT_BITS 0x401C
+#define ROM_WAIT_FAST 0x4014
+int rom_fast(void)
+{
+	return (REG_WAITCNT & ROM_WAIT_BITS) == ROM_WAIT_FAST;
+}
+void rom_speed(int fast)
+{
+	extern const u32 romsum[], romsum_end[];
+	extern u8 __rom_end__[];
+	u32 code[24];
+	u32 (*sum)(u32 address, u32 bytes) = (u32 (*)(u32, u32))code;
+	u32 n, slow;
+	u16 old = REG_WAITCNT;
+	if (!fast)
+	{
+		REG_WAITCNT = old & ~ROM_WAIT_BITS;
+		return;
+	}
+	if (SLOW_ROM_CART || (u32)romsum < 0x08000000 || rom_fast())	//(multiboot: no cart)
+	{
+		return;
+	}
+	n = ((u32)__rom_end__ - 0x08000000) & ~31;
+	memcpy(code, romsum, (u8*)romsum_end - (u8*)romsum);
+	slow = sum(0x08000000, n);
+	REG_WAITCNT = (old & ~ROM_WAIT_BITS) | ROM_WAIT_FAST;
+	if (sum(0x08000000, n) != slow || sum(0x08000000, n) != slow)
+	{
+		REG_WAITCNT = old;
+	}
+}
+
 void C_entry()
 {
 	int i,j;
@@ -367,6 +409,7 @@ void C_entry()
 	#endif
         rtc=1;
     #endif
+	rom_speed(1);
 	gbaversion=CheckGBAVersion();
 	vblankfptr=&vbldummy;
 	

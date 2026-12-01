@@ -3,7 +3,7 @@
 //menu texts in five languages (lang.c)
 #define LANG_COUNT 5
 typedef struct {
-	const char *bauto, *aauto, *lang, *langname, *display, *other, *speed, *link, *sleep, *save, *load, *sram, *multiboot, *restart, *exit, *on, *by, *vsync, *fps, *autosleep, *swapab, *autoload, *gameboy, *sgbborder, *identgba, *palette, *gamma, *gbccolors, *screen, *sgbpalnum, *dblspeed, *lcdhack, *ewram, *statesave, *stateload, *erase, *selectdel, *new, *writeerr, *deletesaves, *saving, *freeup, *bytes, *enough, *romnotfound;
+	const char *bauto, *aauto, *lang, *langname, *display, *other, *speed, *link, *sleep, *save, *load, *sram, *multiboot, *restart, *exit, *on, *by, *vsync, *fps, *autosleep, *swapab, *autoload, *gameboy, *sgbborder, *identgba, *palette, *gamma, *gbccolors, *screen, *sgbpalnum, *dblspeed, *lcdhack, *ewram, *romspeed, *statesave, *stateload, *erase, *selectdel, *new, *writeerr, *deletesaves, *saving, *freeup, *bytes, *enough, *romnotfound;
 	const char *onoff[3];
 	const char *vsyncv[3];
 	const char *sleepv[4];
