@@ -4675,9 +4675,10 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	beq add_wantmode01_handler_8
 	
 	ldrb r0,[gb_pc,#4]
-	@check for 'ret z, jr -6'
+	@check for 'ret z, jr -7'
 	@10 * 4 cycles per repetition
-	cmp r2,#0x4F
+	@(the ret z was compared with $4F, the second byte of the bit 1,a before it: never found)
+	cmp r2,#0xC8
 	cmpeq r12,#0x18
 	cmpeq r0,#0xF9
 	beq add_wantmode01_handler_10
