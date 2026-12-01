@@ -103,6 +103,10 @@ line0x:
 
 	mov r1,#0
 	strb_ r1,scanline		@reset scanline count
+	ldr r0,=cgbp_scan		@and the next BG palette write is its line's first: the last
+	mov r2,#0xFF			@VBlank line counts as line 0 already (toLineZero), so what
+	strb r2,[r0]			@is written in its HBlank is "for line 1", like the first
+					@write of line 0's HBlank, which has to be seen (cgbp_newline)
 @	bl newframe		@display update
 
 	@now do double speed vblank stuff:

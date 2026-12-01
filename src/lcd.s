@@ -7130,15 +7130,21 @@ d1h_in:	ldrb_ r1,BCPS_index
 	@are stored in. r0: the line they are for
 	ldr_ r2,scanline_oam_position
 	ldrb_ r0,scanline
+	sub r12,cycles,#20*CYCLE
 	cmp cycles,r2
-	sublt r12,cycles,#20*CYCLE	@HBlank: to the end of the line
-	addlt r0,r0,#1
-	ldrge_ r2,cyclesperscanline	@or the line's first 3/16, as FF69_W_write
-	subge r12,cycles,#20*CYCLE
-	subge r12,r12,r2
-	addge r12,r12,r2,lsr#3
-	addge r12,r12,r2,lsr#4
-	cmp r12,#0
+	ldr_ r2,cyclesperscanline
+	subge r12,r12,r2		@within a line's first 3/16, as FF69_W_write,
+	cmpge r2,r2
+	bge 0f
+	add r0,r0,#1			@or in HBlank: to the end of the line, and where no
+	cmp r0,#144			@interrupt can be taken (they are off, or none is enabled)
+	bhs 1f				@on through the next line's first 3/16: nothing can come
+	tst cycles,#CYC_IE		@between, the line's end is taken behind the run, as it is
+	ldrneb_ lr,gb_ie		@behind an instruction that runs across it (not into line
+	tstne lr,#0x1F			@144, where the frame's table is closed)
+0:	addeq r12,r12,r2,lsr#3
+	addeq r12,r12,r2,lsr#4
+1:	cmp r12,#0
 	blt d1h_plain
 	ldr r2,=io_write_tbl+0x69*4
 	ldr r2,[r2]
