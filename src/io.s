@@ -1053,8 +1053,19 @@ start_hdma:
     ldr r2,=_dma_blocks_total
     strb r0,[r1]
     strb r0,[r2]
-    
-	bx lr
+	@started in the HBlank of a visible line: its first block moves now, as on hardware, not at
+	@the line's end (tick_hdma). The Little Mermaid II - Pinball Frenzy sends its map rows one
+	@block a line, started at the HBlank's start, and switches VBK right behind the second: the
+	@attributes of the map's right half went to bank 0 and its four columns showed other tiles
+	tst cycles,#CYC_LCD_ENABLED
+	bxeq lr
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bxhs lr
+	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
+	bxge lr
+	b FF55_hblank			@(r1 = the line; hdma_early = 0: this line's block is not moved yet)
 	.ltorg
 	.popsection
 	
