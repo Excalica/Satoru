@@ -109,9 +109,19 @@ void sachen_boot_logo(const u8 *rom)
 
 //Sachen multicarts (mappers.s): bank 0 copy with another 16KB bank, its $0100-$01FF page
 //unscrambled on scrambled carts (address bits 0<->6 and 1<->4 swapped). VRAM: 16-bit writes.
-void sachen_copy0(const u8 *src, int scrambled)
+//kind: mappers.s sachen_kind. 1: every bank's page is scrambled. 2 (8-in-1, its own logo): the menus'
+//pages are plain ("nop / jp $73D0" at $0100) and the games' scrambled as on their own carts, and its
+//start code jumps to $0100 of the game's bank: scrambled where the entry point's nop / jp only
+//shows unscrambled. (Without that the jump ran "nop / nop / nop / ld hl,$00CE / ... call z,$8800"
+//and where that ended depended on what the memory behind held: the build's layout.)
+void sachen_copy0(const u8 *src, int kind)
 {
 	int i;
+	int scrambled = kind == 1;
+	if (kind == 2 && !(src[0x100] == 0x00 && src[0x101] == 0xC3))
+	{
+		scrambled = src[sachen_unscramble(0x100)] == 0x00 && src[sachen_unscramble(0x101)] == 0xC3;
+	}
 	memcpy32(bank_1, src, 16384+CRAP_AMOUNT);
 	if (scrambled)
 	{

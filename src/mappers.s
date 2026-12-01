@@ -861,6 +861,7 @@ mbc6_erased:	@an 8KB flash bank, erased
 @$0000-$3FFF bank. Most scramble the address of $0100-$01FF reads (the header and the code
 @after the entry point; the boot ROM's logo check unlocks them on hardware, Satoru starts
 @unlocked): the bank 0 copy in VRAM (cache.c sachen_copy0) holds that page unscrambled.
+@The 8-in-1 has its menus' page plain and its games' scrambled: sachen_copy0 looks at the bank.
 @mapperdata: 0 base bank, 1 mask, 2 last $2000-$3FFF write, 3 1 = scrambled, 5 bank in the copy
 @----------------------------------------------------------------------------
 sachen_entry:
@@ -967,8 +968,7 @@ sachen_load0:	@r0 = bank: copy it (unscrambled) and map it
 	ldreq_ r0,rombase		@(INSTANT_PAGES[0] is the copy)
 	ldrne r1,=INSTANT_PAGES
 	ldrne r0,[r1,r0,lsl#2]
-	ldrb_ r1,mapperdata+3
-	and r1,r1,#1
+	ldrb_ r1,mapperdata+3		@1 = scrambled, 2 = Sachen logo: the bank's page decides (cache.c)
 	blx_long sachen_copy0
 	ldmfd sp!,{r0,r3,addy,lr}
 sachen_map0_:
