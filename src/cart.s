@@ -191,16 +191,15 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	moveq r5,#1
 	movne r5,#0
 	
-	@check for GBC support, r4 = supports GBC
+	@check for GBC support, r4 = supports GBC: bit 7 of $0143, as the CGB boot ROM (and mGBA)
+	@decide it. Sachen's colour carts have $FF or $80 there (4 in 1 + 8 in 1, 8-in-1 [C]) and
+	@Rocman X Gold, Thunder Blast Man $E0: they ran without colour
         ldrb r1,[r3,#0x143]
-        cmp r1,#0x80
-        cmpne r1,#0xC0
-        moveq r4,#1
-        movne r4,#0
+        ands r4,r1,#0x80
+        movne r4,#1
 
-	bl_long sachen_kind	@scrambled Sachen cart: its header isn't readable, plain GB
-	cmp r0,#1
-	moveq r4,#0
+	bl_long sachen_kind	@scrambled Sachen cart: its header isn't readable, no SGB (the CGB bit is
+	cmp r0,#1		@read as the CGB reads it)
 	moveq r5,#0
 
 	@check what GB type we want:
