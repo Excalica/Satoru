@@ -14,6 +14,39 @@ Pixelgenaue Darstellung ist kein Ziel.
 
 ## Funktionen
 
+### Woher die Funktionen stammen
+Satoru führt Exjagoombacolor fort, das auf MiGoomba (Michele Primavera) aufbaut, einem Fork von Jagoomba
+Color (Jaga), das ein Fork von Goomba Color (Dwedit) ist, hervorgegangen aus Goomba (FluBBa). Der
+Emulatorkern (CPU, Speicher, Grafik, Ton, GBC- und SGB-Unterstützung, Menü, Savestates) stammt aus Goomba und
+Goomba Color. Die folgenden Funktionen stammen aus den Projekten dazwischen; sie wurden nicht für Satoru
+geschrieben:
+
+- **Aus MiGoomba (Michele Primavera):**
+  - CPU und Timing: JR über $FFFF/$0000, HALT-Bug, EI;DI, Interrupt-Dispatch auf IE, Startwerte von
+    JOYP/SB/IF/DIV, Timer-Interrupt am nächsten Zeilenbeginn mit exaktem TIMA, Sprites verlängern Modus 3.
+  - Speicher und I/O: unbenutzte I/O-Bits lesen sich als 1, CGB-Register im DMG-Modus gesperrt, $FF46
+    zurücklesbar, OAM-DMA aus dem Echo-RAM und keine veralteten OAM-Lesezugriffe, die DMG-STAT-Schreib-
+    eigenheit (Road Rash).
+  - Mapper: die Korrektur für MBC1 Mode 1, MBC1M, MBC2 mit eingebautem RAM, HuC-1, HuC-3 mit Uhr-Port.
+  - Bild: Zeilen-Paletten für DMG und GBC, Zeilen-Sprites, richtige Dirty-Bits bei DMA in die BG-Maps,
+    Anzeige-DMAs in jedem Bild neu gestartet, die ganze BG-Map nach einem Reset gezeichnet.
+  - Speichern: Cart-RAM wird direkt ins GBA-SRAM geschrieben (Spielstände überstehen das Ausschalten),
+    Savestates behalten das OAM, das das Spiel sieht, das Werkzeug zum Umwandeln von Spielständen
+    (`tools/satorusave.py`, MiGoombas `goombasave.py`).
+  - Tempo: die EWRAM-Tempo-Option, 240 Bytes IWRAM frei (Stack-Korrektur), weniger Aufwand je Zeile.
+  - Build: die GCC-14-Korrektur, der Build in einem Durchgang, `make game.gbc` und Sammlungen, die Builds
+    für EZ-Flash Omega / Omega DE und ihre CI, die Debug-Optionen PERF_COUNTER und PERF_PROFILE; die
+    Rumble-Routine (MiGoombas Build für Maelle).
+  - Testen: das Testgerüst in `tools/gbtest`.
+- **Aus Jagoomba Color (Jaga und Mitwirkende):** das überarbeitete HDMA (Pokémon Kristall, Donkey Kong
+  Country, Shantae), Minucces Paletten-Korrekturen (Kirby's Dream Land DX), Korrekturen für Wario Land DX
+  (MBC1-Bankwechsel), Kirby Tilt 'n' Tumble und Metal Gear Solid: Ghost Babel, Lesen von FF4F/FF70 und die
+  Verzögerung des Seriell-Interrupts (radimerry), der pro Spiel gespeicherte Game-Boy-Typ (NuVanDibe), die
+  Builds für EZ-Flash Omega (Sterophonick und EZ-Flash).
+- **Aus Exjagoombacolor (Excalica):** Auto-Save, die MBC3-Uhr, SGB-Farbbereiche, GBC-LCD-Farben, das
+  gestreckte Bild, der Speichermodus für das japanische Pokémon Kristall und der EverDrive-Build. Alles
+  Weitere kam in Satoru hinzu.
+
 ### Speichern
 - **Spielstände überstehen das Ausschalten**: Das Cart-RAM des laufenden Spiels wird direkt in den
   GBA-SRAM geschrieben (bis 8 KB immer, 32 KB bei 64 KB GBA-SRAM). Wo das nicht geht (32 KB Cart-RAM mit

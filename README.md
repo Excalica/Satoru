@@ -24,6 +24,37 @@ not a goal.
 
 ## Features
 
+### Where the features come from
+Satoru continues Exjagoombacolor, which is built on MiGoomba (Michele Primavera), a fork of Jagoomba Color
+(Jaga), which is a fork of Goomba Color (Dwedit), which grew out of Goomba (FluBBa). The emulator core (CPU,
+memory, graphics, sound, GBC and SGB support, menu, save states) comes from Goomba and Goomba Color. The
+features below come from the projects in between; they were not written for Satoru:
+
+- **From MiGoomba (Michele Primavera):**
+  - CPU and timing: JR across $FFFF/$0000, the HALT bug, EI;DI, interrupt dispatch on IE, power-on values
+    for JOYP/SB/IF/DIV, the timer interrupt at the nearest line start with exact TIMA, sprites lengthening
+    mode 3.
+  - Memory and I/O: unused I/O bits read as 1, CGB registers locked in DMG mode, $FF46 read-back, OAM DMA
+    from echo RAM and no stale OAM reads, the DMG STAT write quirk (Road Rash).
+  - Mappers: the MBC1 mode 1 fix, MBC1M, MBC2 with its built-in RAM, HuC-1, HuC-3 with its clock port.
+  - Display: per-line DMG and GBC palettes, per-line sprites, correct dirty bits for DMA to the BG maps,
+    display DMAs re-latched every frame, the whole BG map drawn after reset.
+  - Saves: cart RAM written through to GBA SRAM (saves survive power-off), save states that keep the OAM
+    the game sees, the save conversion tool (`tools/satorusave.py`, MiGoomba's `goombasave.py`).
+  - Speed: the EWRAM speed option, 240 bytes of IWRAM freed (stack fix), trimmed per-scanline overhead.
+  - Build: the GCC 14 fix, the one-pass build, `make game.gbc` and compilations, the EZ-Flash Omega /
+    Omega DE builds and their CI, the PERF_COUNTER and PERF_PROFILE debug options; the rumble routine
+    (MiGoomba's build for Maelle).
+  - Testing: the test harness in `tools/gbtest`.
+- **From Jagoomba Color (Jaga and contributors):** the reworked HDMA (Pokémon Crystal, Donkey Kong
+  Country, Shantae), Minucce's palette fixes (Kirby's Dream Land DX), fixes for Wario Land DX (MBC1 bank
+  switch), Kirby Tilt 'n' Tumble and Metal Gear Solid: Ghost Babel, FF4F/FF70 reads and the serial
+  interrupt delay (radimerry), the Game Boy type saved per game (NuVanDibe), the EZ-Flash Omega builds
+  (Sterophonick and EZ-Flash).
+- **From Exjagoombacolor (Excalica):** auto-save, the MBC3 clock, SGB colour areas, GBC LCD colours, the
+  stretched screen, the Japanese Pokémon Crystal save mode and the EverDrive build. Everything else was
+  added in Satoru.
+
 ### Saving
 - **Saves survive power-off**: the running game's cart RAM is written straight into GBA SRAM (always up to
   8 KB, 32 KB with 64 KB of GBA SRAM). Where that isn't possible (32 KB cart RAM with 32 KB GBA SRAM), an

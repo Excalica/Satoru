@@ -14,6 +14,42 @@ perfetto al pixel non è un obiettivo.
 
 ## Funzioni
 
+### Da dove vengono le funzioni
+Satoru prosegue Exjagoombacolor, che si basa su MiGoomba (Michele Primavera), un fork di Jagoomba Color
+(Jaga), a sua volta fork di Goomba Color (Dwedit), nato da Goomba (FluBBa). Il nucleo dell'emulatore (CPU,
+memoria, grafica, audio, supporto GBC e SGB, menu, salvataggi di stato) viene da Goomba e Goomba Color. Le
+funzioni seguenti vengono dai progetti intermedi; non sono state scritte per Satoru:
+
+- **Da MiGoomba (Michele Primavera):**
+  - CPU e temporizzazione: JR attraverso $FFFF/$0000, il bug di HALT, EI;DI, gestione degli interrupt
+    secondo IE, valori iniziali di JOYP/SB/IF/DIV, l'interrupt del timer all'inizio di riga più vicino con
+    TIMA esatto, gli sprite allungano il modo 3.
+  - Memoria e I/O: i bit di I/O inutilizzati si leggono come 1, registri CGB bloccati in modalità DMG,
+    rilettura di $FF46, DMA dell'OAM dalla RAM eco e niente letture di OAM superate, la particolarità di
+    scrittura in STAT del DMG (Road Rash).
+  - Mapper: la correzione del modo 1 dell'MBC1, MBC1M, MBC2 con la sua RAM integrata, HuC-1, HuC-3 con la
+    sua porta dell'orologio.
+  - Schermo: palette per linea per DMG e GBC, sprite per linea, bit di modifica corretti per i DMA verso le
+    mappe di sfondo, DMA dello schermo riavviati a ogni fotogramma, la mappa di sfondo intera disegnata dopo
+    un reset.
+  - Salvataggi: la RAM della cartuccia viene scritta direttamente nella SRAM del GBA (i salvataggi
+    sopravvivono allo spegnimento), salvataggi di stato che conservano l'OAM che vede il gioco, lo strumento
+    di conversione dei salvataggi (`tools/satorusave.py`, il `goombasave.py` di MiGoomba).
+  - Velocità: l'opzione di velocità dell'EWRAM, 240 byte di IWRAM liberati (correzione dello stack), meno
+    lavoro per riga.
+  - Compilazione: la correzione per GCC 14, la compilazione in un solo passaggio, `make game.gbc` e le
+    raccolte, le versioni per EZ-Flash Omega / Omega DE e la loro CI, le opzioni di debug PERF_COUNTER e
+    PERF_PROFILE; la routine di vibrazione (la versione di MiGoomba per Maelle).
+  - Test: l'ambiente di test di `tools/gbtest`.
+- **Da Jagoomba Color (Jaga e collaboratori):** l'HDMA rifatto (Pokémon Cristallo, Donkey Kong Country,
+  Shantae), le correzioni delle palette di Minucce (Kirby's Dream Land DX), correzioni per Wario Land DX
+  (cambio di banco MBC1), Kirby Tilt 'n' Tumble e Metal Gear Solid: Ghost Babel, le letture di FF4F/FF70 e
+  il ritardo dell'interrupt seriale (radimerry), il tipo di Game Boy salvato per gioco (NuVanDibe), le
+  versioni per EZ-Flash Omega (Sterophonick ed EZ-Flash).
+- **Da Exjagoombacolor (Excalica):** salvataggio automatico, l'orologio MBC3, aree di colore SGB, colori
+  LCD del GBC, lo schermo allungato, la modalità di salvataggio di Pokémon Cristallo giapponese e la
+  versione per EverDrive. Tutto il resto è stato aggiunto in Satoru.
+
 ### Salvataggio
 - **I salvataggi sopravvivono allo spegnimento**: la RAM della cartuccia del gioco in esecuzione viene
   scritta direttamente nella SRAM del GBA (sempre fino a 8 KB, 32 KB con 64 KB di SRAM GBA). Dove non è

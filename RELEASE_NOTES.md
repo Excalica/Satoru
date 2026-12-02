@@ -6,6 +6,8 @@
 
 ## English
 
+Satoru builds on Goomba, Goomba Color, Jagoomba Color, MiGoomba and Exjagoombacolor; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
+
 ### Next version (not released yet)
 
 **New**
@@ -490,11 +492,13 @@ No changes in the test ROMs (916); speed is unchanged (+0.07%, within noise).
 
 ### v0.1-alpha
 
-First alpha. It added direct saving without the menu, auto-save, the full MBC3 clock, the Japanese Pokémon Crystal save mode, SGB colour areas, GBC LCD colours, stretched mode, the new menu with 5 languages, and builds for EverDrive, EZ-Flash and rumble carts.
+First alpha, on the code of Exjagoombacolor, MiGoomba and Jagoomba Color (see *Where the features come from* in the README). From MiGoomba: saving straight into SRAM without the menu, the EZ-Flash builds and the rumble routine. From Exjagoombacolor: auto-save, the full MBC3 clock, the Japanese Pokémon Crystal save mode, SGB colour areas, GBC LCD colours, stretched mode and the EverDrive build. New in Satoru: the new menu with 5 languages.
 
 ---
 
 ## Deutsch
+
+Satoru baut auf Goomba, Goomba Color, Jagoomba Color, MiGoomba und Exjagoombacolor auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
 
 ### Nächste Version (noch nicht veröffentlicht)
 
@@ -980,11 +984,13 @@ Keine Änderung bei den Test-ROMs (916), Geschwindigkeit unverändert (+0,07 %, 
 
 ### v0.1-alpha
 
-Erste Alpha: Speichern ohne Menü, Auto-Save, vollständige MBC3-Uhr, Speichermodus für das japanische Pokémon Kristall, SGB-Farbbereiche, GBC-LCD-Farben, Vollbild, neues Menü mit 5 Sprachen sowie Builds für EverDrive, EZ-Flash und Rumble-Module.
+Erste Alpha, auf dem Code von Exjagoombacolor, MiGoomba und Jagoomba Color (siehe *Woher die Funktionen stammen* in der README). Aus MiGoomba: Speichern direkt ins SRAM ohne Menü, die EZ-Flash-Builds und die Rumble-Routine. Aus Exjagoombacolor: Auto-Save, vollständige MBC3-Uhr, Speichermodus für das japanische Pokémon Kristall, SGB-Farbbereiche, GBC-LCD-Farben, gestrecktes Bild und der EverDrive-Build. Neu in Satoru: das neue Menü mit 5 Sprachen.
 
 ---
 
 ## Español
+
+Satoru se basa en Goomba, Goomba Color, Jagoomba Color, MiGoomba y Exjagoombacolor; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
 ### Próxima versión (aún no publicada)
 
@@ -1470,11 +1476,13 @@ Sin cambios en las ROMs de prueba (916); la velocidad no cambia (+0,07 %, dentro
 
 ### v0.1-alpha
 
-Primera alpha: guardado directo sin el menú, autoguardado, reloj MBC3 completo, modo de guardado para Pokémon Cristal japonés, áreas de color SGB, colores de la pantalla LCD de GBC, modo estirado, el nuevo menú con 5 idiomas y versiones para EverDrive, EZ-Flash y cartuchos con vibración.
+Primera alpha, sobre el código de Exjagoombacolor, MiGoomba y Jagoomba Color (ver *De dónde vienen las funciones* en el README). De MiGoomba: guardado directo en la SRAM sin el menú, las versiones para EZ-Flash y la rutina de vibración. De Exjagoombacolor: autoguardado, reloj MBC3 completo, modo de guardado para Pokémon Cristal japonés, áreas de color SGB, colores de la pantalla LCD de GBC, modo estirado y la versión para EverDrive. Nuevo en Satoru: el nuevo menú con 5 idiomas.
 
 ---
 
 ## Français
+
+Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color, MiGoomba et Exjagoombacolor ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
 ### Prochaine version (pas encore publiée)
 
@@ -1960,11 +1968,13 @@ Aucun changement sur les ROMs de test (916) ; vitesse inchangée (+0,07 %, dans 
 
 ### v0.1-alpha
 
-Première alpha : sauvegarde directe sans le menu, sauvegarde automatique, horloge MBC3 complète, mode de sauvegarde pour Pokémon Cristal japonais, zones de couleur SGB, couleurs de l'écran LCD de la GBC, mode étiré, nouveau menu en 5 langues et versions pour EverDrive, EZ-Flash et cartouches à vibration.
+Première alpha, sur le code d'Exjagoombacolor, MiGoomba et Jagoomba Color (voir *D'où viennent les fonctions* dans le README). De MiGoomba : sauvegarde directe dans la SRAM sans le menu, les versions EZ-Flash et la routine de vibration. D'Exjagoombacolor : sauvegarde automatique, horloge MBC3 complète, mode de sauvegarde pour Pokémon Cristal japonais, zones de couleur SGB, couleurs de l'écran LCD de la GBC, mode étiré et la version EverDrive. Nouveau dans Satoru : le nouveau menu en 5 langues.
 
 ---
 
 ## Italiano
+
+Satoru si basa su Goomba, Goomba Color, Jagoomba Color, MiGoomba ed Exjagoombacolor; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
 
 ### Prossima versione (non ancora pubblicata)
 
@@ -2450,4 +2460,4 @@ Nessuna modifica nelle ROM di test (916); velocità invariata (+0,07 %, entro il
 
 ### v0.1-alpha
 
-Prima alpha: salvataggio diretto senza il menu, salvataggio automatico, orologio MBC3 completo, modalità di salvataggio per Pokémon Cristallo giapponese, aree di colore SGB, colori dello schermo LCD del GBC, modalità allungata, nuovo menu in 5 lingue e versioni per EverDrive, EZ-Flash e cartucce con vibrazione.
+Prima alpha, sul codice di Exjagoombacolor, MiGoomba e Jagoomba Color (vedi *Da dove vengono le funzioni* nel README). Da MiGoomba: salvataggio diretto nella SRAM senza il menu, le versioni per EZ-Flash e la routine di vibrazione. Da Exjagoombacolor: salvataggio automatico, orologio MBC3 completo, modalità di salvataggio per Pokémon Cristallo giapponese, aree di colore SGB, colori dello schermo LCD del GBC, modalità allungata e la versione per EverDrive. Nuovo in Satoru: il nuovo menu in 5 lingue.
