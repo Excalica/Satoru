@@ -3548,9 +3548,10 @@ sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and win
 	@the sprite bands (ob_frame)
 	stmfd sp!,{lr}
 	bl ob_frame
+	bl_long bufferfinish		@first: the lines of the frame (sgb_attr_frame reads their scroll)
 	ldrb_ r0,sgbmode
 	movs r0,r0
-	beq 0f
+	ldmeqfd sp!,{pc}
 	ldrb_ r0,scrollX
 	ldrb_ r1,scrollY
 	orr r0,r0,r1,lsl#8
@@ -3564,10 +3565,16 @@ sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and win
 	.else
 	ldr r2,=SGB_ATTRIBUTES
 	.endif
-	ldr r3,=sgb_attr_frame		@sgbattr.c
+	ldr_ r3,bigbufferbase		@the frame's lines (6 words each), none in full screen
+	ldr_ r12,scanlinehook
+	ldr lr,=full_line_hook
+	cmp r12,lr
+	ldrne lr,=fs_idle_hook
+	cmpne r12,lr
+	moveq r3,#0
+	ldr r12,=sgb_attr_frame		@sgbattr.c
 	mov lr,pc
-	bx r3
-0:	bl_long bufferfinish
+	bx r12
 	ldmfd sp!,{pc}
 @----------------------------------------------------------------------------
 sgb_attr_sprites:	@after display_sprites: SGB palette of each sprite from the cell under its centre
