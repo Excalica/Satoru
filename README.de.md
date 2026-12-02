@@ -2302,15 +2302,19 @@ und [AGENTS.md](AGENTS.md) (englisch).
 
 ## Lizenz
 
-Copyright (C) 2026 Excalica
+Satoru baut auf früheren Projekten auf (unten aufgeführt): Goomba, Goomba Color, Jagoomba Color und
+MiGoomba. Ihr Code hat keine Lizenz: Alle Rechte daran bleiben bei seinen Urhebern (FluBBa, Dwedit, Jaga und
+die Mitwirkenden an Jagoomba Color, Michele Primavera). Satoru lizenziert diesen Code nicht, und die GPL
+unten gilt nicht für ihn.
 
-Satoru ist freie Software: Du kannst es unter den Bedingungen der GNU General Public License, wie von der
-Free Software Foundation veröffentlicht, weitergeben und/oder verändern, entweder gemäß Version 2 der
-Lizenz oder (nach deiner Wahl) jeder späteren Version (GPL-2.0-or-later). Es wird OHNE JEDE GEWÄHRLEISTUNG
-bereitgestellt; Einzelheiten in [LICENSE](LICENSE) (englischer Originaltext, der allein verbindlich ist).
+Excalicas eigene Änderungen: Copyright (C) 2026 Excalica. Sie sind freie Software: Du kannst sie unter den
+Bedingungen der GNU General Public License, wie von der Free Software Foundation veröffentlicht, weitergeben
+und/oder verändern, entweder gemäß Version 2 der Lizenz oder (nach deiner Wahl) jeder späteren Version
+(GPL-2.0-or-later). Sie werden OHNE JEDE GEWÄHRLEISTUNG bereitgestellt; Einzelheiten in [LICENSE](LICENSE)
+(englischer Originaltext, der allein verbindlich ist).
 
-Das gilt für Excalicas Änderungen und für Satoru als Ganzes. Die Rechte der Urheber der unten genannten
-früheren Projekte bleiben bei ihnen. miniLZO steht ebenfalls unter der GPL (`src/minilzo.107/COPYING`).
+miniLZO steht unter der GPL (`src/minilzo.107/COPYING`); die übrigen unten genannten Fremdbestandteile
+behalten ihre eigenen Lizenzen.
 
 ---
 
