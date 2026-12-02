@@ -1848,7 +1848,7 @@ force_ui_at_top:
 	.pushsection .vram1, "ax", %progbits
 newframeinit:
 	mov r0,#0
-	strb_ r0,buffer_lastscanline
+	str_ r0,buffer_lastscanline	@and wy_met
 
 	ldr_ r0,bigbufferbase@2
 	str_ r0,bigbuffer
@@ -1883,8 +1883,8 @@ newmode:
 	cmp r1,#166
 	bgt entermode0
 	cmp r1,#7
-	ldrle pc,=entermode1_
-	b_long entermode2_
+	ldrle pc,=entermode1_n
+	b_long entermode2_n
 
 	@r1=bigbuffer
 	@r2=bg01cnt
@@ -1896,6 +1896,17 @@ newmode:
 	@windata
 	@dispcntaddr
 	.pushsection .text	@a window from the middle of the line: rare (no game measured uses it)
+entermode2_n:	@from newmode, r0 = line (>= WY). Past WY the window shows only if a line of this frame
+	ldrb_ r1,windowY	@met WY with the window on, as on the hardware (4 in 1 4B-007 turns it on
+	cmp r0,r1		@at line 112 with WY 0, over its status bar: it must stay hidden)
+	ldrneb_ r0,scanline	@(in HBlank r0 is the next line: the line itself counts too)
+	cmpne r0,r1
+	ldrneb_ r1,wy_met
+	cmpne r1,#1
+	ldrne pc,=entermode0_
+entermode2_t:	@from tobuffer: the line reached WY with the window on
+	mov r1,#1
+	strb_ r1,wy_met
 entermode2_:
 	mov r0,#2
 	strb_ r0,rendermode
@@ -2047,6 +2058,21 @@ mode0_update_scroll:
 
 @nobg
 	.pushsection .text	@a window from the line start (Pokémon's text boxes): a few times a frame
+tob_wy_hidden:	@tobuffer: the line reaches WY with the window on, but off screen (WX > 166). r0,r2 kept
+	mov r1,#1
+	strb_ r1,wy_met
+	ldr pc,=tob_lines
+entermode1_n:	@from newmode, r0 = line (>= WY). Past WY the window shows only if a line of this frame
+	ldrb_ r1,windowY	@met WY with the window on, as on the hardware (4 in 1 4B-007 turns it on
+	cmp r0,r1		@at line 112 with WY 0, over its status bar: it must stay hidden)
+	ldrneb_ r0,scanline	@(in HBlank r0 is the next line: the line itself counts too)
+	cmpne r0,r1
+	ldrneb_ r1,wy_met
+	cmpne r1,#1
+	ldrne pc,=entermode0_
+entermode1_t:	@from tobuffer: the line reached WY with the window on
+	mov r1,#1
+	strb_ r1,wy_met
 entermode1_:
 	mov r0,#1
 	strb_ r0,rendermode
@@ -2148,7 +2174,7 @@ tobuffer:
 	beq 0f
 	ldrb_ r1,windowX
 	cmp r1,#166
-	bgt 0f
+	ldrgt pc,=tob_wy_hidden	@(WY is met all the same: wy_met, in ROM)
 	
 	ldrb_ r1,buffer_lastscanline
 	@Will enter a window mode, so call rest of routine, then come back to finish
@@ -2158,16 +2184,17 @@ tobuffer:
 	ldrb_ r1,windowX
 	cmp r1,#7
 	bgt 1f
-	bl_long entermode1_
+	bl_long entermode1_t
 	cmp r0,r0
 1:
 	movgt lr,pc
-	ldrgt pc,=entermode2_
+	ldrgt pc,=entermode2_t
 	ldmfd sp!,{r2,addy,lr}
 
 	subs r0,r2,addy
 	bxeq lr
 0:	
+tob_lines:
 	strb_ r2,buffer_lastscanline
 	ldrb_ r1,rendermode
 	cmp r1,#1

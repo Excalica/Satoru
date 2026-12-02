@@ -261,7 +261,12 @@ fs_rec2:	stmfd sp!,{r3-r5}
 	and r4,r2,#0xFF
 	cmp r1,r4
 	blo 3f
-	cmp r0,#0xA7000000
+	beq 4f				@past WY: only a window that is being drawn, or one
+	tst r5,#0xFF0000		@whose WY was met with the window on (lcd.s wy_met)
+	ldreqb_ r4,wy_met
+	cmpeq r4,#0
+	beq 3f
+4:	cmp r0,#0xA7000000
 	orrlo r2,r2,#0x100
 	addlo r5,r5,#0x10000
 	strlo r5,[r12,#FS_WINREC]

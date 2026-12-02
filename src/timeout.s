@@ -6,12 +6,7 @@ line0:
 	adr_ r2,cpuregs
 	stmia r2,{gb_flg-gb_pc,gb_sp}	@save gbz80 state
 	
-	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
-	ldrb_ r1,autosave_wait		@frame_work in ROM (otherwise nothing to do)
-	cmp r0,#1
-	orreq r1,r1,#1
-	movs r1,r1
-	blne_long frame_work
+	bl_long line0_work		@in ROM: the window's WY flag, frame_work when it has work
 	
 
 
@@ -791,6 +786,22 @@ quickhack_frame:	@from line144, every 3rd or 4th frame: quickhackfinder (speedha
 	strb_ r0,quickhackcounter	@0: again in 4 frames, 1: in 3
 	ldmfd sp!,{r3,pc}
 #endif
+@----------------------------------------------------------------------------
+line0_work:	@from line0, every frame. r0,r1 = ?
+@----------------------------------------------------------------------------
+	ldrb_ r0,lcdctrl		@line 0 starts with the window on and WY 0: WY is met for this frame
+	ldrb_ r1,windowY		@(lcd.s entermode1_n). What newmode noted in VBlank does not count.
+	and r0,r0,#0x20
+	cmp r1,#0
+	movne r0,#0
+	mov r0,r0,lsr#5
+	strb_ r0,wy_met
+	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
+	ldrb_ r1,autosave_wait		@frame_work (otherwise nothing to do)
+	cmp r0,#1
+	orreq r1,r1,#1
+	movs r1,r1
+	bxeq lr
 @----------------------------------------------------------------------------
 frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_wait is set
 @----------------------------------------------------------------------------

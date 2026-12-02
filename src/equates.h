@@ -444,6 +444,7 @@ RECENT_TILENUM_SIZE = 128
 	_m_ dispcntaddr,4
 	_m_ windowyscroll,4
 	_m_ buffer_lastscanline,4
+ wy_met = buffer_lastscanline+1	@a line of this frame met WY with the window on (lcd.s entermode1_n)
 
  _m_ lcdctrl0midframe,1
  _m_ lcdctrl0frame,1
