@@ -415,13 +415,17 @@ dont_use_true_sram:
 	ldr_ r2,xgb_vramsize
 	blne memset32_		@clear GB VRAM
 
-	ldr_ r0,xgb_sram		@clear gb sram, it will be loaded later anyway
+	mvn r1,#0		@new cart RAM reads 0xFF (as mGBA; games test for an empty save by it), loaded later if a save exists
+	ldr_ r0,xgb_sram
 	ldr_ r2,xgb_sramsize
 	blne memset32_
+	mov r1,#0
  .else
-	ldr r0,=XGB_SRAM	@clear gb sram, it will be loaded later anyway
+	mvn r1,#0		@new cart RAM reads 0xFF (as mGBA; games test for an empty save by it), loaded later if a save exists
+	ldr r0,=XGB_SRAM
 	mov r2,#0x8000
 	bl memset32_
+	mov r1,#0
  .endif
 
 	ldr r0,=mapperstate	@clear mapperdata so we don't have to do that in every MapperInit.
