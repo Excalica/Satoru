@@ -887,6 +887,8 @@ wisdomtree_entry:		@cart.s loadcart: Wisdom Tree carts (main.c wisdom_tree)
 	.word 0x200,wisdomtreeinit
 mbc5_entry:			@cart.s loadcart: cart types without a mapper here, as mGBA does
 	.word 0x19,mbc5init
+rocket_entry:			@cart.s loadcart: Rocket Games carts (main.c rocket_header)
+	.word 0x03,mbc1init
 sachen_kind:	@in: r3 = ROM header page. out: r0 = 1 scrambled Sachen, 2 Sachen logo, 0 other
 	ldr r0,[r3,#0x104]		@(main.c sachen_header: the same)
 	ldr r12,=0x6666EDCE		@the plain Nintendo logo: no

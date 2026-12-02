@@ -354,6 +354,8 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldmfd sp!,{r3,r12}
 	cmp r0,#0
 	beq 4f
+	cmp r0,#3		@Rocket Games: cart RAM from the header, battery
+	beq 5f
 	mov r0,#0
 	strb_ r0,sramsize	@no cart RAM
 	str_ r0,rammask
@@ -363,6 +365,13 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldmfd sp!,{r3,r12}
 	str_ r0,rommask
 	mov r0,#0		@no flags
+	b 3f
+5:	stmfd sp!,{r3,r12}
+	mov r0,r3
+	blx_long odd_cart_rommask
+	ldmfd sp!,{r3,r12}
+	str_ r0,rommask
+	mov r0,#MBC_RAM|MBC_SAV
 	b 3f
 4:
 	ldrb r0,[r3,#0x147]	@get mbc#
@@ -481,6 +490,9 @@ dont_use_true_sram:
 	beq lc1
 	cmp r0,#2
 	ldreq r1,=mbc5_entry+8		@an unknown cart type: MBC5, as mGBA
+	beq lc1
+	cmp r0,#3
+	ldreq r1,=rocket_entry+8		@Rocket Games: MBC1
 	beq lc1
 	ldrb r0,[r3,#0x147]	@get mapper#
 				@lookup mapper*init

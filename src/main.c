@@ -63,9 +63,23 @@ static int sachen_header(const u8 *p)
 		*(u32*)(p+0x104)==0x00C0E77C;
 }
 
+//Rocket Games carts (ATV Racing, Karate Joe, Full Time Soccer, Hang Time Basketball): their own data
+//where the logo goes, cart type $97 or $99 and an MBC1-compatible mapper (cart.s: odd_cart 3)
+static int rocket_header(const u8 *p)
+{
+	return *(u32*)(p+0x104)==0x1EF12311 && *(u32*)(p+0x108)==0x00F02201 && (p[0x147]==0x97 || p[0x147]==0x99);
+}
+
+//La Sa Ma Chuan Qi (Story of Lasama) [Fixed]: its logo is at $0084 (the header copied 128 bytes
+//lower), the one at $0104 is not; an MBC1 cart as its header says
+static int low_logo_header(const u8 *p)
+{
+	return *(u32*)(p+0x104)!=GB_LOGO_ID && *(u32*)(p+0x84)==GB_LOGO_ID && *(u32*)(p+0xB4)==*(u32*)(p+0x134) && p[0x147]<=3;
+}
+
 static int gb_header(const u8 *p)
 {
-	return *(u32*)(p+0x104)==GB_LOGO_ID || sachen_header(p);
+	return *(u32*)(p+0x104)==GB_LOGO_ID || sachen_header(p) || rocket_header(p) || low_logo_header(p);
 }
 
 static int header_checksum_ok(const u8 *p)
@@ -104,11 +118,14 @@ static int known_cart_type(int t)
 		(t>=0x15 && t<=0x17) || (t>=0x19 && t<=0x1E) || t==0x20 || t==0x22 || t>=0xFC;
 }
 
-//cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 0 any other (also Sachen: sachen_kind)
+//cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 3 Rocket Games (MBC1, RAM and battery as its
+//header says), 0 any other (also Sachen: sachen_kind)
 int odd_cart(const u8 *p)
 {
 	if (sachen_header(p))
 		return 0;
+	if (rocket_header(p))
+		return 3;
 	if (wisdom_tree(p))
 		return 1;
 	return known_cart_type(p[0x147]) ? 0 : 2;
@@ -122,6 +139,8 @@ int odd_cart(const u8 *p)
 u32 gb_rom_size(const u8 *p)
 {
 	u32 s;
+	if (rocket_header(p))	//its size is in the header (the 2-in-1 cart's second game is inside it)
+		return 0x8000<<p[0x148];
 	if (odd_cart(p))
 	{
 		for (s=0x8000; s<0x400000; s+=0x8000)
