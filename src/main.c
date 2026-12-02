@@ -809,6 +809,8 @@ void rommenu(void)
 	if(autostate)quickload();
 #endif
 	setdarkness(0);
+	cls(3);	//no menu text left in the UI map: started as a plugin (Pogoshell path), the SRAM and
+		//load messages stayed there and showed as marks on the top lines (EZ-Flash Omega DE, SuperChis)
 	make_ui_invisible();
 	
 	//run(1);
