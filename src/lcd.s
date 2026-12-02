@@ -804,7 +804,7 @@ db1:
 	tst r2,#15
 	bne db1
 
-	bx lr
+	ldr pc,=fps_sprites	@full screen: no BG for the text there (fullscreen.s)
 @----------------------------------------------------------------------------
 debug_:		@debug output, r0=val, r1=line, r2=used.
 @----------------------------------------------------------------------------

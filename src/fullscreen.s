@@ -2024,8 +2024,74 @@ vbl_display:	@vblank: the display, normal or full screen
 	ldr r0,=do_gba_hdma		@the VCOUNT interrupt (vblankinterrupt)
 	ldmfd sp!,{pc}
 
+fps_sprites:	@from showfps_ (lcd.s), r0-r3 free: in full screen the 8 characters of fpstext as
+	ldr r0,=stretchmode		@8x8 sprites at the top left (cells from full_enter)
+	ldrb r0,[r0]
+	cmp r0,#0
+	bxeq lr
+	ldr r0,=fpstext
+	mov r2,#0x07000000
+	mov r3,#0
+1:	ldrb r1,[r0,r3]
+	sub r1,r1,#0x30
+	cmp r1,#10			@0-9 and ':': cells 512-522
+	bls 2f
+	cmp r1,#0x46-0x30
+	moveq r1,#11
+	beq 2f
+	cmp r1,#0x50-0x30
+	moveq r1,#12
+	beq 2f
+	cmp r1,#0x53-0x30
+	moveq r1,#13
+	beq 2f
+	mov r1,#0x02A0			@a space: no sprite
+	strh r1,[r2]
+	b 3f
+2:	add r1,r1,#512
+	orr r1,r1,#0xF000		@palette 15, priority 0
+	strh r1,[r2,#4]
+	mov r1,r3,lsl#3
+	strh r1,[r2,#2]			@x, 8x8
+	mov r1,#0
+	strh r1,[r2]			@y 0
+3:	add r2,r2,#8
+	add r3,r3,#1
+	cmp r3,#8
+	blo 1b
+	bx lr
+
 full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	stmfd sp!,{r4,lr}
+	ldr r0,=loadfont		@the font to 0x06004000 (a game's tiles may be there), for the
+	mov lr,pc
+	bx r0
+	ldr r1,=0x06004000+6*32		@FPS meter (fps_sprites): the font's 0-9 and ':' (font tiles 6-16,
+	ldr r0,=0x06014000		@at 0x06004000 under the bitmap) and F, P, S (28, 38, 41) to sprite
+	mov r2,#11*32			@cells 512-525, unused in this mode (software sprites); full_leave
+	bl_long memcpy32		@rebuilds them
+	ldr r1,=0x06004000+28*32
+	ldr r0,=0x06014000+11*32
+	mov r2,#32
+	bl_long memcpy32
+	ldr r1,=0x06004000+38*32
+	ldr r0,=0x06014000+12*32
+	mov r2,#32
+	bl_long memcpy32
+	ldr r1,=0x06004000+41*32
+	ldr r0,=0x06014000+13*32
+	mov r2,#32
+	bl_long memcpy32
+	ldr r1,=fontpal_bin		@sprite palette 15 (the icon menu's: it loads its own again)
+	ldr r0,=0x05000200+15*32
+	mov r2,#32
+	bl_long memcpy32
+	ldr r0,=0x07000000		@no other sprite: the OAM still has the normal display's
+	ldr r1,=0x02A0
+	mov r2,#128
+0:	strh r1,[r0],#8
+	subs r2,r2,#1
+	bne 0b
 	ldr r0,=__vramfs_start
 	ldr r1,=__vramfs_lma
 	ldr r2,=__vramfs_end
@@ -2143,6 +2209,10 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	ldr r1,=0x0404			@mode 4, BG2
 	cmp r0,#0
 	orrne r1,r1,#0x80
+	ldr r0,=fpsenabled		@FPS meter: its text as GBA sprites (fps_sprites)
+	ldrb r0,[r0]
+	tst r0,#1
+	orrne r1,r1,#0x1040		@sprites on, 1D
 	strh r1,[r2,#REG_DISPCNT]
 	mov r1,#0
 	strh r1,[r2,#REG_BG2CNT]
@@ -2178,7 +2248,7 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	strh r1,[r2,#REG_WIN0H]
 	mov r1,#160
 	strh r1,[r2,#REG_WIN0V]
-	ldr r1,=0x00200004		@WININ BG2, WINOUT effects only
+	ldr r1,=0x00300014		@WININ BG2 and sprites, WINOUT effects and sprites (the FPS meter)
 	str r1,[r2,#REG_WININ]
 	mov r1,#0xE0			@brightness decrease of the backdrop
 	strh r1,[r2,#REG_BLDMOD]
