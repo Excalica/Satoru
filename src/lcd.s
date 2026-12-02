@@ -4323,6 +4323,30 @@ FF41_more:
 	cmp r0,#0xCB			@bit 0,a \ jr z|nz,-5 (Barbie Pet Rescue: mode 3, then HBlank)
 	cmpeq r1,#0x47
 	beq .L_ld_a_c_bit0
+	cmp r0,#0xA0			@and b \ jr z|nz,-4 (Hugo 2 1/2: B = 3, around each byte to VRAM)
+	cmpeq r2,#0xFC
+	bne 44f
+	cmp r1,#0x20
+	ldreq r12,=FF41_want_modeBc_nz
+	beq add_handler
+	cmp r1,#0x28
+	ldreq r12,=FF41_want_modeBc_z
+	beq add_handler
+44:
+	cmp r0,#0xE6			@and 2 \ jr nz,-5: until mode 0 or 1 (Goraku Ou Tango!: before each
+	cmpeq r1,#0x02			@byte it writes to VRAM)
+	cmpeq r2,#0x20
+	ldreqb r12,[gb_pc,#3]
+	cmpeq r12,#0xFB
+	ldreq r12,=FF41_want_mode01_7
+	beq add_handler
+	cmp r0,#0xCB			@bit 1,a \ jr nz,-5: the same
+	cmpeq r1,#0x4F
+	cmpeq r2,#0x20
+	ldreqb r12,[gb_pc,#3]
+	cmpeq r12,#0xFB
+	ldreq r12,=FF41_want_mode01_7
+	beq add_handler
 	cmp r0,#0xE6
 	cmpeq r1,#0x02
 	cmpeq r2,#0x28
@@ -4354,6 +4378,25 @@ FF41_more:
 	ldreq r12,=FF41_want_nobit0_7
 	beq add_handler
 	b ff41_notsupported
+FF41_want_modeBc_nz:	@ROM: ld a,(c) \ and b \ jr nz,-4 (6 M-cycles a pass): until the bits of B are clear
+	ldr r1,=0x00062AAB
+	and r2,gb_bc,#0xFF000000
+	cmp r2,#0x03000000
+	ldreq pc,=FF41_want_mode0
+	cmp r2,#0x02000000
+	ldreq pc,=FF41_want_mode01
+	bx lr
+FF41_want_modeBc_z:	@ROM: ld a,(c) \ and b \ jr z,-4: while they are clear
+	ldr r1,=0x00062AAB
+	and r2,gb_bc,#0xFF000000
+	cmp r2,#0x03000000
+	ldreq pc,=FF41_want_mode123
+	cmp r2,#0x02000000
+	ldreq pc,=FF41_want_mode23
+	bx lr
+FF41_want_mode01_7:	@ROM: ld a,(c) \ and 2 \ jr nz,-5 (7 M-cycles a pass) waits for mode 0 or 1
+	ldr r1,=0x00072493
+	ldr pc,=FF41_want_mode01
 FF41_want_mode0_7:	@ROM: ld a,(c) \ and 3 \ jr nz,-5 (7 M-cycles a pass) waits for mode 0
 	ldr r1,=0x00072493
 	ldr pc,=FF41_want_mode0
