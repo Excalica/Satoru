@@ -5659,7 +5659,7 @@ FF47_W_:
 	bxne lr
 	ldrb_ r1,sgbmode
 	cmp r1,#0
-	bne update_sgb_bg_palette
+	bne sgb_bgp_w
 
 	str lr,[sp,#-4]!
 	ldr_ r1,scanlinehook		@full screen (fullscreen.s): its back buffer is in bgp_state's
@@ -5952,6 +5952,54 @@ bgp_vcount:	@VCOUNT interrupt on the GBA line before a change: HBlank interrupt 
 	addne r3,r3,#1
 	.endm
 
+sgb_bgp_w:	@FF47_W_, SGB: BGP changed. Mid-frame (Animaniacs' coloured text lines, Elite Soccer's
+	@grass, Link's Awakening's thunderstorm) the SGB palettes before the change are kept for the
+	@lines above it, as the CGB per-line palettes do (cgbp_newline); the full screen draws
+	@by lines and has them anyway. r0 = BGP
+	stmfd sp!,{r3-r9,lr}
+	ldr_ r1,scanlinehook		@full screen: no per-line palettes needed
+	ldr r2,=full_line_hook
+	cmp r1,r2
+	ldrne r2,=fs_idle_hook
+	cmpne r1,r2
+	beq 9f
+	tst cycles,#CYC_LCD_ENABLED
+	beq 9f
+	ldr r1,=lcdstat			@not in VBlank
+	ldrb r1,[r1]
+	tst r1,#0x01
+	bne 9f
+	ldrb_ r2,scanline		@the line the change takes effect on (+1 in HBlank)
+	ldr_ r1,scanline_oam_position
+	cmp cycles,r1
+	addmi r2,r2,#1
+	cmp r2,#145
+	bge 9f
+	ldr addy,=cgbp_state
+	ldrb r1,[addy,#CP_SKIP]		@a frame that reuses the last recorded table
+	cmp r1,#0
+	bne 9f
+	ldr r1,=cgbp_scan
+	strb r2,[r1]
+	ldrb r3,[addy,#CP_LAST]
+	cmp r2,r3
+	ble 9f
+	strb r2,[addy,#CP_LAST]
+	mov r1,#1
+	strb r1,[addy,#CP_MID]
+	ldrb r1,[addy,#CP_WHICH]
+	add r4,addy,#CP_BUFS
+	cmp r1,#0
+	ldrne r5,=CP_BUFSIZE
+	addne r4,r4,r5
+	ldrb r3,[addy,#CP_N]
+	cgbp_close			@palettes before this change
+	strb r3,[addy,#CP_N]
+	strb r2,[r4,r3]			@the open entry starts on this line
+9:	ldmfd sp!,{r3-r9,lr}
+	b update_sgb_bg_palette
+	.ltorg
+
 cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	ldr r12,=cgbp_state
 	ldr r0,=cgbp_scan
@@ -6044,12 +6092,16 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	cgbp_close
 2:	mov r0,#0
 	strb r0,[r12,#CP_N]
+	ldrb_ r1,sgbmode		@SGB (BGP changes, sgb_bgp_w): no reuse. A fade changes BGP a few
+	cmp r1,#0			@lines into one frame only; the next shows one palette set
+	bne 3f
 	mov r1,#1			@the next frame reuses this result, without the FF69 hook
 	strb r1,[r12,#CP_SKIP]
 	bl_long cgbp_same_as_shown	@the same table as the one shown: the next 3 frames reuse it
 	ldr r1,=io_write_tbl
 	ldr r2,=FF69_W_write
 	str r2,[r1,#0x69*4]
+3:
 	cmp r3,#1
 	strle r0,[r12,#CP_DISPLAY]	@every change merged away: one palette set
 	ldmlefd sp!,{r4-r9,pc}
