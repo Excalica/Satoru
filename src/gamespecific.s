@@ -874,6 +874,7 @@ hack_table:
 	.word hack_popeye		@popeye (j)
 	.word hack_halt_flag		@star wars episode i
 	.word hack_mode3_bands		@pocket love 2
+	.word hack_dw3			@dragon quest 3 (j): the same RNG code at the same addresses
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -898,6 +899,7 @@ hack_game_names:
 	.asciz "POPEYE"			@0690: 16x16 multiply in HRAM with CB shifts on (hl)
 	.asciz "STAR WARS EBOWP"	@01EF: its 30 fps loop needs a VBlank due as it reaches HALT taken first
 	.asciz "POCKET LOVE 2"	@VRAM copy retrying in mode 2/3: mode 3 longer only on the bands with sprites
+	.asciz "GBDQ3"		@Dragon Quest III (J): RNG hack as DW 3
 	.byte 0
 	.align 2
 	
