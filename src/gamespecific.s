@@ -1190,7 +1190,7 @@ wayforward_hacks:
 	strb r1,[r2]
 	
 	
-	adr r12,wayforward_misc_addresses
+	ldr r12,=wayforward_misc_addresses
 	add r12,r12,r0,lsl#2
 	ldrh r1,[r12],#2
 	ldr r2,=dmaBaseAddress
@@ -1242,16 +1242,19 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 	add r5,r4,#0x4000
 	sub r5,r5,#32
 	add r4,r4,#0x150
-0:	ldrb r0,[r4],#1
-	cmp r0,#0x21			@ld hl,nn / ld a,(nn)
+0:	ldrb r1,[r4],#1			@(the byte stays in r1 for all three checks)
+	cmp r1,#0x21			@ld hl,nn / ld a,(nn)
 	ldreqb r0,[r4,#2]
 	cmpeq r0,#0xFA
 	beq 2f
-	ldrb r0,[r4,#-1]
-	cmp r0,#0xFA			@ld a,(nn) / add a,n (hack_addwait, below)
+	cmp r1,#0xFA			@ld a,(nn) / add a,n (hack_addwait, below)
 	ldreqb r0,[r4,#2]
 	cmpeq r0,#0xC6
 	beq 5f
+	cmp r1,#0x34			@inc (hl) / ld a,(nn) (hack_incwait, below)
+	ldreqb r0,[r4]
+	cmpeq r0,#0xFA
+	beq 6f
 1:	cmp r4,r5
 	blo 0b
 	b hack_done
@@ -1317,6 +1320,29 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 	add r1,r6,#2
 	bl _pokevram
 	b hack_done
+6:	@hack_incwait: a loop that counts its passes in a byte of RAM until its interrupt sets another,
+	@11 M-cycles each:  L: inc (hl) / ld a,(nn) / or a / jr z,L
+	@Blade, Azarashi Sentai Inazuma, Cardcaptor Sakura - Tomoe Shougakkou Daiundou, Ojarumaru and
+	@the Nakayoshi series (12 ROMs) wait so for every frame: about 70 % of their time. The inc (hl)
+	@becomes _EB_incwait, which does the passes of the line at once
+	adr r2,.L_incwait_bytes
+	bl 3b
+	bne 1b
+	ldrb r0,[r4,#2]			@nn in $C000-$CFFF
+	and r0,r0,#0xF0
+	cmp r0,#0xC0
+	bne 1b
+	ldr_ r2,memmap_tbl+0
+	sub r1,r4,r2
+	sub r1,r1,#1
+	mov r0,#0xEB
+	bl _pokevram
+	ldr r1,=_EB_incwait
+	str r1,[r10,#0xEB*4]
+	b hack_done
+.L_incwait_bytes:
+	.byte 1,0xFA, 4,0xB7, 5,0x28, 6,0xF9, 0xFF,0xFF
+	.align 2
 .L_addwait_bytes:
 	.byte 5,0xEA, 8,0xF0, 10,0xFE, 12,0x38, 13,0xF2, 0xFF,0xFF
 .L_countwait_bytes:
@@ -1394,6 +1420,37 @@ wayforward_misc_addresses:
 	@zapped
 	.short 0xC460, 0xC274
 	
+_EB_incwait:	@inc (hl) at the head of "inc (hl) / ld a,(nn) / or a / jr z,-7" (hack_incwait). While (nn)
+	@is 0 nothing but the line's end can end the loop, so the passes that end within the line, 44
+	@cycles each, are done at once: (hl) gets their number added. Then the inc (hl) itself runs as
+	@it is (the pass across the line's end). HL and nn must be in $C000-$CFFF, else it is a plain inc (hl)
+	ldrb r0,[gb_pc,#1]
+	ldrb r1,[gb_pc,#2]
+	orr r0,r0,r1,lsl#8
+	mov r1,gb_hl,lsr#28
+	cmp r1,#0xC
+	moveq r1,r0,lsr#12
+	cmpeq r1,#0xC
+	bne 1f
+	ldr r2,=XGB_RAM-0xC000
+	ldrb r1,[r2,r0]
+	cmp r1,#0
+	bne 1f
+	mov r1,cycles,asr#4
+	cmp r1,#44
+	blt 1f
+	ldr r0,=1489			@passes: x*1489/65536 <= x/44
+	mul r1,r0,r1
+	mov r1,r1,lsr#16
+	add r2,r2,gb_hl,lsr#16
+	ldrb r0,[r2]
+	add r0,r0,r1
+	strb r0,[r2]
+	add r0,r1,r1,lsl#1		@44*passes = 4*(11*passes)
+	add r0,r0,r1,lsl#3
+	sub cycles,cycles,r0,lsl#6
+1:	ldr pc,[gb_optbl,#0x34*4]
+	.ltorg
 _pokevram:
 	ldr_ r2,memmap_tbl+0
 	add r1,r2,r1
