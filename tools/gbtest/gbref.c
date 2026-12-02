@@ -1,3 +1,4 @@
+/* Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba). */
 /* Headless Game Boy reference renderer on mGBA's own GB core. Line commands on stdin, each answered
  * with output then "ok" (same protocol as gbaharness).
  * usage: gbref ROM.gb MODEL [SAVE]   MODEL: DMG, SGB, CGB or AGB (screenshots are always the 160x144 GB screen);

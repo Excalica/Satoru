@@ -1,4 +1,5 @@
 #!/bin/sh
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 # Build a minimal static libmgba (mGBA 0.10.3, GBA and GB cores, no frontends) and the
 # gbaharness (Satoru under test) and gbref (reference GB renderer) tools into ./build. Needs git, cmake and a C compiler.
 set -e

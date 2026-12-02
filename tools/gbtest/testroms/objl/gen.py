@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Segment table for objl.asm: which lines each per-line sprite shows on.
 
 Each sprite is moved every line (Y = LY+17, minus 4 for row 4) and shown at its column X on the

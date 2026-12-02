@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Exact cycle profile of Satoru running a GB ROM: every ARM instruction is stepped and timed.
 
 usage: profile.py --emu satoru.gba --elf satoru.elf --rom game.gb

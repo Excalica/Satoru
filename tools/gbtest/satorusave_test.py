@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba); there it is goombasave_test.py.
 """Round trips through tools/satorusave.py with Satoru itself: export what the game wrote, import a
 plain save and check the game reads it, for the savetest ROMs (MBC2; MBC5 with 32KB of RAM, the
 counter in bank 3) on 32KB and 64KB of GBA SRAM (32KB cart RAM on 32KB of GBA SRAM: opening the menu before each

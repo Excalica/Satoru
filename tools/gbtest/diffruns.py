@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Compare two runtests.py result sets: status changes and GBA-cycle deltas (tests are deterministic).
 gba_cycles are busy cycles (idle waits excluded).
 usage: diffruns.py BASE/results.json NEW/results.json [MIN_GB_FRAMES]"""

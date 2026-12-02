@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Real games as tests: Satoru against its own recorded baseline, and against mGBA's GB core as a reference.
 
 Commercial ROMs are never committed: put them (any file name) in a gitignored folder, by default

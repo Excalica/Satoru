@@ -1,5 +1,7 @@
 # Working on Satoru
 
+Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba), adapted for Satoru.
+
 Satoru: a Game Boy / Game Boy Color emulator that runs on the GBA, mostly ARM assembly.
 The goal is compatibility and accuracy without costing GBA cycles. Pixel-perfect output is not a goal:
 "good enough on screen, cheaper" usually wins. Real-hardware testing happens on GBA; mGBA results are a

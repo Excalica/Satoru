@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba), where it is tools/goombasave.py.
 """Move Game Boy battery saves in and out of Satoru's GBA save.
 
 Satoru keeps every game's cart RAM in the GBA save (the .sav of the GBA flash cart or emulator,

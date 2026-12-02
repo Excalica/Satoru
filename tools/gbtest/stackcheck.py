@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Check how close Satoru's user stack comes to the data below it.
 
 IWRAM is nearly full and .bss ends just below the user stack. In normal play the stack is deepest in

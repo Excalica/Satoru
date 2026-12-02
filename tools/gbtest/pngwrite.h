@@ -1,3 +1,4 @@
+/* Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba). */
 /* Minimal PNG writer for mGBA video buffers (XBGR8 color_t), shared by the harness tools. */
 #ifndef PNGWRITE_H
 #define PNGWRITE_H

@@ -1,3 +1,4 @@
+; Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 ; Per-line sprite test: sprites 0-2 are moved on every line from the STAT HBlank
 ; interrupt, as Polished Crystal's music player does: Y = LY+17 shows tile row 0 on the next line
 ; (sprite 2 uses Y-4, row 4), X comes from a per-line table and X = 0 hides the sprite. The tables

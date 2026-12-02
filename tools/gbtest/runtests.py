@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Run Game Boy test ROM suites through Satoru (satoru) on libmgba.
 
 usage: runtests.py --emu satoru.gba --elf satoru.elf --roms DIR --out DIR

@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 name: Build
 
 # Every push builds the ROMs as workflow artifacts; a v* tag also publishes them as a release.

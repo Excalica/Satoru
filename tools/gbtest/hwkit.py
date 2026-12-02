@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Build a kit for checking Satoru on real hardware: ROMs to copy to the flash cart, expected results
 measured in mGBA, and a checklist to fill in.
 

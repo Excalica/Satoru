@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Battery-save round trips through Satoru's SRAM handling, using small generated ROMs: MBC2
 (512 x 4 bits, written through to GBA SRAM like any cart RAM up to 8KB) and MBC5 with 32KB of RAM
 (the counter in RAM bank 3; written through to the live 32KB area while the game runs).

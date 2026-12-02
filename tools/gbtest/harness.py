@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Python driver for gbaharness (libmgba) plus Satoru-specific helpers."""
 import os, subprocess, struct
 

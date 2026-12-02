@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Minimal PNG decoder (non-interlaced; gray, RGB, palette, RGBA; 1/2/4/8 bit). Returns (w, h, rows of RGB tuples)."""
 import struct, zlib
 

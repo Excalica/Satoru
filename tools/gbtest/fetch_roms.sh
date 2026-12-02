@@ -1,4 +1,5 @@
 #!/bin/sh
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 # Download the c-sp/game-boy-test-roms collection (Blargg, Mooneye, acid2, SameSuite, AGE,
 # Mealybug, GBMicrotest, Gambatte, ...) into ./roms.
 set -e

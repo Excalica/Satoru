@@ -1,5 +1,8 @@
 # gbtest: headless test and profiling tools
 
+These tools (and `games.json`, the per-line sprite test ROM `testroms/objl` and `../satorusave.py`) come
+from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba), with Satoru's changes on top.
+
 [Deutsch](README.de.md) | **English**
 
 Runs satoru builds with Game Boy test ROMs inside libmgba (mGBA 0.10.3) without a GUI.

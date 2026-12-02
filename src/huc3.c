@@ -1,3 +1,4 @@
+//Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 #include "includes.h"
 
 //HuC-3 (Robopon, Pocket Family GB 2, ...): besides ROM/RAM banking, writing $0B/$0C/$0D to

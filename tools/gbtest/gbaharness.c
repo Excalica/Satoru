@@ -1,3 +1,4 @@
+/* Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba). */
 /* Headless GBA harness on libmgba. Line commands on stdin, each answered with output then "ok".
  * usage: gbaharness ROM.gba [SAVE.sav [SRAMKB]]   (SAVE is the GBA's battery save, kept across runs;
  *        SRAMKB 64 makes it 64KB of SRAM, like many flash carts, instead of mGBA's usual 32KB)

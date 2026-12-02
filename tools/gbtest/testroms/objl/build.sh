@@ -1,4 +1,5 @@
 #!/bin/sh
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 # Builds objl3.gbc (3 sprites per line, as Polished Crystal's music player) and objl4.gbc (a 4th sprite written too: must stay off).
 set -e
 cd "$(dirname "$0")"

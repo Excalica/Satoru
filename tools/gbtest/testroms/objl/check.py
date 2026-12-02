@@ -1,3 +1,4 @@
+# Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Runs objl3.gbc/objl4.gbc on mGBA's GB core and on satoru builds and reports, per sprite segment,
 the lines where a build is missing the sprite or shows it where the GB does not.
 

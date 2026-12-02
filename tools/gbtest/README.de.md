@@ -1,5 +1,8 @@
 # gbtest: Test- und Profiling-Werkzeuge ohne Bildschirm
 
+Diese Werkzeuge (und `games.json`, das Test-ROM für Zeilen-Sprites `testroms/objl` und `../satorusave.py`)
+stammen aus MiGoomba von Michele Primavera (https://github.com/michyprima/migoomba), mit Satorus Änderungen darauf.
+
 **Deutsch** | [English](README.md)
 
 Führt Satoru-Builds mit Game-Boy-Test-ROMs in libmgba (mGBA 0.10.3) ohne Oberfläche aus. Die Ergebnisse
