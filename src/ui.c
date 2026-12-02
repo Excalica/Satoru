@@ -836,33 +836,31 @@ void drawui4()
 }
 
 
-void drawclock()
+void drawclock()	//the time at the right of the menu's header line, after the header (drawui1)
 {
 #if RTCSUPPORT
-    char *s=str+20;
-    int timer,mod;
+	char t[9];
+	int timer,n,i,len;
 
 	if(rtc)
-    {
-	strcpy(str,"                    00:00:00");
-	timer=gettime();
-	mod=(timer>>4)&3;				//Hours.
-	*(s++)=(mod+'0');
-	mod=(timer&15);
-	*(s++)=(mod+'0');
-	s++;
-	mod=(timer>>12)&15;				//Minutes.
-	*(s++)=(mod+'0');
-	mod=(timer>>8)&15;
-	*(s++)=(mod+'0');
-	s++;
-	mod=(timer>>20)&15;				//Seconds.
-	*(s++)=(mod+'0');
-	mod=(timer>>16)&15;
-	*(s++)=(mod+'0');
-
-	drawtext(0,str,0);
-    }
+	{
+		timer=gettime();
+		t[0]=((timer>>4)&3)+'0';		//hours
+		t[1]=(timer&15)+'0';
+		t[2]=':';
+		t[3]=((timer>>12)&15)+'0';		//minutes
+		t[4]=((timer>>8)&15)+'0';
+		t[5]=':';
+		t[6]=((timer>>20)&15)+'0';		//seconds
+		t[7]=((timer>>16)&15)+'0';
+		//It used to write the whole line, 20 spaces and the time, over the header "Satoru v.. on
+		//GBA" (always on the EZ-Flash Omega DE build, and on every cart with a clock). Now only
+		//its own columns, ending at column 28: hh:mm:ss where the header leaves room, else hh:mm
+		len=strlen(EMUNAME " " VERSION)+strlen(L->on)+strlen(hostname[(u32)gbaversion]);
+		n=len<=20 ? 8 : len<=23 ? 5 : 0;
+		for(i=0;i<n;i++)
+			drawtile(0,29-n+i,t[i],0);
+	}
 #endif
 }
 
