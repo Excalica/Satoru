@@ -875,6 +875,8 @@ hack_table:
 	.word hack_halt_flag		@star wars episode i
 	.word hack_mode3_bands		@pocket love 2
 	.word hack_dw3			@dragon quest 3 (j): the same RNG code at the same addresses
+	.word hack_harobots		@gb harobots (j)
+	.word hack_handsoftime		@hands of time (ue)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -900,6 +902,8 @@ hack_game_names:
 	.asciz "STAR WARS EBOWP"	@01EF: its 30 fps loop needs a VBlank due as it reaches HALT taken first
 	.asciz "POCKET LOVE 2"	@VRAM copy retrying in mode 2/3: mode 3 longer only on the bands with sprites
 	.asciz "GBDQ3"		@Dragon Quest III (J): RNG hack as DW 3
+	.asciz "HAROBOTS"		@02FF: main loop polls its VBlank flag at $C0A7 without HALT
+	.asciz "HANDSOFTIMEBWCE"	@024B: main loop polls four flags without HALT
 	.byte 0
 	.align 2
 	
@@ -963,6 +967,66 @@ hack_dw3:
 	str r1,[r10,r0,lsl#2]
 	
 	b hack_done
+
+hack_harobots:	@02E9: ld a,($D879) \ or a \ jr z,02FF \ (a one-shot task, bank $17) \ 02FF: ld a,($C0A7) \
+	@or a \ or a \ jr z,02E9. No HALT: the loop spins until VBlank sets $C0A7 (317 passes a frame).
+	@The second or a becomes $EB: it ends the line while Z is set (the jr z after it is taken)
+	ldr_ r2,memmap_tbl+0
+	ldr r1,=0x02FF
+	add r2,r2,r1
+	ldrb r0,[r2]
+	ldrb r1,[r2,#3]
+	cmp r0,#0xFA
+	cmpeq r1,#0xB7
+	ldreqb r0,[r2,#4]
+	cmpeq r0,#0xB7
+	ldreqb r0,[r2,#5]
+	cmpeq r0,#0x28
+	bne hack_done
+	mov r0,#0xEB
+	ldr r1,=0x0303
+	bl _pokevram
+	ldr r1,=_EB_harobots
+	str r1,[r10,r0,lsl#2]
+	b hack_done
+_EB_harobots:	@or a again: A and the flags are those of the or a before it
+	tst gb_flg,#PSR_Z
+	andne cycles,cycles,#CYC_MASK
+	fetch 4
+
+hack_handsoftime:	@024B: ld a,($C79D) \ or a \ jr z,0274 \ (task) \ 0274: ld a,($C79F) \ or a \ jp z,0307 \
+	@... 0307: ld a,($C794) \ or a \ jp nz,042B \ ld a,($C5BE) \ or a \ jp z,024B. No HALT: 826 passes
+	@a frame. The last or a (0311) becomes $EB: with all four flags clear it ends the line
+	ldr_ r2,memmap_tbl+0
+	ldr r1,=0x030E
+	add r2,r2,r1
+	ldrb r0,[r2]
+	ldrb r1,[r2,#3]
+	cmp r0,#0xFA
+	cmpeq r1,#0xB7
+	ldreqb r0,[r2,#4]
+	cmpeq r0,#0xCA
+	ldreqb r0,[r2,#5]
+	cmpeq r0,#0x4B
+	bne hack_done
+	mov r0,#0xEB
+	ldr r1,=0x0311
+	bl _pokevram
+	ldr r1,=_EB_handsoftime
+	str r1,[r10,r0,lsl#2]
+	b hack_done
+_EB_handsoftime:
+	opOR gb_a,0
+	tst gb_flg,#PSR_Z
+	beq 1f
+	ldr r1,=XGB_RAM-0xC000+0xC700
+	ldrb r0,[r1,#0x9D]
+	ldrb r2,[r1,#0x9F]
+	orr r0,r0,r2
+	ldrb r2,[r1,#0x94]
+	orrs r0,r0,r2
+	andeq cycles,cycles,#CYC_MASK
+1:	fetch 4
 
 hack_drymouth:
 	mov r0,#0xEB
