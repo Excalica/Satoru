@@ -5,7 +5,8 @@
 where 32KB cart RAM can't be kept live, the auto save packs it whenever the game does that.
 
 The ROM keeps a counter in cart RAM at $A000. At boot it reports the stored value, writes 1 if
-it was 0, and increments it on each A press; every report puts the value in D and runs LD B,B.
+it was empty (0, or 15: new cart RAM reads $FF, as on most carts and in mGBA), and increments it
+on each A press; every report puts the value in D and runs LD B,B.
 Each harness run is one power-on; the GBA battery save (.sav) is kept between runs.
 
 usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR
@@ -39,7 +40,10 @@ def build_rom(path, logo_source, kind):
         emit(0x3E, 0x03, 0xEA, 0x00, 0x40)  # ld a,3 / ld ($4000),a   RAM bank 3
     call("report")
     emit(0x7A, 0xB7)                   # ld a,d / or a
+    jr(0x28, "init")                   # jr z,init
+    emit(0xFE, 0x0F)                   # cp $0F                    new cart RAM reads $FF
     jr(0x20, "loop")                   # jr nz,loop
+    label("init")
     if close:
         emit(*enable)
     emit(0x3E, 0x01, 0xEA, 0x00, 0xA0) # ld a,1 / ld ($A000),a
@@ -178,7 +182,7 @@ def run_kind(gba, elf, out, sram_kb, tests):
     if os.path.exists(sav):
         os.remove(sav)
     s = S(sav)
-    first = [s.report(), s.report()]           # boot value (0), after writing 1
+    first = [s.report(), s.report()]           # boot value (0 or 15: empty), after writing 1
     first.append(s.press_a())                  # 2
     s.close()
     s = S(sav)
@@ -189,14 +193,14 @@ def run_kind(gba, elf, out, sram_kb, tests):
     third = s.report()
     s.close()
     results["power cycle"] = dict(session1=first, session2_boot=second, session2_after_A=second_after,
-                                  session3_boot=third, ok=(first == [0, 1, 2] and second == 2 and third == 3))
+                                  session3_boot=third, ok=(first[0] in (0, 15) and first[1:] == [1, 2] and second == 2 and third == 3))
 
     # 2. quick save / quick load, then a write, then a power cycle
     sav = os.path.join(out, "savestate.sav")
     if os.path.exists(sav):
         os.remove(sav)
     s = S(sav)
-    seq = [s.report(), s.report()]             # 0, 1
+    seq = [s.report(), s.report()]             # empty (0 or 15), 1
     s.hotkey(KEY_SELECT, os.path.join(out, "after_quicksave.png"))   # quick save with the value at 1
     seq.append(s.press_a())                    # 2
     s.hotkey(KEY_START, os.path.join(out, "after_quickload.png"))    # quick load: cart RAM should be back to 1
@@ -219,14 +223,14 @@ def run_menu(S, out, results, live):
     if os.path.exists(sav):
         os.remove(sav)
     s = S(sav)
-    seq = [s.report(), s.report()]             # 0, 1
+    seq = [s.report(), s.report()]             # empty (0 or 15), 1
     s.menu()
     seq.append(s.press_a())                    # 2, written after the menu
     s.close()
     s = S(sav)
     boot = s.report()
     s.close()
-    results["menu"] = dict(session1=seq, next_boot=boot, ok=(seq == [0, 1, 2] and boot == (2 if live else 1)))
+    results["menu"] = dict(session1=seq, next_boot=boot, ok=(seq[0] in (0, 15) and seq[1:] == [1, 2] and boot == (2 if live else 1)))
     return results
 
 
