@@ -93,6 +93,10 @@ func gameImage(d []byte) ([]byte, error) {
 	if !hasLogo(d, 0x104) && hasLogo(d, 0x304) {
 		d = d[512:]
 	}
+	d, err := unSintax(d) // a Sintax cart as a plain MBC5 ROM (sintax.go)
+	if err != nil {
+		return nil, err
+	}
 	if !hasLogo(d, 0x104) || len(d) < 0x150 {
 		return nil, errNoGame
 	}

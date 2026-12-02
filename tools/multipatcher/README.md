@@ -24,6 +24,12 @@ It refuses a file that is not a Satoru build (no SATORU in the GBA header) or no
 (no header logo), removes a copier's 512-byte header, and stops at 32 MB. Texts in English or
 German, by the system's language. One file, nothing to install; Windows 10 or later, 64-bit.
 
+Sintax carts (Chaoji Yinsu Xiaozi II - Super Sonik II, Shengui Diguo Zhi Emo Cheng), as .gbx or as
+plain dumps, are turned into a plain MBC5 ROM on the way: their mapper reorders the bank number and
+XORs every byte of the switchable bank, which Satoru does not emulate (it would slow down every
+game); the result is what their "(Cracked)" dumps hold (sintax.go). Other Sintax carts are refused,
+as the values their code sets are not known.
+
 The window has three tabs. "Create ROM" is the above. The other two:
 
 ### Patch ROM

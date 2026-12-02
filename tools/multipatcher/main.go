@@ -28,6 +28,7 @@ var version = "1.0"
 type texts struct {
 	title, pickEmu, pickGames, pickOut                           string
 	noEmu, noGame, sizeCode, tooBig, holds, done, doneN, usage   string
+	sintax                                                       string
 	readErr, writeErr, noEmuArg, noGameArg, twoEmu, exists, what string
 	// the window
 	intro, h1, hint1, choose, emuOK, emuNone                   string
@@ -44,6 +45,7 @@ var en = texts{
 	noEmu:     "%s\n\nis not a Satoru build (no SATORU in its GBA header). Choose the emulator's .gba file.",
 	noGame:    "%s\n\nis not a Game Boy ROM (no header logo).",
 	sizeCode:  "%s\n\nhas ROM size code %d in its header, which is not supported.",
+	sintax:    "%s\n\nis a Sintax cart (encrypted banks) this version does not know. Its \"(Cracked)\" dump, if there is one, runs.",
 	tooBig:    "The result would be too big for a GBA cart (32 MB at most).",
 	holds:     "%s\n\nalready holds a game. With it the result has that game first.\n\nUse it anyway?",
 	done:      "Created\n\n%s\n\n(%s). Copy it to your flash cart like any GBA game.",
@@ -92,6 +94,7 @@ var de = texts{
 	noEmu:     "%s\n\nist kein Satoru-Build (kein SATORU im GBA-Header). Wähle die .gba-Datei des Emulators.",
 	noGame:    "%s\n\nist keine Game-Boy-ROM (kein Header-Logo).",
 	sizeCode:  "%s\n\nhat im Header den ROM-Größencode %d, der nicht unterstützt wird.",
+	sintax:    "%s\n\nist ein Sintax-Modul (verschlüsselte Bänke), das diese Version nicht kennt. Seine \"(Cracked)\"-Fassung läuft, falls es eine gibt.",
 	tooBig:    "Das Ergebnis wäre zu groß für ein GBA-Modul (höchstens 32 MB).",
 	holds:     "%s\n\nenthält schon ein Spiel. Damit steht dieses Spiel im Ergebnis vorn.\n\nTrotzdem verwenden?",
 	done:      "Erstellt:\n\n%s\n\n(%s). Kopiere die Datei wie jedes GBA-Spiel auf dein Flashmodul.",
@@ -148,6 +151,9 @@ func gameError(path string, err error) string {
 	}
 	if err == errTooBig {
 		return t.tooBig
+	}
+	if err == errSintax {
+		return fmt.Sprintf(t.sintax, path)
 	}
 	return fmt.Sprintf(t.noGame, path)
 }
