@@ -5491,7 +5491,21 @@ ff44_cp_hl:
 	ldrb r2,[gb_pc,#0]
 	cmp r2,#0x20  @jr nz
 	ldreq r1,=ff44_want_eq_a_handler
+	cmp r2,#0x30  @jr nc: waits for LY > A (Bust-A-Move Millennium: ld a,$8F / cp (hl) / jr nc)
+	ldreq r1,=ff44_want_gt_a_handler
+	cmp r2,#0x38  @jr c: waits for LY <= A
+	ldreq r1,=ff44_want_le_a_handler
 	b ff44_install_handler
+ff44_want_gt_a_handler:	@lines before A end at once; line A runs normally (as ff44_want_ge)
+	mov r1,gb_a,lsr#24
+	cmp r0,r1
+	andlt cycles,cycles,#CYC_MASK
+	bx lr
+ff44_want_le_a_handler:
+	mov r1,gb_a,lsr#24
+	cmp r0,r1
+	andgt cycles,cycles,#CYC_MASK
+	bx lr
 
 ff44_not_supported:
 	ldr r1,=ff44_null_handler
