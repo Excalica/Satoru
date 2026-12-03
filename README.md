@@ -16,7 +16,7 @@
   <br><a href="https://github.com/Excalica/Satoru/raw/main/docs/satoru_trailer.mp4"><b>Download the trailer</b></a> (MP4, 4:00, 13 MB)
 </p>
 
-**Latest: v0.91-rc1** (not released yet; last release: v0.9-rc1) – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
+**Latest: Satoru v0.91-rc1** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
 
 Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.91-rc1. The goal is high
 compatibility without making the GBA slower: every change is measured in CPU time. Pixel-perfect output is

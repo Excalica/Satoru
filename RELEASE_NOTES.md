@@ -8,7 +8,7 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
-### v0.91-rc1 (not released yet)
+### Satoru v0.91-rc1 (2026-12-03)
 
 **New**
 - **Satoru-Multi-Patcher 1.0**: the ROM builder under a new name and with a version number of its own (program for Windows, Linux, macOS; the files are called `satoru-multi-patcher_1.0_...`), now with tabs:
@@ -505,7 +505,7 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
 
-### v0.91-rc1 (noch nicht veröffentlicht)
+### Satoru v0.91-rc1 (03.12.2026)
 
 **Neu**
 - **Satoru-Multi-Patcher 1.0**: der ROM Builder unter neuem Namen und mit eigener Versionsnummer (Programm für Windows, Linux, macOS; die Dateien heißen `satoru-multi-patcher_1.0_...`), jetzt mit Reitern:
@@ -1002,7 +1002,7 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
-### v0.91-rc1 (aún no publicada)
+### Satoru v0.91-rc1 (03/12/2026)
 
 **Novedades**
 - **Satoru-Multi-Patcher 1.0**: el ROM builder con nuevo nombre y número de versión propio (programa para Windows, Linux, macOS; los archivos se llaman `satoru-multi-patcher_1.0_...`), ahora con pestañas:
@@ -1499,7 +1499,7 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
-### v0.91-rc1 (pas encore publiée)
+### Satoru v0.91-rc1 (03/12/2026)
 
 **Nouveau**
 - **Satoru-Multi-Patcher 1.0** : le ROM builder sous un nouveau nom et avec son propre numéro de version (programme pour Windows, Linux, macOS ; les fichiers s'appellent `satoru-multi-patcher_1.0_...`), désormais avec des onglets :
@@ -1996,7 +1996,7 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
 
-### v0.91-rc1 (non ancora pubblicata)
+### Satoru v0.91-rc1 (03/12/2026)
 
 **Novità**
 - **Satoru-Multi-Patcher 1.0**: il ROM builder con un nuovo nome e un numero di versione proprio (programma per Windows, Linux, macOS; i file si chiamano `satoru-multi-patcher_1.0_...`), ora con schede:
