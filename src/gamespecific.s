@@ -847,6 +847,15 @@ game_specific_hacks_reset:
 	str r1,[r10,r0,lsl#2]
 	subs r2,r2,#1
 	bgt 0b
+	@the illegal opcodes hang (_lockup, gbz80.s): the ten bytes above and $ED
+	ldr r1,=_lockup
+	ldr r12,=wayforward_hack_bytes
+	mov r2,#10
+9:	ldrb r0,[r12],#1
+	str r1,[r10,r0,lsl#2]
+	subs r2,r2,#1
+	bgt 9b
+	str r1,[r10,#0xED*4]
 	
 	bl hack_get_game_number
 	ldrpl pc,[pc,r0,lsl#2]

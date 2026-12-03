@@ -102,6 +102,20 @@ debugwait:
 @	encodePC
 @	b _GO
 
+	.pushsection .text
+@----------------------------------------------------------------------------
+_lockup:	@D3 DB DD E3 E4 EB EC ED F4 FC FD are no instructions: real hardware hangs on them
+	@for good and takes no more interrupts. Hai Zhan Qi Bing (its unlicensed mapper is not
+	@emulated) runs into data and meets a $D3, where mGBA stops too; as a NOP it ran on
+	@through HRAM and past $FFFF. PC stays on the opcode, each pass ends the scanline.
+	@op_table lists these opcodes as _xx and _ED (no-ops): game_specific_hacks_reset
+	@points them here at every reset
+@----------------------------------------------------------------------------
+	bic cycles,cycles,#CYC_IE
+	sub gb_pc,gb_pc,#1
+	and cycles,cycles,#CYC_MASK
+	fetch 4
+	.popsection
 @----------------------------------------------------------------------------
 _xx:@	???					;invalid opcode
 @----------------------------------------------------------------------------
