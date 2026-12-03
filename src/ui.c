@@ -965,6 +965,8 @@ static const char *const credits_text[] = {
 	"Lior Halphon (LIJI32) -",
 	"   SameBoy",
 	0,
+	"Lesserkuma - batteryless",
+	"   saving",
 	"Sindre Aamas, libretro -",
 	"   Gambatte",
 	"Nintendo Power 62-83 -",
