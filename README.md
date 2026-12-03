@@ -16,9 +16,9 @@
   <br><a href="https://github.com/Excalica/Satoru/raw/main/docs/satoru_trailer.mp4"><b>Download the trailer</b></a> (MP4, 4:00, 13 MB)
 </p>
 
-**Latest: v0.9-rc1** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
+**Latest: v0.91-rc1** (not released yet; last release: v0.9-rc1) – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
 
-Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.9-rc1. The goal is high
+Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.91-rc1. The goal is high
 compatibility without making the GBA slower: every change is measured in CPU time. Pixel-perfect output is
 not a goal.
 
@@ -228,18 +228,18 @@ headless in mGBA (`tools/gbtest/runtests.py`):
 | Collection | passed |
 |---|---|
 | Blargg | 1/9 |
-| Mooneye Test Suite | 47/112 |
-| Mooneye (wilbertpol) | 16/116 |
+| Mooneye Test Suite | 48/112 |
+| Mooneye (wilbertpol) | 17/116 |
 | GBMicrotest | 138/513 |
-| SameSuite | 1/78 |
-| AGE | 0/47 |
+| SameSuite | 2/78 |
+| AGE | 1/47 |
 | Mealybug Tearoom | 1/35 |
 | cgb-acid2 / dmg-acid2 | 0/2 |
 | MBC3 tester | 1/1 |
 | rtc3test (MBC3 clock) | 1/3 |
-| **Total** | **206/916** |
+| **Total** | **210/916** |
 
-Measured with v0.9-rc1; the results are the same as in v0.12a to v0.32.0.
+Measured with v0.91-rc1. v0.12a to v0.9-rc1: 206/916; since then intr_timing (Mooneye and wilbertpol), ei_delay_halt (SameSuite) and ei-halt (AGE) pass as well.
 
 Blargg cpu_instrs passes. Most other tests need cycle-exact timing within a line, which Satoru doesn't
 emulate in favour of speed. In rtc3test all logic checks pass; the timing measurements are off by one DIV

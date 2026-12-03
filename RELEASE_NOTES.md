@@ -8,7 +8,7 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
-### Next version (not released yet)
+### v0.91-rc1 (not released yet)
 
 **New**
 - **Satoru-Multi-Patcher 1.0**: the ROM builder under a new name and with a version number of its own (program for Windows, Linux, macOS; the files are called `satoru-multi-patcher_1.0_...`), now with tabs:
@@ -25,6 +25,11 @@ Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes f
 
 **Fixed**
 - The *Pea Soup* palette fell back to greyscale at the next start of the game (issue #1).
+- Illegal opcodes (D3, DB, DD, E3, E4, EB, EC, ED, F4, FC, FD) now hang the CPU, as on hardware.
+- Game Boy Color games start with white colour palettes, as after the Game Boy Color's boot ROM.
+
+**Notes**
+- Test ROMs: 210/916 (v0.9-rc1: 206): intr_timing (Mooneye and wilbertpol), ei_delay_halt (SameSuite) and ei-halt (AGE) now pass as well.
 
 ### v0.9-rc1 (2026-11-29)
 
@@ -500,7 +505,7 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
 
-### Nächste Version (noch nicht veröffentlicht)
+### v0.91-rc1 (noch nicht veröffentlicht)
 
 **Neu**
 - **Satoru-Multi-Patcher 1.0**: der ROM Builder unter neuem Namen und mit eigener Versionsnummer (Programm für Windows, Linux, macOS; die Dateien heißen `satoru-multi-patcher_1.0_...`), jetzt mit Reitern:
@@ -517,6 +522,11 @@ Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von d
 
 **Behoben**
 - Die Palette *Pea Soup* fiel beim nächsten Start des Spiels auf Graustufen zurück (Issue #1).
+- Ungültige Opcodes (D3, DB, DD, E3, E4, EB, EC, ED, F4, FC, FD) halten die CPU jetzt an, wie auf der Hardware.
+- Game-Boy-Color-Spiele starten mit weißen Farbpaletten, wie nach dem Boot-ROM des Game Boy Color.
+
+**Hinweise**
+- Test-ROMs: 210/916 (v0.9-rc1: 206): Jetzt bestehen auch intr_timing (Mooneye und wilbertpol), ei_delay_halt (SameSuite) und ei-halt (AGE).
 
 ### v0.9-rc1 (29.11.2026)
 
@@ -992,7 +1002,7 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
-### Próxima versión (aún no publicada)
+### v0.91-rc1 (aún no publicada)
 
 **Novedades**
 - **Satoru-Multi-Patcher 1.0**: el ROM builder con nuevo nombre y número de versión propio (programa para Windows, Linux, macOS; los archivos se llaman `satoru-multi-patcher_1.0_...`), ahora con pestañas:
@@ -1009,6 +1019,11 @@ Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene 
 
 **Corregido**
 - La paleta *Pea Soup* volvía a escala de grises al siguiente inicio del juego (issue #1).
+- Los opcodes ilegales (D3, DB, DD, E3, E4, EB, EC, ED, F4, FC, FD) ahora detienen la CPU, como en el hardware.
+- Los juegos de Game Boy Color empiezan con paletas de color blancas, como tras la ROM de arranque de la Game Boy Color.
+
+**Notas**
+- ROM de prueba: 210/916 (v0.9-rc1: 206): ahora también pasan intr_timing (Mooneye y wilbertpol), ei_delay_halt (SameSuite) y ei-halt (AGE).
 
 ### v0.9-rc1 (29/11/2026)
 
@@ -1484,7 +1499,7 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
-### Prochaine version (pas encore publiée)
+### v0.91-rc1 (pas encore publiée)
 
 **Nouveau**
 - **Satoru-Multi-Patcher 1.0** : le ROM builder sous un nouveau nom et avec son propre numéro de version (programme pour Windows, Linux, macOS ; les fichiers s'appellent `satoru-multi-patcher_1.0_...`), désormais avec des onglets :
@@ -1501,6 +1516,11 @@ Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en
 
 **Corrigé**
 - La palette *Pea Soup* revenait aux niveaux de gris au démarrage suivant du jeu (issue #1).
+- Les opcodes illégaux (D3, DB, DD, E3, E4, EB, EC, ED, F4, FC, FD) bloquent maintenant le CPU, comme sur le matériel.
+- Les jeux Game Boy Color démarrent avec des palettes de couleurs blanches, comme après la ROM de démarrage de la Game Boy Color.
+
+**Remarques**
+- ROM de test : 210/916 (v0.9-rc1 : 206) : intr_timing (Mooneye et wilbertpol), ei_delay_halt (SameSuite) et ei-halt (AGE) passent maintenant aussi.
 
 ### v0.9-rc1 (29/11/2026)
 
@@ -1976,7 +1996,7 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
 
-### Prossima versione (non ancora pubblicata)
+### v0.91-rc1 (non ancora pubblicata)
 
 **Novità**
 - **Satoru-Multi-Patcher 1.0**: il ROM builder con un nuovo nome e un numero di versione proprio (programma per Windows, Linux, macOS; i file si chiamano `satoru-multi-patcher_1.0_...`), ora con schede:
@@ -1993,6 +2013,11 @@ Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che vien
 
 **Corretto**
 - La palette *Pea Soup* tornava in scala di grigi al successivo avvio del gioco (issue #1).
+- Gli opcode illegali (D3, DB, DD, E3, E4, EB, EC, ED, F4, FC, FD) ora bloccano la CPU, come sull'hardware.
+- I giochi per Game Boy Color partono con palette di colori bianche, come dopo la ROM di avvio del Game Boy Color.
+
+**Note**
+- ROM di test: 210/916 (v0.9-rc1: 206): ora passano anche intr_timing (Mooneye e wilbertpol), ei_delay_halt (SameSuite) ed ei-halt (AGE).
 
 ### v0.9-rc1 (29/11/2026)
 

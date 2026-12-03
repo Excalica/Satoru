@@ -6,9 +6,9 @@
 
 [English](README.md) | [Deutsch](README.de.md) | **Español** | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Versión actual: v0.9-rc1** – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)
+**Versión actual: v0.91-rc1** (aún no publicada; última publicada: v0.9-rc1) – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)
 
-Satoru es un emulador de Game Boy y Game Boy Color para Game Boy Advance, versión 0.9-rc1. El objetivo
+Satoru es un emulador de Game Boy y Game Boy Color para Game Boy Advance, versión 0.91-rc1. El objetivo
 es una alta compatibilidad sin hacer más lenta la GBA: cada cambio se mide en tiempo de CPU. La salida
 perfecta al píxel no es un objetivo.
 
@@ -235,18 +235,18 @@ ejecutada sin interfaz en mGBA (`tools/gbtest/runtests.py`):
 | Colección | superadas |
 |---|---|
 | Blargg | 1/9 |
-| Mooneye Test Suite | 47/112 |
-| Mooneye (wilbertpol) | 16/116 |
+| Mooneye Test Suite | 48/112 |
+| Mooneye (wilbertpol) | 17/116 |
 | GBMicrotest | 138/513 |
-| SameSuite | 1/78 |
-| AGE | 0/47 |
+| SameSuite | 2/78 |
+| AGE | 1/47 |
 | Mealybug Tearoom | 1/35 |
 | cgb-acid2 / dmg-acid2 | 0/2 |
 | MBC3 tester | 1/1 |
 | rtc3test (reloj MBC3) | 1/3 |
-| **Total** | **206/916** |
+| **Total** | **210/916** |
 
-Medido con v0.9-rc1; los resultados son los mismos que en v0.12a a v0.32.0.
+Medido con v0.91-rc1. v0.12a a v0.9-rc1: 206/916; desde entonces también pasan intr_timing (Mooneye y wilbertpol), ei_delay_halt (SameSuite) y ei-halt (AGE).
 
 Blargg cpu_instrs se supera. La mayoría de las demás pruebas necesitan una temporización exacta al ciclo
 dentro de una línea, que Satoru no emula en favor de la velocidad. En rtc3test se superan todas las
