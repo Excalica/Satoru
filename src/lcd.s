@@ -5265,6 +5265,9 @@ FF44_R:@      LCD Scanline
 
 .pushsection .text
 FF44_analyze_code:
+	ldr_ r1,FF41_PC_4		@the third LY polling place known: Ice Age (Unl) reads LY at three places of
+	cmp gb_pc,r1			@one loop (cp $70, cp $8F, cp 0), and with two known each read was looked at again
+	ldreq_ pc,FF41_handler_4
 @	mov r11,r11
 	@supports these:
 	@ld a,(FF00+44)
@@ -5586,6 +5589,10 @@ ff44_want_le_a_handler:
 ff44_not_supported:
 	ldr r1,=ff44_null_handler
 ff44_install_handler:
+	ldr_ r2,FF44_PC_2
+	str_ r2,FF41_PC_4
+	ldr_ r2,FF44_handler_2
+	str_ r2,FF41_handler_4
 	ldr_ r2,FF44_PC
 	str_ r2,FF44_PC_2
 	ldr_ r2,FF44_handler
@@ -8116,7 +8123,7 @@ _FF41_handler_2:	.word 0
 	.global _irq_pc
 _speedhack_pc2:		.word 0		@the wait loop found before speedhack_pc's (gbz80.s install_speedhack)
 _irq_pc:			.word 0		@PC at which the last interrupt was taken (timeout.s doIRQ), for quickhackfinder
-	.word 0,0			@unused (FF41_PC_4, FF41_handler_4 of the list of 6 before FF41_CACHE)
+	.word 0,0			@FF41_PC_4, FF41_handler_4: the third LY polling place (FF44_analyze_code)
 _speedhack_uses:
 	.word 0				@(unused)
 	.word 0				@speedhack_uses2: times the second hack ended a line since quickhack_frame
