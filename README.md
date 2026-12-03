@@ -46,11 +46,11 @@ features below come from the projects in between; they were not written for Sato
     Omega DE builds and their CI, the PERF_COUNTER and PERF_PROFILE debug options; the rumble routine
     (MiGoomba's build for Maelle).
   - Testing: the test harness in `tools/gbtest`.
-- **From Jagoomba Color (Jaga and contributors):** the reworked HDMA (Pokémon Crystal, Donkey Kong
-  Country, Shantae), Minucce's palette fixes (Kirby's Dream Land DX), fixes for Wario Land DX (MBC1 bank
-  switch), Kirby Tilt 'n' Tumble and Metal Gear Solid: Ghost Babel, FF4F/FF70 reads and the serial
-  interrupt delay (radimerry), the Game Boy type saved per game (NuVanDibe), the EZ-Flash Omega builds
-  (Sterophonick and EZ-Flash).
+- **From Jagoomba Color (Jaga and contributors):** the reworked HDMA (Pokémon Crystal, Donkey Kong Country,
+  Shantae), Minucce's palette fixes (Kirby's Dream Land DX), fixes for Wario Land DX (MBC1 bank switch) and
+  Kirby Tilt 'n' Tumble, radimerry's fixes for Metal Gear Solid: Ghost Babel (FF4F/FF70 reads), Faceball 2000
+  (serial interrupt delay) and Super Mario Land DX (cart RAM disabled at start), the Game Boy type saved per
+  game (NuVanDibe), the EZ-Flash Omega builds (Sterophonick and EZ-Flash).
 
 Also in Satoru from the start: auto-save, the complete MBC3 clock (can be set and stopped), DIV counting on
 within a line and a DIV write restarting the timer tick, SGB colour areas, GBC LCD colours, the stretched

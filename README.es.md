@@ -43,9 +43,10 @@ funciones siguientes vienen de los proyectos intermedios; no se escribieron para
   - Pruebas: el entorno de pruebas de `tools/gbtest`.
 - **De Jagoomba Color (Jaga y colaboradores):** el HDMA rehecho (Pokémon Cristal, Donkey Kong Country,
   Shantae), las correcciones de paletas de Minucce (Kirby's Dream Land DX), correcciones para Wario Land DX
-  (cambio de banco MBC1), Kirby Tilt 'n' Tumble y Metal Gear Solid: Ghost Babel, lecturas de FF4F/FF70 y el
-  retardo de la interrupción serie (radimerry), el tipo de Game Boy guardado por juego (NuVanDibe), las
-  versiones para EZ-Flash Omega (Sterophonick y EZ-Flash).
+  (cambio de banco MBC1) y Kirby Tilt 'n' Tumble, las correcciones de radimerry para Metal Gear Solid: Ghost
+  Babel (lecturas de FF4F/FF70), Faceball 2000 (retardo de la interrupción serie) y Super Mario Land DX (RAM
+  del cartucho desactivada al inicio), el tipo de Game Boy guardado por juego (NuVanDibe), las versiones para
+  EZ-Flash Omega (Sterophonick y EZ-Flash).
 
 Además, desde el principio en Satoru: autoguardado, el reloj MBC3 completo (se puede ajustar y detener), DIV
 sigue contando dentro de la línea y escribir en DIV reinicia el paso del temporizador, áreas de color SGB,

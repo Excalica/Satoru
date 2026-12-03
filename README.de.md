@@ -40,9 +40,10 @@ geschrieben:
   - Testen: das Testgerüst in `tools/gbtest`.
 - **Aus Jagoomba Color (Jaga und Mitwirkende):** das überarbeitete HDMA (Pokémon Kristall, Donkey Kong
   Country, Shantae), Minucces Paletten-Korrekturen (Kirby's Dream Land DX), Korrekturen für Wario Land DX
-  (MBC1-Bankwechsel), Kirby Tilt 'n' Tumble und Metal Gear Solid: Ghost Babel, Lesen von FF4F/FF70 und die
-  Verzögerung des Seriell-Interrupts (radimerry), der pro Spiel gespeicherte Game-Boy-Typ (NuVanDibe), die
-  Builds für EZ-Flash Omega (Sterophonick und EZ-Flash).
+  (MBC1-Bankwechsel) und Kirby Tilt 'n' Tumble, radimerrys Korrekturen für Metal Gear Solid: Ghost Babel
+  (Lesen von FF4F/FF70), Faceball 2000 (Verzögerung des Seriell-Interrupts) und Super Mario Land DX (Cart-RAM
+  beim Start abgeschaltet), der pro Spiel gespeicherte Game-Boy-Typ (NuVanDibe), die Builds für EZ-Flash Omega
+  (Sterophonick und EZ-Flash).
 
 Außerdem von Anfang an in Satoru: Auto-Save, die vollständige MBC3-Uhr (stellbar und anhaltbar), DIV zählt
 innerhalb der Zeile weiter und ein Schreiben auf DIV startet den Timer-Takt neu, SGB-Farbbereiche,

@@ -42,11 +42,12 @@ Satoru :
     compilations de jeux, les versions EZ-Flash Omega / Omega DE et leur CI, les options de débogage
     PERF_COUNTER et PERF_PROFILE ; la routine de vibration (la version de MiGoomba pour Maelle).
   - Tests : le banc de test de `tools/gbtest`.
-- **De Jagoomba Color (Jaga et contributeurs) :** le HDMA retravaillé (Pokémon Cristal, Donkey Kong
-  Country, Shantae), les corrections de palettes de Minucce (Kirby's Dream Land DX), des corrections pour
-  Wario Land DX (changement de banque MBC1), Kirby Tilt 'n' Tumble et Metal Gear Solid: Ghost Babel, les
-  lectures de FF4F/FF70 et le délai de l'interruption série (radimerry), le type de Game Boy enregistré par
-  jeu (NuVanDibe), les versions EZ-Flash Omega (Sterophonick et EZ-Flash).
+- **De Jagoomba Color (Jaga et contributeurs) :** le HDMA retravaillé (Pokémon Cristal, Donkey Kong Country,
+  Shantae), les corrections de palettes de Minucce (Kirby's Dream Land DX), des corrections pour Wario Land DX
+  (changement de banque MBC1) et Kirby Tilt 'n' Tumble, les corrections de radimerry pour Metal Gear Solid:
+  Ghost Babel (lectures de FF4F/FF70), Faceball 2000 (délai de l'interruption série) et Super Mario Land DX
+  (RAM de la cartouche désactivée au démarrage), le type de Game Boy enregistré par jeu (NuVanDibe), les
+  versions EZ-Flash Omega (Sterophonick et EZ-Flash).
 
 Également dans Satoru dès le début : sauvegarde automatique, l'horloge MBC3 complète (réglable et arrêtable),
 DIV qui continue de compter dans la ligne et une écriture dans DIV qui relance le pas du timer, zones de
