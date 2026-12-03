@@ -85,8 +85,9 @@ Without a window:
 
 Moves a game's battery save between Satoru's GBA save (the .sav beside the Satoru .gba on the flash
 cart, 32 KB or 64 KB, which holds every game's save packed) and a plain save as emulators, the
-EverDrive GB and cartridge readers use (.sav, .srm). It is `tools/satorusave.py` in the window: the
-game's ROM is needed in both directions, as Satoru finds a game's save by a checksum of its ROM.
+EverDrive GB and cartridge readers use (.sav, .srm). It is `tools/satorusave.py` (which comes from
+MiGoomba's `goombasave.py`) in the window: the game's ROM is needed in both directions, as Satoru
+finds a game's save by a checksum of its ROM.
 
 - Into Satoru: a GBA save that does not exist yet is created (64 KB); an existing one is kept as
   `.bak`. The plain save may be exactly the cart's RAM, that with a 44- or 48-byte clock block

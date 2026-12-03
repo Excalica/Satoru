@@ -25,9 +25,9 @@ Satoru :
   - CPU et timing : JR à travers $FFFF/$0000, le bug de HALT, EI;DI, déclenchement des interruptions selon
     IE, valeurs de démarrage de JOYP/SB/IF/DIV, l'interruption du timer au début de ligne le plus proche avec
     TIMA exact, les sprites allongent le mode 3.
-  - Mémoire et E/S : les bits d'E/S inutilisés se lisent à 1, registres CGB verrouillés en mode DMG,
-    relecture de $FF46, DMA d'OAM depuis la RAM écho et plus de lectures d'OAM périmées, la particularité
-    d'écriture dans STAT du DMG (Road Rash).
+  - Mémoire et E/S : les bits d'E/S inutilisés se lisent à 1, registres CGB verrouillés en mode DMG, relecture
+    de $FF46, DMA d'OAM depuis la RAM écho et plus de lectures d'OAM périmées, la particularité d'écriture
+    dans STAT du DMG (Road Rash), $FF à la lecture de la RAM de cartouche désactivée.
   - Mappers : la correction du mode 1 du MBC1, MBC1M, MBC2 avec sa RAM intégrée, HuC-1, HuC-3 avec son port
     d'horloge.
   - Affichage : palettes par ligne pour DMG et GBC, sprites par ligne, bits de modification corrects pour
@@ -48,6 +48,8 @@ Satoru :
   Ghost Babel (lectures de FF4F/FF70), Faceball 2000 (délai de l'interruption série) et Super Mario Land DX
   (RAM de la cartouche désactivée au démarrage), le type de Game Boy enregistré par jeu (NuVanDibe), les
   versions EZ-Flash Omega (Sterophonick et EZ-Flash).
+- **Du fork de Goomba Color de Lesserkuma (utilisé avec permission) :** détection et écriture de la flash pour
+  les cartouches repro sans pile (`make VARIANT=batteryless_carts`).
 
 Également dans Satoru dès le début : sauvegarde automatique, l'horloge MBC3 complète (réglable et arrêtable),
 DIV qui continue de compter dans la ligne et une écriture dans DIV qui relance le pas du timer, zones de
@@ -70,10 +72,11 @@ version EverDrive. Tout le reste a été ajouté dans Satoru.
   cartouches qui en ont une (bloc de 48 octets au format BGB/VBA-M/mGBA). Le programme Satoru-Multi-Patcher fait de
   même dans une fenêtre (onglet *Saves*).
 - **Cartouches repro sans pile** : le build séparé `satoru_batteryless_carts.gba` garde la SRAM de la GBA
-  aussi dans la flash ROM de la cartouche et la recopie à l'allumage. Il écrit à l'ouverture et à la
-  fermeture du menu (il demande d'abord : A oui, B non), après une sauvegarde rapide et avec Veille,
-  Redémarrer et Quitter, chaque fois seulement si quelque chose a changé. Select+Haut+B à l'allumage démarre
-  sans la sauvegarde. Sans puce flash, il sauvegarde comme le build normal.
+  aussi dans la flash ROM de la cartouche et la recopie à l'allumage. Il écrit à l'ouverture et à la fermeture
+  du menu (il demande d'abord : A oui, B non), après une sauvegarde rapide et avec Veille, Redémarrer et
+  Quitter, chaque fois seulement si quelque chose a changé. Select+Haut+B à l'allumage démarre sans la
+  sauvegarde. Sans puce flash, il sauvegarde comme le build normal. Le code de la flash vient du fork de
+  Goomba Color de Lesserkuma.
 
 ### Horloge MBC3 (Pokémon Or, Argent, Cristal et hacks comme Prism)
 - Horloge complète : réglable et arrêtable, avec les retenues du vrai matériel, compteur de jours sur 9
@@ -2357,7 +2360,8 @@ Détails dans [tools/gbtest/README.md](tools/gbtest/README.md) et [AGENTS.md](AG
 Satoru s'appuie sur des projets antérieurs (cités ci-dessous) : Goomba, Goomba Color, Jagoomba Color et
 MiGoomba. Leur code n'a pas de licence : tous les droits sur ce code restent à ses auteurs (FluBBa, Dwedit,
 Jaga et les contributeurs de Jagoomba Color, Michele Primavera). Satoru ne place pas ce code sous licence, et
-la GPL ci-dessous ne le couvre pas.
+la GPL ci-dessous ne le couvre pas. Satoru contient aussi du code flash du fork de Goomba Color de Lesserkuma
+(build batteryless), utilisé avec permission ; la GPL ci-dessous ne le couvre pas non plus.
 
 Les modifications propres d'Excalica sont Copyright (C) 2026 Excalica. Ce sont des logiciels libres : vous
 pouvez les redistribuer et/ou les modifier selon les termes de la GNU General Public License publiée par la

@@ -34,8 +34,9 @@ features below come from the projects in between; they were not written for Sato
   - CPU and timing: JR across $FFFF/$0000, the HALT bug, EI;DI, interrupt dispatch on IE, power-on values
     for JOYP/SB/IF/DIV, the timer interrupt at the nearest line start with exact TIMA, sprites lengthening
     mode 3.
-  - Memory and I/O: unused I/O bits read as 1, CGB registers locked in DMG mode, $FF46 read-back, OAM DMA
-    from echo RAM and no stale OAM reads, the DMG STAT write quirk (Road Rash).
+  - Memory and I/O: unused I/O bits read as 1, CGB registers locked in DMG mode, $FF46 read-back, OAM DMA from
+    echo RAM and no stale OAM reads, the DMG STAT write quirk (Road Rash), $FF from cart RAM while it is
+    disabled.
   - Mappers: the MBC1 mode 1 fix, MBC1M, MBC2 with its built-in RAM, HuC-1, HuC-3 with its clock port.
   - Display: per-line DMG and GBC palettes, per-line sprites, correct dirty bits for DMA to the BG maps,
     display DMAs re-latched every frame, the whole BG map drawn after reset.
@@ -51,6 +52,8 @@ features below come from the projects in between; they were not written for Sato
   Kirby Tilt 'n' Tumble, radimerry's fixes for Metal Gear Solid: Ghost Babel (FF4F/FF70 reads), Faceball 2000
   (serial interrupt delay) and Super Mario Land DX (cart RAM disabled at start), the Game Boy type saved per
   game (NuVanDibe), the EZ-Flash Omega builds (Sterophonick and EZ-Flash).
+- **From Lesserkuma's Goomba Color fork (used with permission):** flash detection and writing for repro carts
+  without a save battery (`make VARIANT=batteryless_carts`).
 
 Also in Satoru from the start: auto-save, the complete MBC3 clock (can be set and stopped), DIV counting on
 within a line and a DIV write restarting the timer tick, SGB colour areas, GBC LCD colours, the stretched
@@ -69,10 +72,10 @@ screen, the Japanese Pokémon Crystal save mode and the EverDrive build. Everyth
   EverDrive GB, emulators), including the MBC3 clock for carts with one (48-byte block in the
   BGB/VBA-M/mGBA format). Satoru-Multi-Patcher does the same in a window (tab *Saves*).
 - **Repro carts without a save battery**: the separate build `satoru_batteryless_carts.gba` keeps the GBA SRAM
-  in the cart's flash ROM as well and copies it back at power-on. It writes when the menu opens or closes
-  (it asks first: A yes, B no), after a quick save and on Sleep, Restart and Exit, each time only if
-  something changed. Select+Up+B at power-on starts without the save. Without a flash chip it saves as the
-  normal build does.
+  in the cart's flash ROM as well and copies it back at power-on. It writes when the menu opens or closes (it
+  asks first: A yes, B no), after a quick save and on Sleep, Restart and Exit, each time only if something
+  changed. Select+Up+B at power-on starts without the save. Without a flash chip it saves as the normal build
+  does. The flash code comes from Lesserkuma's Goomba Color fork.
 
 ### MBC3 clock (Pokémon Gold, Silver, Crystal and hacks such as Prism)
 - Complete clock: can be set and halted, with real hardware's carries, 9-bit day counter and overflow bit.
@@ -2337,6 +2340,8 @@ Details in [tools/gbtest/README.md](tools/gbtest/README.md) and [AGENTS.md](AGEN
 Satoru builds on earlier projects (listed below): Goomba, Goomba Color, Jagoomba Color and MiGoomba. Their
 code has no license: all rights to it stay with its authors (FluBBa, Dwedit, Jaga and the Jagoomba Color
 contributors, Michele Primavera). Satoru does not license that code, and the GPL below does not cover it.
+Satoru also contains flash code from Lesserkuma's Goomba Color fork (batteryless build), used with permission;
+the GPL below does not cover it either.
 
 Excalica's own changes are Copyright (C) 2026 Excalica. They are free software: you can redistribute them
 and/or modify them under the terms of the GNU General Public License as published by the Free Software
