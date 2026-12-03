@@ -1472,6 +1472,7 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 	.byte 20,0x7C, 21,0xEA, 24,0x18, 25,0xE6, 0xFF,0xFF
 	.align 2
 hack_done:
+	b hack_mul16
 hack_unsupported_game:
 	ldmfd sp!,{r3-r9,r11,lr}
 	bx lr
@@ -1589,4 +1590,123 @@ _pokevram_notaligned:
 	orr r2,r2,r0,lsl#8
 	strh r2,[r1]
 	bx lr
+	.align 2
+hack_mul16:	@every game (from hack_done): the 16x16 multiply loop "L: sla e / rl d / jr nc,+1 / add hl,bc / add hl,hl /
+	@dec a / jr nz,L" in bank 0 (165 ROMs: Microsoft Puzzle Collection, Puzzled, Logical, Flintstones,
+	@ATV Racing...): its sla e becomes $ED (_ED_mul16). Searched 4 bytes at a time for a $CB
+	ldr_ r4,memmap_tbl+0
+	add r5,r4,#0x4000
+	sub r5,r5,#16
+	add r4,r4,#0x100
+	adr r6,.L_mul16_bytes
+	ldr r7,=0xCBCBCBCB
+	ldr r8,=0x01010101
+	mov r9,r8,lsl#7			@0x80808080
+0:	ldr r0,[r4],#4			@four bytes at a time: any $CB among them?
+	eor r0,r0,r7
+	sub r1,r0,r8
+	bic r1,r1,r0
+	tst r1,r9
+	beq 3f
+	sub r3,r4,#4
+4:	ldrb r0,[r3]
+	cmp r0,#0xCB
+	bne 2f
+	mov r1,#1
+1:	ldrb r0,[r3,r1]
+	ldrb r2,[r6,r1]
+	cmp r0,r2
+	bne 2f
+	add r1,r1,#1
+	cmp r1,#11
+	blo 1b
+	ldr_ r2,memmap_tbl+0
+	sub r1,r3,r2
+	mov r0,#0xED
+	bl _pokevram
+	ldr r1,=_ED_mul16
+	str r1,[r10,#0xED*4]
+2:	add r3,r3,#1
+	cmp r3,r4
+	blo 4b
+3:	cmp r4,r5
+	blo 0b
+	b hack_unsupported_game
+.L_mul16_bytes:
+	.byte 0xCB,0x23,0xCB,0x12,0x30,0x01,0x09,0x29,0x3D,0x20,0xF5
+	.align 2
+_ED_mul16:	@the sla e at the head of "L: sla e / rl d / jr nc,+1 / add hl,bc / add hl,hl / dec a / jr nz,L"
+	@(hack_done): the passes that end within the line are done at once, k at a time (k <= 16):
+	@T = the top k bits of DE, HL = (HL<<k) + 2*T*BC, DE <<= k, A -= k; 52 cycles a pass, 4 more
+	@for each 1 bit of T, 4 less for the last pass. The pass across the line's end is run as it is
+	@(its sla e here, the rest interpreted), so interrupts come at the same instruction
+	movs r4,gb_a,lsr#24		@passes to go (0: 256)
+	moveq r4,#256
+	mov lr,cycles,asr#CYC_SHIFT	@cycles left in the line
+1:	cmp r4,#0
+	beq 8f
+	mov r0,#73
+	mul r0,lr,r0
+	mov r0,r0,lsr#12		@k <= cycles/56
+	cmp r0,r4
+	movhi r0,r4
+	cmp r0,#16
+	movhi r0,#16
+	cmp r0,#0
+	moveq r0,#1
+	rsb r1,r0,#32
+	mov r1,gb_de,lsr r1		@T
+	ldr r12,=0x5555
+	and r2,r12,r1,lsr#1		@popcount(T)
+	sub r2,r1,r2
+	ldr r12,=0x3333
+	and r3,r2,r12
+	and r2,r12,r2,lsr#2
+	add r2,r2,r3
+	add r2,r2,r2,lsr#4
+	ldr r12,=0x0F0F
+	and r2,r2,r12
+	add r2,r2,r2,lsr#8
+	and r2,r2,#0x1F
+	mov r2,r2,lsl#2
+	mov r3,#52
+	mla r2,r0,r3,r2			@cost
+	cmp r0,r4
+	subeq r2,r2,#4
+	cmp r2,lr
+	bhi 7f
+	sub lr,lr,r2
+	sub cycles,cycles,r2,lsl#CYC_SHIFT
+	sub r4,r4,r0
+	mov r12,gb_bc,lsr#16		@top halves only: the low halves of the GB registers are not always 0
+	mul r12,r1,r12			@T*BC
+	mov r12,r12,lsl#16
+	add r3,r0,#15
+	mov r2,gb_hl,lsr#16
+	add r12,r12,r2,lsl r3		@HL before the last add hl,hl
+	mov r2,gb_hl,lsl#16
+	mov r2,r2,lsr#16
+	orr gb_hl,r2,r12,lsl#1
+	mov r2,gb_de,lsl#16
+	mov r2,r2,lsr#16
+	mov gb_de,gb_de,lsr#16
+	mov gb_de,gb_de,lsl#16
+	orr gb_de,r2,gb_de,lsl r0
+	b 1b
+8:	mov gb_a,#0				@out of the loop: dec a gave Z, n; C from the last add hl,hl
+	mov gb_flg,#PSR_Z|PSR_n
+	tst r12,#0x80000000
+	orrne gb_flg,gb_flg,#PSR_C
+	add gb_pc,gb_pc,#0x0A
+	fetch 0
+7:	mov gb_a,r4,lsl#24		@sla e, then on at rl d
+	and r0,gb_de,#0x00FF0000
+	movs r0,r0,lsl#9
+	mrs gb_flg,cpsr
+	and gb_flg,gb_flg,#PSR_Z|PSR_C
+	bic gb_de,gb_de,#0x00FF0000
+	orr gb_de,gb_de,r0,lsr#8
+	add gb_pc,gb_pc,#1
+	fetch 8
+	.ltorg
 
