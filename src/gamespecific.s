@@ -887,6 +887,7 @@ hack_table:
 	.word hack_harobots		@gb harobots (j)
 	.word hack_handsoftime		@hands of time (ue)
 	.word hack_konami3		@konami gb collection vol.3 (e)
+	.word hack_kokings		@knockout kings (ue)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -915,6 +916,7 @@ hack_game_names:
 	.asciz "HAROBOTS"		@02FF: main loop polls its VBlank flag at $C0A7 without HALT
 	.asciz "HANDSOFTIMEBWCE"	@024B: main loop polls four flags without HALT
 	.asciz "GB PACK 3"		@2132: frame wait with a bank switch and a call to bank $0F on every pass
+	.asciz "KOKINGS    AXKE"	@2058: waits for LY 144 with a VBK write on every pass
 	.byte 0
 	.align 2
 	
@@ -1098,6 +1100,42 @@ _D3_konami3:	@and a; with A = ($C20F) = 0 and ($B3) not $FF the passes that end 
 	mov r1,cycles,asr#10		@whole passes of 64 cycles that end within the line
 	sub cycles,cycles,r1,lsl#10
 1:	fetch 4
+
+hack_kokings:	@2058: ld a,1 / ldh ($4F),a / ld a,($C0DF) / ld c,a / ld hl,$C0E8 / cp 0 / jr z,202D /
+	@ldh a,($44) / cp $90 / jr c,2058: waits for line 144, writing VBK on every pass, so the LY
+	@wait hacks (FF44_analyze_code) don't take it. The ldh a,($44) (2067) becomes $EB
+	ldr_ r2,memmap_tbl+0
+	ldr r1,=0x2058
+	add r2,r2,r1
+	adr r3,.L_kokings_bytes
+	mov r1,#0
+0:	ldrb r0,[r3,r1]
+	ldrb r12,[r2,r1]
+	cmp r0,r12
+	bne hack_done
+	add r1,r1,#1
+	cmp r1,#21
+	blo 0b
+	mov r0,#0xEB
+	ldr r1,=0x2067
+	bl _pokevram
+	ldr r1,=_EB_kokings
+	str r1,[r10,r0,lsl#2]
+	b hack_done
+.L_kokings_bytes:
+	.byte 0x3E,0x01,0xE0,0x4F,0xFA,0xDF,0xC0,0x4F,0x21,0xE8,0xC0,0xFE,0x00,0x28,0xC6,0xF0,0x44,0xFE,0x90,0x38,0xEB
+	.align 2
+_EB_kokings:	@ldh a,($44) of the wait: with ($C0DF) not 0, lines before $8F end at once (line $8F runs
+	@normally, as in ff44_want_ge); then the ldh a,($44) itself
+	ldr_ r1,memmap_tbl+0xC*4
+	ldr r2,=0xC0DF
+	ldrb r0,[r1,r2]
+	cmp r0,#0
+	beq 1f
+	ldrb_ r0,scanline
+	cmp r0,#0x8F
+	andlo cycles,cycles,#CYC_MASK
+1:	ldr pc,[gb_optbl,#0xF0*4]
 
 _EB_handsoftime:
 	opOR gb_a,0
