@@ -339,6 +339,12 @@ GFX_reset:	@called with CPU reset
 	stmfd sp!,{r3,addy,lr}
 	bl bgp_reset
 
+	ldrb_ r0,gbcmode		@GBC game: all 64 colours white, as the CGB boot ROM leaves the BG
+	cmp r0,#0			@palettes (mGBA sets all of them). A game that hangs before it sets
+	ldrne r0,=gbc_palette		@any (Hai Zhan Qi Bing, Digimon Yellow Jade) showed black, mGBA white
+	ldrne r1,=0x7FFF7FFF
+	movne r2,#128
+	blne memset32_
 	ldrb_ r0,gbcmode
 	movs r0,r0
 	bne 1f
