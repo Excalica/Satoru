@@ -4427,6 +4427,26 @@ FF41_want_modeBc_z:	@ROM: ld a,(c) \ and b \ jr z,-4: while they are clear
 	cmp r2,#0x02000000
 	ldreq pc,=FF41_want_mode23
 	bx lr
+.L_and2_jr_nz_12:
+	adr r2,.L_and2_jr_z_6
+	mov r1,#0
+0:	sub r0,gb_pc,#8
+	ldrb r0,[r0,r1]
+	ldrb r12,[r2,r1]
+	cmp r0,r12
+	bne ff41_notsupported
+	add r1,r1,#1
+	cmp r1,#6
+	blo 0b
+	ldr r12,=FF41_want_mode01_15
+	b add_handler
+.L_and2_jr_z_6:
+	.byte 0xF0,0x41,0xE6,0x02,0x28,0xFA
+	.align 2
+FF41_want_mode01_15:	@ROM: ld a,(ff00+41) \ and 2 \ jr nz,-12 to ld a,(ff00+41) \ and 2 \ jr z,-6: a pass
+	@through both while in mode 2 or 3 is 15 M-cycles
+	ldr r1,=0x000F1112
+	ldr pc,=FF41_want_mode01
 FF41_want_mode01_7:	@ROM: ld a,(c) \ and 2 \ jr nz,-5 (7 M-cycles a pass) waits for mode 0 or 1
 	ldr r1,=0x00072493
 	ldr pc,=FF41_want_mode01
@@ -4659,6 +4679,13 @@ FF41_want_not_mode3_14:	@mode 3 skips whole passes to mode 0
 
 .L_ld_a_and_x:	
 	@ld a,(ff00+41) \ and x
+	
+	@'and 2, jr nz,-12' back to an 'ld a,(ff00+41), and 2, jr z,-6' just before: together they
+	@wait for the fall of bit 1, the start of HBlank (FIFA 2000 copies 2 bytes to VRAM in each)
+	cmp r1,#0x02
+	cmpeq r2,#0x20
+	cmpeq r12,#0xF4
+	beq .L_and2_jr_nz_12
 	
 	@check for 'jr nz, -5'
 	cmp r2,#0x20
