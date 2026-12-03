@@ -15,7 +15,7 @@ perfecta al píxel no es un objetivo.
 ## Funciones
 
 ### De dónde vienen las funciones
-Satoru continúa Exjagoombacolor, que se basa en MiGoomba (Michele Primavera), un fork de Jagoomba Color
+Satoru se basa en MiGoomba (Michele Primavera), un fork de Jagoomba Color
 (Jaga), que es un fork de Goomba Color (Dwedit), surgido de Goomba (FluBBa). El núcleo del emulador (CPU,
 memoria, gráficos, sonido, soporte de GBC y SGB, menú, estados guardados) viene de Goomba y Goomba Color. Las
 funciones siguientes vienen de los proyectos intermedios; no se escribieron para Satoru:
@@ -46,9 +46,11 @@ funciones siguientes vienen de los proyectos intermedios; no se escribieron para
   (cambio de banco MBC1), Kirby Tilt 'n' Tumble y Metal Gear Solid: Ghost Babel, lecturas de FF4F/FF70 y el
   retardo de la interrupción serie (radimerry), el tipo de Game Boy guardado por juego (NuVanDibe), las
   versiones para EZ-Flash Omega (Sterophonick y EZ-Flash).
-- **De Exjagoombacolor (Excalica):** autoguardado, el reloj MBC3, áreas de color SGB, colores LCD de GBC, la
-  pantalla estirada, el modo de guardado de Pokémon Cristal japonés y la versión para EverDrive. Todo lo
-  demás se añadió en Satoru.
+
+Además, desde el principio en Satoru: autoguardado, el reloj MBC3 completo (se puede ajustar y detener), DIV
+sigue contando dentro de la línea y escribir en DIV reinicia el paso del temporizador, áreas de color SGB,
+colores LCD de GBC, la pantalla estirada, el modo de guardado de Pokémon Cristal japonés y la versión para
+EverDrive. Todo lo demás se añadió en Satoru.
 
 ### Guardado
 - **Las partidas sobreviven al apagado**: la RAM del cartucho del juego en marcha se escribe directamente
@@ -2380,8 +2382,6 @@ Basado en el trabajo de:
   la rutina para ello (`make VARIANT=rumble`) procede del build de MiGoomba para Maelle: https://github.com/michyprima/Maelle
 - **Lesserkuma** – guardado sin pila en Goomba Color (detección y escritura de la flash en cartuchos
   repro, en `make VARIANT=batteryless_carts`): https://github.com/lesserkuma/goombacolor
-- **Excalica** – Exjagoombacolor (autoguardado, reloj MBC3, build EverDrive):
-  https://github.com/Excalica/Exjagoombacolor
 - **Endrift** – mGBA, en el que se basan las herramientas de prueba y con cuya tabla de paletas SGB se
   comprobó la de Satoru: https://mgba.io/
 - **Lior Halphon (LIJI32)** – SameBoy, la tabla del Super Game Boy con los juegos que tienen paleta propia

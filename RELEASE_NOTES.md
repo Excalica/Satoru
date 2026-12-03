@@ -6,7 +6,7 @@
 
 ## English
 
-Satoru builds on Goomba, Goomba Color, Jagoomba Color, MiGoomba and Exjagoombacolor; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
+Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
 ### Next version (not released yet)
 
@@ -39,7 +39,7 @@ The first release candidate on the way to 1.0: from here on the focus is on stab
 - Sabrina - The Animated Series: Zapped!: 96.4 -> 97.8 % (full screen 92.1 -> 93.3 %).
 
 **Fixed**
-- Sachen 4B-008: Captain Knick-Knack restarted itself right after its title. A pending interrupt now waits for the instruction after EI, as on hardware.
+- Sachen 4B-008: Captain Knick-Knack restarted itself right after its title. When EI is followed by RET, the RET now runs before a pending interrupt, as on hardware.
 
 **Notes**
 - Test ROMs: 206/916, as before. Saves of older versions are taken over as they are.
@@ -492,13 +492,13 @@ No changes in the test ROMs (916); speed is unchanged (+0.07%, within noise).
 
 ### v0.1-alpha
 
-First alpha, on the code of Exjagoombacolor, MiGoomba and Jagoomba Color (see *Where the features come from* in the README). From MiGoomba: saving straight into SRAM without the menu, the EZ-Flash builds and the rumble routine. From Exjagoombacolor: auto-save, the full MBC3 clock, the Japanese Pokémon Crystal save mode, SGB colour areas, GBC LCD colours, stretched mode and the EverDrive build. New in Satoru: the new menu with 5 languages.
+First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features come from* in the README). From MiGoomba: saving straight into SRAM without the menu and the rumble routine. From Jagoomba Color and MiGoomba: the EZ-Flash builds. Also included: auto-save, the full MBC3 clock, the Japanese Pokémon Crystal save mode, SGB colour areas, GBC LCD colours, stretched mode and the EverDrive build. New in Satoru: the new menu with 5 languages.
 
 ---
 
 ## Deutsch
 
-Satoru baut auf Goomba, Goomba Color, Jagoomba Color, MiGoomba und Exjagoombacolor auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
 
 ### Nächste Version (noch nicht veröffentlicht)
 
@@ -531,7 +531,7 @@ Der erste Release-Kandidat auf dem Weg zu 1.0: Ab jetzt geht es um Stabilität, 
 - Sabrina - The Animated Series: Zapped!: 96,4 -> 97,8 % (Vollbild 92,1 -> 93,3 %).
 
 **Behoben**
-- Sachen 4B-008: Captain Knick-Knack startete sich direkt nach dem Titelbild neu. Ein anstehender Interrupt wartet jetzt wie auf der Hardware den Befehl nach EI ab.
+- Sachen 4B-008: Captain Knick-Knack startete sich direkt nach dem Titelbild neu. Folgt auf EI ein RET, läuft das RET jetzt wie auf der Hardware vor einem anstehenden Interrupt.
 
 **Hinweise**
 - Test-ROMs: 206/916, wie bisher. Spielstände älterer Versionen werden unverändert übernommen.
@@ -984,13 +984,13 @@ Keine Änderung bei den Test-ROMs (916), Geschwindigkeit unverändert (+0,07 %, 
 
 ### v0.1-alpha
 
-Erste Alpha, auf dem Code von Exjagoombacolor, MiGoomba und Jagoomba Color (siehe *Woher die Funktionen stammen* in der README). Aus MiGoomba: Speichern direkt ins SRAM ohne Menü, die EZ-Flash-Builds und die Rumble-Routine. Aus Exjagoombacolor: Auto-Save, vollständige MBC3-Uhr, Speichermodus für das japanische Pokémon Kristall, SGB-Farbbereiche, GBC-LCD-Farben, gestrecktes Bild und der EverDrive-Build. Neu in Satoru: das neue Menü mit 5 Sprachen.
+Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funktionen stammen* in der README). Aus MiGoomba: Speichern direkt ins SRAM ohne Menü und die Rumble-Routine. Aus Jagoomba Color und MiGoomba: die EZ-Flash-Builds. Außerdem enthalten: Auto-Save, vollständige MBC3-Uhr, Speichermodus für das japanische Pokémon Kristall, SGB-Farbbereiche, GBC-LCD-Farben, gestrecktes Bild und der EverDrive-Build. Neu in Satoru: das neue Menü mit 5 Sprachen.
 
 ---
 
 ## Español
 
-Satoru se basa en Goomba, Goomba Color, Jagoomba Color, MiGoomba y Exjagoombacolor; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
+Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
 ### Próxima versión (aún no publicada)
 
@@ -1023,7 +1023,7 @@ El primer candidato a versión en el camino hacia 1.0: a partir de ahora se trat
 - Sabrina - The Animated Series: Zapped!: 96,4 -> 97,8 % (pantalla completa 92,1 -> 93,3 %).
 
 **Corregido**
-- Sachen 4B-008: Captain Knick-Knack se reiniciaba justo después del título. Una interrupción pendiente espera ahora a la instrucción que sigue a EI, como en el hardware.
+- Sachen 4B-008: Captain Knick-Knack se reiniciaba justo después del título. Cuando a EI le sigue RET, el RET se ejecuta ahora antes de una interrupción pendiente, como en el hardware.
 
 **Notas**
 - ROM de prueba: 206/916, como antes. Las partidas guardadas de versiones anteriores se conservan tal cual.
@@ -1476,13 +1476,13 @@ Sin cambios en las ROMs de prueba (916); la velocidad no cambia (+0,07 %, dentro
 
 ### v0.1-alpha
 
-Primera alpha, sobre el código de Exjagoombacolor, MiGoomba y Jagoomba Color (ver *De dónde vienen las funciones* en el README). De MiGoomba: guardado directo en la SRAM sin el menú, las versiones para EZ-Flash y la rutina de vibración. De Exjagoombacolor: autoguardado, reloj MBC3 completo, modo de guardado para Pokémon Cristal japonés, áreas de color SGB, colores de la pantalla LCD de GBC, modo estirado y la versión para EverDrive. Nuevo en Satoru: el nuevo menú con 5 idiomas.
+Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vienen las funciones* en el README). De MiGoomba: guardado directo en la SRAM sin el menú y la rutina de vibración. De Jagoomba Color y MiGoomba: las versiones para EZ-Flash. También incluidos: autoguardado, reloj MBC3 completo, modo de guardado para Pokémon Cristal japonés, áreas de color SGB, colores de la pantalla LCD de GBC, modo estirado y la versión para EverDrive. Nuevo en Satoru: el nuevo menú con 5 idiomas.
 
 ---
 
 ## Français
 
-Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color, MiGoomba et Exjagoombacolor ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
+Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
 ### Prochaine version (pas encore publiée)
 
@@ -1515,7 +1515,7 @@ Le premier candidat à la version 1.0 : désormais l'accent est mis sur la stabi
 - Sabrina - The Animated Series: Zapped! : 96,4 -> 97,8 % (plein écran 92,1 -> 93,3 %).
 
 **Corrigé**
-- Sachen 4B-008 : Captain Knick-Knack redémarrait juste après son titre. Une interruption en attente attend maintenant l'instruction qui suit EI, comme sur le matériel.
+- Sachen 4B-008 : Captain Knick-Knack redémarrait juste après son titre. Quand EI est suivi de RET, le RET s'exécute maintenant avant une interruption en attente, comme sur le matériel.
 
 **Remarques**
 - ROM de test : 206/916, comme avant. Les sauvegardes des versions précédentes sont reprises telles quelles.
@@ -1968,13 +1968,13 @@ Aucun changement sur les ROMs de test (916) ; vitesse inchangée (+0,07 %, dans 
 
 ### v0.1-alpha
 
-Première alpha, sur le code d'Exjagoombacolor, MiGoomba et Jagoomba Color (voir *D'où viennent les fonctions* dans le README). De MiGoomba : sauvegarde directe dans la SRAM sans le menu, les versions EZ-Flash et la routine de vibration. D'Exjagoombacolor : sauvegarde automatique, horloge MBC3 complète, mode de sauvegarde pour Pokémon Cristal japonais, zones de couleur SGB, couleurs de l'écran LCD de la GBC, mode étiré et la version EverDrive. Nouveau dans Satoru : le nouveau menu en 5 langues.
+Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent les fonctions* dans le README). De MiGoomba : sauvegarde directe dans la SRAM sans le menu et la routine de vibration. De Jagoomba Color et MiGoomba : les versions EZ-Flash. Également inclus : sauvegarde automatique, horloge MBC3 complète, mode de sauvegarde pour Pokémon Cristal japonais, zones de couleur SGB, couleurs de l'écran LCD de la GBC, mode étiré et la version EverDrive. Nouveau dans Satoru : le nouveau menu en 5 langues.
 
 ---
 
 ## Italiano
 
-Satoru si basa su Goomba, Goomba Color, Jagoomba Color, MiGoomba ed Exjagoombacolor; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
 
 ### Prossima versione (non ancora pubblicata)
 
@@ -2007,7 +2007,7 @@ Il primo candidato al rilascio verso la 1.0: da qui in poi conta la stabilità, 
 - Sabrina - The Animated Series: Zapped!: 96,4 -> 97,8 % (schermo intero 92,1 -> 93,3 %).
 
 **Corretto**
-- Sachen 4B-008: Captain Knick-Knack si riavviava subito dopo il titolo. Un interrupt in attesa ora aspetta l'istruzione dopo EI, come sull'hardware.
+- Sachen 4B-008: Captain Knick-Knack si riavviava subito dopo il titolo. Quando EI è seguito da RET, il RET ora viene eseguito prima di un interrupt in attesa, come sull'hardware.
 
 **Note**
 - ROM di test: 206/916, come prima. I salvataggi delle versioni precedenti vengono mantenuti così come sono.
@@ -2460,4 +2460,4 @@ Nessuna modifica nelle ROM di test (916); velocità invariata (+0,07 %, entro il
 
 ### v0.1-alpha
 
-Prima alpha, sul codice di Exjagoombacolor, MiGoomba e Jagoomba Color (vedi *Da dove vengono le funzioni* nel README). Da MiGoomba: salvataggio diretto nella SRAM senza il menu, le versioni per EZ-Flash e la routine di vibrazione. Da Exjagoombacolor: salvataggio automatico, orologio MBC3 completo, modalità di salvataggio per Pokémon Cristallo giapponese, aree di colore SGB, colori dello schermo LCD del GBC, modalità allungata e la versione per EverDrive. Nuovo in Satoru: il nuovo menu in 5 lingue.
+Prima alpha, sul codice di MiGoomba e Jagoomba Color (vedi *Da dove vengono le funzioni* nel README). Da MiGoomba: salvataggio diretto nella SRAM senza il menu e la routine di vibrazione. Da Jagoomba Color e MiGoomba: le versioni per EZ-Flash. Inclusi inoltre: salvataggio automatico, orologio MBC3 completo, modalità di salvataggio per Pokémon Cristallo giapponese, aree di colore SGB, colori dello schermo LCD del GBC, modalità allungata e la versione per EverDrive. Nuovo in Satoru: il nuovo menu in 5 lingue.

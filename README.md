@@ -25,7 +25,7 @@ not a goal.
 ## Features
 
 ### Where the features come from
-Satoru continues Exjagoombacolor, which is built on MiGoomba (Michele Primavera), a fork of Jagoomba Color
+Satoru is built on MiGoomba (Michele Primavera), a fork of Jagoomba Color
 (Jaga), which is a fork of Goomba Color (Dwedit), which grew out of Goomba (FluBBa). The emulator core (CPU,
 memory, graphics, sound, GBC and SGB support, menu, save states) comes from Goomba and Goomba Color. The
 features below come from the projects in between; they were not written for Satoru:
@@ -51,9 +51,10 @@ features below come from the projects in between; they were not written for Sato
   switch), Kirby Tilt 'n' Tumble and Metal Gear Solid: Ghost Babel, FF4F/FF70 reads and the serial
   interrupt delay (radimerry), the Game Boy type saved per game (NuVanDibe), the EZ-Flash Omega builds
   (Sterophonick and EZ-Flash).
-- **From Exjagoombacolor (Excalica):** auto-save, the MBC3 clock, SGB colour areas, GBC LCD colours, the
-  stretched screen, the Japanese Pokémon Crystal save mode and the EverDrive build. Everything else was
-  added in Satoru.
+
+Also in Satoru from the start: auto-save, the complete MBC3 clock (can be set and stopped), DIV counting on
+within a line and a DIV write restarting the timer tick, SGB colour areas, GBC LCD colours, the stretched
+screen, the Japanese Pokémon Crystal save mode and the EverDrive build. Everything else was added in Satoru.
 
 ### Saving
 - **Saves survive power-off**: the running game's cart RAM is written straight into GBA SRAM (always up to
@@ -2365,8 +2366,6 @@ Based on the work of:
   routine for it (`make VARIANT=rumble`) comes from MiGoomba's build for Maelle: https://github.com/michyprima/Maelle
 - **Lesserkuma** – batteryless saving in Goomba Color (flash detection and writing for repro carts, in
   `make VARIANT=batteryless_carts`): https://github.com/lesserkuma/goombacolor
-- **Excalica** – Exjagoombacolor (auto-save, MBC3 clock, EverDrive build):
-  https://github.com/Excalica/Exjagoombacolor
 - **Endrift** – mGBA, which the test tools build on, and whose SGB palette table was used to cross-check
   Satoru's: https://mgba.io/
 - **Lior Halphon (LIJI32)** – SameBoy, the Super Game Boy's table of games with their own palette and the
