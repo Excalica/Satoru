@@ -277,7 +277,7 @@ AfterLoadState:
 	ldr_ r0,bank0
 	bl_long map0123_
 	ldr_ r0,bank1
-	bl_long map4567_
+	bl_long map4567_any	@(banks over 255 too)
 	@ram enable/ram bank
 	bl_long RamSelect
 	ldrb_ r0,cartflags

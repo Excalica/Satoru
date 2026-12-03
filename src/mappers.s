@@ -399,6 +399,11 @@ mbc5init:
 
 	mov r0,#1			@ROM bank 1 at power on: a write to $3000 alone (bit 8) keeps it
 	strb_ r0,mapperdata		@(Fort Boyard writes $3000 first: bank 0 there crashed it)
+	ldr_ r1,rommask			@ROMs over 4MB (Densha de Go! 2, 8MB): banks 256 and up are not
+	cmp r1,#0x400000		@in INSTANT_PAGES; bank writes go through map4567_any (ROM)
+	ldrge r1,=MBC5map0_big
+	strge_ r1,writemem_tbl+8
+	strge_ r1,writemem_tbl+12
 	ldr r0,=empty_W					@ Disable RAM = $00
 	str_ r0,writemem_tbl+40
 	str_ r0,writemem_tbl+44
@@ -407,6 +412,28 @@ mbc5init:
 	str_ r0,readmem_tbl_-44
 
 	mov pc,lr
+MBC5map0_big:	@MBC5map0 for ROMs over 4MB (mbc5init)
+	tst addy,#0x1000
+	andne r0,r0,#0x01
+	strneb_ r0,mapperdata+1
+	streqb_ r0,mapperdata
+	ldr_ r0,mapperdata
+map4567_any:	@map4567_ for any bank (also state load): INSTANT_PAGES has banks 0-255 only. Higher ones
+	ldr_ r1,rommask			@(ROMs over 4MB) lie where the cart's ROM is linear, as bank 1 + (bank-1)*$4000
+	and r0,r0,r1,lsr#14		@(Densha de Go! 2 loaded its landscape tiles from banks $132 and
+	cmp r0,#0x100			@$18F, which read past the table: stripes in the driver's view)
+	ldrlo pc,=map4567_
+	str_ r0,bank1
+	ldr r1,=INSTANT_PAGES
+	ldr r1,[r1,#4]
+	sub r0,r0,#2
+	add r0,r1,r0,lsl#14
+	str_ r0,memmap_tbl+16
+	str_ r0,memmap_tbl+20
+	str_ r0,memmap_tbl+24
+	str_ r0,memmap_tbl+28
+	ldr pc,=flush
+	.ltorg
 	.popsection
 @----------------------------------------------------------------------------
 MBC5map0:
