@@ -377,7 +377,7 @@ hram_poll_check:
 	cmp r2,#7
 	cmpne r2,#6
 	bhs 3f
-	mov r1,gb_hl
+9:	mov r1,gb_hl
 	cmp r2,#4
 	movlo r1,gb_de
 	cmp r2,#2
@@ -397,8 +397,17 @@ hram_poll_check:
 	cmp r0,r2
 	bxlo lr
 	b 1f
-3:	bxne lr				@cp a: always z, nc
-	mov r2,r0
+3:	beq 31f				@cp a: always z, nc
+	sub r2,r1,#0x90			@sub r / jr cc: the same test as cp r (Palamedes: sub b / jr c)
+	cmp r2,#6
+	blo 9b
+	cmp r1,#0x87			@add a,a / jr c|nc: tests bit 7 (Beauty and the Beast - A Board Game Adventure)
+	beq 7f
+	sub r2,r1,#0xA0			@and r / jr z|nz: tests the bits of r (Catz, Dogz: and b)
+	cmp r2,#6
+	blo 8f
+	bx lr
+31:	mov r2,r0
 	b 2b
 4:	cmp r0,r2
 	bxne lr
@@ -410,6 +419,36 @@ hram_poll_check:
 	bxhs lr
 1:	and cycles,cycles,#CYC_MASK	@end the line
 	bx lr
+7:	ldrb r1,[gb_pc,#1]
+	cmp r1,#0x38			@jr c: taken while bit 7 is set
+	beq 71f
+	cmp r1,#0x30			@jr nc: taken while it is clear
+	bxne lr
+	tst r0,#0x80
+	bxne lr
+	b 1b
+71:	tst r0,#0x80
+	bxeq lr
+	b 1b
+8:	mov r1,gb_hl
+	cmp r2,#4
+	movlo r1,gb_de
+	cmp r2,#2
+	movlo r1,gb_bc
+	tst r2,#1
+	movne r1,r1,lsl#8
+	and r2,r0,r1,lsr#24		@A & r
+	ldrb r1,[gb_pc,#1]
+	cmp r1,#0x28			@jr z: taken while no bit is set
+	beq 81f
+	cmp r1,#0x20			@jr nz
+	bxne lr
+	cmp r2,#0
+	bxeq lr
+	b 1b
+81:	cmp r2,#0
+	bxne lr
+	b 1b
 @----------------------------------------------------------------------------
 _BE_poll:	@CP (HL) for games that wait with "cp (hl) / jr z,-3" for an interrupt to change the
 	@byte (gamespecific.s hack_cphlpoll: Evel Knievel, HRAM $FF96): while it equals A, on RAM or
