@@ -866,7 +866,7 @@ void drawclock()	//the time at the right of the menu's header line, after the he
 	char t[9];
 	int timer,n,i,len;
 
-	if(rtc)
+	if(rtc & 1)		//bit 1: not used for the games' clocks (rtc_menu), still shown here
 	{
 		timer=gettime();
 		t[0]=((timer>>4)&3)+'0';		//hours
@@ -1686,7 +1686,7 @@ void find_best_speedhack(void)
 //while) and with the actions below the fields (A). Nothing reaches the game before Save, which
 //sets the clock and keeps it in the save; B with changes not saved asks once more.
 enum { CF_DAYS, CF_HOUR, CF_MIN, CF_SEC, CF_HALT, CF_CARRY, CF_YEAR, CF_MONTH, CF_DAY, CF_WDAY,
-	CA_GBA, CA_ADD_H, CA_ADD_D, CA_ADD_W, CA_RESET, CA_SAVE };
+	CA_GBA, CA_ADD_H, CA_ADD_D, CA_ADD_W, CA_RESET, CA_SAVE, CA_USEGBA };
 static int clock_items(const gclock_t *c, u8 *it)	//the menu's lines for this clock
 {
 	static const u8 mbc3[] = { CF_DAYS, CF_HOUR, CF_MIN, CF_SEC, CF_HALT, CF_CARRY };
@@ -1706,6 +1706,12 @@ static int clock_items(const gclock_t *c, u8 *it)	//the menu's lines for this cl
 	{
 		it[n++] = k;
 	}
+#if RTCSUPPORT
+	if (rtc & 1)		//a cart with a clock: whether the games' clocks follow it (a wrong one can be switched off)
+	{
+		it[n++] = CA_USEGBA;
+	}
+#endif
 	return n;
 }
 static int clock_month_len(const gclock_t *c)
@@ -1717,7 +1723,7 @@ static void draw_clock_menu(const gclock_t *c, const u8 *it, int n, int sel, int
 {
 	static const char *const kind[4] = { "", " (MBC3)", " (HuC-3)", " (TAMA5)" };
 	static const u8 text[] = { CT_DAYS, CT_HOUR, CT_MIN, CT_SEC, CT_HALT, CT_CARRY, CT_YEAR, CT_MONTH,
-		CT_DAY, CT_WDAY, CT_GBA, CT_ADD_H, CT_ADD_D, CT_ADD_W, CT_RESET, CT_SAVE };
+		CT_DAY, CT_WDAY, CT_GBA, CT_ADD_H, CT_ADD_D, CT_ADD_W, CT_RESET, CT_SAVE, CT_USEGBA };
 	int k;
 	cls(2);
 	strcpy(str, " ");
@@ -1744,6 +1750,7 @@ static void draw_clock_menu(const gclock_t *c, const u8 *it, int n, int sel, int
 		case CF_WDAY: v = c->wday; w = 1; break;
 		case CF_HALT: strcat(str, L->onoff[c->stopped != 0]); break;
 		case CF_CARRY: strcat(str, L->onoff[c->carry != 0]); break;
+		case CA_USEGBA: strcat(str, L->onoff[rtc_present()]); break;
 		}
 		if (v >= 0)
 		{
@@ -1755,7 +1762,7 @@ static void draw_clock_menu(const gclock_t *c, const u8 *it, int n, int sel, int
 			}
 			d[w] = 0;
 		}
-		drawtext(37 + k, str, k == sel);
+		drawtext(35 + k, str, k == sel);
 	}
 	drawtext(51, L->clock[msg], -1);
 }
@@ -1847,7 +1854,13 @@ static void rtc_menu(void)
 		if (key & DOWN) sel = (sel + 1) % n;
 		if (key & LEFT) d = -1;
 		if (key & RIGHT) d = 1;
-		if (d && it[sel] < CA_GBA)
+		if ((d || (key & A_BTN)) && it[sel] == CA_USEGBA)
+		{
+			rtc ^= 2;		//kept in the config (sram.c writeconfig); rtc_present() follows it
+			n = clock_items(&c, it);
+			sel = n - 1;
+		}
+		else if (d && it[sel] < CA_GBA)
 		{
 			clock_step(&c, it[sel], d, rep > 80 ? 10 : 1);
 			dirty = 1;

@@ -211,7 +211,7 @@ void rtc_access(u32 frame, u32 line_cpl, s32 cycles, s32 reg_value)
 int rtc_present(void)	//mbc3init: does the GBA cart have a clock to start from?
 {
 #if RTCSUPPORT
-	return rtc;
+	return rtc == 1;	//bit 1: switched off in the clock menu (a cart whose clock is wrong)
 #else
 	return 0;
 #endif
