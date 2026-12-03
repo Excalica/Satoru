@@ -397,7 +397,8 @@ hram_poll_check:
 	cmp r0,r2
 	bxlo lr
 	b 1f
-3:	beq 31f				@cp a: always z, nc
+3:	cmp r1,#0xBF			@cp a: always z, nc (cp (hl) compares with memory: not a wait on A)
+	beq 31f
 	sub r2,r1,#0x90			@sub r / jr cc: the same test as cp r (Palamedes: sub b / jr c)
 	cmp r2,#6
 	blo 9b
