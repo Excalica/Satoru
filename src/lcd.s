@@ -4081,6 +4081,33 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	str r2,[r1]
 	ldmfd sp!,{r1}
 	ldr pc,=FF40_W_onoff_done
+FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
+	tst r2,#0x58		@BG/window map or tile data switched in VBlank: a hi-colour game may show
+	beq FF40_W_onoff		@its other buffer, with other line palettes (Jungle Book's film flips every
+	stmfd sp!,{r0-r2}		@4th frame; it was scrambled for 2 frames). The line palettes reused from
+	ldrb_ r1,scanline		@a recorded frame (CP_SKIP) stop if the coming frame starts with other
+	cmp r1,#144			@bits than that frame did (CP_L0). Not for a split screen that switches
+	blo 1f				@mid-frame and back in VBlank (Thunderbirds' map, every frame)
+	ldr r2,=cgbp_state
+	and r0,r0,#0x58
+	ldrb r1,[r2,#CP_SKIP]
+	cmp r1,#0
+	beq 0f
+	ldrb r1,[r2,#CP_L0]
+	cmp r1,r0
+	beq 1f
+	mov r1,#0
+	strb r1,[r2,#CP_SKIP]
+	ldr r1,=io_write_tbl
+	stmfd sp!,{r0}
+	ldr r0,=FF69_W
+	str r0,[r1,#0x69*4]
+	ldmfd sp!,{r0}
+0:	strb r0,[r2,#CP_L0]		@a frame that records: its bits
+1:	ldmfd sp!,{r0-r2}
+	tst r2,#0x80
+	bne FF40_W_onoff
+	ldr pc,=FF40_W_onoff_done
 FF41_R_lcdoff:
 	ldr r1,=lcdstat			@the flags as kept, mode 0
 	ldrb r0,[r1]
@@ -4099,8 +4126,8 @@ FF40W_entry:
 	orrne cycles,#CYC_LCD_ENABLED
 	biceq cycles,#CYC_LCD_ENABLED
 	eor r2,r1,r0
-	tst r2,#0x80		@LCD turned on or off? (ROM)
-	ldrne pc,=FF40_W_onoff
+	tst r2,#0xD8		@LCD turned on or off, BG/window map or tile data switched? (ROM)
+	ldrne pc,=FF40_W_rare
 FF40_W_onoff_done:
 	stmfd sp!,{r0,lr}
 	bl tobuffer
@@ -5793,6 +5820,7 @@ FF47_W_:
  CP_NEXT	= 12		@HBlank handler: start line of the current entry
  CP_PAL		= 16		@HBlank handler: its palettes
  CP_SKIP	= 20		@this frame reuses the last recorded table
+ CP_L0		= 21		@LCDC bits $58 at the start of the last frame recorded (FF40_W_rare)
  CP_BUFS	= 24		@2 buffers: entry start lines (148, $FF-terminated), which palettes
  CP_MASKS	= 148		@each entry changes (148 bytes), 144 x 64-byte palettes
  CP_PALS	= 296
