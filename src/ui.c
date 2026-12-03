@@ -1,4 +1,5 @@
 #include "includes.h"
+#include "rtcmenu.h"
 
 EWRAM_BSS u8 autoA,autoB;				//0=off, 1=on, 2=R
 EWRAM_BSS u8 stime=0;
@@ -227,9 +228,10 @@ u32 getmenuinput(int menuitems)
 extern const u8 menuicons_bin[], menuiconspal_bin[];
 extern u32 ui_icons;
 enum { T_SAVE, T_LOAD, T_DISPLAY, T_PALETTE, T_BUTTONS, T_OPTIONS, T_SPEED, T_LANG,
-	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT };	//(make_icons.py's order)
+	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK };	//(make_icons.py's order)
 typedef struct { u8 id; fptr fn; } tile_t;
 static void tile_palette(void);
+static void rtc_menu(void);
 static const tile_t tiles_cart[] = {
 #if CARTSRAM
 	{T_SAVE,savestatemenu}, {T_LOAD,loadstatemenu},
@@ -239,6 +241,7 @@ static const tile_t tiles_cart[] = {
 #if CARTSRAM
 	{T_SRAM,managesram},
 #endif
+	{T_CLOCK,rtc_menu},
 	{T_SLEEP,sleep_},
 #if MULTIBOOT
 	{T_LINK,multiboot},
@@ -249,14 +252,35 @@ static const tile_t tiles_cart[] = {
 	{T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
 static const tile_t tiles_multi[] = {
 	{T_DISPLAY,ui3}, {T_PALETTE,tile_palette}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
-	{T_LANG,langset},
+	{T_LANG,langset}, {T_CLOCK,rtc_menu},
 #if MULTIBOOT
 	{T_LINK,multiboot},
 #endif
 	{T_SLEEP,sleep_}, {T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
 #define UI_MB ((u32)textstart<0x8000000)		//running from RAM (multiboot): no cart SRAM
-#define grid (UI_MB ? tiles_multi : tiles_cart)
-#define grid_n ((int)(UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart)))
+//The clock tile is there only for a game with a clock (rtc.c clock_kind)
+static const tile_t *grid_at(int i)
+{
+	const tile_t *t = UI_MB ? tiles_multi : tiles_cart;
+	int n = UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart), k, clock = clock_kind() != CLK_NONE;
+	for (k = 0; k < n; k++)
+	{
+		if (t[k].id == T_CLOCK && !clock)
+		{
+			continue;
+		}
+		if (i-- == 0)
+		{
+			return &t[k];
+		}
+	}
+	return t;
+}
+static int grid_count(void)
+{
+	return (UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart)) - (clock_kind() == CLK_NONE);
+}
+#define grid_n grid_count()
 #define TILES_PAGE 8
 #define ICON_BYTES 1152		//36 cells
 #define ICON_VRAM ((u8*)0x06014000)
@@ -311,7 +335,7 @@ static void icons_load(int page)	//the pictures of a page's tiles
 	ui_icons = 2;
 	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
 	{
-		memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + grid[page * TILES_PAGE + k].id * ICON_BYTES, ICON_BYTES);
+		memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + grid_at(page * TILES_PAGE + k)->id * ICON_BYTES, ICON_BYTES);
 	}
 	memcpy32((u16*)0x05000200 + 14 * 16, menuiconspal_bin, 64);
 }
@@ -435,7 +459,7 @@ void ui()
 			icons_draw(sel);
 		}
 		if(key&(A_BTN)) {
-			fptr fn=grid[selected].fn;
+			fptr fn=grid_at(selected)->fn;
 			if(fn==langset) {			//(stays on the page: its names change)
 				fn();
 				drawui1();
@@ -700,7 +724,7 @@ static void tile_cols(int first, int *col)
 	int k, len[4], end;
 	for (k = 0; k < 4; k++)
 	{
-		len[k] = first + k < grid_n ? strlen(L->tile[grid[first + k].id]) : 0;
+		len[k] = first + k < grid_n ? strlen(L->tile[grid_at(first + k)->id]) : 0;
 		col[k] = (60 * k + 30 - 4 * len[k]) / 8;
 		if (k && col[k] < col[k - 1] + len[k - 1] + 1)
 		{
@@ -746,13 +770,13 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
 		str[29] = 0;
 		for (k = 0; k < 4 && page * TILES_PAGE + i + k < grid_n; k++)
 		{
-			const char *s = L->tile[grid[page * TILES_PAGE + i + k].id];
+			const char *s = L->tile[grid_at(page * TILES_PAGE + i + k)->id];
 			memcpy(str + col[k], s, strlen(s));
 		}
 		drawtext(8 + 9 * (i >> 2), str, -1);
 		if (main_ui_selection >= page * TILES_PAGE + i && main_ui_selection < page * TILES_PAGE + i + 4)
 		{					//the selected tile's name in the highlight colour
-			const char *s = L->tile[grid[main_ui_selection].id];
+			const char *s = L->tile[grid_at(main_ui_selection)->id];
 			for (k = 0; s[k]; k++)
 			{
 				drawtile(8 + 9 * (i >> 2), col[main_ui_selection & 3] + k, s[k], 1);
@@ -1656,3 +1680,215 @@ void find_best_speedhack(void)
 	}
 }
 #endif
+
+//Clock menu (the clock tile, for a game with a clock: MBC3, HuC-3 or TAMA5; rtc.c clock_get):
+//the game's clock as of now, to change field by field (Left/Right, held: repeats, faster after a
+//while) and with the actions below the fields (A). Nothing reaches the game before Save, which
+//sets the clock and keeps it in the save; B with changes not saved asks once more.
+enum { CF_DAYS, CF_HOUR, CF_MIN, CF_SEC, CF_HALT, CF_CARRY, CF_YEAR, CF_MONTH, CF_DAY, CF_WDAY,
+	CA_GBA, CA_ADD_H, CA_ADD_D, CA_ADD_W, CA_RESET, CA_SAVE };
+static int clock_items(const gclock_t *c, u8 *it)	//the menu's lines for this clock
+{
+	static const u8 mbc3[] = { CF_DAYS, CF_HOUR, CF_MIN, CF_SEC, CF_HALT, CF_CARRY };
+	static const u8 huc3[] = { CF_DAYS, CF_HOUR, CF_MIN };
+	static const u8 tama5[] = { CF_YEAR, CF_MONTH, CF_DAY, CF_WDAY, CF_HOUR, CF_MIN, CF_SEC, CF_HALT };
+	const u8 *f = c->kind == CLK_MBC3 ? mbc3 : c->kind == CLK_HUC3 ? huc3 : tama5;
+	int n = c->kind == CLK_MBC3 ? sizeof(mbc3) : c->kind == CLK_HUC3 ? sizeof(huc3) : sizeof(tama5), k;
+	for (k = 0; k < n; k++)
+	{
+		it[k] = f[k];
+	}
+	if (rtc_present())
+	{
+		it[n++] = CA_GBA;
+	}
+	for (k = CA_ADD_H; k <= CA_SAVE; k++)
+	{
+		it[n++] = k;
+	}
+	return n;
+}
+static int clock_month_len(const gclock_t *c)
+{
+	static const u8 len[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+	return len[(c->month + 11) % 12] + (c->month == 2 && (c->year & 3) == 0);
+}
+static void draw_clock_menu(const gclock_t *c, const u8 *it, int n, int sel, int dirty, int msg)
+{
+	static const char *const kind[4] = { "", " (MBC3)", " (HuC-3)", " (TAMA5)" };
+	static const u8 text[] = { CT_DAYS, CT_HOUR, CT_MIN, CT_SEC, CT_HALT, CT_CARRY, CT_YEAR, CT_MONTH,
+		CT_DAY, CT_WDAY, CT_GBA, CT_ADD_H, CT_ADD_D, CT_ADD_W, CT_RESET, CT_SAVE };
+	int k;
+	cls(2);
+	strcpy(str, " ");
+	strcat(str, L->clock[CT_TITLE]);
+	strcat(str, kind[c->kind]);
+	if (dirty)
+	{
+		strcat(str, " *");
+	}
+	drawtext(33, str, -2);
+	for (k = 0; k < n; k++)
+	{
+		int v = -1, w = 2;
+		strcpy(str, L->clock[text[it[k]]]);
+		switch (it[k])
+		{
+		case CF_DAYS: v = c->days; w = c->kind == CLK_MBC3 ? 3 : 4; break;
+		case CF_HOUR: v = c->h; break;
+		case CF_MIN: v = c->m; break;
+		case CF_SEC: v = c->s; break;
+		case CF_YEAR: v = c->year; break;
+		case CF_MONTH: v = c->month; break;
+		case CF_DAY: v = c->day; break;
+		case CF_WDAY: v = c->wday; w = 1; break;
+		case CF_HALT: strcat(str, L->onoff[c->stopped != 0]); break;
+		case CF_CARRY: strcat(str, L->onoff[c->carry != 0]); break;
+		}
+		if (v >= 0)
+		{
+			char *d = str + strlen(str);
+			int i;
+			for (i = w - 1; i >= 0; i--, v /= 10)
+			{
+				d[i] = '0' + v % 10;
+			}
+			d[w] = 0;
+		}
+		drawtext(37 + k, str, k == sel);
+	}
+	drawtext(51, L->clock[msg], -1);
+}
+//Left/Right on a field: d = -1 or +1, step: 1, or 10 (held for a while) for the long ranges
+static void clock_step(gclock_t *c, int f, int d, int step)
+{
+	int v, lo = 0, hi;
+	switch (f)
+	{
+	case CF_DAYS: v = c->days; hi = c->kind == CLK_MBC3 ? 511 : 4095; break;
+	case CF_HOUR: v = c->h; hi = 23; step = 1; break;
+	case CF_MIN: v = c->m; hi = 59; step = 1; break;
+	case CF_SEC: v = c->s; hi = 59; step = 1; break;
+	case CF_HALT: c->stopped = !c->stopped; return;
+	case CF_CARRY: c->carry = !c->carry; return;
+	case CF_YEAR: v = c->year; hi = 99; break;
+	case CF_MONTH: v = c->month; lo = 1; hi = 12; step = 1; break;
+	case CF_DAY: v = c->day; lo = 1; hi = clock_month_len(c); step = 1; break;
+	case CF_WDAY: v = c->wday; hi = 6; step = 1; break;
+	default: return;
+	}
+	v += d * step;
+	if (v > hi) v = lo + (v - hi - 1) % (hi - lo + 1);	//round
+	if (v < lo) v = hi - (lo - v - 1) % (hi - lo + 1);
+	switch (f)
+	{
+	case CF_DAYS: c->days = v; break;
+	case CF_HOUR: c->h = v; break;
+	case CF_MIN: c->m = v; break;
+	case CF_SEC: c->s = v; break;
+	case CF_YEAR: c->year = v; break;
+	case CF_MONTH: c->month = v; break;
+	case CF_DAY: c->day = v; break;
+	case CF_WDAY: c->wday = v; break;
+	}
+	if (c->kind == CLK_TAMA5 && c->day > clock_month_len(c))
+	{
+		c->day = clock_month_len(c);
+	}
+}
+static void rtc_menu(void)
+{
+	gclock_t c;
+	u8 it[20];
+	int n, sel = 0, key, rep = 0, dirty = 0, msg = CT_HELP, leave = 0;
+	clock_get(&c);
+	if (c.kind == CLK_NONE)
+	{
+		return;
+	}
+	n = clock_items(&c, it);
+	draw_clock_menu(&c, it, n, sel, dirty, msg);
+	scrolll(0);
+	oldkey = ~REG_P1;
+	for (;;)
+	{
+		int d = 0;
+		key = getmenuinput(0);
+		if (oldkey & (LEFT + RIGHT))		//held Left/Right repeat after a third of a second
+		{
+			if (++rep > 20 && (rep & 3) == 0)
+			{
+				key |= oldkey & (LEFT + RIGHT);
+			}
+		}
+		else
+		{
+			rep = 0;
+		}
+		if ((oldkey & (L_BTN + R_BTN)) == L_BTN + R_BTN)
+		{
+			break;
+		}
+		if (key & B_BTN)
+		{
+			if (!dirty || leave)
+			{
+				break;
+			}
+			leave = 1;			//changes not saved: B once more leaves without them
+			msg = CT_DISCARD;
+		}
+		else if (key)
+		{
+			leave = 0;
+			msg = CT_HELP;
+		}
+		if (key & UP) sel = (sel + n - 1) % n;
+		if (key & DOWN) sel = (sel + 1) % n;
+		if (key & LEFT) d = -1;
+		if (key & RIGHT) d = 1;
+		if (d && it[sel] < CA_GBA)
+		{
+			clock_step(&c, it[sel], d, rep > 80 ? 10 : 1);
+			dirty = 1;
+		}
+		if (key & A_BTN)
+		{
+			switch (it[sel])
+			{
+			case CA_GBA:
+				if (clock_from_gba(&c)) dirty = 1;
+				else msg = CT_NOGBA;
+				break;
+			case CA_ADD_H: clock_add(&c, 3600); dirty = 1; break;
+			case CA_ADD_D: clock_add(&c, 86400); dirty = 1; break;
+			case CA_ADD_W: clock_add(&c, 7 * 86400); dirty = 1; break;
+			case CA_RESET:
+				c.h = c.m = c.s = 0;
+				c.days = 0;
+				c.stopped = c.carry = 0;
+				c.year = 0;		//TAMA5: (20)00-01-01, a Saturday
+				c.month = c.day = 1;
+				c.wday = 6;
+				dirty = 1;
+				break;
+			case CA_SAVE:
+				clock_set(&c);
+				clock_get(&c);		//as the game will read it
+				dirty = 0;
+				msg = CT_SAVED;
+				break;
+			}
+		}
+		if (key)
+		{
+			draw_clock_menu(&c, it, n, sel, dirty, msg);
+		}
+	}
+	while (~REG_P1 & (B_BTN + L_BTN + R_BTN))
+	{
+		waitframe();
+	}
+	drawui1();
+	scrollr(0);
+}

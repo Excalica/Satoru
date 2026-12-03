@@ -15,6 +15,7 @@ int savestate2(void);
 
 #if !CARTSRAM
 #if !MOVIEPLAYER
+int repack_this_sram(void) { return 1; }
 int get_saved_sram(void)
 {
 	return 0;
@@ -1594,6 +1595,46 @@ int save_new_sram(u8 *SRAM_SOURCE)
 	compressed_save = NULL;
 	current_save_file = NULL;
 	return result;
+}
+
+//Clock menu (tama5.c, whose clock lives in cart RAM): the menu packed the cart RAM when it opened
+//(backup_gb_sram) and unpacks it when it closes (get_saved_sram), so a change made in the menu goes
+//into this game's packed save. Returns 0 if it could not be written.
+int repack_this_sram(void)
+{
+	stateheader *sh;
+	lzo_uint compressedsize;
+	u32 chk;
+	int i, ok, size = g_sramsize == 5 ? 512 : (g_sramsize == 3 || g_sramsize == 4) ? 0x8000 : 0x2000;
+	if (!using_flashcart() || romstart == NULL)
+	{
+		return 1;
+	}
+	if (sram_copy == NULL)
+	{
+		getsram();
+	}
+	chk = checksum_this();
+	i = findstate(chk, SRAMSAVE, &sh);
+	if (i < 0)
+	{
+		return save_new_sram(XGB_SRAM);
+	}
+	lzo_workspace = sram_copy + 0xE000;
+	compressed_save = lzo_workspace + 0x10000;
+	current_save_file = (stateheader*)compressed_save;
+	memcpy(compressed_save, sh, sizeof(stateheader));
+	lzo1x_1_compress(XGB_SRAM, size, compressed_save + sizeof(stateheader), &compressedsize, lzo_workspace);
+	lzo_workspace = NULL;
+	sh = current_save_file;
+	sh->size = (compressedsize + sizeof(stateheader) + 3) & ~3;
+	sh->checksum = chk;
+	sh->uncompressed_size = size;
+	ok = updatestates(i, 0, SRAMSAVE);
+	cleanup_ewram();
+	compressed_save = NULL;
+	current_save_file = NULL;
+	return ok;
 }
 
 int get_saved_sram(void)

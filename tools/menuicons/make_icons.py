@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the 15 tiles of Satoru's icon menu (ui.c) and writes them as GBA sprite data.
+"""Draws the 16 tiles of Satoru's icon menu (ui.c) and writes them as GBA sprite data.
 
     python3 tools/menuicons/make_icons.py [--preview out.png]
 
@@ -83,9 +83,17 @@ def icon(n):
         d.rounded_rectangle((7, 10, 20, 27), 2, fill=W); d.rounded_rectangle((27, 10, 40, 27), 2, fill=W)
         d.rectangle((10, 13, 17, 19), fill=b); d.rectangle((30, 13, 37, 19), fill=b)
         d.line([(13, 27), (13, 35), (34, 35), (34, 27)], fill=W, width=2)
-    else:                                        # multiboot: sent to a console
+    elif n == 14:                                # multiboot: sent to a console
         d.rounded_rectangle((14, 22, 33, 39), 2, fill=W); d.rectangle((17, 25, 30, 32), fill=b)
         arrow(d, 23, 5, 19, 5, 7)
+    else:                                        # clock: the game's clock (shown for games with one)
+        d.ellipse((8, 7, 39, 38), fill=W); d.ellipse((11, 10, 36, 35), fill=b)
+        for a in range(12):
+            t = a * math.pi / 6; r = 10.5 if a % 3 else 9.5
+            x, y = 23.5 + r * math.cos(t), 22.5 + r * math.sin(t)
+            d.ellipse((x - 1, y - 1, x + 1, y + 1), fill=W)
+        d.line([(23.5, 22.5), (23.5, 14)], fill=W, width=3); d.line([(23.5, 22.5), (30, 25.5)], fill=W, width=3)
+        d.ellipse((21, 20, 26, 25), fill=W)
     return im
 
 def cells(im):
@@ -110,7 +118,7 @@ def palettes():
 
 def main():
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src")
-    icons = [icon(n) for n in range(15)]
+    icons = [icon(n) for n in range(16)]
     raw = b"".join(cells(im) for im in icons)
     open(os.path.join(src, "menuicons.bin"), "wb").write(raw)
     print(len(icons), "tiles,", len(raw), "bytes")
