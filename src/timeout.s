@@ -670,7 +670,7 @@ call_dodma:
     stmfd sp!,{r0-r12,lr}
     ldrb_ r0,dma_blocks_total
     lsl r0,r0,#4
-    blx_long DoDma  @ Call DoDma if we're doing HDMA
+    bl_long DoDma_hdma  @ Call DoDma if we're doing HDMA (ROM banks as it started)
     ldmfd sp!,{r0-r12,lr}
     
     @ Set _dma_blocks_remaining and _dma_blocks_total to 0

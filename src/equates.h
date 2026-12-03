@@ -223,6 +223,10 @@ RECENT_TILENUM_SIZE = 128
  Next	= SPEEDHACK_FIND_JR_NC_BUF
 	.endif
 
+@HBlank DMA: memmap_tbl for $4000 and $6000, and VBK, as it started (io.s start_hdma, DoDma_hdma)
+ HDMA_ROMMAP = Next - 12
+ Next = HDMA_ROMMAP
+
 @ _FF41_PC_4 = Next - 168
 @ Next = _FF41_PC_4
 
