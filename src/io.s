@@ -1822,30 +1822,46 @@ hdma_flush:	@an HBlank DMA still pending is copied now (all registers kept). Its
 0:	ldmfd sp!,{r0-r3,r12,pc}
 
 FF51_W:	@HDMA1  Src High
+	ldrb_ r1,dma_blocks_total	@a DMA still pending: copy it first (hdma_flush)
+	cmp r1,#0
+	beq 9f
 	stmfd sp!,{lr}
 	bl hdma_flush
 	ldmfd sp!,{lr}
+9:
 	strb_ r0,dma_src+1
 	mov pc,lr
 FF52_W:	@HDMA2  Src Low
+	ldrb_ r1,dma_blocks_total	@a DMA still pending: copy it first (hdma_flush)
+	cmp r1,#0
+	beq 9f
 	stmfd sp!,{lr}
 	bl hdma_flush
 	ldmfd sp!,{lr}
+9:
 	bic r0,r0,#0xF
 	strb_ r0,dma_src
 	mov pc,lr
 FF53_W:	@HDMA3  Dest high
+	ldrb_ r1,dma_blocks_total	@a DMA still pending: copy it first (hdma_flush)
+	cmp r1,#0
+	beq 9f
 	stmfd sp!,{lr}
 	bl hdma_flush
 	ldmfd sp!,{lr}
+9:
 	bic r0,r0,#0xE0
 	orr r0,r0,#0x80
 	strb_ r0,dma_dest+1
 	mov pc,lr
 FF54_W:	@HDMA4  Dest Low
+	ldrb_ r1,dma_blocks_total	@a DMA still pending: copy it first (hdma_flush)
+	cmp r1,#0
+	beq 9f
 	stmfd sp!,{lr}
 	bl hdma_flush
 	ldmfd sp!,{lr}
+9:
 	bic r0,r0,#0xF
 	strb_ r0,dma_dest
 	mov pc,lr
