@@ -170,6 +170,21 @@ Auto zeichnet, hängt von der Geschwindigkeit ab: Bilder zwischen Builds daher m
 vergleichen; Tests, die langsamer als Echtzeit laufen (blarggs Sound-Tests), können trotzdem ein Frame
 auseinander liegen. `stackcheck.py` nimmt Vollbild-Läufe von selbst dazu.
 
+## Hi-Colour-Schnellpfade
+
+    python3 tools/gbtest/hicolourtest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/hic
+
+Hi-Colour-Bilder schreiben 16 Farben je Zeile mit HL=$FF69 aus einer Tabelle, auf die SP zeigt; lcd.s
+bringt Folgen solcher Schreibzugriffe direkt in die Paletten (`_D1h`, `_C1h`, `_36h`: pop de / ld (hl),e /
+ld (hl),d und die Formen mit BC, sowie ld (hl),n). Der Test baut 20 kleine CGB-ROMs, eines je Form, mit
+der Tabelle an gerader oder ungerader Adresse und über 4-KB-Grenzen und der Routine im ROM oder ins WRAM
+kopiert, und führt jede Folge zweimal aus einem gesicherten Zustand aus: wie gebaut und mit den normalen
+POP- / LD-(HL),n-Handlern in der Opcode-Tabelle. GB-Register, Zyklen, Zeile, BCPS, Paletten, WRAM, HRAM
+und VRAM müssen danach gleich sein (100 Einträge je ROM, `--entries N`; `--kinds ABCDN` wählt die Formen).
+Ein Build ohne `_C1h` wird nur mit Form A getestet, einer ohne `_36h` ohne N. Nach jeder Änderung an
+diesen Pfaden, an FF69_W / FF69_W_write oder an der Zeilenphase, in der Palettenschreiben gespeichert
+wird, ausführen.
+
 ## Profiling
 
 Exaktes Taktprofil (jeder ARM-Befehl einzeln ausgeführt und gemessen):

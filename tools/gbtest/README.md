@@ -161,6 +161,20 @@ screenshot tests only record the picture's hash (status `SHOT`; the references a
 the speed, so compare pictures between builds with `--fsrate 1`; tests slower than real time (blargg's
 sound tests) can still be a frame apart. `stackcheck.py` adds full screen workloads by itself.
 
+## Hi-colour fast paths
+
+    python3 tools/gbtest/hicolourtest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/hic
+
+Hi-colour pictures write 16 colours a line with HL=$FF69 from a table SP points at; lcd.s takes runs
+of such writes straight to the palettes (`_D1h`, `_C1h`, `_36h`: pop de / ld (hl),e / ld (hl),d and
+the forms with BC, and ld (hl),n). The test builds 20 small CGB ROMs, one per form, with the table at
+an even or odd address and across 4 KB borders and the routine in ROM or copied to WRAM, and runs each
+run of writes twice from a saved machine: as built, and with the plain POP / LD (HL),n handlers in the
+opcode table. GB registers, cycles, the line, BCPS, the palettes, WRAM, HRAM and VRAM must be the same
+afterwards (100 entries a ROM by default, `--entries N`; `--kinds ABCDN` picks the forms). A build
+without `_C1h` is tested with form A only, one without `_36h` without N. Run it after any change to
+these paths, to FF69_W / FF69_W_write or to the phase of the line in which palette writes are stored.
+
 ## Profiling
 
 Exact cycle profile (every ARM instruction stepped and timed):
