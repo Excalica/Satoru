@@ -318,7 +318,7 @@ static void icons_hide(void)		//the sprites back to the game (vbl_display writes
 	}
 	ui_icons = 0;
 }
-static void icons_load(int page)	//the pictures of a page's tiles
+static void icons_take(void)		//the sprites for the menu: the game's kept (icons_hide)
 {
 	int k;
 	icons_blank();
@@ -333,6 +333,11 @@ static void icons_load(int page)	//the pictures of a page's tiles
 		}
 	}
 	ui_icons = 2;
+}
+static void icons_load(int page)	//the pictures of a page's tiles
+{
+	int k;
+	icons_take();
 	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
 	{
 		memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + grid_at(page * TILES_PAGE + k)->id * ICON_BYTES, ICON_BYTES);
@@ -1681,14 +1686,38 @@ void find_best_speedhack(void)
 }
 #endif
 
-//Clock menu (the clock tile, for a game with a clock: MBC3, HuC-3 or TAMA5; rtc.c clock_get):
-//the game's clock as of now, to change field by field (Left/Right, held: repeats, faster after a
-//while) and with the actions below the fields (A; the +/- lines: Left back, Right or A on).
+//Clock menu (the clock tile, for a game with a clock: MBC3, HuC-3 or TAMA5; rtc.c clock_get).
+//Main page: a card with the clock as of now in large digits (GBA sprites, drawn here), and a list
+//with a coloured chip per line: date and time (opens the field page), -/+ 1 hour, 1 day, 7 days
+//(Left back, Right or A on), take the GBA clock, use the GBA clock (on/off), Save. The field page
+//sets the clock field by field (Left/Right, held: repeats, faster after a while) and resets it.
 //Nothing reaches the game before Save, which sets the clock and keeps it in the save; B with
 //changes not saved asks once more.
+//The sprites take the icon tiles' place (icons_take, icons_hide give the game's back); OBJ palette
+//13 and colour 1 of the highlighted font palette (the selected line's background) are put back.
 enum { CF_DAYS, CF_HOUR, CF_MIN, CF_SEC, CF_HALT, CF_CARRY, CF_YEAR, CF_MONTH, CF_DAY, CF_WDAY,
-	CA_GBA, CA_ADD_H, CA_ADD_D, CA_ADD_W, CA_RESET, CA_SAVE, CA_USEGBA };
-static int clock_items(const gclock_t *c, u8 *it)	//the menu's lines for this clock
+	CA_RESET, CM_EDIT, CM_HOUR, CM_DAY, CM_WEEK, CM_GBA, CM_USEGBA, CM_SAVE };
+static int clock_items(const gclock_t *c, u8 *it)	//the main page's lines
+{
+	int n = 0;
+	it[n++] = CM_EDIT;
+	it[n++] = CM_HOUR;
+	it[n++] = CM_DAY;
+	it[n++] = CM_WEEK;
+	if (rtc_present())
+	{
+		it[n++] = CM_GBA;
+	}
+#if RTCSUPPORT
+	if (rtc & 1)		//a cart with a clock: whether the games' clocks follow it (a wrong one can be switched off)
+	{
+		it[n++] = CM_USEGBA;
+	}
+#endif
+	it[n++] = CM_SAVE;
+	return n;
+}
+static int clock_fields(const gclock_t *c, u8 *it)	//the field page's lines
 {
 	static const u8 mbc3[] = { CF_DAYS, CF_HOUR, CF_MIN, CF_SEC, CF_HALT, CF_CARRY };
 	static const u8 huc3[] = { CF_DAYS, CF_HOUR, CF_MIN };
@@ -1699,20 +1728,7 @@ static int clock_items(const gclock_t *c, u8 *it)	//the menu's lines for this cl
 	{
 		it[k] = f[k];
 	}
-	if (rtc_present())
-	{
-		it[n++] = CA_GBA;
-	}
-	for (k = CA_ADD_H; k <= CA_SAVE; k++)
-	{
-		it[n++] = k;
-	}
-#if RTCSUPPORT
-	if (rtc & 1)		//a cart with a clock: whether the games' clocks follow it (a wrong one can be switched off)
-	{
-		it[n++] = CA_USEGBA;
-	}
-#endif
+	it[n++] = CA_RESET;
 	return n;
 }
 static int clock_month_len(const gclock_t *c)
@@ -1720,11 +1736,208 @@ static int clock_month_len(const gclock_t *c)
 	static const u8 len[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 	return len[(c->month + 11) % 12] + (c->month == 2 && (c->year & 3) == 0);
 }
-static void draw_clock_menu(const gclock_t *c, const u8 *it, int n, int sel, int dirty, int msg)
+
+//---- the clock menu's sprites (OAM 96-123, cells from ICON_CELL)
+#define CK_PAL 13
+#define CK_FONTPAL ((u16*)FONT_PAL)
+enum { CK_FILL = 1, CK_LINE = 10, CK_BAR = 11, CK_GREEN = 12, CK_RED = 13, CK_BLUE = 14 };	//palette 13; 2-9: the font's
+#define CK_W 232		//the card: 232x28 at (4,8), as 64x32, 64x32, 64x32, 32x32, 8x32
+#define CK_H 28
+#define CK_X 4
+#define CK_Y 8
+#define CK_ICONS 116		//cells: the line chips (16x16, 4 cells each, 7), then the bar's 32x8 strip
+#define CK_STRIP (CK_ICONS + 28)
+#define CK_OAM 96
+#define CK_ROW0 (n < 7 ? 6 : 5)	//the main page's first line (screen row), one every 2 rows (7 lines: up
+				//to the card, so the bar stays off the help line)
+static const u8 ck_hue[] = { 5, 0, 4, 2, 3, 3, 1 };	//CM_EDIT.. CM_SAVE: colours of the icon tiles
+extern int lookup_character(int character);
+static void ck_px(int x, int y, int c)		//a pixel of the card
+{
+	static const u8 sx[5] = { 0, 64, 128, 192, 224 }, sw[5] = { 8, 8, 8, 4, 1 }, sc[5] = { 0, 32, 64, 96, 112 };
+	int sp = x < 192 ? x >> 6 : x < 224 ? 3 : 4, lx = x - sx[sp], sh = (lx & 3) * 4;
+	u16 *p = (u16*)ICON_VRAM + (sc[sp] + (y >> 3) * sw[sp] + (lx >> 3)) * 16 + (y & 7) * 2 + ((lx & 7) >> 2);
+	*p = (*p & ~(15 << sh)) | c << sh;
+}
+static void ck_text(int x, int y, const char *s, int col, int big)	//font glyphs on the card: in
+{									//their own colours (col 0) or one, 1x or 2x
+	for (; *s; s++, x += 8 << big)
+	{
+		const u32 *g = (const u32*)((u8*)MEM_VRAM + FONT_CHAR_PAGE * 16384) + lookup_character(*s) * 8;
+		int gx, gy;
+		for (gy = 0; gy < 8; gy++)
+		{
+			for (gx = 0; gx < 8; gx++)
+			{
+				int v = g[gy] >> (gx * 4) & 15;
+				if (v < 2)
+				{
+					continue;
+				}
+				v = col ? col : v;
+				if (big)
+				{
+					ck_px(x + 2 * gx, y + 2 * gy, v); ck_px(x + 2 * gx + 1, y + 2 * gy, v);
+					ck_px(x + 2 * gx, y + 2 * gy + 1, v); ck_px(x + 2 * gx + 1, y + 2 * gy + 1, v);
+				}
+				else
+				{
+					ck_px(x + gx, y + gy, v);
+				}
+			}
+		}
+	}
+}
+static char *ck_num(char *d, int v, int w)	//v in w digits, then a 0
+{
+	int i;
+	for (i = w - 1; i >= 0; i--, v /= 10)
+	{
+		d[i] = '0' + v % 10;
+	}
+	d[w] = 0;
+	return d + w;
+}
+static void ck_card(const gclock_t *c)		//the card: the clock in large digits
+{
+	char t[12], *d;
+	int x, y;
+	memset32(ICON_VRAM, 0x11111111u * CK_FILL, 116 * 32);
+	for (y = CK_H; y < 32; y++)		//(below the card: nothing)
+	{
+		for (x = 0; x < CK_W; x++)
+		{
+			ck_px(x, y, 0);
+		}
+	}
+	for (y = 0; y < CK_H; y++)		//rounded corners and the edge
+	{
+		int dy = y < 3 ? y : y > CK_H - 4 ? CK_H - 1 - y : 3;
+		for (x = 0; x < CK_W; x++)
+		{
+			int dx = x < 3 ? x : x > CK_W - 4 ? CK_W - 1 - x : 3;
+			if (dx + dy < 3)
+			{
+				ck_px(x, y, 0);
+			}
+			else if (dx + dy == 3 || y == 0 || y == CK_H - 1 || x == 0 || x == CK_W - 1)
+			{
+				ck_px(x, y, CK_LINE);
+			}
+			if (dy == 3 && x == 3)
+			{
+				x = CK_W - 5;		//(the middle: only its two edge pixels)
+			}
+		}
+	}
+	if (c->kind == CLK_TAMA5)		//the date at the left: 20yy, mm-dd
+	{
+		d = ck_num(t, 2000 + c->year, 4);
+		ck_text(10, 4, t, 0, 0);
+		d = ck_num(t, c->month, 2);
+		*d++ = '-';
+		ck_num(d, c->day, 2);
+		ck_text(10, 16, t, CK_BLUE, 0);
+	}
+	else				//the day counter
+	{
+		ck_text(10, 4, L->clock[CT_CARDDAY], 0, 0);
+		ck_num(t, c->days, c->kind == CLK_MBC3 ? 3 : 4);
+		ck_text(10, 16, t, CK_BLUE, 0);
+	}
+	d = ck_num(t, c->h, 2);
+	*d++ = ':';
+	d = ck_num(d, c->m, 2);
+	if (c->kind != CLK_HUC3)
+	{
+		*d++ = ':';
+		ck_num(d, c->s, 2);
+	}
+	ck_text(c->kind == CLK_HUC3 ? 108 : 88, 6, t, 0, 1);
+	for (y = 0; y < 5; y++)			//running (green) or stopped (red)
+	{
+		for (x = 0; x < 5; x++)
+		{
+			if ((x == 0 || x == 4) && (y == 0 || y == 4))
+			{
+				continue;
+			}
+			ck_px(CK_W - 12 + x, 5 + y, c->stopped ? CK_RED : CK_GREEN);
+		}
+	}
+}
+static void ck_load(void)		//the chips, the bar's strip, the palette
+{
+	u16 *v = (u16*)ICON_VRAM + CK_ICONS * 16;
+	int k, x, y;
+	for (k = 0; k < 7; k++, v += 64)	//16x16: cells (0,0) (1,0) (0,1) (1,1)
+	{
+		int b = 3 + 2 * ck_hue[k];
+		memset32(v, 0, 128);
+		for (y = 1; y < 15; y++)
+		{
+			for (x = 1; x < 15; x++)
+			{
+				int dx = x < 3 ? x - 1 : x > 12 ? 14 - x : 2, dy = y < 3 ? y - 1 : y > 12 ? 14 - y : 2;
+				u16 *p = v + ((y >> 3) * 2 + (x >> 3)) * 16 + (y & 7) * 2 + ((x & 7) >> 2);
+				if (dx + dy >= 2)
+				{
+					*p |= (y > 11 ? b + 1 : b) << ((x & 3) * 4);
+				}
+			}
+		}
+	}
+	memset32(v, 0, 128);			//the strip: its lowest 3 rows (flipped: the highest)
+	memset32(v + 10, 0x11111111u * CK_BAR, 12);
+	memset32(v + 26, 0x11111111u * CK_BAR, 12);
+	memset32(v + 42, 0x11111111u * CK_BAR, 12);
+	memset32(v + 58, 0x11111111u * CK_BAR, 12);
+	v = (u16*)0x05000200 + CK_PAL * 16;	//palette 13: the card, the bar, the font's colours
+	for (k = 2; k < 10; k++)
+	{
+		v[k] = CK_FONTPAL[k];
+	}
+	v[CK_FILL] = 0x1462;			//(22,26,40)
+	v[CK_LINE] = 0x2D07;			//(60,68,92)
+	v[CK_BAR] = 0x20A3;			//(28,44,70)
+	v[CK_GREEN] = 0x3324;			//(34,200,100)
+	v[CK_RED] = 0x2D3C;			//(225,75,95)
+	v[CK_BLUE] = CK_FONTPAL[16 + 8];		//the highlighted font's colour
+	memcpy32((u16*)0x05000200 + 14 * 16, menuiconspal_bin, 64);	//the chips: as the icon tiles
+	CK_FONTPAL[16 + 1] = 0x20A3;		//the selected line's background
+}
+static void ck_sprites(int n, int sel, int page)	//card, chips, bar
+{
+	u16 *o = AGB_OAM16 + CK_OAM * 4;
+	static const u8 sx[5] = { 0, 64, 128, 192, 224 };
+	static const u16 a0[5] = { 0x4000, 0x4000, 0x4000, 0x0000, 0x8000 }, a1[5] = { 0xC000, 0xC000, 0xC000, 0x8000, 0x4000 };
+	static const u8 sc[5] = { 0, 32, 64, 96, 112 };
+	int k, y = 8 * (CK_ROW0 + 2 * sel);
+	icons_blank();
+	for (k = 0; k < 5; k++, o += 4)
+	{
+		o[0] = CK_Y | a0[k] | 0x0400;		//(semi-transparent, as the icon tiles: the menu darkens the rest)
+		o[1] = (CK_X + sx[k]) | a1[k];
+		o[2] = (ICON_CELL + sc[k]) | CK_PAL << 12;
+	}
+	for (k = 0; page == 0 && k < n; k++, o += 4)
+	{
+		o[0] = ((8 * (CK_ROW0 + 2 * k) - 4) & 0xFF) | 0x0400;
+		o[1] = 8 | 0x4000;
+		o[2] = (ICON_CELL + CK_ICONS + 4 * k) | (k == sel ? 15 : 14) << 12;
+	}
+	for (k = 0; page == 0 && k < 16; k++, o += 4)	//above and below the selected line
+	{
+		o[0] = (k < 8 ? y - 8 : y + 8) | 0x4400;
+		o[1] = (32 * (k & 7)) | ((k & 7) == 7 ? 0 : 0x4000) | (k < 8 ? 0 : 0x2000);
+		o[2] = (ICON_CELL + CK_STRIP) | CK_PAL << 12;
+	}
+}
+static void draw_clock_menu(const gclock_t *c, const u8 *it, int n, int sel, int dirty, int msg, int page)
 {
 	static const char *const kind[4] = { "", " (MBC3)", " (HuC-3)", " (TAMA5)" };
 	static const u8 text[] = { CT_DAYS, CT_HOUR, CT_MIN, CT_SEC, CT_HALT, CT_CARRY, CT_YEAR, CT_MONTH,
-		CT_DAY, CT_WDAY, CT_GBA, CT_ADD_H, CT_ADD_D, CT_ADD_W, CT_RESET, CT_SAVE, CT_USEGBA };
+		CT_DAY, CT_WDAY, CT_RESET, CT_EDIT, CT_ADD_H, CT_ADD_D, CT_ADD_W, CT_GBA, CT_USEGBA, CT_SAVE };
 	int k;
 	cls(2);
 	strcpy(str, " ");
@@ -1734,36 +1947,59 @@ static void draw_clock_menu(const gclock_t *c, const u8 *it, int n, int sel, int
 	{
 		strcat(str, " *");
 	}
-	drawtext(33, str, -2);
+	drawtext(32, str, -1);
 	for (k = 0; k < n; k++)
 	{
 		int v = -1, w = 2;
 		strcpy(str, L->clock[text[it[k]]]);
-		switch (it[k])
+		if (page)		//the field page: a line each, "name: value"
 		{
-		case CF_DAYS: v = c->days; w = c->kind == CLK_MBC3 ? 3 : 4; break;
-		case CF_HOUR: v = c->h; break;
-		case CF_MIN: v = c->m; break;
-		case CF_SEC: v = c->s; break;
-		case CF_YEAR: v = c->year; break;
-		case CF_MONTH: v = c->month; break;
-		case CF_DAY: v = c->day; break;
-		case CF_WDAY: v = c->wday; w = 1; break;
-		case CF_HALT: strcat(str, L->onoff[c->stopped != 0]); break;
-		case CF_CARRY: strcat(str, L->onoff[c->carry != 0]); break;
-		case CA_USEGBA: strcat(str, L->onoff[rtc_present()]); break;
-		}
-		if (v >= 0)
-		{
-			char *d = str + strlen(str);
-			int i;
-			for (i = w - 1; i >= 0; i--, v /= 10)
+			switch (it[k])
 			{
-				d[i] = '0' + v % 10;
+			case CF_DAYS: v = c->days; w = c->kind == CLK_MBC3 ? 3 : 4; break;
+			case CF_HOUR: v = c->h; break;
+			case CF_MIN: v = c->m; break;
+			case CF_SEC: v = c->s; break;
+			case CF_YEAR: v = c->year; break;
+			case CF_MONTH: v = c->month; break;
+			case CF_DAY: v = c->day; break;
+			case CF_WDAY: v = c->wday; w = 1; break;
+			case CF_HALT: strcat(str, L->onoff[c->stopped != 0]); break;
+			case CF_CARRY: strcat(str, L->onoff[c->carry != 0]); break;
 			}
-			d[w] = 0;
+			if (v >= 0)
+			{
+				ck_num(str + strlen(str), v, w);
+			}
+			drawtext(32 + 6 + k, str, k == sel);
 		}
-		drawtext(35 + k, str, k == sel);
+		else			//the main page: the name from column 4 (after the chip), a value at the right
+		{
+			const char *val = it[k] == CM_HOUR ? "-  1  +" : it[k] == CM_DAY ? "-  1  +" : it[k] == CM_WEEK ? "-  7  +" :
+				it[k] == CM_EDIT ? ">" : it[k] == CM_USEGBA ? L->onoff[rtc_present()] : "";
+			int row = 32 + CK_ROW0 + 2 * k, i, len = strlen(str);
+			while (len && (str[len - 1] == ' ' || str[len - 1] == ':'))
+			{
+				str[--len] = 0;
+			}
+			for (i = 0; i < 30; i++)	//the selected line on the bar's colour (colour 1 of the
+			{				//highlighted font: & is a tile of it)
+				int ch = i >= 4 && i - 4 < len ? str[i - 4] : ' ';
+				int vi = i - (29 - (int)strlen(val));
+				if (vi >= 0 && val[vi])
+				{
+					ch = val[vi];
+				}
+				if (k == sel)
+				{
+					drawtile(row, i, ch == ' ' ? '&' : ch, 1);
+				}
+				else if (i < 29)
+				{
+					drawtile(row, i, ch, 0);
+				}
+			}
+		}
 	}
 	drawtext(51, L->clock[msg], -1);
 }
@@ -1807,20 +2043,28 @@ static void clock_step(gclock_t *c, int f, int d, int step)
 static void rtc_menu(void)
 {
 	gclock_t c;
-	u8 it[20];
-	int n, sel = 0, key, rep = 0, dirty = 0, msg = CT_HELP, leave = 0;
+	u8 it[12];
+	u16 keep[17];			//OBJ palette 13, colour 1 of the highlighted font palette
+	int n, sel = 0, key, rep = 0, dirty = 0, msg = CT_HELP, leave = 0, page = 0, back = 0;
 	clock_get(&c);
 	if (c.kind == CLK_NONE)
 	{
 		return;
 	}
 	n = clock_items(&c, it);
-	draw_clock_menu(&c, it, n, sel, dirty, msg);
+	draw_clock_menu(&c, it, n, sel, dirty, msg, page);
 	scrolll(0);
+	memcpy(keep, (u16*)0x05000200 + CK_PAL * 16, 32);
+	keep[16] = CK_FONTPAL[16 + 1];
+	icons_take();
+	ck_load();
+	ck_card(&c);
+	draw_clock_menu(&c, it, n, sel, dirty, msg, page);	//(drawtile: only on the page on screen)
+	ck_sprites(n, sel, page);
 	oldkey = ~REG_P1;
 	for (;;)
 	{
-		int d = 0;
+		int d = 0, redo = 0;
 		key = getmenuinput(0);
 		if (oldkey & (LEFT + RIGHT))		//held Left/Right repeat after a third of a second
 		{
@@ -1839,69 +2083,103 @@ static void rtc_menu(void)
 		}
 		if (key & B_BTN)
 		{
-			if (!dirty || leave)
+			if (page)			//the field page: back to the main page
+			{
+				page = 0;
+				n = clock_items(&c, it);
+				sel = back;
+				msg = CT_HELP;
+				key &= ~B_BTN;
+				redo = 1;
+			}
+			else if (!dirty || leave)
 			{
 				break;
 			}
-			leave = 1;			//changes not saved: B once more leaves without them
-			msg = CT_DISCARD;
+			else
+			{
+				leave = 1;		//changes not saved: B once more leaves without them
+				msg = CT_DISCARD;
+			}
 		}
 		else if (key)
 		{
 			leave = 0;
-			msg = CT_HELP;
+			msg = page ? CT_HELP2 : CT_HELP;
 		}
 		if (key & UP) sel = (sel + n - 1) % n;
 		if (key & DOWN) sel = (sel + 1) % n;
 		if (key & LEFT) d = -1;
 		if (key & RIGHT) d = 1;
-		if ((d || (key & A_BTN)) && it[sel] == CA_USEGBA)
+		if (page)
 		{
-			rtc ^= 2;		//kept in the config (sram.c writeconfig); rtc_present() follows it
-			n = clock_items(&c, it);
-			sel = n - 1;
-		}
-		else if (d && it[sel] < CA_GBA)
-		{
-			clock_step(&c, it[sel], d, rep > 80 ? 10 : 1);
-			dirty = 1;
-		}
-		else if ((d || (key & A_BTN)) && it[sel] >= CA_ADD_H && it[sel] <= CA_ADD_W)
-		{
-			static const s32 secs[3] = { 3600, 86400, 7 * 86400 };	//Left: back, Right or A: on
-			clock_add(&c, (d < 0 ? -1 : 1) * secs[it[sel] - CA_ADD_H]);
-			dirty = 1;
-		}
-		if (key & A_BTN)
-		{
-			switch (it[sel])
+			if (d && it[sel] < CA_RESET)
 			{
-			case CA_GBA:
-				if (clock_from_gba(&c)) dirty = 1;
-				else msg = CT_NOGBA;
-				break;
-			case CA_RESET:
+				clock_step(&c, it[sel], d, rep > 80 ? 10 : 1);
+				dirty = redo = 1;
+			}
+			if ((key & A_BTN) && it[sel] == CA_RESET)
+			{
 				c.h = c.m = c.s = 0;
 				c.days = 0;
 				c.stopped = c.carry = 0;
 				c.year = 0;		//TAMA5: (20)00-01-01, a Saturday
 				c.month = c.day = 1;
 				c.wday = 6;
-				dirty = 1;
+				dirty = redo = 1;
+			}
+		}
+		else if ((d || (key & A_BTN)) && it[sel] == CM_USEGBA)
+		{
+			rtc ^= 2;		//kept in the config (sram.c writeconfig); rtc_present() follows it
+			n = clock_items(&c, it);
+			sel = n - 2;
+			redo = 1;
+		}
+		else if ((d || (key & A_BTN)) && it[sel] >= CM_HOUR && it[sel] <= CM_WEEK)
+		{
+			static const s32 secs[3] = { 3600, 86400, 7 * 86400 };	//Left: back, Right or A: on
+			clock_add(&c, (d < 0 ? -1 : 1) * secs[it[sel] - CM_HOUR]);
+			dirty = redo = 1;
+		}
+		else if (key & A_BTN)
+		{
+			switch (it[sel])
+			{
+			case CM_EDIT:
+				page = 1;
+				back = sel;
+				sel = 0;
+				n = clock_fields(&c, it);
+				msg = CT_HELP2;
+				redo = 1;
 				break;
-			case CA_SAVE:
+			case CM_GBA:
+				if (clock_from_gba(&c)) dirty = redo = 1;
+				else msg = CT_NOGBA;
+				break;
+			case CM_SAVE:
 				clock_set(&c);
 				clock_get(&c);		//as the game will read it
 				dirty = 0;
 				msg = CT_SAVED;
+				redo = 1;
 				break;
 			}
 		}
-		if (key)
+		if (redo)
 		{
-			draw_clock_menu(&c, it, n, sel, dirty, msg);
+			ck_card(&c);
+		}
+		if (key || redo)
+		{
+			draw_clock_menu(&c, it, n, sel, dirty, msg, page);
+			ck_sprites(n, sel, page);
 		}
 	}
+	icons_hide();
+	memcpy((u16*)0x05000200 + CK_PAL * 16, keep, 32);
+	CK_FONTPAL[16 + 1] = keep[16];
 	while (~REG_P1 & (B_BTN + L_BTN + R_BTN))
 	{
 		waitframe();
