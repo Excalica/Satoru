@@ -809,6 +809,9 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	ldrb_ r0,autoborderstate
 	cmp r0,#1
 	bne 0f
+	ldrb_ r0,dontstop_		@the game runs (not the ROM menu's preview):
+	cmp r0,#0
+	blxne_long autoborder_frame	@loading screen, no sound, unthrottled (main.c)
 	ldr_ r0,frame
 	ldr_ r1,auto_border_reboot_frame
 	cmp r0,r1

@@ -289,6 +289,20 @@ refreshNESjoypads:	@call every frame
 	tst r1,#MBC_TIL
 	bne mbc7_joypad		@MBC7: the D-pad may tilt the cart instead (mappers.s)
 	
+	ldrb_ r1,autoborderstate	@SGB border dry run: the loading screen hides the game, so
+	cmp r1,#1			@the player's buttons don't reach it. The games that send
+	bne 0f				@their border only after a key press (autoborder_wait 255)
+	mov r0,#0			@get Start and A pressed in turn, 8 frames out of every 32
+	ldrb_ r1,autoborder_wait	@(Pokemon TCG (E) asks for the language first)
+	cmp r1,#255
+	bne 0f
+	ldr_ r1,frame
+	tst r1,#0x18
+	bne 0f
+	tst r1,#0x20
+	moveq r0,#0x08			@Start
+	movne r0,#0x01			@A
+0:
 	str_ r0,joy0state
 	ldrb_ r1,sgbmode		@FF00 reads the buttons as they are now, not as at the last FF00
 	cmp r1,#0			@write: RoboCop writes $00 once, then reads until all are released

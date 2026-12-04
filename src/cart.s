@@ -155,6 +155,10 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldmia sp,{r0}			@rom number back
 	mov r1,#0
 0:
+	stmfd sp!,{r0,r1}		@r0: the ROM number (findrom2)
+	mov r0,r1			@2: the dry run got its border (main.c autoborder_end)
+	blx_long autoborder_end
+	ldmfd sp!,{r0,r1}
 	strb_ r1,autoborderstate
 
 	@ldr r1,=findrom2

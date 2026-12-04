@@ -159,8 +159,8 @@ sgb_reset:
 	bl_long update_ui_border_masks
 	ldrb_ r0,autoborder_wait	@dry run ends 255 frames on, or as autoborder_lookup listed the game
 	cmp r0,#255
-	mvneq r0,#0x80000000	@until the border is complete (it only comes after a key press)
-	beq 1f
+	moveq r0,#0x700		@until the border is complete: it comes after a key press, which
+	beq 1f			@refreshNESjoypads gives (1792 frames at most)
 	movs r0,r0,lsl#3
 	moveq r0,#255
 1:	str_ r0,auto_border_reboot_frame

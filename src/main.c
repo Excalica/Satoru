@@ -695,6 +695,7 @@ void jump_to_rommenu(void)
 }
 
 
+void autoborder_frame(void);
 void rommenu(void)
 {
 	cls(3);
@@ -793,7 +794,7 @@ void rommenu(void)
 		} while(romz>1 && !(key&(A_BTN+B_BTN+START)));
 		for(i=1;i<9;i++)
 		{
-			setdarkness(8-i);		//Lighten screen
+			setdarkness(_autoborderstate == 1 ? 16 : 8-i);	//Lighten screen (not for the dry run)
 			ui_x=i*32;
 			move_ui_scroll();
 			run(0);
@@ -812,6 +813,8 @@ void rommenu(void)
 	cls(3);	//no menu text left in the UI map: started as a plugin (Pogoshell path), the SRAM and
 		//load messages stayed there and showed as marks on the top lines (EZ-Flash Omega DE, SuperChis)
 	make_ui_invisible();
+	if (_autoborderstate == 1)	//the SGB border dry run: its loading screen from the start
+		autoborder_frame();
 	
 	//run(1);
 }
@@ -1074,7 +1077,8 @@ void make_ui_invisible()
 // SGB auto border (#111): CGB+SGB games whose dry run in SGB mode gets no border in its 255
 // frames, measured over the collection (tools: forced SGB mode, 3000 frames, with and without
 // key presses). wait 0: the game sends no border, start it as GBC at once; 1-254: it sends the
-// border after that many 8-frame steps; 255: it sends it only after key presses, wait for it.
+// border after that many 8-frame steps; 255: it sends it only after key presses, which the dry
+// run gives (Start and A in turn, io.s refreshNESjoypads), wait for it (1792 frames at most).
 // Key: the first 4 title bytes, the header checksum ($014D) and the global checksum ($014E).
 static const struct { u8 title[4]; u8 hc; u8 wait; u16 gc; } autoborder_table[] = {
 	{{0x41,0x4E,0x50,0x41}, 0x2D,   0, 0x64DB},	// Soreike! Anpanman - Fushigi na Nikoniko Album (J)
@@ -1145,6 +1149,58 @@ static const struct { u8 title[4]; u8 hc; u8 wait; u16 gc; } autoborder_table[] 
 	{{0x56,0x41,0x53,0x54}, 0x75,   0, 0x67A5},	// Fire Bird GB Cheat Code Card (Unl) (C)
 	{{0x5A,0x4F,0x43,0x4B}, 0xC0,   0, 0xE11B},	// Rockman DX3 (Unl) (C)
 };
+
+// The dry run's picture and sound are thrown away at the reboot: show a loading screen instead,
+// without sound, and run it unthrottled (#175). frame_work calls autoborder_frame every frame of
+// the dry run while the game runs (not in the ROM menu's preview); loadcart calls autoborder_end.
+#include "satorulogo.h"
+//The logo's tiles go into font glyphs that no loading text uses (loadfont() brings them back)
+static const char logo_glyphs[] = "0123456789ABDEFGHIJKMNOPQRTUVWXYZ";
+static void loading_logo(int row0)
+{
+	int i, r, c, col0 = (30 - LOGO_COLS) / 2, page = ui_x & 0x100 ? 0x20 : 0;
+	for (i = 0; i < LOGO_TILES; i++)
+		memcpy32((u32*)FONT_MEM + lookup_character(logo_glyphs[i]) * 8, logo_tiles[i], 32);
+	for (r = 0; r < LOGO_ROWS; r++)
+		for (c = 0; c < LOGO_COLS; c++)
+			if (logo_map[r * LOGO_COLS + c] != 0xFF)
+				drawtile((row0 + r) | page, col0 + c, logo_glyphs[logo_map[r * LOGO_COLS + c]], 0);
+}
+
+void autoborder_frame(void)
+{
+	*(vu16*)0x4000084 = 0;			// sound off (SOUNDCNT_X; a game's NR52 write turns it on)
+	novblankwait = 1;			// no wait for VBlank (run() sets it back to 0, as after the menu)
+	if (darkness != 16)			// first frame, or back from the menu
+	{
+		char line[32];
+		const char *t = LANG->loading;
+		int n = strlen(t), pad = (30 - n) / 2, i;
+		if (pad < 0) pad = 0;
+		for (i = 0; i < pad; i++) line[i] = ' ';
+		for (i = 0; i < n && pad + i < 31; i++) line[pad + i] = t[i];
+		line[pad + i] = 0;
+		setdarkness(16);
+		make_ui_visible();
+		cls(3);
+		loading_logo(4);		// the Satoru logo in the middle, the text under it
+		drawtext_primary(15, line, -1);	// on the page ui_x shows (the menu expects it unchanged)
+	}
+}
+void autoborder_end(int reboot)		// reboot: the dry run got its border, else another game loads
+{
+	if (_autoborderstate != 1 || novblankwait != 1)	// no loading screen (not started, or the
+		return;					// ROM menu's preview: run() keeps it 0)
+	novblankwait = 0;
+	if (reboot)
+	{
+		*(vu16*)0x4000084 = 0x80;	// sound on before Sound_reset writes the mixer
+		setdarkness(0);
+		cls(3);
+		loadfont();			// the glyphs the logo took
+		make_ui_invisible();
+	}
+}
 
 // -1: not listed (255 frames); otherwise the wait as above. Called by loadcart for the dry run.
 int autoborder_lookup(const u8 *rom)
