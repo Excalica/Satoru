@@ -2682,6 +2682,15 @@ cpu_reset:
 @	movne gb_de,#0x00200000	;For Satoru detection, e=0x20
 	ldr gb_hl,=0x014d0000
 	mov gb_flg,#PSR_Z+PSR_C+PSR_h
+	ldrb_ r0,gbcmode		@CGB/AGB boot ROM: C=$00 D=$FF E=$56 HL=$000D (ModRetro Asteroids/Centipede test D)
+	cmp r0,#0
+	andne gb_bc,gb_bc,#0xff000000
+	ldrne gb_de,=0xff560000
+	ldrne gb_hl,=0x000d0000
+	movne gb_flg,#PSR_Z		@CGB F=$80; AGB F=$00 (its boot ROM's inc b clears Z)
+	ldrneb_ r0,gbamode
+	movnes r0,r0
+	movne gb_flg,#0
 	mov r0,#0
 	bl_long _FF70W  @set WRAM page #0
 	mov r1,#0
