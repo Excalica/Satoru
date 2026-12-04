@@ -3082,7 +3082,18 @@ ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = sou
 	strb r0,[r2,#OB_FIRST]		@else they show the frame's last OAM (and so did they in the
 	strb r0,[r2,#OB_START]		@frame before)
 	b 9f
-1:	stmfd sp!,{r1,r3-r7}
+1:	str lr,[sp,#-4]!
+	bl ob_collect
+	ldr lr,[sp],#4
+9:	mov r0,#1
+	strb_ r0,gboamdirty
+	ldr_ r0,gb_oam_buffer_writing
+	b_long after_upload_sprites_early
+
+ob_collect:	@ob_dma, objl_band: the sprites of the OAM the game sees that are on the lines from
+	@OB_START to r0-1 go to the band list; OB_START = r0. in: r0 = line, r2 = oband_state.
+	@r12=?
+	stmfd sp!,{r1,r3-r7}
 	ldr_ r12,scanlinehook		@full screen (fullscreen.s) draws from its own copies of
 	ldr r3,=full_line_hook		@the OAM (fs_oamsnap) and only needs OB_START: no list
 	cmp r12,r3
@@ -3119,10 +3130,7 @@ ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = sou
 	bne 2b
 4:	strb r6,[r2,#OB_N]
 5:	ldmfd sp!,{r1,r3-r7}
-9:	mov r0,#1
-	strb_ r0,gboamdirty
-	ldr_ r0,gb_oam_buffer_writing
-	b_long after_upload_sprites_early
+	bx lr
 
 upload_sprites_early:
 	@donkey kong land, beavis and butthead, etc upload sprites early (before vblank time)
@@ -6371,7 +6379,7 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
 #define OBJL_LEAD 2
 #endif
  OBJL_K		= OBJL_LEAD
- OL_MODE	= 0		@0 learning, 1 tracking, 2 waiting
+ OL_MODE	= 0		@0 learning, 1 tracking, 2 waiting, 3 bands (objl_band)
  OL_SKIP	= 1		@the next frame is not sampled (every other frame is)
  OL_FIRST	= 2		@first of the 3 sprites tracked
  OL_VALID	= 3		@samples of this frame start at line 0
@@ -6396,11 +6404,59 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
  TAB_SIZE	= 153*TAB_ROW
  OL_SIZE	= OL_TAB + 2*TAB_SIZE
  OBJL_WAIT	= 120
- OBJL_LEARN_ON	= 0xE51FF004	@ldr pc,[pc,#-4]: objl_learning -> objl_learn_W
- OBJL_LEARN_OFF	= 0xE1A0F00E	@mov pc,lr
+ OBJL_LEARN_ON	= 0xE59FF004	@ldr pc,[pc,#4]: objl_learning -> objl_learn_W
+ OBJL_LEARN_OFF	= 0xE35200A0	@cmp r2,#0xA0
 
 	.pushsection .text
-objl_learn_W:	@end of OAM_W while learning: note the sprites written while lines are drawn.
+objl_learn_W:	@OAM_W while learning or in band mode, instead of its store. in: r0=value, r1=the
+	@writing buffer, r2=OAM offset
+	cmp r2,#0xA0
+	bxhs lr
+	ldrb_ r12,scanline		@outside lines 1-142 (VBlank: most writes) or with the LCD
+	sub r12,r12,#1			@off: just the store
+	cmp r12,#142
+	strhsb r0,[r1,r2]
+	bxhs lr
+	tst cycles,#CYC_LCD_ENABLED
+	streqb r0,[r1,r2]
+	bxeq lr
+	stmfd sp!,{r0-r2,lr}
+	ldr r1,=objl_state
+	ldrb r1,[r1,#OL_MODE]
+	cmp r1,#3
+	bleq objl_band			@band mode: the OAM before this write, for the lines above
+	ldmia sp,{r0-r2}
+	bl objl_note
+	ldmfd sp!,{r0-r2,lr}
+	strb r0,[r1,r2]
+	bx lr
+
+objl_band:	@band mode (Test Drive Off-Road 3: it sets the priority bit of its trucks' sprites
+	@at lines 108-113, behind the status bar; Satoru showed the frame's last OAM, so the
+	@trucks hid behind the track all over the screen): the first OAM write during the lines
+	@of a frame puts the sprites of the OAM before it, on the lines above, in a band (ob_dma),
+	@as a DMA there would. r0-r2,r12=?
+	ldrb_ r0,scanline
+	cmp r0,#143
+	bxhs lr
+	cmp r0,#1
+	bxlo lr
+	tst cycles,#CYC_LCD_ENABLED
+	bxeq lr
+	ldr r2,=oband_state
+	ldrb r1,[r2,#OB_FIRST]
+	cmp r1,#0
+	bxne lr				@this frame has its band (or DMA bands)
+	mov r1,#1			@a band from line 0 (the 40 hidden from line 1 on), as
+	strb r1,[r2,#OB_FIRST]		@ob_dma after a DMA in VBlank
+	mov r1,#0
+	strb r1,[r2,#OB_START]
+	ldr r1,=OBJL_LEARN_OFF		@the frame's other writes go straight to the OAM; ob_frame
+	ldr r12,=objl_learning		@hooks the next frame's again
+	str r1,[r12]
+	b_long ob_collect
+
+objl_note:	@objl_learn_W: note the sprites written while lines are drawn.
 	@in: r0=value, r2=OAM offset. r1=?
 	ldrb_ r1,scanline
 	cmp r1,#143
@@ -6660,7 +6716,19 @@ objl_wait:	@stop learning or tracking for a while. in: r0=frame, r9=objl_state
 
 ob_frame:	@line 144, as the OAM buffers swap: the frame's sprite bands go to the screen copy,
 	@the next frame starts without. r0-r2,r12=?
-	ldr r2,=oband_state
+	ldr r0,=objl_state		@band mode: hook the OAM writes again (objl_band unhooks them
+	ldrb r0,[r0,#OL_MODE]		@after its band), not in full screen (its EWRAM is the back
+	cmp r0,#3			@buffer there)
+	bne 1f
+	ldr_ r0,scanlinehook
+	ldr r1,=full_line_hook
+	cmp r0,r1
+	ldrne r1,=fs_idle_hook
+	cmpne r0,r1
+	ldrne r0,=OBJL_LEARN_ON
+	ldrne r1,=objl_learning
+	strne r0,[r1]
+1:	ldr r2,=oband_state
 	mov r1,#0			@the next frame's OAM from VBlank: not yet
 	strb r1,[r2,#OB_VBL]
 	ldrb r0,[r2,#OB_FIRST]
@@ -6751,6 +6819,8 @@ display_sprites_lines:	@vblank: GB sprites, then the per-line ones of the frame 
 	cmp r0,#1
 	beq objl_show
 	ldr_ r1,frame
+	cmp r0,#3
+	beq 8f
 	cmp r0,#0
 	bne 2f
 	ldr r0,[r9,#OL_LEARNF]		@learning: a frame with writes during lines has ended?
@@ -6780,8 +6850,26 @@ display_sprites_lines:	@vblank: GB sprites, then the per-line ones of the frame 
 	ldr r12,=default_scanlinehook
 	cmp r0,r12
 	beq 3f
-1:	mov r0,r1
+1:	cmp r3,#3			@more than 3 sprites: band mode (objl_band), the hook stays on
+	blo 7f
+	mov r0,#3
+	strb r0,[r9,#OL_MODE]
+	b objl_show
+7:	mov r0,r1
 	bl objl_wait
+	b objl_show
+8:	ldr r0,[r9,#OL_LEARNF]		@band mode: learn again after OBJL_WAIT frames without
+	sub r0,r1,r0			@writes during the lines
+	cmp r0,#OBJL_WAIT
+	blo objl_show
+	mov r0,#0
+	strb r0,[r9,#OL_MODE]
+	strb r0,[r9,#OL_DONE]
+	mvn r0,#0
+	str r0,[r9,#OL_LEARNF]
+	ldr r0,=OBJL_LEARN_ON		@(objl_band may have unhooked them)
+	ldr r1,=objl_learning
+	str r0,[r1]
 	b objl_show
 3:	cmp r2,#37
 	movhi r2,#37
@@ -7807,14 +7895,13 @@ OAM_W_fresh:
 	mov r1,#2
 	strb_ r1,gboamdirty
 	ldr_ r1,gb_oam_buffer_writing
-	@do not write out of bounds
-	cmp r2,#0xA0
-	strltb r0,[r1,r2]
 objl_learning:
-	mov pc,lr		@while learning per-line sprites: ldr pc,objl_learn_lit (OBJL_LEARN_ON)
+	cmp r2,#0xA0		@do not write out of bounds. While learning per-line sprites (or
+	strltb r0,[r1,r2]	@in band mode): ldr pc,objl_learn_lit (OBJL_LEARN_ON), which stores
+	mov pc,lr
 objl_learn_lit:	.word objl_learn_W
-	.if objl_learn_lit - objl_learning - 4
-	.error "OBJL_LEARN_ON loads the word after objl_learning"
+	.if objl_learn_lit - objl_learning - 12
+	.error "OBJL_LEARN_ON loads the word 12 bytes after objl_learning"
 	.endif
 
 objl_scanline:	@scanline hook while tracking per-line sprites: the tracked sprites' OAM
