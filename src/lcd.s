@@ -2998,6 +2998,9 @@ FF46_W_wait_done:
 	movge r0,#0
 	cmp r0,#0
 	bne_long ob_dma			@during the lines: sprite bands, or uploaded early
+	ldr r2,=oband_state		@in VBlank (or with the LCD off): the OAM the next frame's
+	mov r12,#1			@lines show until its first DMA during the lines (ob_dma)
+	strb r12,[r2,#OB_VBL]
 2:
 	mov r0,#1
 	strb_ r0,gboamdirty
@@ -3069,8 +3072,15 @@ ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = sou
 	bne 1f
 	cmp r0,#100			@the first one in this frame, at line 100 or later: the next
 	bge upload_sprites_early	@frame's sprites, uploaded early (Donkey Kong Land)
-	strb r0,[r2,#OB_FIRST]		@lines before it show the frame's last OAM (and so did they
-	strb r0,[r2,#OB_START]		@in the frame before)
+	ldrb r12,[r2,#OB_VBL]		@with a DMA in VBlank (Chiki Chiki Machine Mou Race: its status
+	cmp r12,#0			@bar's sprites at lines 0-45, the race's from line 46) the
+	movne r12,#1			@lines before show that OAM: a band from line 0 (the 40 are
+	strneb r12,[r2,#OB_FIRST]	@hidden from line 1 on)
+	movne r12,#0
+	strneb r12,[r2,#OB_START]
+	bne 1f
+	strb r0,[r2,#OB_FIRST]		@else they show the frame's last OAM (and so did they in the
+	strb r0,[r2,#OB_START]		@frame before)
 	b 9f
 1:	stmfd sp!,{r1,r3-r7}
 	ldr_ r12,scanlinehook		@full screen (fullscreen.s) draws from its own copies of
@@ -6650,6 +6660,8 @@ objl_wait:	@stop learning or tracking for a while. in: r0=frame, r9=objl_state
 ob_frame:	@line 144, as the OAM buffers swap: the frame's sprite bands go to the screen copy,
 	@the next frame starts without. r0-r2,r12=?
 	ldr r2,=oband_state
+	mov r1,#0			@the next frame's OAM from VBlank: not yet
+	strb r1,[r2,#OB_VBL]
 	ldrb r0,[r2,#OB_FIRST]
 	ldrb r1,[r2,#OB_SFIRST]
 	orrs r1,r1,r0
@@ -6866,6 +6878,7 @@ objl_off:
 				@lines, 0 = none
  OB_START	= 1		@first line of the band of the current OAM
  OB_N		= 2		@band sprites of this frame
+ OB_VBL		= 3		@the OAM was loaded since line 144 (FF46_W)
  OB_SFIRST	= 4		@the frame on screen (ob_frame): OB_FIRST, OB_START, OB_N
  OB_SLAST	= 5
  OB_SN		= 6
