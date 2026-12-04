@@ -373,12 +373,45 @@ void ui5()
 	subui(5);
 }
 
+//The icon menu's hidden picture (R L R L R L R L): the Satoru logo in 3D (tools/menuicons/
+//make_logo3d.py), two 64x64 sprites in the tiles' place, gently bobbing, and a line below it,
+//until a key is pressed. The caller puts the tiles back (icons_load: their cells and palettes).
+extern const u8 logo3d_bin[], logo3dpal_bin[];
+static void logo3d(void)
+{
+	static const s8 bob[16] = { 0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0, -1, -1, -2, -1, -1 };
+	u16 *o = AGB_OAM16 + 96 * 4;
+	int t;
+	icons_take();
+	memcpy32(ICON_VRAM, logo3d_bin, 4096);
+	memcpy32((u16*)0x05000200 + 15 * 16, logo3dpal_bin, 32);
+	cls(1);
+	drawtext(16, "     Ad nova per vetera!", -1);
+	for (t = 0; ; t++)
+	{
+		u32 before = oldkey;
+		int y = 4 + bob[(t >> 3) & 15];
+		o[0] = y | 0x0400;		//64x64, semi-transparent as the tiles (the menu darkens the rest)
+		o[1] = 88 | 0xC000;
+		o[2] = ICON_CELL | 15 << 12;
+		o[4] = (y + 64) | 0x0400;
+		o[5] = 88 | 0xC000;
+		o[6] = (ICON_CELL + 64) | 15 << 12;
+		getmenuinput(0);
+		if (oldkey & ~before)
+		{
+			break;
+		}
+	}
+	icons_blank();
+}
 void ui()
 {
 	int key,soundvol,tm0cnt;
 	int mb=(u32)textstart<0x8000000;
 	int savesuccess=1;
 	int usefade=1;
+	int egg=0, pend=0;	//how much of R L R L R L R L has been pressed; frames until L or R closes
 
 	main_ui_selection = 0;
 	ui_border_visible |= 1;			//(the full screen is not set up again meanwhile)
@@ -448,8 +481,28 @@ void ui()
 	icons_draw(selected);
 	do {
 		int sel=selected;
+		int shoulder;
 		drawclock();
 		key=getmenuinput(0);
+		shoulder=key&(L_BTN+R_BTN);		//L or R closes the menu a third of a second later, unless
+		if((oldkey&(L_BTN+R_BTN))!=L_BTN+R_BTN) {	//the other follows: R L R L R L R L shows
+			key&=~(L_BTN+R_BTN);		//the hidden picture (L and R together: at once)
+			if(key) {
+				egg=pend=0;
+			} else if(shoulder) {
+				egg=shoulder==((egg&1)?L_BTN:R_BTN) ? egg+1 : shoulder==R_BTN;
+				pend=20;
+			}
+			if(egg==8) {
+				egg=pend=0;
+				logo3d();
+				drawui1();
+				icons_load(selected/TILES_PAGE);
+				icons_draw(selected);
+			} else if(pend && --pend==0) {
+				key=R_BTN;
+			}
+		}
 		if(key&RIGHT) sel=(sel+1)%grid_n;		//on to the next page after a row's last tile
 		if(key&LEFT) sel=(sel+grid_n-1)%grid_n;
 		if(key&(UP+DOWN)) {				//the tile above or below, if there is one
