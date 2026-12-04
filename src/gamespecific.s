@@ -888,6 +888,7 @@ hack_table:
 	.word hack_handsoftime		@hands of time (ue)
 	.word hack_konami3		@konami gb collection vol.3 (e)
 	.word hack_kokings		@knockout kings (ue)
+	.word hack_doki			@doki x doki sasete!! (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -917,6 +918,7 @@ hack_game_names:
 	.asciz "HANDSOFTIMEBWCE"	@024B: main loop polls four flags without HALT
 	.asciz "GB PACK 3"		@2132: frame wait with a bank switch and a call to bank $0F on every pass
 	.asciz "KOKINGS    AXKE"	@2058: waits for LY 144 with a VBK write on every pass
+	.asciz "DOKIDOKI"		@1809: waits for HRAM $FF94 to change, then for $FF93 to be 0
 	.byte 0
 	.align 2
 	
@@ -1208,6 +1210,56 @@ hack_cphlpoll:	@cp (hl) with the wait check (_BE_poll, io.s)
 	ldr r1,=_BE_poll
 	str r1,[r10,#0xBE*4]
 	b hack_done
+
+hack_doki:	@1809: push hl / ld hl,$FF94 / ld a,(hl) / cp (hl) / jr z,-3 / ld hl,$FF93 / ld a,(hl) /
+	@or a / jr nz,-4: waits for its interrupt to change $FF94, then to clear $FF93 (half its time).
+	@its two cp (hl) (180E, 1826: the same wait for $FF94) become $D3, cp (hl) with the wait check
+	@(_BE_poll); the ld a,(hl) (1814) becomes $EB
+	ldr_ r2,memmap_tbl+0
+	ldr r1,=0x1809
+	add r2,r2,r1
+	adr r3,.L_doki_bytes
+	mov r1,#0
+0:	ldrb r0,[r3,r1]
+	ldrb r12,[r2,r1]
+	cmp r0,r12
+	bne hack_done
+	add r1,r1,#1
+	cmp r1,#15
+	blo 0b
+	mov r0,#0xEB
+	ldr r1,=0x1814
+	bl _pokevram
+	ldr r1,=_EB_doki
+	str r1,[r10,r0,lsl#2]
+	mov r0,#0xD3
+	ldr r1,=0x180E
+	bl _pokevram
+	ldr_ r2,memmap_tbl+0		@1820: push af / push hl / ld hl,$FF94 / ld a,(hl) / cp (hl) / jr z,-3
+	ldr r1,=0x1826
+	add r2,r2,r1
+	ldrb r0,[r2]
+	ldrb r1,[r2,#1]
+	cmp r0,#0xBE
+	cmpeq r1,#0x28
+	moveq r0,#0xD3
+	ldreq r1,=0x1826
+	bleq _pokevram
+	ldr r1,=_BE_poll
+	str r1,[r10,#0xD3*4]
+	b hack_done
+.L_doki_bytes:
+	.byte 0xE5,0x21,0x94,0xFF,0x7E,0xBE,0x28,0xFD,0x21,0x93,0xFF,0x7E,0xB7,0x20,0xFC
+	.align 2
+_EB_doki:	@ld a,(hl) of the $FF93 wait: while it reads not 0 from $FF93 the line ends
+	readmemHL
+	mov gb_a,r0,lsl#24
+	cmp r0,#0
+	beq 1f
+	ldr r1,=0xFF93
+	cmp addy,r1
+	andeq cycles,cycles,#CYC_MASK
+1:	fetch 8
 
 hack_heroes:	@2C8D: ld a,($C50D) \ or a \ jr z,+9 \ ...($C507)>=($C506) exits \ 2C9C: ld hl,$C509 \
 	@16-bit inc of $C509 (written only) \ jr 2C8D. Its interrupt sets $C50D and counts $C507:
