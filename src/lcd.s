@@ -6716,19 +6716,10 @@ objl_wait:	@stop learning or tracking for a while. in: r0=frame, r9=objl_state
 
 ob_frame:	@line 144, as the OAM buffers swap: the frame's sprite bands go to the screen copy,
 	@the next frame starts without. r0-r2,r12=?
-	ldr r0,=objl_state		@band mode: hook the OAM writes again (objl_band unhooks them
-	ldrb r0,[r0,#OL_MODE]		@after its band), not in full screen (its EWRAM is the back
-	cmp r0,#3			@buffer there)
-	bne 1f
-	ldr_ r0,scanlinehook
-	ldr r1,=full_line_hook
-	cmp r0,r1
-	ldrne r1,=fs_idle_hook
-	cmpne r0,r1
-	ldrne r0,=OBJL_LEARN_ON
-	ldrne r1,=objl_learning
-	strne r0,[r1]
-1:	ldr r2,=oband_state
+	ldr r0,=OBJL_LEARN_OFF		@the OAM writes of VBlank go straight to the OAM; line 0
+	ldr r1,=objl_learning		@(line0_work) hooks them again while learning or in band mode
+	str r0,[r1]
+	ldr r2,=oband_state
 	mov r1,#0			@the next frame's OAM from VBlank: not yet
 	strb r1,[r2,#OB_VBL]
 	ldrb r0,[r2,#OB_FIRST]

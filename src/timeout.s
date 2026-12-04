@@ -805,6 +805,24 @@ line0_work:	@from line0, every frame. r0,r1 = ?
 	movne r0,#0
 	mov r0,r0,lsr#5
 	strb_ r0,wy_met
+	@per-line sprites: the OAM writes go through objl_learn_W (lcd.s) only during the lines,
+	@while learning or in band mode (not in full screen); ob_frame unhooks them at line 144.
+	@VBlank, where most games write their sprites, costs nothing (Tomb Raider, Pang)
+	ldr r0,=objl_state
+	ldrb r0,[r0,#OL_MODE]
+	ldr r2,=OBJL_LEARN_OFF
+	cmp r0,#0
+	ldreq r2,=OBJL_LEARN_ON
+	cmp r0,#3
+	bne 0f
+	ldr_ r0,scanlinehook
+	ldr r1,=full_line_hook
+	cmp r0,r1
+	ldrne r1,=fs_idle_hook
+	cmpne r0,r1
+	ldrne r2,=OBJL_LEARN_ON
+0:	ldr r0,=objl_learning
+	str r2,[r0]
 	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
 	ldrb_ r1,autosave_wait		@frame_work (otherwise nothing to do)
 	cmp r0,#1
