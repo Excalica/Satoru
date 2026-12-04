@@ -889,6 +889,11 @@ hack_table:
 	.word hack_konami3		@konami gb collection vol.3 (e)
 	.word hack_kokings		@knockout kings (ue)
 	.word hack_doki			@doki x doki sasete!! (j)
+	.word hack_bmmax		@bomberman max: ain version (j)
+	.word hack_bmmax		@blue champion (u)
+	.word hack_bmmax		@hikari no yuusha (j)
+	.word hack_bmmax		@red challenger (u)
+	.word hack_bmmax		@yami no senshi (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -919,6 +924,11 @@ hack_game_names:
 	.asciz "GB PACK 3"		@2132: frame wait with a bank switch and a call to bank $0F on every pass
 	.asciz "KOKINGS    AXKE"	@2058: waits for LY 144 with a VBK write on every pass
 	.asciz "DOKIDOKI"		@1809: waits for HRAM $FF94 to change, then for $FF93 to be 0
+	.asciz "BMAX-PENTELBBPJ"	@frame wait that steps its random number on every pass (hack_bmmax)
+	.asciz "B-MAX-BLUE"
+	.asciz "B-MAXHIKARIA8BJ"
+	.asciz "B-MAX-RED"
+	.asciz "B-MAXYAMI"
 	.byte 0
 	.align 2
 	
@@ -1248,6 +1258,86 @@ hack_doki:	@1809: push hl / ld hl,$FF94 / ld a,(hl) / cp (hl) / jr z,-3 / ld hl,
 	ldr r1,=_BE_poll
 	str r1,[r10,#0xD3*4]
 	b hack_done
+hack_bmmax:	@Bomberman Max (5 versions): its frame wait L: call rng / ld a,($FF88) / and a / jr z,L
+	@steps its random number on every pass, 232 cycles (rng: push af/hl/bc, ($C1D3) += ($C1D6) + 7
+	@+ C + D + E, pop, ret): 360 passes a frame, 20 % of the game's time. Found by its bytes in
+	@bank 0 (its place differs per version); the and a becomes $EB (_EB_bmmax)
+	ldr_ r4,memmap_tbl+0
+	add r5,r4,#0x4000
+	sub r5,r5,#16
+	add r4,r4,#0x150
+0:	ldrb r0,[r4],#1
+	cmp r0,#0xCD
+	bne 1f
+	adr r2,.L_bmmax_loop
+	mov r1,#2
+2:	ldrb r0,[r2,r1]
+	ldrb r3,[r4,r1]
+	cmp r0,r3
+	bne 1f
+	add r1,r1,#1
+	cmp r1,#8
+	blo 2b
+	ldrb r0,[r4]			@the rng routine, also in bank 0
+	ldrb r1,[r4,#1]
+	orr r0,r0,r1,lsl#8
+	cmp r0,#0x3F00
+	bhs 1f
+	ldr_ r2,memmap_tbl+0
+	add r2,r2,r0
+	adr r3,.L_bmmax_rng
+	mov r1,#0
+3:	ldrb r0,[r3,r1]
+	ldrb r12,[r2,r1]
+	cmp r0,r12
+	bne 1f
+	add r1,r1,#1
+	cmp r1,#23
+	blo 3b
+	ldr_ r2,memmap_tbl+0
+	sub r1,r4,r2
+	add r1,r1,#5			@the and a
+	mov r0,#0xEB
+	bl _pokevram
+	ldr r1,=_EB_bmmax
+	str r1,[r10,r0,lsl#2]
+	b hack_done
+1:	cmp r4,r5
+	blo 0b
+	b hack_done
+.L_bmmax_loop:	@after the CD: rng lo, hi (any), then these from byte 2 on
+	.byte 0x00,0x00,0xFA,0x88,0xFF,0xA7,0x28,0xF7
+.L_bmmax_rng:
+	.byte 0xF5,0xE5,0xC5,0xFA,0xD3,0xC1,0x47,0xFA,0xD6,0xC1,0xC6,0x07,0x80,0x81,0x82,0x83
+	.byte 0xEA,0xD3,0xC1,0xC1,0xE1,0xF1,0xC9
+	.align 2
+_EB_bmmax:	@and a of the Bomberman Max frame wait (hack_bmmax). While A ($FF88) is 0 nothing but the
+	@line's end can end the loop: the passes that end within the line are done at once, each
+	@adding ($C1D6) + 7 + C + D + E to ($C1D3) as the rng does. Then the and a itself
+	opAND gb_a,0
+	bne 1f
+	mov r1,cycles,asr#4
+	cmp r1,#232
+	blt 1f
+	ldr r0,=282			@passes: x*282/65536 <= x/232
+	mul r1,r0,r1
+	movs r1,r1,lsr#16
+	beq 1f
+	ldr r2,=XGB_RAM-0xC000+0xC100
+	ldrb r0,[r2,#0xD6]
+	add r0,r0,#7
+	add r0,r0,gb_bc,lsr#16		@C (low byte)
+	add r0,r0,gb_de,lsr#16		@E
+	add r0,r0,gb_de,lsr#24		@D
+	mul r0,r1,r0
+	ldrb r12,[r2,#0xD3]
+	add r12,r12,r0
+	strb r12,[r2,#0xD3]
+	mov r0,#232
+	mul r0,r1,r0
+	sub cycles,cycles,r0,lsl#4
+1:	fetch 4
+	.ltorg
 .L_doki_bytes:
 	.byte 0xE5,0x21,0x94,0xFF,0x7E,0xBE,0x28,0xFD,0x21,0x93,0xFF,0x7E,0xB7,0x20,0xFC
 	.align 2
