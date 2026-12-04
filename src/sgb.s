@@ -37,8 +37,8 @@ _autoborderstate:
 	.word 0	@auto_border_reboot_frame
 	
 	.byte 0	@lineslow
-	.byte 0
-	.byte 0
+	.byte 0	@hblank_inline
+	.byte 0	@autoborder_wait
 	.byte 0
 	
  .align
@@ -147,8 +147,13 @@ sgb_reset:
 	
 	bl move_ui
 	bl_long update_ui_border_masks
-	mov r0,#255
-	str_ r0,auto_border_reboot_frame
+	ldrb_ r0,autoborder_wait	@dry run ends 255 frames on, or as autoborder_lookup listed the game
+	cmp r0,#255
+	mvneq r0,#0x80000000	@until the border is complete (it only comes after a key press)
+	beq 1f
+	movs r0,r0,lsl#3
+	moveq r0,#255
+1:	str_ r0,auto_border_reboot_frame
 	
 	@erase SGB packet for no reason
 	.if RESIZABLE

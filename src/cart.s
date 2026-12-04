@@ -225,6 +225,14 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldrb_ r0,request_gb_type_
 	cmp r0,#2
 	bne 0f
+	stmfd sp!,{r1,r3}
+	mov r0,r3
+	blx_long autoborder_lookup	@main.c: -1 not listed, 0 no SGB border (start as GBC), else the wait
+	ldmfd sp!,{r1,r3}
+	cmp r0,#0
+	beq 0f
+	movmi r0,#0
+	strb_ r0,autoborder_wait
 	
 	mov r0,#1
 	strb_ r0,autoborderstate
