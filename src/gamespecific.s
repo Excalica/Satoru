@@ -896,6 +896,7 @@ hack_table:
 	.word hack_bmmax		@hikari no yuusha (j)
 	.word hack_bmmax		@red challenger (u)
 	.word hack_bmmax		@yami no senshi (j)
+	.word hack_missile		@missile command (e) (cgb)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -933,6 +934,7 @@ hack_game_names:
 	.asciz "B-MAXHIKARIA8BJ"
 	.asciz "B-MAX-RED"
 	.asciz "B-MAXYAMI"
+	.asciz "MISSILE CMDALCP"	@3401: waits for bits of $C0C5 to clear with ld a,(nn) / and n / jr nz,-7 (hack_missile)
 	.byte 0
 	.align 2
 	
@@ -1283,6 +1285,61 @@ hack_doki:	@push hl / ld hl,$FFnn / ld a,(hl) / cp (hl) / jr z,-3 / ld hl,$FFmm 
 	mov r0,#0xD3
 	bl _pokevram
 	b hack_done
+hack_missile:	@Missile Command (E) (CGB): "L: ld a,($C0C5) / and n / jr nz,L" (0326, 05A2, 3401, 3412...),
+	@waits for its interrupt to clear a bit; no HALT, half of the game's time between levels (88 %
+	@of full speed there). Each and n of these loops in bank 0 becomes $EB (_EB_andwait), the one
+	@of the wait for bit 3 to be set $D3 (_D3_andwait)
+	ldr_ r4,memmap_tbl+0
+	add r5,r4,#0x4000
+	sub r5,r5,#16
+	add r4,r4,#0x150
+0:	ldrb r0,[r4],#1
+	cmp r0,#0xFA
+	bne 1f
+	ldrb r0,[r4]
+	ldrb r1,[r4,#1]
+	cmp r0,#0xC5
+	cmpeq r1,#0xC0
+	ldreqb r0,[r4,#2]
+	cmpeq r0,#0xE6
+	bne 1f
+	ldrb r0,[r4,#4]
+	ldrb r1,[r4,#5]
+	cmp r0,#0x20			@jr nz,L
+	cmpeq r1,#0xF9
+	moveq r0,#0xEB
+	beq 2f
+	cmp r0,#0x28			@3408: jr z,33EF, where ld a,($C0C5) / and 4 / jr 3408 is all there is:
+	cmpeq r1,#0xE0			@the wait for bit 3 to be set (half of the time between levels)
+	bne 1f
+	mov r0,#0xD3
+2:	ldr_ r2,memmap_tbl+0
+	sub r1,r4,r2
+	add r1,r1,#2
+	bl _pokevram
+	ldr r1,=_EB_andwait
+	str r1,[r10,#0xEB*4]
+	ldr r1,=_D3_andwait
+	str r1,[r10,#0xD3*4]
+1:	cmp r4,r5
+	blo 0b
+	b hack_done
+_D3_andwait:	@and n of the wait for a bit to be set (hack_missile): the line ends while the result is 0
+	ldrb r0,[gb_pc],#1
+	mov gb_flg,#PSR_h
+	ands gb_a,gb_a,r0,lsl#24
+	orreq gb_flg,gb_flg,#PSR_Z
+	andeq cycles,cycles,#CYC_MASK
+	fetch 8
+_EB_andwait:	@and n of "L: ld a,(nn) / and n / jr nz,L" (hack_missile): while the result is not 0
+	@nothing but an interrupt can change it: the line ends
+	ldrb r0,[gb_pc],#1
+	mov gb_flg,#PSR_h
+	ands gb_a,gb_a,r0,lsl#24
+	orreq gb_flg,gb_flg,#PSR_Z
+	andne cycles,cycles,#CYC_MASK
+	fetch 8
+	.ltorg
 hack_bmmax:	@Bomberman Max (5 versions): its frame wait L: call rng / ld a,($FF88) / and a / jr z,L
 	@steps its random number on every pass, 232 cycles (rng: push af/hl/bc, ($C1D3) += ($C1D6) + 7
 	@+ C + D + E, pop, ret): 360 passes a frame, 20 % of the game's time. Found by its bytes in
