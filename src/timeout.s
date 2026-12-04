@@ -435,14 +435,23 @@ hblank_split_now:	@from FF41_W_: HBlank STAT turned on during a visible line. r1
 	str_ r0,scanline_oam_position
 	bx lr
 
-serial_internal:	@from checkTimerIRQ: a transfer on the internal clock ends this line
+serial_internal:	@from checkTimerIRQ: a transfer on the internal clock is running
+	@8 bits at 8192 Hz take 4096 cycles, some 9 lines: count 8 line ends in bits 2-4 of stctrl
+	@(read as 1, _FF02R; cleared by _FF02W). A game that starts the transfer and then clears
+	@its "done" flag before it waits must not get the interrupt on the same line (Shin Nihon
+	@Pro Wrestling Tokon Sanjushi hung at its logo after Start)
+	ldrb_ r0,stctrl
+	add r0,r0,#0x04
+	tst r0,#0x20
+	streqb_ r0,stctrl
+	ldreq pc,=checkMasterIRQDelayed
 	ldrb_ r1,gb_if		@IRQ flags
 	orr r1,r1,#8		@8=Serial
 	strb_ r1,gb_if
 	mov r0,#0xFF		@no GB attached: 1s were shifted in
 	strb_ r0,serialdata
 	ldrb_ r0,stctrl
-	and r0,r0,#0x7F		@Clear Serial Transfer flag.
+	and r0,r0,#0x43		@Clear Serial Transfer flag (and the line count).
 	strb_ r0,stctrl
 	ldr pc,=checkMasterIRQDelayed
 
