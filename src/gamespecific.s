@@ -1761,6 +1761,8 @@ hack_mul16:	@every game (from hack_done): the 16x16 multiply loop "L: sla e / rl
 	ldr r8,=0x01010101
 	mov r9,r8,lsl#7			@0x80808080
 	ldr r11,=0xB8B8B8B8		@(hack_vramchk, the same pass)
+	ldr r12,=0x0B0B0B0B		@(hack_delay, the same pass; kept at [sp] for hack_vramchk)
+	str r12,[sp,#-4]!
 0:	ldr r0,[r4],#4			@four bytes at a time: any $CB among them?
 	eor r0,r0,r7
 	sub r1,r0,r8
@@ -1788,7 +1790,13 @@ hack_mul16:	@every game (from hack_done): the 16x16 multiply loop "L: sla e / rl
 2:	add r3,r3,#1
 	cmp r3,r4
 	blo 4b
-3:	ldr r0,[r4,#-4]			@any $B8 among them? (hack_vramchk)
+3:	ldr r0,[r4,#-4]			@any $0B among them? (hack_delay; r0, r12 kept)
+	eor r2,r0,r12
+	sub r1,r2,r8
+	bic r1,r1,r2
+	tst r1,r9
+	blne hack_delay
+					@any $B8 among them? (hack_vramchk)
 	eor r0,r0,r11
 	sub r1,r0,r8
 	bic r1,r1,r0
@@ -1796,10 +1804,79 @@ hack_mul16:	@every game (from hack_done): the 16x16 multiply loop "L: sla e / rl
 	blne hack_vramchk
 	cmp r4,r5
 	blo 0b
+	add sp,sp,#4
 	b hack_unsupported_game
 .L_mul16_bytes:
 	.byte 0xCB,0x23,0xCB,0x12,0x30,0x01,0x09,0x29,0x3D,0x20,0xF5
 	.align 2
+hack_delay:	@every game (from hack_mul16, the four bytes before r4): the delay loop "L: dec bc / ld a,b /
+	@or c / jr nz,L" (or ld a,c / or b) in bank 0, in about one ROM in eight (R-Type DX waits
+	@10000 passes at a time between its screens and ran at 83 % there): its dec bc becomes $F4
+	@(_F4_delay), unless a game's own hack has taken $F4. r1-r3 = ?
+	stmfd sp!,{r0,r12,lr}
+	ldr r0,[r10,#0xF4*4]
+	ldr r1,=_lockup
+	ldr r2,=_F4_delay
+	cmp r0,r1
+	cmpne r0,r2
+	ldmnefd sp!,{r0,r12,pc}
+	sub r3,r4,#4
+1:	ldrb r0,[r3]
+	cmp r0,#0x0B
+	bne 2f
+	ldrb r0,[r3,#1]
+	ldrb r1,[r3,#2]
+	cmp r0,#0x78
+	cmpeq r1,#0xB1
+	beq 3f
+	cmp r0,#0x79
+	cmpeq r1,#0xB0
+	bne 2f
+3:	ldrb r0,[r3,#3]
+	ldrb r1,[r3,#4]
+	cmp r0,#0x20
+	cmpeq r1,#0xFB
+	bne 2f
+	ldr_ r2,memmap_tbl+0
+	sub r1,r3,r2
+	mov r0,#0xF4
+	bl _pokevram
+	ldr r1,=_F4_delay
+	str r1,[r10,#0xF4*4]
+2:	add r3,r3,#1
+	cmp r3,r4
+	blo 1b
+	ldmfd sp!,{r0,r12,pc}
+_F4_delay:	@the dec bc at the head of "L: dec bc / ld a,b / or c / jr nz,L" (hack_delay): the passes
+	@that end within the line at once; 28 cycles a pass, 4 less for the last
+	movs r0,gb_bc,lsr#16		@passes to go (0: 65536)
+	moveq r0,#0x10000
+	movs r1,cycles,asr#CYC_SHIFT	@cycles left in the line
+	movmi r1,#0
+	ldr r2,=2340			@k = left/28 (rounded down), 1 <= k <= passes
+	mul r1,r2,r1
+	mov r1,r1,lsr#16
+	cmp r1,r0
+	movhi r1,r0
+	cmp r1,#0
+	beq 7f
+	rsb r2,r1,r1,lsl#3		@28k
+	sub cycles,cycles,r2,lsl#(CYC_SHIFT+2)
+	subs r0,r0,r1
+	mov r2,gb_bc,lsl#16
+	mov r2,r2,lsr#16
+	orr gb_bc,r2,r0,lsl#16
+	orr r1,r0,r0,lsr#8		@A = B | C
+	mov gb_a,r1,lsl#24
+	movne gb_flg,#0			@passes left: back to L at the next line
+	subne gb_pc,gb_pc,#1
+	moveq gb_flg,#PSR_Z		@out of the loop: or gave Z, the jr was not taken
+	addeq gb_pc,gb_pc,#4
+	addeq cycles,cycles,#4*CYCLE
+	fetch 0
+7:	sub gb_bc,gb_bc,#0x10000	@the pass across the line's end is run as it is (its dec bc here,
+	fetch 8				@the rest interpreted), so interrupts come at the same instruction
+	.ltorg
 hack_vramchk:	@every game (from hack_mul16, the four bytes before r4): a VRAM write in HBlank checked by
 	@"ld a,(nn) / cp b / jr z|nc,ok / ldh a,($41) / and 3 / cp 2 / jr nz,-8" (b = LY or LY-1, (nn) =
 	@the LY saved before the write) and redone after the next mode 2 when the check fails: 4x4 World
@@ -1839,6 +1916,7 @@ hack_vramchk:	@every game (from hack_mul16, the four bytes before r4): a VRAM wr
 2:	add r3,r3,#1
 	cmp r3,r4
 	blo 1b
+	ldr r12,[sp]			@hack_mul16's $0B pattern (its loop keeps it in r12)
 	bx lr
 .L_vramchk_bytes:
 	.byte 0xF0,0x41,0xE6,0x03,0xFE,0x02,0x20,0xF8
