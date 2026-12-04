@@ -3942,8 +3942,9 @@ after_wait:
 	mov r0,#0
 	strb_ r0,vblank_happened
 1:
-	@ensure that GBA vblank is enabled when this function exits
-	bl reenable_gba_vblank
+	@ensure that GBA vblank is enabled when this function exits (bl_long: a bl from .vram1 reaches
+	@only 32 MB, to 0x0800F900 from here; the ROM code in front of all.o grows past that)
+	bl_long reenable_gba_vblank
 	ldmfd sp!,{r0-r12,pc}
 
 @no_swap:
