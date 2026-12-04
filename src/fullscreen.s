@@ -321,6 +321,10 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	addgt r2,r2,#1
 	strgt r2,[r12,#FS_BASE]
 4:
+	ldrb_ r2,sgb_mask		@SGB screen freeze (MASK_EN 1): the picture stays as it is,
+	cmp r2,#1			@as in the normal screen (consume_dirty_tiles, display_bg).
+	moveq r0,#1			@Madden '95 changes tiles and maps under it and sends the new
+	beq 8f				@palettes and attributes last: old colours, half-drawn screens
 	ldr r2,[r12,#FS_READY]		@(FS_SYNC) the last frame drawn is not on screen yet: not
 	cmp r2,#0			@this one
 	movne r0,#1
