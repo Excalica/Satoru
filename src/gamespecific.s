@@ -1760,6 +1760,7 @@ hack_mul16:	@every game (from hack_done): the 16x16 multiply loop "L: sla e / rl
 	ldr r7,=0xCBCBCBCB
 	ldr r8,=0x01010101
 	mov r9,r8,lsl#7			@0x80808080
+	ldr r11,=0xB8B8B8B8		@(hack_vramchk, the same pass)
 0:	ldr r0,[r4],#4			@four bytes at a time: any $CB among them?
 	eor r0,r0,r7
 	sub r1,r0,r8
@@ -1787,11 +1788,60 @@ hack_mul16:	@every game (from hack_done): the 16x16 multiply loop "L: sla e / rl
 2:	add r3,r3,#1
 	cmp r3,r4
 	blo 4b
-3:	cmp r4,r5
+3:	ldr r0,[r4,#-4]			@any $B8 among them? (hack_vramchk)
+	eor r0,r0,r11
+	sub r1,r0,r8
+	bic r1,r1,r0
+	tst r1,r9
+	blne hack_vramchk
+	cmp r4,r5
 	blo 0b
 	b hack_unsupported_game
 .L_mul16_bytes:
 	.byte 0xCB,0x23,0xCB,0x12,0x30,0x01,0x09,0x29,0x3D,0x20,0xF5
+	.align 2
+hack_vramchk:	@every game (from hack_mul16, the four bytes before r4): a VRAM write in HBlank checked by
+	@"ld a,(nn) / cp b / jr z|nc,ok / ldh a,($41) / and 3 / cp 2 / jr nz,-8" (b = LY or LY-1, (nn) =
+	@the LY saved before the write) and redone after the next mode 2 when the check fails: 4x4 World
+	@Trophy, Test Drive 6 and Off-Road 3, Tiger Woods 2000, Cyber Tiger, RoboCop vs The Terminator,
+	@Shaq Fu, Star Trek 25th Anniversary... It needs LY to have moved on when it reads it, which
+	@happens on the GB only on lines where sprites or SCX make mode 3 longer; with Satoru's fixed
+	@mode 3 the check fails on every line and the game repeats the write for good (4x4 World
+	@Trophy: black screen before a race). Satoru's VRAM writes always land: the jr becomes a jr
+	@that is always taken. r3, r0-r2, r12 = ?
+	sub r3,r4,#4
+1:	ldrb r0,[r3]
+	cmp r0,#0xB8			@cp b
+	bne 2f
+	ldrb r0,[r3,#-3]
+	cmp r0,#0xFA			@ld a,(nn)
+	ldreqb r0,[r3,#1]
+	cmpeq r0,#0x28			@jr z
+	cmpne r0,#0x30			@jr nc (Cyber Tiger)
+	bne 2f
+	mov r12,#0
+4:	add r0,r3,r12
+	ldrb r0,[r0,#3]
+	adr r2,.L_vramchk_bytes
+	ldrb r2,[r2,r12]
+	cmp r0,r2
+	bne 2f
+	add r12,r12,#1
+	cmp r12,#8
+	blo 4b
+	ldr_ r2,memmap_tbl+0
+	sub r1,r3,r2
+	add r1,r1,#1
+	mov r0,#0x18			@jr
+	str lr,[sp,#-4]!
+	bl _pokevram
+	ldr lr,[sp],#4
+2:	add r3,r3,#1
+	cmp r3,r4
+	blo 1b
+	bx lr
+.L_vramchk_bytes:
+	.byte 0xF0,0x41,0xE6,0x03,0xFE,0x02,0x20,0xF8
 	.align 2
 _ED_mul16:	@the sla e at the head of "L: sla e / rl d / jr nc,+1 / add hl,bc / add hl,hl / dec a / jr nz,L"
 	@(hack_done): the passes that end within the line are done at once, k at a time (k <= 16):
