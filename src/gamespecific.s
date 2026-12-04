@@ -889,6 +889,8 @@ hack_table:
 	.word hack_konami3		@konami gb collection vol.3 (e)
 	.word hack_kokings		@knockout kings (ue)
 	.word hack_doki			@doki x doki sasete!! (j)
+	.word hack_doki			@bouken! dondoko-tou (j)
+	.word hack_doki			@sylvanian families 3 (j)
 	.word hack_bmmax		@bomberman max: ain version (j)
 	.word hack_bmmax		@blue champion (u)
 	.word hack_bmmax		@hikari no yuusha (j)
@@ -924,6 +926,8 @@ hack_game_names:
 	.asciz "GB PACK 3"		@2132: frame wait with a bank switch and a call to bank $0F on every pass
 	.asciz "KOKINGS    AXKE"	@2058: waits for LY 144 with a VBK write on every pass
 	.asciz "DOKIDOKI"		@1809: waits for HRAM $FF94 to change, then for $FF93 to be 0
+	.asciz "DONDOKO"		@19A4: the same wait ($FF9A, $FF99; hack_doki)
+	.asciz "SYLVA3"			@1930
 	.asciz "BMAX-PENTELBBPJ"	@frame wait that steps its random number on every pass (hack_bmmax)
 	.asciz "B-MAX-BLUE"
 	.asciz "B-MAXHIKARIA8BJ"
@@ -1221,42 +1225,63 @@ hack_cphlpoll:	@cp (hl) with the wait check (_BE_poll, io.s)
 	str r1,[r10,#0xBE*4]
 	b hack_done
 
-hack_doki:	@1809: push hl / ld hl,$FF94 / ld a,(hl) / cp (hl) / jr z,-3 / ld hl,$FF93 / ld a,(hl) /
-	@or a / jr nz,-4: waits for its interrupt to change $FF94, then to clear $FF93 (half its time).
-	@its two cp (hl) (180E, 1826: the same wait for $FF94) become $D3, cp (hl) with the wait check
-	@(_BE_poll); the ld a,(hl) (1814) becomes $EB
+hack_doki:	@push hl / ld hl,$FFnn / ld a,(hl) / cp (hl) / jr z,-3 / ld hl,$FFmm / ld a,(hl) / or a /
+	@jr nz,-4 in bank 0 (Doki x Doki 1809, Dondoko-tou 19A4, Sylvanian Families 3 1930): waits for
+	@its interrupt to change $FFnn, then to clear $FFmm. cp (hl) becomes $D3, cp (hl) with the wait
+	@check (_BE_poll), as does the cp (hl) of the same $FFnn wait that follows (push af / push hl /
+	@ld hl,$FFnn ...); the $FFmm wait is left to the wait finder. Hamster Club, Sylvania Family 2
+	@and Shounen Soccer have the same code but run 1-3% slower with it
 	ldr_ r2,memmap_tbl+0
-	ldr r1,=0x1809
-	add r2,r2,r1
+	add r2,r2,#0x100
 	adr r3,.L_doki_bytes
-	mov r1,#0
-0:	ldrb r0,[r3,r1]
-	ldrb r12,[r2,r1]
-	cmp r0,r12
-	bne hack_done
+0:	mov r1,#0
+1:	ldrb r0,[r3,r1]
+	cmp r0,#0			@0: any byte
+	ldrneb r12,[r2,r1]
+	cmpne r0,r12
+	bne 2f
 	add r1,r1,#1
 	cmp r1,#15
+	blo 1b
+	b 3f
+2:	add r2,r2,#1
+	ldr_ r0,memmap_tbl+0
+	sub r0,r2,r0
+	cmp r0,#0x3F00
 	blo 0b
-	mov r0,#0xEB
-	ldr r1,=0x1814
-	bl _pokevram
-	ldr r1,=_EB_doki
-	str r1,[r10,r0,lsl#2]
+	b hack_done
+3:	ldr_ r0,memmap_tbl+0
+	sub r3,r2,r0			@GB address of the loop
 	mov r0,#0xD3
-	ldr r1,=0x180E
+	add r1,r3,#5
 	bl _pokevram
-	ldr_ r2,memmap_tbl+0		@1820: push af / push hl / ld hl,$FF94 / ld a,(hl) / cp (hl) / jr z,-3
-	ldr r1,=0x1826
-	add r2,r2,r1
-	ldrb r0,[r2]
-	ldrb r1,[r2,#1]
-	cmp r0,#0xBE
-	cmpeq r1,#0x28
-	moveq r0,#0xD3
-	ldreq r1,=0x1826
-	bleq _pokevram
 	ldr r1,=_BE_poll
 	str r1,[r10,#0xD3*4]
+	ldr_ r2,memmap_tbl+0
+	add r2,r2,r3
+	ldrb r12,[r2,#2]		@nn
+	mov r1,#15
+4:	add r0,r2,r1			@F5 E5 21 nn FF 7E BE 28
+	ldrb r0,[r0,#3]
+	cmp r0,r12
+	addeq r0,r2,r1
+	ldreqb r0,[r0,#2]
+	cmpeq r0,#0x21
+	addeq r0,r2,r1
+	ldreqb r0,[r0,#6]
+	cmpeq r0,#0xBE
+	addeq r0,r2,r1
+	ldreqb r0,[r0,#7]
+	cmpeq r0,#0x28
+	beq 5f
+	add r1,r1,#1
+	cmp r1,#0x28
+	blo 4b
+	b hack_done
+5:	add r1,r1,r3
+	add r1,r1,#6
+	mov r0,#0xD3
+	bl _pokevram
 	b hack_done
 hack_bmmax:	@Bomberman Max (5 versions): its frame wait L: call rng / ld a,($FF88) / and a / jr z,L
 	@steps its random number on every pass, 232 cycles (rng: push af/hl/bc, ($C1D3) += ($C1D6) + 7
@@ -1339,17 +1364,8 @@ _EB_bmmax:	@and a of the Bomberman Max frame wait (hack_bmmax). While A ($FF88) 
 1:	fetch 4
 	.ltorg
 .L_doki_bytes:
-	.byte 0xE5,0x21,0x94,0xFF,0x7E,0xBE,0x28,0xFD,0x21,0x93,0xFF,0x7E,0xB7,0x20,0xFC
+	.byte 0xE5,0x21,0,0xFF,0x7E,0xBE,0x28,0xFD,0x21,0,0xFF,0x7E,0xB7,0x20,0xFC
 	.align 2
-_EB_doki:	@ld a,(hl) of the $FF93 wait: while it reads not 0 from $FF93 the line ends
-	readmemHL
-	mov gb_a,r0,lsl#24
-	cmp r0,#0
-	beq 1f
-	ldr r1,=0xFF93
-	cmp addy,r1
-	andeq cycles,cycles,#CYC_MASK
-1:	fetch 8
 
 hack_heroes:	@2C8D: ld a,($C50D) \ or a \ jr z,+9 \ ...($C507)>=($C506) exits \ 2C9C: ld hl,$C509 \
 	@16-bit inc of $C509 (written only) \ jr 2C8D. Its interrupt sets $C50D and counts $C507:
