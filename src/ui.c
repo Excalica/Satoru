@@ -754,6 +754,14 @@ static void tile_cols(int first, int *col)
 	}
 }
 
+void draw_menu_header(void)	//the menus' first line (drawui1, the ROM menu's drawmenu in main.c)
+{
+	strcpy(str, EMUNAME " " VERSION);
+	strcat(str, L->on);
+	strcat(str, hostname[(u32)gbaversion]);
+	drawtext(0, str, -1);
+}
+
 void drawui1()	//the icon menu's text: the header, the names of the page's tiles, the page
 {
 	int i, page;
@@ -763,10 +771,7 @@ void drawui1()	//the icon menu's text: the header, the names of the page's tiles
 		return;
 	}
 	page = main_ui_selection / TILES_PAGE;
-	strcpy(str, EMUNAME " " VERSION);
-	strcat(str, L->on);
-	strcat(str, hostname[(u32)gbaversion]);
-	drawtext(0, str, -1);
+	draw_menu_header();
 	for (i = 0; i < TILES_PAGE; i += 4)		//a row of names as one line of text (it reaches
 	{						//the screen also while the page scrolls in)
 		int k, col[4];

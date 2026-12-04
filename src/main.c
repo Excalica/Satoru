@@ -765,7 +765,7 @@ void rommenu(void)
 				move_ui_wait();
 			}
 			waitframe();
-			setdarkness(7);			//Lighten screen
+			setdarkness(16);		//black behind the list, as behind the in-game menu
 		}
 		do {
 			key=getinput();
@@ -810,6 +810,7 @@ void rommenu(void)
 	if(autostate)quickload();
 #endif
 	setdarkness(0);
+	loadfont();	//the glyphs the ROM menu's logo took
 	cls(3);	//no menu text left in the UI map: started as a plugin (Pogoshell path), the SRAM and
 		//load messages stayed there and showed as marks on the top lines (EZ-Flash Omega DE, SuperChis)
 	make_ui_invisible();
@@ -914,50 +915,78 @@ char *getcartname(u8 *rom_base)
 }
 
 //returns options for selected rom
+//The ROM menu, in the in-game menu's style (#176): the header line, the title in the highlight
+//colour, a page of names with the marker, and the page number under them like the icon menu's
+#define ROMS_PAGE 14
+static void drawmenu_page(int page, int pages)
+{
+	char t[8];
+	int n = 0, i, col;
+	t[n++] = '<';
+	if (page + 1 >= 10) t[n++] = '0' + (page + 1) / 10;
+	t[n++] = '0' + (page + 1) % 10;
+	t[n++] = '/';
+	if (pages >= 10) t[n++] = '0' + pages / 10;
+	t[n++] = '0' + pages % 10;
+	t[n++] = '>';
+	col = (30 - n) / 2;
+	for (i = 0; i < n; i++)
+		drawtile(19, col + i, t[i], t[i] >= '0' && t[i] <= '9' && i < n / 2 ? 1 : 0);
+}
+
+//The logo small, top right: 3x5 blocks of its two blues, like the in-game menu's S. Two glyphs
+//that no name on the page uses carry the blocks (rommenu's loadfont() brings them back)
+static void menu_logo(int first, int n)
+{
+	static const char cand[] = "#$%[]_@^=<>;:?!*+/";
+	static const u8 shape[15] = { 1,1,1, 1,0,0, 1,1,1, 0,0,2, 2,2,2 };
+	char g[2];
+	int k = 0, i, j, r;
+	for (i = 0; cand[i] && k < 2; i++)
+	{
+		for (j = 0; j < n; j++)
+			if (strchr(getcartname(findrom(first + j)), cand[i]))
+				break;
+		if (j == n)
+			g[k++] = cand[i];
+	}
+	if (k < 2)
+		return;
+	for (k = 0; k < 2; k++)
+	{
+		u32 *t = (u32*)FONT_MEM + lookup_character(g[k]) * 8;
+		for (r = 0; r < 7; r++)
+			t[r] = k ? 0x0BBBBBBB : 0x0AAAAAAA;	//font palette colours 10 and 11
+		t[7] = 0;
+	}
+	for (i = 0; i < 15; i++)
+		if (shape[i])
+			drawtile(i / 3, 26 + i % 3, g[shape[i] - 1], 0);
+}
+
 int drawmenu(int sel)
 {
-	int i,j,topline,toprow,romflags=0;
-	int top_displayed_line=0;
-	u8 *p;
-//	romheader *ri;
+	int i, page, pages, first;
+	char title[32];
 
-	if(roms>20) {
-		topline=8*(roms-20)*sel/(roms-1);
-		toprow=topline/8;
-		j=(toprow<roms-20)?21:20;
-
-		ui_y=topline%8;
-	} else {
-		int ui_row;
-		
-		ui_row = (160-roms*8)/2;
-		ui_row/=4;
-		if (ui_row&1)
-		{
-			ui_y=4;
-			ui_row++;
-		}
-		ui_row/=2;
-		top_displayed_line=ui_row;
-
-		toprow=0;
-		j=roms;
-	}
-
+	if (roms <= 1)
+		return 0;
+	page = sel / ROMS_PAGE;
+	pages = (roms + ROMS_PAGE - 1) / ROMS_PAGE;
+	first = page * ROMS_PAGE;
+	cls(1);
 	move_ui_wait();
-
-	for(i=0;i<j;i++)
-	{
-		char *cartname;
-		p=findrom(toprow+i);
-		cartname=getcartname(p);
-		if(roms>1)drawtextl(i+top_displayed_line,cartname,i==(sel-toprow)?1:0,16);
-		if(i==sel-toprow) {
-			//ri=(romheader*)p;
-			//romflags=(*ri).flags|(*ri).spritefollow<<16;
-		}
-	}
-	return romflags;
+	draw_menu_header();
+	title[0] = ' ';
+	strncpy(title + 1, LANG->selectrom, 29);
+	title[30] = 0;
+	drawtext(2, title, -2);
+	for (i = 0; i < ROMS_PAGE && first + i < roms; i++)
+		drawtextl(4 + i, getcartname(findrom(first + i)), first + i == sel, 16);
+	if (pages > 1)
+		drawmenu_page(page, pages);
+	menu_logo(first, i);
+	return 0;
 }
 
 int getinput()

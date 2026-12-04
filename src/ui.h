@@ -20,6 +20,7 @@ int text(int row,char *str);
 int text2(int row,char *str);
 void strmerge(char *dst,char *src1,char *src2);
 void drawui1(void);
+void draw_menu_header(void);
 void drawui2(void);
 void drawui3(void);
 void drawui4(void);
