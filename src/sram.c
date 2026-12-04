@@ -1899,7 +1899,7 @@ void writeconfig()
 	cfg->live_sram=sram_live32;
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate;	//full screen frame rate (0 in older saves: auto)
-	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc)
+	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2;	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border
 	if(i<0) {	//create new config (or replace an older, smaller one)
 		updatestates(0,0,CONFIGSAVE);
 	} else {		//config already exists, update sram directly (faster)
@@ -1935,6 +1935,7 @@ void readconfig() {
 		if (fs_rate > 4) fs_rate = 0;
 		fs_linepal_off = cfg->reserved4[5 + RTC_SLOTS_SIZE] & 1;
 		rtc = (rtc & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 2);	//GBA clock switched off (rtc.c rtc_present)
+		g_satoru_border = (g_satoru_border & ~1) | ((cfg->reserved4[5 + RTC_SLOTS_SIZE] >> 2) & 1);
 		sram_owner=cfg->sram_checksum;
 	}
 }

@@ -16,6 +16,7 @@
 	.global sgb_reset
 	.global g_sgb_mask
 	.global _autoborderstate
+	.global g_satoru_border
 
 
  .section .iwram.end.104, "ax", %progbits
@@ -39,7 +40,8 @@ _autoborderstate:
 	.byte 0	@lineslow
 	.byte 0	@hblank_inline
 	.byte 0	@autoborder_wait
-	.byte 0
+g_satoru_border:
+	.byte 0	@satoru_border
 	
  .align
  .pool
@@ -143,8 +145,16 @@ sgb_reset:
 	ldrb_ r1,_ui_border_visible
 	bic r1,r1,#2
 	strb_ r1,_ui_border_visible
+	ldrb_ r1,satoru_border	@(erased with it)
+	bic r1,r1,#2
+	strb_ r1,satoru_border
 0:
-	
+	ldrb_ r1,satoru_border	@menu switch on and no border shown: the Satoru border
+	tst r1,#1
+	ldrneb_ r1,_ui_border_visible
+	eorne r1,r1,#2
+	tstne r1,#2
+	blxne_long satoru_border_load
 	bl move_ui
 	bl_long update_ui_border_masks
 	ldrb_ r0,autoborder_wait	@dry run ends 255 frames on, or as autoborder_lookup listed the game
@@ -712,6 +722,9 @@ draw_sgb_border:
 	
 	mov r0,#1
 	strb_ r0,update_border_palette
+	ldrb_ r0,satoru_border	@the game's own border replaces the Satoru border
+	bic r0,r0,#2
+	strb_ r0,satoru_border
 	ldrb_ r0,_ui_border_visible
 	orr r0,r0,#2
 	strb_ r0,_ui_border_visible

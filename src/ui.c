@@ -116,7 +116,7 @@ const fptr fnlist2[]={vblset,fpsset,sleepset,swapAB,autostateset,
 #if SPEEDHACKS_OLD
 autodetect_speedhack,
 #endif
-gbtype,changeautoborder,gbatype};
+gbtype,changeautoborder,satoruborderset,gbatype};
 const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum};
 
 const fptr fnlist4[]={
@@ -152,7 +152,7 @@ static const u8 vals2[]={3,2,4,2,2,
 #if SPEEDHACKS_OLD
 0,
 #endif
-4,2,2};
+4,2,2,2};
 static const u8 vals3[]={0,5,2,4,5,2,4};
 static const u8 vals4[]={
 #if SPEEDHACKS_OLD
@@ -820,6 +820,7 @@ void drawui2()
 	print_2(L->autoload,L->onoff[autostate&1]);
 	print_2(L->gameboy,L->gbv[request_gb_type]);
 	print_2(L->sgbborder,L->onoff[auto_border]);
+	print_2(L->satoruborder,L->onoff[g_satoru_border&1]);
 	print_2(L->identgba,L->onoff[request_gba_mode]);
 }
 
@@ -1454,6 +1455,19 @@ void timermode()
 void changeautoborder()
 {
 	auto_border=!auto_border;
+}
+//Satoru border (satoruborder.c) around the picture of games without an SGB border of their own: on
+//shows it at once (the menu's way out moves it in), off takes it away if it is the one shown
+void satoruborderset()
+{
+	g_satoru_border ^= 1;
+	if ((g_satoru_border & 1) && !(ui_border_visible & 2))
+		satoru_border_load();
+	else if (!(g_satoru_border & 1) && (g_satoru_border & 2))
+	{
+		g_satoru_border &= ~2;
+		ui_border_visible &= ~2;
+	}
 }
 //EWRAM with 1 wait state instead of 2: a few % faster (Satoru keeps its per-line buffers there),
 //but the GBA Micro and the DS crash with it. Not saved, so a power cycle always undoes it.

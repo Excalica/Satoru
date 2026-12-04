@@ -58,6 +58,7 @@ extern u8 colorcorrect;
 void timermode(void);
 void go_multiboot(void);
 void changeautoborder(void);
+void satoruborderset(void);
 void changelcdhack(void);
 void ewramset(void);
 void romspeedset(void);
