@@ -951,7 +951,7 @@ _FF70R:@		SVBK - CGB Mode Only - WRAM Bank
 	mov pc,lr
 
 @----------------------------------------------------------------------------
-JOY_POLL_LIMIT = 24		@joy0_R_subsequent_check: FF00 reads between two live button reads
+JOY_POLL_LIMIT = 12		@joy0_R_subsequent_check: FF00 reads between two live button reads
 @----------------------------------------------------------------------------
 joy0_W:		@FF00 (IWRAM: Babe and Friends and Casper write it some 800 times a frame)
 @----------------------------------------------------------------------------
@@ -1032,10 +1032,20 @@ joy0_R_subsequent_check:
 	strb_ r1,joy_read_count
 	#endif
 	
-	@check for subsequent F0 00 instructions (very common to see 2, or 6 or 8 in a row)
+	@runs of FF00 reads (very common to see 2, or 6 or 8 in a row) read the same value: skipped
+	@in ROM (joy0_R_runs); a single read returns from here
 	ldrb r1,[gb_pc]
 	cmp r1,#0xF0
+	cmpne r1,#0xF2
 	bxne lr
+	ldr pc,=joy0_R_runs
+@----------------------------
+
+	.pushsection .text	@DMA starts are rare: kept out of IWRAM, which is full
+joy0_R_runs:	@in: r1 = next opcode, $F0 or $F2
+	cmp r1,#0xF0
+	bne joy0_R_c
+	@subsequent F0 00 instructions
 	mov r2,r9
 0:
 	ldreqb r1,[gb_pc,#1]
@@ -1047,10 +1057,18 @@ joy0_R_subsequent_check:
 	@r2 = number of bytes advanced, add half to get number of instructions * 3
 	add r2,r2,r2,lsr#1
 	sub cycles,cycles,r2,lsl#(CYC_SHIFT + 2)
-	mov pc,lr
-@----------------------------
-
-	.pushsection .text	@DMA starts are rare: kept out of IWRAM, which is full
+	bx lr
+joy0_R_c:	@a run of ld a,(c) reads the same value: one read, as the runs of ldh a,($00) above
+	@(Uno - Small World, Pachi-Slot World Cup '94, Shin Nihon Pro Wrestling: 4 + 14 in a row)
+	ldrb r2,[gb_pc,#-1]
+	cmp r2,#0xF2
+	bxne lr
+0:
+	ldrb r1,[gb_pc,#1]!
+	sub cycles,cycles,#8*CYCLE
+	cmp r1,#0xF2
+	beq 0b
+	bx lr
 FF55_W:	@HDMA5
 	tst r0,#0x80
 @	bxne lr
