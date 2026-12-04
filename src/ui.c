@@ -1683,8 +1683,9 @@ void find_best_speedhack(void)
 
 //Clock menu (the clock tile, for a game with a clock: MBC3, HuC-3 or TAMA5; rtc.c clock_get):
 //the game's clock as of now, to change field by field (Left/Right, held: repeats, faster after a
-//while) and with the actions below the fields (A). Nothing reaches the game before Save, which
-//sets the clock and keeps it in the save; B with changes not saved asks once more.
+//while) and with the actions below the fields (A; the +/- lines: Left back, Right or A on).
+//Nothing reaches the game before Save, which sets the clock and keeps it in the save; B with
+//changes not saved asks once more.
 enum { CF_DAYS, CF_HOUR, CF_MIN, CF_SEC, CF_HALT, CF_CARRY, CF_YEAR, CF_MONTH, CF_DAY, CF_WDAY,
 	CA_GBA, CA_ADD_H, CA_ADD_D, CA_ADD_W, CA_RESET, CA_SAVE, CA_USEGBA };
 static int clock_items(const gclock_t *c, u8 *it)	//the menu's lines for this clock
@@ -1865,6 +1866,12 @@ static void rtc_menu(void)
 			clock_step(&c, it[sel], d, rep > 80 ? 10 : 1);
 			dirty = 1;
 		}
+		else if ((d || (key & A_BTN)) && it[sel] >= CA_ADD_H && it[sel] <= CA_ADD_W)
+		{
+			static const s32 secs[3] = { 3600, 86400, 7 * 86400 };	//Left: back, Right or A: on
+			clock_add(&c, (d < 0 ? -1 : 1) * secs[it[sel] - CA_ADD_H]);
+			dirty = 1;
+		}
 		if (key & A_BTN)
 		{
 			switch (it[sel])
@@ -1873,9 +1880,6 @@ static void rtc_menu(void)
 				if (clock_from_gba(&c)) dirty = 1;
 				else msg = CT_NOGBA;
 				break;
-			case CA_ADD_H: clock_add(&c, 3600); dirty = 1; break;
-			case CA_ADD_D: clock_add(&c, 86400); dirty = 1; break;
-			case CA_ADD_W: clock_add(&c, 7 * 86400); dirty = 1; break;
 			case CA_RESET:
 				c.h = c.m = c.s = 0;
 				c.days = 0;

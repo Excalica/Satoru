@@ -456,17 +456,25 @@ static int month_len(int month, int year)
 	return len[(month - 1) % 12] + (month == 2 && (year & 3) == 0);
 }
 
-void clock_add(gclock_t *c, u32 seconds)
+//seconds < 0: back in time. The day counter wraps (MBC3 at 512 without touching the carry, which
+//only the counter running over sets), the TAMA5 date goes back day by day (year 00 to 99).
+void clock_add(gclock_t *c, s32 seconds)
 {
-	u32 t = c->h * 3600 + c->m * 60 + c->s + seconds % 86400;
-	u32 days = seconds / 86400 + t / 86400;
+	s32 t = c->h * 3600 + c->m * 60 + c->s + seconds % 86400;
+	s32 days = seconds / 86400;
+	if (t < 0)
+	{
+		t += 86400;
+		days--;
+	}
+	days += t / 86400;
 	t %= 86400;
 	c->h = t / 3600;
 	c->m = t / 60 % 60;
 	c->s = c->kind == CLK_HUC3 ? 0 : t % 60;
 	if (c->kind == CLK_TAMA5)
 	{
-		while (days--)
+		for (; days > 0; days--)
 		{
 			c->wday = (c->wday + 1) % 7;
 			if (++c->day > month_len(c->month, c->year))
@@ -477,6 +485,19 @@ void clock_add(gclock_t *c, u32 seconds)
 					c->month = 1;
 					c->year = (c->year + 1) % 100;
 				}
+			}
+		}
+		for (; days < 0; days++)
+		{
+			c->wday = (c->wday + 6) % 7;
+			if (--c->day < 1)
+			{
+				if (--c->month < 1)
+				{
+					c->month = 12;
+					c->year = (c->year + 99) % 100;
+				}
+				c->day = month_len(c->month, c->year);
 			}
 		}
 		return;

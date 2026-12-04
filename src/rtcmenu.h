@@ -18,7 +18,7 @@ int clock_kind(void);			//rtc.c: the running game's clock (CLK_*)
 void clock_get(gclock_t *c);		//rtc.c: the clock as of now
 void clock_set(const gclock_t *c);	//rtc.c: set it, and keep it in the save
 int clock_from_gba(gclock_t *c);	//rtc.c: c from the GBA cart's clock (0: there is none)
-void clock_add(gclock_t *c, u32 seconds);	//rtc.c: c moved on by seconds, as the clock counts
+void clock_add(gclock_t *c, s32 seconds);	//rtc.c: c moved on (or back) by seconds, as the clock counts
 
 //per clock (called through clock_get/clock_set)
 void rtc_menu_get(gclock_t *c);
