@@ -53,6 +53,16 @@ var sintaxGames = map[string]sintaxGame{
 	// these two reorder the bank number only: no XOR values are ever written
 	"d71788eabb4d2535e31773338523a721e2784bb5": {"Yong Zhe Dou E Long VIII (Unl)", 0x0, [4]byte{0, 0, 0, 0}},
 	"6d2acdca141001bfefdcbf0076702fec6619e368": {"Pian Wai Zhang Huang Jin Tai Yang - Feng Yin De Yuan Gu Lian Jin Shu (Unl)", 0x0, [4]byte{0, 0, 0, 0}},
+	"88818c67fb1d9ae5c06e8213f09342d230923113": {"Pokemon Sapphire Version (Pocket Monster Saphire) (Unl)", 0xD, [4]byte{0x16, 0xFC, 0x62, 0x47}},
+	"c19eb98a9745d2c2ce9e4dba3f17ae0b3dee0f49": {"Quan Ba Tian Xia (Unl)", 0x9, [4]byte{0x23, 0x45, 0x67, 0x89}},
+	"b1194edd0962c50cf909262004a102f01f556723": {"Shaoling Legend - Hero, the Saver (Fantasic ShaoLin Kungfu) (Unl)", 0xB, [4]byte{0x23, 0x45, 0x67, 0x89}},
+	"435c26f47c4e244e8adb3b7f18f2b1d129e163e9": {"Shu Ma Bao Long - Shui Jing Ban II (Unl)", 0xD, [4]byte{0x17, 0x1A, 0x5F, 0xA4}},
+	"8bdf15e4160e87f83667ecfdbab26ef111a5d5d2": {"Space Baby (The Firmament Baby) (Unl)", 0xD, [4]byte{0x11, 0x22, 0x33, 0x44}},
+	"bb2f4b475b6a7f355913267f02722f3b15bd0858": {"Tai Kong Bao Bei (Unl)", 0xD, [4]byte{0x11, 0x22, 0x33, 0x44}},
+	"b6089f2d1064d1851a89ffb20f8e2f8aeb5fe732": {"Xing Qiu Da Zhan II - Ke Long Ren Zhan Yi (Unl)", 0xD, [4]byte{0x4A, 0x47, 0x1C, 0x4B}},
+	"e6ab58d212de83cb18e9eadac4cee5d0f6e4e31f": {"Zhen San Guo Wu Shuang 2 - Shin Sangokumusou 2 (Unl)", 0xD, [4]byte{0xF9, 0x25, 0x37, 0x18}},
+	"97d7e0d05205b02c6cb69e68978a3f0fd2e3fde0": {"Zhi Huan Wang - Shou Bu Qu (Unl)", 0xD, [4]byte{0x5A, 0x40, 0x17, 0x4B}},
+	"9eb0c468d5f898ef7b4d6ff74d7ff497b8c7818d": {"Zhi Zhu Xia III - Dian Ying Ban (Unl)", 0xD, [4]byte{0x4A, 0x47, 0x1C, 0x4B}},
 }
 
 // The bit orders of the modes mGBA knows (_sintaxReordering): bit i of the bank the cart selects
