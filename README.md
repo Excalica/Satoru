@@ -16,9 +16,9 @@
   <br><a href="https://github.com/Excalica/Satoru/raw/main/docs/satoru_trailer.mp4"><b>Download the trailer</b></a> (MP4, 4:00, 13 MB)
 </p>
 
-**Latest: Satoru v0.91-rc1** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
+**Latest: Satoru v0.99-rc1** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
 
-Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.91-rc1. The goal is high
+Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.99-rc1. The goal is high
 compatibility without making the GBA slower: every change is measured in CPU time. Pixel-perfect output is
 not a goal.
 
@@ -162,6 +162,7 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 | Restart | restarts the game (with several games: back to the game selection) |
 | Exit | resets the GBA and leaves Satoru: back to the flash cart's menu on carts that support it, otherwise Satoru starts again |
 | Credits | the people and projects Satoru builds on |
+| Clock | games with a clock only (MBC3, HuC-3, TAMA5): the game's clock; change it field by field, take the GBA cart's clock, +1 hour/day/week, reset, save (nothing reaches the game before *Save*); *Use the GBA clock: ON / OFF* |
 
 | Display | What it does |
 |---|---|
@@ -172,6 +173,7 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 | Full screen fps: Auto / 60 / 30 / 20 / 15 | how often full screen draws a frame |
 | Full screen line pal.: ON / OFF | per-line palettes in full screen |
 | SGB Palette Number: 0-3 | SGB games only: 1-3 put SGB palette 1-3 in place of palette 0 (0: as the game sets it) |
+| Design | the menu's colours: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic (Up/Down show one at once, A keeps it, B goes back) |
 
 | Other Settings | What it does |
 |---|---|
@@ -183,6 +185,7 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
 | Game Boy: GB / Prefer SGB over GBC / Prefer GBC over SGB / GBC+SGB | *GB*: every game runs as a plain Game Boy, GBC games too; the others choose for games that support several |
 | Auto SGB border | show a game's Super Game Boy border |
 | Identify as GBA | tell GBC games they run on a GBA (some add features or adjust colours) |
+| Satoru border: ON / OFF | a border with the Satoru logo around the picture of games without an SGB border of their own (normal screen; OFF by default) |
 
 | Speed Hacks | What it does |
 |---|---|
@@ -242,7 +245,7 @@ headless in mGBA (`tools/gbtest/runtests.py`):
 | rtc3test (MBC3 clock) | 1/3 |
 | **Total** | **210/916** |
 
-Measured with v0.91-rc1. v0.12a to v0.9-rc1: 206/916; since then intr_timing (Mooneye and wilbertpol), ei_delay_halt (SameSuite) and ei-halt (AGE) pass as well.
+Measured with v0.99-rc1 (210/916, as v0.91-rc1). v0.12a to v0.9-rc1: 206/916; since then intr_timing (Mooneye and wilbertpol), ei_delay_halt (SameSuite) and ei-halt (AGE) pass as well.
 
 Blargg cpu_instrs passes. Most other tests need cycle-exact timing within a line, which Satoru doesn't
 emulate in favour of speed. In rtc3test all logic checks pass; the timing measurements are off by one DIV

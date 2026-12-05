@@ -8,6 +8,42 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v0.99-rc1 (2026-12-05)
+
+The last release candidate before 1.0: compatibility and speed, plus a few menu additions.
+
+**New**
+- **Clock tile** in the main menu, shown for games with a clock (MBC3 such as Pokémon Gold/Silver/Crystal, HuC-3, TAMA5): shows the game's clock, lets you change it field by field, take the GBA cart's clock, step it by an hour, a day or a week, or reset it, and saves it. Nothing reaches the game before *Save*. A switch *Use the GBA clock* stops the game's clock from following the GBA cart's clock.
+- **Display -> Design**: ten colour sets for the menu (Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic). Up/Down show a design at once, A keeps it, B goes back. Kept in the save.
+- **Other Settings -> Satoru border**: a border with the Satoru logo around the picture of games without a Super Game Boy border of their own (normal screen; off by default).
+- **Game selection** (more than one game on the cart) in the style of the in-game menu, with the Satoru logo.
+- **Loading screen** while *Auto SGB border* collects a Game Boy Color game's border: no sound or flicker of the SGB run any more, and it is over sooner.
+- **Satoru-Multi-Patcher 1.1**:
+  - turns 32 more Sintax carts (pirate carts with an encrypted mapper, such as Donkey Kong 5, Digimon Yellow Jade, Pokémon Sapphire, Super Robot War X, Zhen San Guo Wu Shuang 2) into plain ROMs that Satoru runs;
+  - keeps an MBC5 ROM that is larger than its header says whole and gives it the right size (Bokujou Monogatari GB2 (Unl));
+  - makes a larger ROM under a "ROM only, 32KB" header an MBC1 game (Captain Knick-Knack (Sachen)).
+
+**Faster**
+- Waiting loops of many games end the line instead of running instruction by instruction: LY, STAT and HRAM polling in more forms, delay loops (`dec bc / ld a,b / or c / jr nz`, R-Type DX), the 16-bit multiply loop (Microsoft Puzzle Collection, Puzzled, Logical), joypad polling. Examples (GBA time per Game Boy frame): Ice Age −56 %, Catz/Dogz −42 %, Missile Command (E) (CGB) −42 %, Konami GB Collection Vol.3 −57 to −64 %.
+- Game-specific waits: Qix Adventure (E) 73 → 100 % of full speed, The Flintstones – Burgertime in Bedrock 76 → 100 %, Elmo in Grouchland (E) 88 → 100 %, Grand Theft Auto (E) menus 80 → 94 %, Knockout Kings, Bomberman Max, Doki x Doki (also Dondoko-tou, Sylvanian Families 3), Konami Winter Games, Golden Goal; Cruis'n Exotica and David Beckham Soccer divide at once.
+- Full screen: hi-colour palette screens take the fast paths (The Fish Files and New Addams Family 49 → 100 %, Alone in the Dark 48–59 → 75–98 %, Tomb Raider's intro 42 → 89 %), and a long frame no longer costs the following ones (RoboCop 84 → 100 %, The Lion King 84 → 98–100 %).
+- *Auto SGB border*: 34 GBC games that never send a border start in GBC mode at once, 24 that send it late get more time.
+
+**Fixed**
+- Digimon 2 and Digimon 4 (Unl) start (their mapper's 8 KB ROM banks); Chong Wu Xiao Jing Ling (Unl) starts.
+- ModRetro's Asteroids and Centipede start: CGB/AGB mode begins with the registers the GBC's boot ROM leaves.
+- Densha de Go! 2: ROMs over 4 MB (MBC5 banks 256 and up).
+- HBlank DMA copies with the ROM bank and VRAM bank of its start: Soreike! Anpanman, Logical, Dragon Tales, Alfred's Adventure, The Little Mermaid II.
+- The Jungle Book's hi-colour film sequences (scrambled colours in two frames).
+- Status bars made of sprites loaded in VBlank before a second OAM DMA (Chiki Chiki Machine Mou Race, Le Mans 24 Hours).
+- 4x4 World Trophy and Test Drive Off-Road 3: black screen at the race start, missing opponent trucks (sprites written during the lines).
+- Shin Nihon Pro Wrestling hung at its logo (serial transfer timing).
+- Madden '95 in full screen: the SGB screen freeze now holds the picture.
+
+**Notes**
+- Test ROMs: 210/916, as in v0.91-rc1 (no test changed its result).
+- Game test: 2,110 games, 20,000 frames each in normal mode and in full screen, compared with the previous test build: the same speed (±0.01 % on average), no picture changed in normal mode, 8 pictures in full screen differ only in timing.
+
 ### Satoru v0.91-rc1 (2026-12-03)
 
 **New**
@@ -504,6 +540,42 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 ## Deutsch
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+
+### Satoru v0.99-rc1 (05.12.2026)
+
+Der letzte Release Candidate vor 1.0: Kompatibilität und Tempo, dazu ein paar Ergänzungen im Menü.
+
+**Neu**
+- **Kachel Uhr** im Hauptmenü, sichtbar bei Spielen mit Uhr (MBC3 wie Pokémon Gold/Silber/Kristall, HuC-3, TAMA5): zeigt die Uhr des Spiels, ändert sie Feld für Feld, übernimmt die Uhr des GBA-Moduls, stellt sie um eine Stunde, einen Tag oder eine Woche weiter, setzt sie auf 0 und speichert sie. Vor *Speichern* erreicht nichts das Spiel. Der Schalter *GBA-Uhr nutzen* lässt die Uhr des Spiels nicht mehr der Uhr des GBA-Moduls folgen.
+- **Anzeige -> Design**: zehn Farbsätze fürs Menü (Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic). Hoch/Runter zeigt ein Design sofort, A behält es, B geht zurück. Wird im Spielstand gespeichert.
+- **Einstellungen -> Satoru-Rahmen**: ein Rahmen mit dem Satoru-Logo um das Bild von Spielen ohne eigenen Super-Game-Boy-Rahmen (Normalbild; ab Werk aus).
+- **Spielauswahl** (mehrere Spiele auf dem Modul) im Stil des Spielmenüs, mit dem Satoru-Logo.
+- **Ladebild**, während *Auto-SGB-Rahmen* den Rahmen eines Game-Boy-Color-Spiels einsammelt: kein Ton und kein Flackern des SGB-Durchlaufs mehr, und er ist schneller vorbei.
+- **Satoru-Multi-Patcher 1.1**:
+  - macht aus 32 weiteren Sintax-Modulen (Raubkopie-Module mit verschlüsseltem Mapper, etwa Donkey Kong 5, Digimon Yellow Jade, Pokémon Sapphire, Super Robot War X, Zhen San Guo Wu Shuang 2) normale ROMs, die Satoru ausführt;
+  - übernimmt ein MBC5-ROM, das größer ist als sein Header angibt, ganz und mit der richtigen Größe (Bokujou Monogatari GB2 (Unl));
+  - macht aus einem größeren ROM unter einem Header „nur ROM, 32 KB“ ein MBC1-Spiel (Captain Knick-Knack (Sachen)).
+
+**Schneller**
+- Warteschleifen vieler Spiele beenden die Zeile, statt Befehl für Befehl zu laufen: LY-, STAT- und HRAM-Abfragen in weiteren Formen, Verzögerungsschleifen (`dec bc / ld a,b / or c / jr nz`, R-Type DX), die 16-Bit-Multiplikationsschleife (Microsoft Puzzle Collection, Puzzled, Logical), Joypad-Abfragen. Beispiele (GBA-Zeit je Game-Boy-Bild): Ice Age −56 %, Catz/Dogz −42 %, Missile Command (E) (CGB) −42 %, Konami GB Collection Vol.3 −57 bis −64 %.
+- Spielspezifische Warteschleifen: Qix Adventure (E) 73 → 100 % des vollen Tempos, The Flintstones – Burgertime in Bedrock 76 → 100 %, Elmo in Grouchland (E) 88 → 100 %, Grand Theft Auto (E) Menüs 80 → 94 %, Knockout Kings, Bomberman Max, Doki x Doki (auch Dondoko-tou, Sylvanian Families 3), Konami Winter Games, Golden Goal; Cruis'n Exotica und David Beckham Soccer dividieren in einem Schritt.
+- Vollbild: Hi-Colour-Palettenbilder nehmen die schnellen Wege (The Fish Files und New Addams Family 49 → 100 %, Alone in the Dark 48–59 → 75–98 %, Intro von Tomb Raider 42 → 89 %), und ein langes Bild kostet die folgenden nichts mehr (RoboCop 84 → 100 %, Der König der Löwen 84 → 98–100 %).
+- *Auto-SGB-Rahmen*: 34 GBC-Spiele, die nie einen Rahmen senden, starten sofort im GBC-Modus, 24, die ihn spät senden, bekommen mehr Zeit.
+
+**Behoben**
+- Digimon 2 und Digimon 4 (Unl) starten (8-KB-ROM-Bänke ihres Mappers); Chong Wu Xiao Jing Ling (Unl) startet.
+- Asteroids und Centipede von ModRetro starten: Der CGB/AGB-Modus beginnt mit den Registern, die das Boot-ROM des GBC hinterlässt.
+- Densha de Go! 2: ROMs über 4 MB (MBC5-Bänke ab 256).
+- HBlank-DMA kopiert mit der ROM-Bank und VRAM-Bank ihres Starts: Soreike! Anpanman, Logical, Dragon Tales, Alfred's Adventure, The Little Mermaid II.
+- Die Hi-Colour-Filmszenen von The Jungle Book (verwürfelte Farben in zwei Bildern).
+- Statusleisten aus Sprites, die im VBlank vor einer zweiten OAM-DMA geladen werden (Chiki Chiki Machine Mou Race, Le Mans 24 Hours).
+- 4x4 World Trophy und Test Drive Off-Road 3: schwarzes Bild beim Rennstart, fehlende Gegner-Trucks (Sprites, die während der Zeilen geschrieben werden).
+- Shin Nihon Pro Wrestling hing am Logo (Zeitverhalten der seriellen Übertragung).
+- Madden '95 im Vollbild: Das SGB-Standbild hält jetzt das Bild.
+
+**Hinweise**
+- Test-ROMs: 210/916, wie v0.91-rc1 (kein Test hat sein Ergebnis geändert).
+- Spieletest: 2.110 Spiele, je 20.000 Bilder im Normalbild und im Vollbild, verglichen mit dem vorigen Test-Build: gleiches Tempo (±0,01 % im Mittel), im Normalbild kein Bild verändert, im Vollbild 8 Bilder nur zeitlich versetzt.
 
 ### Satoru v0.91-rc1 (03.12.2026)
 
@@ -1002,6 +1074,42 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v0.99-rc1 (05/12/2026)
+
+La última versión candidata antes de la 1.0: compatibilidad y velocidad, y algunas novedades en el menú.
+
+**Nuevo**
+- **Icono Reloj** en el menú principal, visible en juegos con reloj (MBC3 como Pokémon Oro/Plata/Cristal, HuC-3, TAMA5): muestra el reloj del juego, lo cambia campo a campo, toma el reloj del cartucho GBA, lo adelanta una hora, un día o una semana, lo pone a 0 y lo guarda. Nada llega al juego antes de *Guardar*. El interruptor *Usar reloj del GBA* hace que el reloj del juego deje de seguir al del cartucho GBA.
+- **Pantalla -> Diseño**: diez juegos de colores para el menú (Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic). Arriba/Abajo muestran un diseño al instante, A lo conserva, B vuelve atrás. Se guarda.
+- **Opciones -> Borde Satoru**: un borde con el logotipo de Satoru alrededor de la imagen de los juegos sin borde propio de Super Game Boy (pantalla normal; desactivado de fábrica).
+- **Selección de juego** (varios juegos en el cartucho) con el estilo del menú del juego y el logotipo de Satoru.
+- **Pantalla de carga** mientras *Borde SGB auto* recoge el borde de un juego de Game Boy Color: ya no se oye ni parpadea la pasada en modo SGB, y termina antes.
+- **Satoru-Multi-Patcher 1.1**:
+  - convierte 32 cartuchos Sintax más (cartuchos piratas con mapper cifrado, como Donkey Kong 5, Digimon Yellow Jade, Pokémon Sapphire, Super Robot War X, Zhen San Guo Wu Shuang 2) en ROMs normales que Satoru ejecuta;
+  - conserva entera una ROM MBC5 mayor de lo que dice su cabecera y le da el tamaño correcto (Bokujou Monogatari GB2 (Unl));
+  - convierte una ROM mayor bajo una cabecera «solo ROM, 32 KB» en un juego MBC1 (Captain Knick-Knack (Sachen)).
+
+**Más rápido**
+- Los bucles de espera de muchos juegos terminan la línea en lugar de ejecutarse instrucción a instrucción: consultas de LY, STAT y HRAM en más formas, bucles de retardo (`dec bc / ld a,b / or c / jr nz`, R-Type DX), el bucle de multiplicación de 16 bits (Microsoft Puzzle Collection, Puzzled, Logical), consultas del mando. Ejemplos (tiempo de GBA por fotograma de Game Boy): Ice Age −56 %, Catz/Dogz −42 %, Missile Command (E) (CGB) −42 %, Konami GB Collection Vol.3 −57 a −64 %.
+- Esperas propias de cada juego: Qix Adventure (E) 73 → 100 % de la velocidad completa, The Flintstones – Burgertime in Bedrock 76 → 100 %, Elmo in Grouchland (E) 88 → 100 %, menús de Grand Theft Auto (E) 80 → 94 %, Knockout Kings, Bomberman Max, Doki x Doki (también Dondoko-tou, Sylvanian Families 3), Konami Winter Games, Golden Goal; Cruis'n Exotica y David Beckham Soccer dividen de una vez.
+- Pantalla completa: las pantallas hi-colour toman los caminos rápidos (The Fish Files y New Addams Family 49 → 100 %, Alone in the Dark 48–59 → 75–98 %, intro de Tomb Raider 42 → 89 %), y un fotograma largo ya no penaliza a los siguientes (RoboCop 84 → 100 %, El Rey León 84 → 98–100 %).
+- *Borde SGB auto*: 34 juegos de GBC que nunca envían borde arrancan al instante en modo GBC; 24 que lo envían tarde reciben más tiempo.
+
+**Corregido**
+- Digimon 2 y Digimon 4 (Unl) arrancan (bancos de ROM de 8 KB de su mapper); Chong Wu Xiao Jing Ling (Unl) arranca.
+- Asteroids y Centipede de ModRetro arrancan: el modo CGB/AGB empieza con los registros que deja la ROM de arranque de la GBC.
+- Densha de Go! 2: ROMs de más de 4 MB (bancos MBC5 desde el 256).
+- El DMA de HBlank copia con el banco de ROM y de VRAM de su inicio: Soreike! Anpanman, Logical, Dragon Tales, Alfred's Adventure, The Little Mermaid II.
+- Las secuencias de película hi-colour de The Jungle Book (colores revueltos en dos fotogramas).
+- Barras de estado hechas de sprites cargados en VBlank antes de un segundo DMA de OAM (Chiki Chiki Machine Mou Race, Le Mans 24 Hours).
+- 4x4 World Trophy y Test Drive Off-Road 3: pantalla negra al empezar la carrera, camiones rivales que faltaban (sprites escritos durante las líneas).
+- Shin Nihon Pro Wrestling se colgaba en su logotipo (tiempos de la transferencia serie).
+- Madden '95 en pantalla completa: la congelación de pantalla del SGB ahora mantiene la imagen.
+
+**Notas**
+- ROMs de prueba: 210/916, como en v0.91-rc1 (ninguna prueba cambió de resultado).
+- Prueba de juegos: 2.110 juegos, 20.000 fotogramas cada uno en pantalla normal y completa, comparados con el build de prueba anterior: la misma velocidad (±0,01 % de media), ninguna imagen cambiada en pantalla normal, 8 imágenes en pantalla completa solo desplazadas en el tiempo.
+
 ### Satoru v0.91-rc1 (03/12/2026)
 
 **Novedades**
@@ -1499,6 +1607,42 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v0.99-rc1 (05/12/2026)
+
+La dernière version candidate avant la 1.0 : compatibilité et vitesse, plus quelques ajouts au menu.
+
+**Nouveau**
+- **Tuile Horloge** dans le menu principal, visible pour les jeux avec horloge (MBC3 comme Pokémon Or/Argent/Cristal, HuC-3, TAMA5) : affiche l'horloge du jeu, la modifie champ par champ, reprend l'horloge de la cartouche GBA, l'avance d'une heure, d'un jour ou d'une semaine, la remet à 0 et l'enregistre. Rien n'atteint le jeu avant *Enregistrer*. L'interrupteur *Utiliser horloge GBA* empêche l'horloge du jeu de suivre celle de la cartouche GBA.
+- **Affichage -> Design** : dix jeux de couleurs pour le menu (Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic). Haut/Bas montrent un design aussitôt, A le garde, B revient en arrière. Enregistré dans la sauvegarde.
+- **Paramètres -> Bordure Satoru** : une bordure avec le logo Satoru autour de l'image des jeux sans bordure Super Game Boy propre (écran normal ; désactivée par défaut).
+- **Choix du jeu** (plusieurs jeux sur la cartouche) dans le style du menu en jeu, avec le logo Satoru.
+- **Écran de chargement** pendant que *Bordure SGB auto* récupère la bordure d'un jeu Game Boy Color : plus de son ni de scintillement du passage en mode SGB, et il se termine plus vite.
+- **Satoru-Multi-Patcher 1.1** :
+  - transforme 32 cartouches Sintax de plus (cartouches pirates à mapper chiffré, comme Donkey Kong 5, Digimon Yellow Jade, Pokémon Sapphire, Super Robot War X, Zhen San Guo Wu Shuang 2) en ROM normales que Satoru exécute ;
+  - garde entière une ROM MBC5 plus grande que ce qu'indique son en-tête et lui donne la bonne taille (Bokujou Monogatari GB2 (Unl)) ;
+  - fait d'une ROM plus grande sous un en-tête « ROM seule, 32 Ko » un jeu MBC1 (Captain Knick-Knack (Sachen)).
+
+**Plus rapide**
+- Les boucles d'attente de nombreux jeux terminent la ligne au lieu de s'exécuter instruction par instruction : lectures de LY, STAT et HRAM sous plus de formes, boucles de temporisation (`dec bc / ld a,b / or c / jr nz`, R-Type DX), la boucle de multiplication 16 bits (Microsoft Puzzle Collection, Puzzled, Logical), lectures de la manette. Exemples (temps GBA par image Game Boy) : Ice Age −56 %, Catz/Dogz −42 %, Missile Command (E) (CGB) −42 %, Konami GB Collection Vol.3 −57 à −64 %.
+- Attentes propres à certains jeux : Qix Adventure (E) 73 → 100 % de la pleine vitesse, The Flintstones – Burgertime in Bedrock 76 → 100 %, Elmo in Grouchland (E) 88 → 100 %, menus de Grand Theft Auto (E) 80 → 94 %, Knockout Kings, Bomberman Max, Doki x Doki (aussi Dondoko-tou, Sylvanian Families 3), Konami Winter Games, Golden Goal ; Cruis'n Exotica et David Beckham Soccer divisent d'un coup.
+- Plein écran : les écrans hi-colour prennent les chemins rapides (The Fish Files et New Addams Family 49 → 100 %, Alone in the Dark 48–59 → 75–98 %, intro de Tomb Raider 42 → 89 %), et une image longue ne pénalise plus les suivantes (RoboCop 84 → 100 %, Le Roi Lion 84 → 98–100 %).
+- *Bordure SGB auto* : 34 jeux GBC qui n'envoient jamais de bordure démarrent aussitôt en mode GBC ; 24 qui l'envoient tard ont plus de temps.
+
+**Corrigé**
+- Digimon 2 et Digimon 4 (Unl) démarrent (banques ROM de 8 Ko de leur mapper) ; Chong Wu Xiao Jing Ling (Unl) démarre.
+- Asteroids et Centipede de ModRetro démarrent : le mode CGB/AGB commence avec les registres que laisse la ROM de démarrage de la GBC.
+- Densha de Go! 2 : ROM de plus de 4 Mo (banques MBC5 à partir de 256).
+- Le DMA HBlank copie avec la banque ROM et la banque VRAM de son début : Soreike! Anpanman, Logical, Dragon Tales, Alfred's Adventure, The Little Mermaid II.
+- Les séquences filmées hi-colour de The Jungle Book (couleurs mélangées sur deux images).
+- Barres d'état faites de sprites chargés en VBlank avant un second DMA OAM (Chiki Chiki Machine Mou Race, Le Mans 24 Hours).
+- 4x4 World Trophy et Test Drive Off-Road 3 : écran noir au départ de la course, camions adverses absents (sprites écrits pendant les lignes).
+- Shin Nihon Pro Wrestling se bloquait sur son logo (timing du transfert série).
+- Madden '95 en plein écran : le gel d'écran du SGB garde maintenant l'image.
+
+**Notes**
+- ROM de test : 210/916, comme en v0.91-rc1 (aucun test n'a changé de résultat).
+- Test des jeux : 2 110 jeux, 20 000 images chacun en écran normal et en plein écran, comparés au build de test précédent : même vitesse (±0,01 % en moyenne), aucune image modifiée en écran normal, 8 images en plein écran seulement décalées dans le temps.
+
 ### Satoru v0.91-rc1 (03/12/2026)
 
 **Nouveau**
@@ -1995,6 +2139,42 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 ## Italiano
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+
+### Satoru v0.99-rc1 (05/12/2026)
+
+L'ultima release candidate prima della 1.0: compatibilità e velocità, più qualche aggiunta al menu.
+
+**Novità**
+- **Riquadro Orario** nel menu principale, visibile per i giochi con orologio (MBC3 come Pokémon Oro/Argento/Cristallo, HuC-3, TAMA5): mostra l'orologio del gioco, lo modifica campo per campo, prende l'orologio della cartuccia GBA, lo porta avanti di un'ora, un giorno o una settimana, lo azzera e lo salva. Nulla arriva al gioco prima di *Salva*. L'interruttore *Usa orologio GBA* fa sì che l'orologio del gioco non segua più quello della cartuccia GBA.
+- **Schermo -> Design**: dieci set di colori per il menu (Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic). Su/Giù mostrano subito un design, A lo tiene, B torna indietro. Salvato.
+- **Impostazioni -> Bordo Satoru**: un bordo con il logo Satoru intorno all'immagine dei giochi senza un proprio bordo Super Game Boy (schermo normale; spento di default).
+- **Scelta del gioco** (più giochi sulla cartuccia) nello stile del menu di gioco, con il logo Satoru.
+- **Schermata di caricamento** mentre *Bordo SGB auto* raccoglie il bordo di un gioco Game Boy Color: niente più suono né sfarfallio del passaggio in modalità SGB, e finisce prima.
+- **Satoru-Multi-Patcher 1.1**:
+  - trasforma altre 32 cartucce Sintax (cartucce pirata con mapper cifrato, come Donkey Kong 5, Digimon Yellow Jade, Pokémon Sapphire, Super Robot War X, Zhen San Guo Wu Shuang 2) in ROM normali che Satoru esegue;
+  - mantiene intera una ROM MBC5 più grande di quanto dice la sua intestazione e le dà la dimensione giusta (Bokujou Monogatari GB2 (Unl));
+  - rende un gioco MBC1 una ROM più grande sotto un'intestazione «solo ROM, 32 KB» (Captain Knick-Knack (Sachen)).
+
+**Più veloce**
+- I cicli di attesa di molti giochi chiudono la riga invece di girare istruzione per istruzione: letture di LY, STAT e HRAM in più forme, cicli di ritardo (`dec bc / ld a,b / or c / jr nz`, R-Type DX), il ciclo di moltiplicazione a 16 bit (Microsoft Puzzle Collection, Puzzled, Logical), letture dei tasti. Esempi (tempo GBA per fotogramma Game Boy): Ice Age −56 %, Catz/Dogz −42 %, Missile Command (E) (CGB) −42 %, Konami GB Collection Vol.3 da −57 a −64 %.
+- Attese specifiche di singoli giochi: Qix Adventure (E) 73 → 100 % della velocità piena, The Flintstones – Burgertime in Bedrock 76 → 100 %, Elmo in Grouchland (E) 88 → 100 %, menu di Grand Theft Auto (E) 80 → 94 %, Knockout Kings, Bomberman Max, Doki x Doki (anche Dondoko-tou, Sylvanian Families 3), Konami Winter Games, Golden Goal; Cruis'n Exotica e David Beckham Soccer dividono in un colpo.
+- Schermo intero: le schermate hi-colour prendono le vie veloci (The Fish Files e New Addams Family 49 → 100 %, Alone in the Dark 48–59 → 75–98 %, intro di Tomb Raider 42 → 89 %), e un fotogramma lungo non penalizza più i successivi (RoboCop 84 → 100 %, Il Re Leone 84 → 98–100 %).
+- *Bordo SGB auto*: 34 giochi GBC che non inviano mai un bordo partono subito in modalità GBC; 24 che lo inviano tardi hanno più tempo.
+
+**Corretto**
+- Digimon 2 e Digimon 4 (Unl) partono (banchi ROM da 8 KB del loro mapper); Chong Wu Xiao Jing Ling (Unl) parte.
+- Asteroids e Centipede di ModRetro partono: la modalità CGB/AGB inizia con i registri che lascia la ROM di avvio della GBC.
+- Densha de Go! 2: ROM oltre 4 MB (banchi MBC5 da 256 in su).
+- Il DMA HBlank copia con il banco ROM e il banco VRAM del suo avvio: Soreike! Anpanman, Logical, Dragon Tales, Alfred's Adventure, The Little Mermaid II.
+- Le sequenze filmate hi-colour di The Jungle Book (colori mescolati in due fotogrammi).
+- Barre di stato fatte di sprite caricati in VBlank prima di un secondo DMA OAM (Chiki Chiki Machine Mou Race, Le Mans 24 Hours).
+- 4x4 World Trophy e Test Drive Off-Road 3: schermo nero alla partenza della gara, camion avversari mancanti (sprite scritti durante le righe).
+- Shin Nihon Pro Wrestling si bloccava sul logo (tempi del trasferimento seriale).
+- Madden '95 a schermo intero: il blocco schermo del SGB ora mantiene l'immagine.
+
+**Note**
+- ROM di test: 210/916, come nella v0.91-rc1 (nessun test ha cambiato risultato).
+- Test dei giochi: 2.110 giochi, 20.000 fotogrammi ciascuno a schermo normale e a schermo intero, confrontati con la build di test precedente: stessa velocità (±0,01 % in media), nessuna immagine cambiata a schermo normale, 8 immagini a schermo intero solo sfasate nel tempo.
 
 ### Satoru v0.91-rc1 (03/12/2026)
 

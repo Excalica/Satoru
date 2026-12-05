@@ -6,9 +6,9 @@
 
 [English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | **Français** | [Italiano](README.it.md)
 
-**Version actuelle : Satoru v0.91-rc1** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
+**Version actuelle : Satoru v0.99-rc1** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
 
-Satoru est un émulateur Game Boy et Game Boy Color pour la Game Boy Advance, version 0.91-rc1. L'objectif
+Satoru est un émulateur Game Boy et Game Boy Color pour la Game Boy Advance, version 0.99-rc1. L'objectif
 est une compatibilité élevée sans ralentir la GBA : chaque modification est mesurée en temps CPU. Un rendu
 parfait au pixel près n'est pas un objectif.
 
@@ -171,6 +171,7 @@ donc omis.
 | Reset | redémarre le jeu (avec plusieurs jeux : retour à la sélection) |
 | Quitter | réinitialise la GBA et quitte Satoru : retour au menu du linker sur les cartouches qui le permettent, sinon Satoru redémarre |
 | Credits | les personnes et projets sur lesquels Satoru s'appuie |
+| Horloge | jeux avec horloge seulement (MBC3, HuC-3, TAMA5) : l'horloge du jeu ; la modifier champ par champ, reprendre l'horloge de la cartouche GBA, +1 heure/jour/semaine, remettre à 0, enregistrer (rien n'atteint le jeu avant *Enregistrer*) ; *Utiliser horloge GBA : OUI / NON* |
 
 | Affichage | Rôle |
 |---|---|
@@ -181,6 +182,7 @@ donc omis.
 | Plein ecran, ips : Auto / 60 / 30 / 20 / 15 | à quelle fréquence le plein écran dessine une image |
 | Plein ecran, pal./ligne : OUI / NON | palettes par ligne en plein écran |
 | Palette SGB no : 0-3 | jeux SGB seulement : 1-3 mettent la palette SGB 1-3 à la place de la palette 0 (0 : celle que fixe le jeu) |
+| Design | les couleurs du menu : Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic (Haut/Bas en montrent un aussitôt, A le garde, B revient en arrière) |
 
 | Parametres | Rôle |
 |---|---|
@@ -192,6 +194,7 @@ donc omis.
 | Game Boy : GB / SGB avant GBC / GBC avant SGB / GBC+SGB | *GB* : tous les jeux tournent comme sur une Game Boy simple, les jeux GBC aussi ; les autres choix décident pour les jeux qui en gèrent plusieurs |
 | Bordure SGB auto | afficher la bordure Super Game Boy du jeu |
 | Se dire GBA | dire aux jeux GBC qu'ils tournent sur une GBA (certains ajoutent des fonctions ou ajustent les couleurs) |
+| Bordure Satoru : OUI / NON | une bordure avec le logo Satoru autour de l'image des jeux sans bordure SGB propre (écran normal ; NON par défaut) |
 
 | Hacks de vitesse | Rôle |
 |---|---|
@@ -252,7 +255,7 @@ exécutée sans interface dans mGBA (`tools/gbtest/runtests.py`) :
 | rtc3test (horloge MBC3) | 1/3 |
 | **Total** | **210/916** |
 
-Mesuré avec v0.91-rc1. v0.12a à v0.9-rc1 : 206/916 ; depuis, intr_timing (Mooneye et wilbertpol), ei_delay_halt (SameSuite) et ei-halt (AGE) passent aussi.
+Mesuré avec v0.99-rc1 (210/916, comme v0.91-rc1). v0.12a à v0.9-rc1 : 206/916 ; depuis, intr_timing (Mooneye et wilbertpol), ei_delay_halt (SameSuite) et ei-halt (AGE) passent aussi.
 
 Blargg cpu_instrs réussit. La plupart des autres tests demandent une synchronisation exacte au cycle près
 à l'intérieur d'une ligne, que Satoru n'émule pas au profit de la vitesse. Dans rtc3test, toutes les
