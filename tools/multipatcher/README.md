@@ -9,6 +9,8 @@ For people who would rather not type `copy /b satoru.gba + game.gbc game.gba`.
 An MBC5 game that is larger than its header says and holds more up there than filler or a repeat
 (Bokujou Monogatari GB2 (Unl): 2MB, header 1MB) is kept whole and gets the size it has in its header:
 Satoru takes a game's size and bank mask from the header, so such a game shows a black screen otherwise.
+A larger game under a "ROM only, 32KB" header (Captain Knick-Knack (Sachen): 128KB) becomes an MBC1 game
+of its size the same way.
 
 The same program patches ROMs (IPS, BPS, UPS, xdelta and more) and converts battery saves between Satoru and
 everything else, so one tool does all a game needs before it goes on the flash cart.

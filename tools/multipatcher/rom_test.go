@@ -158,6 +158,15 @@ func TestBiggerThanHeader(t *testing.T) {
 	if !bytes.Equal(img, g) {
 		t.Fatal("more than the size code and the checksum changed")
 	}
+	// "ROM only, 32KB" on 128KB: MBC1 with its size
+	k := fakeGame(0, 0x20000, 0x11)
+	k[0x147] = 0
+	for i := 0x8000; i < 0x20000; i++ {
+		k[i] = byte(i >> 8)
+	}
+	if img, err := gameImage(k); err != nil || len(img) != 0x20000 || img[0x147] != 1 || img[0x148] != 2 {
+		t.Fatalf("ROM only, bigger: %v, %d bytes, type %d, size code %d", err, len(img), img[0x147], img[0x148])
+	}
 	// the upper half a repeat of the lower one, filler, or the cart not MBC5: cut as before
 	r := fakeGame(1, 0x20000, 0x11)
 	r[0x147] = 0x1B
