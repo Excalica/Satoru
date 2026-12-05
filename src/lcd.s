@@ -5847,6 +5847,50 @@ FF47_W_:
 @are mostly static; palette animation on them updates at 30Hz, and leaving hi-colour
 @shows the old palettes for one frame).
 @Frames without mid-frame palette changes cost nothing.
+	.macro d1h_put ptr		@r1 = the BG palettes change mid-frame; uses r2 and \ptr
+	cmp r1,#0			@POP DE: _D1h while the palettes change mid-frame, once the
+	ldr r2,=_D1			@game has shown a run for it (d1h_seen: d1h_scan_). Until
+	beq 0f				@then in one recorded frame of 8 only: the check costs every
+	ldr \ptr,=d1h_from		@other POP DE (Tomb Raider's palette code pops BC and DE:
+	ldr r2,[\ptr,#8]			@+5 % with _D1h in every frame)
+	cmp r2,#0x01000000
+	bhs 1f
+	add r2,r2,#1
+	str r2,[\ptr,#8]
+	tst r2,#7
+	ldrne r2,=_D1
+	bne 0f
+1:	ldr r2,=_D1h
+0:	str r2,[globalptr,#0xD1*4]
+	cmp r1,#0			@POP BC: _C1h likewise, for the runs that start with it
+	ldr r2,=_C1			@(d1h_seenbc)
+	beq 0f
+	ldr \ptr,=d1h_from
+	ldr r2,[\ptr,#56]
+	cmp r2,#0x01000000
+	bhs 1f
+	add r2,r2,#1
+	str r2,[\ptr,#56]
+	tst r2,#7
+	ldrne r2,=_C1
+	bne 0f
+1:	ldr r2,=_C1h
+0:	str r2,[globalptr,#0xC1*4]
+	cmp r1,#0			@LD (HL),n: _36h likewise (d1h_seen36)
+	ldr r2,=_36
+	beq 0f
+	ldr \ptr,=d1h_from
+	ldr r2,[\ptr,#60]
+	cmp r2,#0x01000000
+	bhs 1f
+	add r2,r2,#1
+	str r2,[\ptr,#60]
+	tst r2,#7
+	ldrne r2,=_36
+	bne 0f
+1:	ldr r2,=_36h
+0:	str r2,[globalptr,#0x36*4]
+	.endm
 @----------------------------------------------------------------------------
  BGP_CUR	= 0		@BGP as of the last recorded write
  BGP_LAST	= 1		@lines before this one are recorded for this frame
@@ -6182,48 +6226,7 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	ldrb_ r2,lcdctrl0frame
 	tst r2,#0x80
 	moveq r1,#0			@LCD off: nothing to show
-	cmp r1,#0			@POP DE: _D1h while the palettes change mid-frame, once the
-	ldr r2,=_D1			@game has shown a run for it (d1h_seen: d1h_scan_). Until
-	beq 0f				@then in one recorded frame of 8 only: the check costs every
-	ldr r3,=d1h_from		@other POP DE (Tomb Raider's palette code pops BC and DE:
-	ldr r2,[r3,#8]			@+5 % with _D1h in every frame)
-	cmp r2,#0x01000000
-	bhs 1f
-	add r2,r2,#1
-	str r2,[r3,#8]
-	tst r2,#7
-	ldrne r2,=_D1
-	bne 0f
-1:	ldr r2,=_D1h
-0:	str r2,[globalptr,#0xD1*4]
-	cmp r1,#0			@POP BC: _C1h likewise, for the runs that start with it
-	ldr r2,=_C1			@(d1h_seenbc)
-	beq 0f
-	ldr r3,=d1h_from
-	ldr r2,[r3,#56]
-	cmp r2,#0x01000000
-	bhs 1f
-	add r2,r2,#1
-	str r2,[r3,#56]
-	tst r2,#7
-	ldrne r2,=_C1
-	bne 0f
-1:	ldr r2,=_C1h
-0:	str r2,[globalptr,#0xC1*4]
-	cmp r1,#0			@LD (HL),n: _36h likewise (d1h_seen36)
-	ldr r2,=_36
-	beq 0f
-	ldr r3,=d1h_from
-	ldr r2,[r3,#60]
-	cmp r2,#0x01000000
-	bhs 1f
-	add r2,r2,#1
-	str r2,[r3,#60]
-	tst r2,#7
-	ldrne r2,=_36
-	bne 0f
-1:	ldr r2,=_36h
-0:	str r2,[globalptr,#0x36*4]
+	d1h_put r3
 	ldrb r2,[r12,#CP_LAST]
 	strb r0,[r12,#CP_LAST]
 	strb r0,[r12,#CP_MID]
@@ -7477,13 +7480,13 @@ d1h_in:	ldrb_ r1,BCPS_index
 	ldr r2,[r2]
 	adr lr,FF69_W_write
 	cmp r2,lr
-	beq 1f
+	beq d1h_ok
 	adr lr,FF69_W			@a recorded frame: after the line's first write (cgbp_newline)
 	cmp r2,lr
 	ldreqb r2,cgbp_scan
 	cmpeq r2,r0
-	bne d1h_plain			@(or FF69 is someone else's: full screen)
-1:	@the run this pop is in: d1h_from (after its first pop) to d1h_to, of the kind d1h_kind
+	ldrne pc,=d1h_fs		@(full screen: fullscreen.s, back at d1h_ok or d1h_plain)
+d1h_ok:	@the run this pop is in: d1h_from (after its first pop) to d1h_to, of the kind d1h_kind
 	ldr r0,d1h_from
 	cmp gb_pc,r0
 	ldrhs r0,d1h_to
@@ -7655,14 +7658,14 @@ _36h:	@LD (HL),n while the BG palettes change mid-frame (cgbp_frame_end). Other 
 	ldr r2,[r2]
 	ldr lr,=FF69_W_write
 	cmp r2,lr
-	beq 1f
+	beq h36_ok
 	ldr lr,=FF69_W			@a recorded frame: after the line's first write (cgbp_newline)
 	cmp r2,lr
 	ldreq r2,=cgbp_scan
 	ldreqb r2,[r2]
 	cmpeq r2,r0
-	bne _36
-1:	str gb_pc,d1h_seen36
+	ldrne pc,=h36_fs		@(full screen: fullscreen.s, back at h36_ok or _36)
+h36_ok:	str gb_pc,d1h_seen36
 	mov r12,r12,lsr#6		@a write every 12 cycles: (x >> 6) / 3 + 1
 	mov r2,#171
 	mul r12,r2,r12

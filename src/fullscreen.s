@@ -393,6 +393,16 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 1:	ldr r0,[r12,#FS_SKIP]
 	cmp r0,#0
 	ldrne pc,=default_scanlinehook
+	ldr r1,[r12,#FS_SNAPL]		@the last frame wrote BG palettes during the lines (2-143), with
+	sub r1,r1,#2			@per-line palettes: the hi-colour fast paths as cgbp_frame_end
+	cmp r1,#142			@puts them in (d1h_put, lcd.s), which does not run in this mode
+	movhs r1,#0
+	movlo r1,#1
+	ldr r0,=fs_linepal_off
+	ldrb r0,[r0]
+	cmp r0,#0
+	movne r1,#0
+	d1h_put r0
 	mvn r0,#0
 	str r0,[r12,#FS_SNAPL]		@per-line palettes: no writes seen yet
 	str r0,[r12,#FS_SMH]		@(FS_SMASK is built at the first line drawn)
@@ -1839,6 +1849,28 @@ fs_ff69:	@FF69 (BCPD) with per-line palettes (io_write_tbl, full_enter): the fir
 	b fs_snap
 0:	ldr pc,=FF69_W_write
 
+	.pushsection .text
+d1h_fs:	@lcd.s _D1h/_C1h, FF69 not theirs. r2 = its handler, r0 = the line the run's writes are for:
+	@after fs_ff69's first write for that line (FS_SNAPL; FS_PALW and FS_EVT stay set until the
+	@line is recorded) the rest of the run goes as in the normal picture. r12 is kept
+	ldr lr,=fs_ff69
+	cmp r2,lr
+	ldreq r2,=FS_STATE
+	ldreq r2,[r2,#FS_SNAPL]
+	cmpeq r2,r0
+	ldreq pc,=d1h_ok
+	ldr pc,=d1h_plain
+h36_fs:	@the same for _36h
+	ldr lr,=fs_ff69
+	cmp r2,lr
+	ldreq r2,=FS_STATE
+	ldreq r2,[r2,#FS_SNAPL]
+	cmpeq r2,r0
+	ldreq pc,=h36_ok
+	ldr pc,=_36
+	.ltorg
+	.popsection
+
 fs_ff47:	@FF47 (BGP) with per-line palettes: as fs_ff69 (DMG, SGB: BGP makes the BG
 	@palettes)
 	ldrb_ r2,scanline
@@ -2110,11 +2142,11 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	mov r2,#572
 	bl_long memset32
 	bl_long bgp_reset		@per-line palettes and sprites off (unhooks objl)
-	ldr r0,=GLOBAL_PTR_BASE		@POP DE, POP BC and LD (HL),n as plain: the hi-colour fast paths
-	ldr r1,=_D1			@(lcd.s _D1h, _C1h, _36h) take no run with fs_ff69, and
-	str r1,[r0,#0xD1*4]		@cgbp_frame_end, which puts them in and out, does not run in this
-	ldr r1,=_C1			@mode: one that was in when the mode came on stayed and looked at
-	str r1,[r0,#0xC1*4]		@every POP for nothing (Fish Files: 134,000 cycles a frame)
+	ldr r0,=GLOBAL_PTR_BASE		@POP DE, POP BC and LD (HL),n as plain: cgbp_frame_end, which
+	ldr r1,=_D1			@puts the hi-colour fast paths (lcd.s _D1h, _C1h, _36h) in and
+	str r1,[r0,#0xD1*4]		@out, does not run in this mode. fs_line0 puts them in when a
+	ldr r1,=_C1			@frame has written BG palettes during the lines (with per-line
+	str r1,[r0,#0xC1*4]		@palettes: their runs go on after fs_ff69's first write, d1h_fs)
 	ldr r1,=_36
 	str r1,[r0,#0x36*4]
 	ldr r0,=objl_learning		@their state's EWRAM holds the back buffer: no learning of
