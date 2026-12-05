@@ -900,6 +900,8 @@ hack_table:
 	.word hack_qix			@qix adventure (e)
 	.word hack_gta			@grand theft auto (e)
 	.word hack_andpoll		@konami winter games (e)
+	.word hack_crndiv		@cruis'n exotica (u)
+	.word hack_crndiv		@david beckham soccer (e)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -941,6 +943,8 @@ hack_game_names:
 	.asciz "QIXADVENTURAQYP"	@1780: waits for the pointer at $C5D9 counting passes in $D009 (hack_qix)
 	.asciz "GRAND THEFTAOAP"	@06CA: new keys; its menus call it in a loop without HALT (hack_gta)
 	.asciz "WINTERGAMESA3HP"	@bank 5: waits for $C68A with ld hl,nn / ld a,(hl) / and n / jr nz,-8 (hack_andpoll)
+	.asciz "CRN EXOTICABXOE"	@0921: 16-bit division, 13 % of the race's time (hack_crndiv)
+	.asciz "DAVID BECKHBJ2P"	@3437: the same division
 	.byte 0
 	.align 2
 	
@@ -1204,6 +1208,87 @@ _EB_gta:	@and c of the new keys routine (hack_gta)
 	opAND gb_bc,8
 	andeq cycles,cycles,#CYC_MASK
 	fetch 4
+hack_crndiv:	@Cruis'n Exotica (U) (0921), David Beckham Soccer (E) (3437): HL / DE -> DE, rest HL, 16 steps
+	@in a row after the leading zeros (ld c,l / ld b,h / xor a / ld h,a / ld l,a / 16 x rl c, rl b,
+	@jr c into the steps / jp end; a step: rl l / rl h / ld a,l / sub e / ld l,a / ld a,h / sbc d /
+	@ld h,a / jr nc,+1 / add hl,de / ccf / rl c / rl b; end: ld d,b / ld e,c / ret). Cruis'n: 13 %
+	@of the race's time. Its ld c,l becomes $EB (_EB_div)
+	adr r5,.L_div_addrs
+0:	ldr r4,[r5],#4
+	cmp r4,#0
+	beq hack_done
+	ldr_ r2,memmap_tbl+0
+	add r2,r2,r4
+	adr r3,.L_div_bytes
+	mov r1,#0
+1:	ldrb r0,[r3,r1]
+	ldrb r12,[r2,r1]
+	cmp r0,r12
+	bne 0b
+	add r1,r1,#1
+	cmp r1,#11
+	blo 1b
+	mov r0,#0xEB
+	mov r1,r4
+	bl _pokevram
+	ldr r1,=_EB_div
+	str r1,[r10,#0xEB*4]
+	b hack_done
+.L_div_addrs:
+	.word 0x0921,0x3437,0
+.L_div_bytes:
+	.byte 0x4D,0x44,0xAF,0x67,0x6F,0xCB,0x11,0xCB,0x10,0x38,0x6B
+	.align 2
+_EB_div:	@the division of hack_crndiv, step by step as the routine does it (the rest is 16 bits: a
+	@divisor above $8000 loses bits as there), with its cycles; A, BC, HL and the flags as it leaves
+	@them, then on at its end (ld d,b / ld e,c / ret)
+	mov gb_bc,gb_hl,lsr#16
+	mov gb_bc,gb_bc,lsl#16
+	mov r1,gb_de,lsr#16
+	mov r1,r1,lsl#16
+	mov gb_hl,#0
+	mov gb_a,#0			@(here: A)
+	mov gb_flg,#0			@(here: the carry)
+	mov r2,#20
+	mov r12,#16
+0:	movs gb_bc,gb_bc,lsl#1		@leading zeros
+	add r2,r2,#24
+	bcs 2f
+	cmp r12,#15			@(jr c twice, then jp c: 4 more)
+	addlo r2,r2,#4
+	subs r12,r12,#1
+	bne 0b
+	add r2,r2,#16
+	b 5f
+2:	add r2,r2,#4
+	cmp r12,#15
+	addlo r2,r2,#4
+	mov gb_flg,#1
+3:	mov gb_hl,gb_hl,lsl#1		@17 - rotations so far steps
+	orr gb_hl,gb_hl,gb_flg,lsl#16
+	subs r0,gb_hl,r1
+	mov gb_a,r0,lsr#24
+	movcs gb_hl,r0
+	addcs r2,r2,#72
+	addcc r2,r2,#76
+	movcs r0,#0x10000
+	movcc r0,#0
+	movs gb_bc,gb_bc,lsl#1
+	orr gb_bc,gb_bc,r0
+	movcs gb_flg,#1
+	movcc gb_flg,#0
+	subs r12,r12,#1
+	bne 3b
+5:	mov gb_a,gb_a,lsl#24
+	cmp gb_flg,#0
+	movne gb_flg,#PSR_C
+	tst gb_bc,#0xFF000000
+	orreq gb_flg,gb_flg,#PSR_Z
+	add gb_pc,gb_pc,#0x194
+	add gb_pc,gb_pc,#1
+	sub cycles,cycles,r2,lsl#CYC_SHIFT
+	fetch 0
+	.ltorg
 hack_andpoll:	@and n with the wait check (_E6_poll): for games that wait in "ld hl,nn / ld a,(hl) / and n /
 	@jr nz,-8" in a bank that cannot be patched (Konami Winter Games (E): $C68A, bank 5 at 44C1,
 	@451F, 45F9, 464F; 63 % of its time in its event intros, 89 % of full speed)
