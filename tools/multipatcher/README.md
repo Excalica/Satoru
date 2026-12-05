@@ -33,12 +33,13 @@ German, by the system's language. One file, nothing to install; Windows 10 or la
 Sintax carts, as .gbx or as plain dumps, are turned into a plain MBC5 ROM on the way: their mapper
 reorders the bank number and XORs every byte of the switchable bank, which Satoru does not emulate
 (it would slow down every game); the result is what their "(Cracked)" dumps hold (sintax.go). The
-19 games in the table there are known by their SHA-1: Super Sonik II, Shengui Diguo Zhi Emo Cheng,
+22 games in the table there are known by their SHA-1: Super Sonik II, Shengui Diguo Zhi Emo Cheng,
 2003 Crash II Advance, 2003 Digimom Sapphii, 2003 Kou Dai Guai Shou - Lan Bao Shi, 2003 Pocket
 Monster Carbuncle, Super Robot War X (both dumps), Chuan Shuo, Digimon Yellow Jade, Donkey Kong 5,
 Gui Wu Zhe 2, Ha Li Xiao Zi Di Er Bu, Hai Zhan Qi Bing, He Jin Zhuang Bei II, San Guo Wu Shang 5,
-Shao Lin Shi San Gun, 2003 Ha Li Bo Te 2 and 2003 Ha Li Xiao Zi IV. Other Sintax carts are refused,
-as the values their code sets are not known.
+Shao Lin Shi San Gun, 2003 Ha Li Bo Te 2, 2003 Ha Li Xiao Zi IV, Yue Nan Zhan Yi 3, Yong Zhe Dou E
+Long VIII and Pian Wai Zhang Huang Jin Tai Yang. Other Sintax carts are refused, as the values their
+code sets are not known.
 
 The window has three tabs. "Create ROM" is the above. The other two:
 
