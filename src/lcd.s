@@ -1757,7 +1757,9 @@ vblankinterrupt:@
 	cmp r0,r1
 	blne_long canary_value_doesnt_match
 0:
-	mov r0,#1
+	ldrb_ r0,vblank_happened	@the vblanks since the game's last frame ended (up to 3: full
+	cmp r0,#3			@screen takes one a frame, so that the frames after a long one
+	addlo r0,r0,#1			@do not each wait for the next; the normal picture clears it)
 	strb_ r0,vblank_happened
 	
 	bl_long vbl_display		@display_frame, sprites, tiles (fullscreen.s: or the full screen)
@@ -3874,7 +3876,7 @@ gb_oam_is_clean:
 	bne 0f
 	cmp r0,#0
 	beq reenable_vblank
-	mov r0,#0
+	sub r0,r0,#1			@(one of the vblanks this frame and the ones before took)
 	strb_ r0,vblank_happened
 	b after_wait
 0:	movs r0,r0
