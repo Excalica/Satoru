@@ -24,11 +24,15 @@ It refuses a file that is not a Satoru build (no SATORU in the GBA header) or no
 (no header logo), removes a copier's 512-byte header, and stops at 32 MB. Texts in English or
 German, by the system's language. One file, nothing to install; Windows 10 or later, 64-bit.
 
-Sintax carts (Chaoji Yinsu Xiaozi II - Super Sonik II, Shengui Diguo Zhi Emo Cheng), as .gbx or as
-plain dumps, are turned into a plain MBC5 ROM on the way: their mapper reorders the bank number and
-XORs every byte of the switchable bank, which Satoru does not emulate (it would slow down every
-game); the result is what their "(Cracked)" dumps hold (sintax.go). Other Sintax carts are refused,
-as the values their code sets are not known.
+Sintax carts, as .gbx or as plain dumps, are turned into a plain MBC5 ROM on the way: their mapper
+reorders the bank number and XORs every byte of the switchable bank, which Satoru does not emulate
+(it would slow down every game); the result is what their "(Cracked)" dumps hold (sintax.go). The
+17 games in the table there are known by their SHA-1: Super Sonik II, Shengui Diguo Zhi Emo Cheng,
+2003 Crash II Advance, 2003 Digimom Sapphii, 2003 Kou Dai Guai Shou - Lan Bao Shi, 2003 Pocket
+Monster Carbuncle, Super Robot War X (both dumps), Chuan Shuo, Digimon Yellow Jade, Donkey Kong 5,
+Gui Wu Zhe 2, Ha Li Xiao Zi Di Er Bu, Hai Zhan Qi Bing, He Jin Zhuang Bei II, San Guo Wu Shang 5
+and Shao Lin Shi San Gun. Other Sintax carts are refused, as the values their code sets are not
+known.
 
 The window has three tabs. "Create ROM" is the above. The other two:
 

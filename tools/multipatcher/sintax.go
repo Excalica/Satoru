@@ -29,6 +29,24 @@ type sintaxGame struct {
 var sintaxGames = map[string]sintaxGame{
 	"006df0ddb10c5970002134da4d75ccc466e95edd": {"Chaoji Yinsu Xiaozi II - Super Sonik II (Unl)", 5, [4]byte{0xE6, 0x00, 0x75, 0x00}},
 	"3fc2533f71cea3aec6310f5f7c33fa7eac427b99": {"Shengui Diguo Zhi Emo Cheng (Unl)", 5, [4]byte{0xE6, 0x9E, 0x75, 0x67}},
+	// Found by running each game as converted with the values its start code writes, and reading the
+	// later writes to $7x2x-$7x5x from the run (the values a game sets last are the ones its banks
+	// are stored with: Gui Wu Zhe 2 and He Jin Zhuang Bei II set two or three before them).
+	"acdc42716f61bf11ecf08d50a980047f8fb7dc57": {"2003 Crash II Advance (Unl)", 0xD, [4]byte{0x11, 0x22, 0x33, 0x44}},
+	"1e42c461e0c6705637a698dbda8b34bc37acc51d": {"2003 Digimom Sapphii (2003 Digitmon Sapphire) (Unl)", 0xD, [4]byte{0x24, 0x57, 0x1C, 0x4B}},
+	"d688201e6031b88f122ec753a37daedfb233b48d": {"2003 Kou Dai Guai Shou - Lan Bao Shi (Unl)", 0xD, [4]byte{0x16, 0xFC, 0x62, 0x47}},
+	"025973627743f2f1ae1ff5b8a3f549cbcc227ef3": {"2003 Pocket Monster Carbuncle (Pocket Monster Ruby) (Unl)", 0xD, [4]byte{0x16, 0xDD, 0x61, 0xF0}},
+	"c2a64ba4c1fd60829429330bc13b70d9bd18f023": {"Chao Ji Ji Qi Ren Da Zhan X - Super Robot War X (Unl)", 0xD, [4]byte{0x21, 0x9F, 0x78, 0xDB}},
+	"26d5841fc898dab17458dc39e871dab4947a7f2b": {"Chao Ji Ji Qi Ren Da Zhan X - Super Robot War X (Unl) (Alt)", 0xD, [4]byte{0xF9, 0x25, 0x37, 0x18}},
+	"f390b702d4b160149c1030bcccb5ed6f76c0b94a": {"Chuan Shuo (Unl)", 0x0, [4]byte{0x4A, 0x47, 0x1C, 0x4B}},
+	"743bf9b07245ae5df98898b7794f304ac09d2ed4": {"Digimon Yellow Jade (Unl)", 0xD, [4]byte{0x23, 0x45, 0x67, 0x89}},
+	"1ff1ac88dea7431866016970c4f4ae049302201b": {"Donkey Kong 5 - The Journey of Over Time and Space (Unl)", 0xD, [4]byte{0x41, 0x89, 0x36, 0x18}},
+	"5fe41ac064f4b4d4476ef4177a2f4d69fae1a933": {"Gui Wu Zhe 2 (Unl)", 0x9, [4]byte{0x11, 0x33, 0x44, 0x66}},
+	"3844b61eb455507d634ee7048dc8c9e64216fffe": {"Ha Li Xiao Zi Di Er Bu - Mi Shi De Mi (Unl)", 0xD, [4]byte{0x55, 0xF8, 0x36, 0x47}},
+	"36f6454e3e70bb29f27782f2ec4200d5aef5ca98": {"Hai Zhan Qi Bing (Unl)", 0xD, [4]byte{0x73, 0x37, 0xC6, 0xA5}},
+	"6a15fc7dbb3b9d7c130b9a25b568d39c655d68ca": {"He Jin Zhuang Bei II (Unl)", 0x9, [4]byte{0x33, 0x44, 0x55, 0x66}},
+	"e97508fa49564d56550ad467f4c543f3f218db76": {"San Guo Wu Shang 5 (Bynasty Warriors Advance 5) (Unl)", 0x7, [4]byte{0x11, 0x3F, 0xB5, 0x19}},
+	"2fbbf4e3a40eda75b0876d207502727f8dacca11": {"Shao Lin Shi San Gun - Ying Xiong Jiu Zhu (Unl)", 0xB, [4]byte{0x23, 0x45, 0x67, 0x89}},
 }
 
 // The bit orders of the modes mGBA knows (_sintaxReordering): bit i of the bank the cart selects
