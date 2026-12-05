@@ -910,6 +910,7 @@ hack_table:
 	.word hack_cphlpoll		@golden goal (e)
 	.word hack_ntnew		@digimon 2 (unl)
 	.word hack_ntnew		@digimon 4 (unl)
+	.word hack_chongwu		@chong wu xiao jing ling (unl)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -961,6 +962,7 @@ hack_game_names:
 	.asciz "GOLDEN GOALAAFX"
 	.asciz "DIGIMON 2     "	@NT "new" mapper: 8KB ROM banks (hack_ntnew)
 	.asciz "DIGIMON 4     "
+	.asciz "DIGIMON"		@Chong Wu Xiao Jing Ling: its mapper check at the start (hack_chongwu)
 	.byte 0
 	.align 2
 	
@@ -1542,6 +1544,30 @@ hack_rampoll:	@ld a,(nnnn) with the RAM wait check (_FA_poll, io.s): only for ga
 	@as it costs every ld a,(nnnn) a few cycles (Freestyle Scooter 3.5 points with it everywhere)
 	ldr r1,=_FA_poll
 	str r1,[r10,#0xFA*4]
+	b hack_done
+
+hack_chongwu:	@Chong Wu Xiao Jing Ling (Unl): 01E0 sets its mapper ($7003 = $60, bank $20), expects $5D at
+	@$41C3 and jumps into the middle of other code if it reads anything else (jp nz,$0780 at 01F2):
+	@never a picture. Nothing else in the ROM uses that register and what it does is not known (as
+	@MBC5, mGBA included, the byte is $69): the jump becomes three nops
+	ldr_ r2,memmap_tbl+0
+	add r2,r2,#0x1E0
+	ldrb r0,[r2,#1]			@ld hl,$7003
+	ldrb r1,[r2,#3]
+	cmp r0,#0x21
+	cmpeq r1,#0x70
+	ldreqb r0,[r2,#0x12]		@jp nz,$0780
+	ldreqb r1,[r2,#0x14]
+	cmpeq r0,#0xC2
+	cmpeq r1,#0x07
+	bne hack_done
+	mov r4,#2
+0:	mov r0,#0
+	ldr r1,=0x1F2
+	add r1,r1,r4
+	bl _pokevram
+	subs r4,r4,#1
+	bpl 0b
 	b hack_done
 
 hack_ntnew:	@NT "new" carts: their mapper's write handlers over MBC5's (mappers.s nt_W0)
