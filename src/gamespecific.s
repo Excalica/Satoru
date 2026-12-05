@@ -902,6 +902,8 @@ hack_table:
 	.word hack_andpoll		@konami winter games (e)
 	.word hack_crndiv		@cruis'n exotica (u)
 	.word hack_crndiv		@david beckham soccer (e)
+	.word hack_elmo			@elmo in grouchland (e)
+	.word hack_elmo			@elmo in grouchland (u)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -945,6 +947,8 @@ hack_game_names:
 	.asciz "WINTERGAMESA3HP"	@bank 5: waits for $C68A with ld hl,nn / ld a,(hl) / and n / jr nz,-8 (hack_andpoll)
 	.asciz "CRN EXOTICABXOE"	@0921: 16-bit division, 13 % of the race's time (hack_crndiv)
 	.asciz "DAVID BECKHBJ2P"	@3437: the same division
+	.asciz "ELMO GROUCHAELP"	@08EE: task loop without HALT (hack_elmo)
+	.asciz "ELMO IN GROAELE"
 	.byte 0
 	.align 2
 	
@@ -1208,6 +1212,45 @@ _EB_gta:	@and c of the new keys routine (hack_gta)
 	opAND gb_bc,8
 	andeq cycles,cycles,#CYC_MASK
 	fetch 4
+hack_elmo:	@Elmo in Grouchland (E, U): 08EE: ld a,($D9E2) / and a / jr nz,0902 / ... / 0902: call 0941 /
+	@jr 08EE, with 0941: ldh a,($92) / and a / ret nz / ... Its task loop spins so, without HALT,
+	@while both are not 0, until an interrupt clears one (77 % of the game's time; 70-88 % of
+	@full speed). The jr at 0905 becomes $EB (_EB_elmo)
+	ldr_ r2,memmap_tbl+0
+	ldr r1,=0x08EE
+	add r2,r2,r1
+	adr r3,.L_elmo_bytes
+	mov r1,#0
+0:	ldrb r0,[r3,r1]
+	ldrb r12,[r2,r1]
+	cmp r0,r12
+	bne hack_done
+	add r1,r1,#1
+	cmp r1,#25
+	blo 0b
+	mov r0,#0xEB
+	ldr r1,=0x0905
+	bl _pokevram
+	ldr r1,=_EB_elmo
+	str r1,[r10,#0xEB*4]
+	b hack_done
+.L_elmo_bytes:
+	.byte 0xFA,0xE2,0xD9,0xA7,0x20,0x0E,0xFA,0xE1,0xD9,0xEA,0xE0,0xD9,0xCD,0x54,0x09,0x3E,0xFF,0xEA,0xE2,0xD9
+	.byte 0xCD,0x41,0x09,0x18,0xE7
+	.align 2
+_EB_elmo:	@the jr 08EE of hack_elmo: with ($D9E2) and ($FF92) both not 0 the next pass comes back
+	@here and only an interrupt changes that: the line ends
+	sub gb_pc,gb_pc,#0x18
+	ldr_ r2,memmap_tbl+0x0D*4
+	ldr r0,=0xD9E2
+	ldrb r0,[r2,r0]
+	adr_ r1,xgb_hram-0x80
+	cmp r0,#0
+	ldrneb r0,[r1,#0x92]
+	cmpne r0,#0
+	andne cycles,cycles,#CYC_MASK
+	fetch 12
+	.ltorg
 hack_crndiv:	@Cruis'n Exotica (U) (0921), David Beckham Soccer (E) (3437): HL / DE -> DE, rest HL, 16 steps
 	@in a row after the leading zeros (ld c,l / ld b,h / xor a / ld h,a / ld l,a / 16 x rl c, rl b,
 	@jr c into the steps / jp end; a step: rl l / rl h / ld a,l / sub e / ld l,a / ld a,h / sbc d /
