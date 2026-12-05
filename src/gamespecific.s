@@ -899,6 +899,7 @@ hack_table:
 	.word hack_missile		@missile command (e) (cgb)
 	.word hack_qix			@qix adventure (e)
 	.word hack_gta			@grand theft auto (e)
+	.word hack_andpoll		@konami winter games (e)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -939,6 +940,7 @@ hack_game_names:
 	.asciz "MISSILE CMDALCP"	@3401: waits for bits of $C0C5 to clear with ld a,(nn) / and n / jr nz,-7 (hack_missile)
 	.asciz "QIXADVENTURAQYP"	@1780: waits for the pointer at $C5D9 counting passes in $D009 (hack_qix)
 	.asciz "GRAND THEFTAOAP"	@06CA: new keys; its menus call it in a loop without HALT (hack_gta)
+	.asciz "WINTERGAMESA3HP"	@bank 5: waits for $C68A with ld hl,nn / ld a,(hl) / and n / jr nz,-8 (hack_andpoll)
 	.byte 0
 	.align 2
 	
@@ -1202,6 +1204,28 @@ _EB_gta:	@and c of the new keys routine (hack_gta)
 	opAND gb_bc,8
 	andeq cycles,cycles,#CYC_MASK
 	fetch 4
+hack_andpoll:	@and n with the wait check (_E6_poll): for games that wait in "ld hl,nn / ld a,(hl) / and n /
+	@jr nz,-8" in a bank that cannot be patched (Konami Winter Games (E): $C68A, bank 5 at 44C1,
+	@451F, 45F9, 464F; 63 % of its time in its event intros, 89 % of full speed)
+	ldr r1,=_E6_poll
+	str r1,[r10,#0xE6*4]
+	b hack_done
+_E6_poll:	@and n; followed by jr nz,-8 after ld a,(hl), with the result not 0: only an interrupt can
+	@change (hl), the line ends
+	ldrb r0,[gb_pc],#1
+	mov gb_flg,#PSR_h
+	ands gb_a,gb_a,r0,lsl#24
+	orreq gb_flg,gb_flg,#PSR_Z
+	beq 1f
+	ldrb r0,[gb_pc]
+	ldrb r1,[gb_pc,#1]
+	cmp r0,#0x20
+	cmpeq r1,#0xF8
+	ldreqb r0,[gb_pc,#-3]
+	cmpeq r0,#0x7E
+	andeq cycles,cycles,#CYC_MASK
+1:	fetch 8
+	.ltorg
 hack_qix:	@Qix Adventure (E): 1780: ld hl,$D009 / ld a,(hl) / inc a / ld (hl),a / ld hl,$C5D9 / ld a,(hl+) /
 	@ld h,(hl) / ld l,a / ld a,l / or h / jr z,1780. Its main loop waits so for its interrupt to
 	@set the pointer at $C5D9, counting the passes in $D009; no HALT, half of the game's time
