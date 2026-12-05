@@ -34,7 +34,7 @@ type texts struct {
 	intro, h1, hint1, choose, emuOK, emuNone                   string
 	h2, hint2, add, remove, up, down, gamesNone, gamesN, total string
 	h3, hint3, saveAs, create, ready, notReady, created        string
-	padded, cut, copier                                        string
+	padded, cut, copier, whole                                 string
 }
 
 var en = texts{
@@ -84,6 +84,7 @@ var en = texts{
 	padded:    "padded",
 	cut:       "cut to header size",
 	copier:    "copier header removed",
+	whole:     "larger than its header says: kept whole",
 }
 
 var de = texts{
@@ -133,6 +134,7 @@ var de = texts{
 	padded:    "aufgefüllt",
 	cut:       "auf Header-Größe gekürzt",
 	copier:    "Kopierer-Header entfernt",
+	whole:     "größer als im Header angegeben: ganz übernommen",
 }
 
 var t = &en

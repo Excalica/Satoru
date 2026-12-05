@@ -86,9 +86,46 @@ func oddSize(d []byte) bool {
 	return !known
 }
 
+// biggerThanHeader: whether d is an MBC5 cart whose ROM is larger than its header says and holds
+// more up there than filler or a repeat of the rest, and the size code it should have. Bokujou
+// Monogatari GB2 (Unl) is 2MB with a 1MB header: cut to the header it loses its upper banks, and
+// kept whole it would not run either, as Satoru takes a ROM's size and its bank mask from the
+// header (the game then switches to bank $25 for $65: a black screen).
+func biggerThanHeader(d []byte) (byte, bool) {
+	if len(d) < 0x150 || d[0x147] < 0x19 || d[0x147] > 0x1E || d[0x148] > 8 {
+		return 0, false
+	}
+	want := 0x8000 << d[0x148]
+	if len(d) <= want || len(d)&(len(d)-1) != 0 || len(d) > 0x8000<<8 {
+		return 0, false
+	}
+	filler, repeat := true, true
+	for i, b := range d[want:] {
+		if b != 0 && b != 0xFF {
+			filler = false
+		}
+		if b != d[i%want] {
+			repeat = false
+		}
+		if !filler && !repeat {
+			break
+		}
+	}
+	if filler || repeat {
+		return 0, false
+	}
+	code := d[0x148]
+	for 0x8000<<code < len(d) {
+		code++
+	}
+	return code, true
+}
+
 // gameImage: a Game Boy ROM as Satoru wants it: without a copier's header and exactly as long as
 // its header says (0x8000 << the code at 0x148), padded with zeros or cut. Satoru finds the next
-// game of a compilation by that size. A ROM whose header says no size (oddSize) is kept whole.
+// game of a compilation by that size. A ROM whose header says no size (oddSize) is kept whole, and
+// so is an MBC5 ROM that is larger than its header says (biggerThanHeader): its header gets the
+// size it has.
 func gameImage(d []byte) ([]byte, error) {
 	if !hasLogo(d, 0x104) && hasLogo(d, 0x304) {
 		d = d[512:]
@@ -103,6 +140,16 @@ func gameImage(d []byte) ([]byte, error) {
 	if oddSize(d) {
 		img := make([]byte, (len(d)+0x7FFF)&^0x7FFF)
 		copy(img, d)
+		return img, nil
+	}
+	if code, bigger := biggerThanHeader(d); bigger {
+		img := append([]byte(nil), d...)
+		img[0x148] = code
+		var c byte
+		for i := 0x134; i <= 0x14C; i++ {
+			c = c - img[i] - 1
+		}
+		img[0x14D] = c
 		return img, nil
 	}
 	code := d[0x148]

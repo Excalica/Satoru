@@ -133,3 +133,44 @@ func TestOddSizeKeptWhole(t *testing.T) {
 		t.Fatalf("unknown type, size code $37: %v", err)
 	}
 }
+
+func TestBiggerThanHeader(t *testing.T) {
+	// an MBC5 cart of 128KB whose header says 64KB, with other bytes in the upper half
+	g := fakeGame(1, 0x20000, 0x11)
+	g[0x147] = 0x1B
+	g[0x14D]++ // the checksum of the changed type
+	for i := 0x10000; i < 0x20000; i++ {
+		g[i] = byte(i >> 8)
+	}
+	img, err := gameImage(g)
+	if err != nil || len(img) != 0x20000 || img[0x148] != 2 {
+		t.Fatalf("bigger than its header: %v, %d bytes, size code %d", err, len(img), img[0x148])
+	}
+	var c byte
+	for i := 0x134; i <= 0x14C; i++ {
+		c = c - img[i] - 1
+	}
+	if img[0x14D] != c {
+		t.Fatal("header checksum not corrected")
+	}
+	g[0x148] = 2
+	g[0x14D] = c
+	if !bytes.Equal(img, g) {
+		t.Fatal("more than the size code and the checksum changed")
+	}
+	// the upper half a repeat of the lower one, filler, or the cart not MBC5: cut as before
+	r := fakeGame(1, 0x20000, 0x11)
+	r[0x147] = 0x1B
+	copy(r[0x10000:], r[:0x10000])
+	f := fakeGame(1, 0x20000, 0xFF)
+	f[0x147] = 0x1B
+	m := fakeGame(1, 0x20000, 0x11)
+	for i := 0x10000; i < 0x20000; i++ {
+		m[i] = byte(i >> 8)
+	}
+	for name, d := range map[string][]byte{"repeat": r, "filler": f, "MBC1": m} {
+		if img, err := gameImage(d); err != nil || len(img) != 0x10000 || img[0x148] != 1 {
+			t.Fatalf("%s: %v, %d bytes", name, err, len(img))
+		}
+	}
+}
