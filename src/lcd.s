@@ -5859,7 +5859,8 @@ FF47_W_:
 	bhs 1f
 	add r2,r2,#1
 	str r2,[\ptr,#8]
-	tst r2,#7
+	and r2,r2,#7			@(the first recorded frame of 8, then every 8th)
+	cmp r2,#1
 	ldrne r2,=_D1
 	bne 0f
 1:	ldr r2,=_D1h
@@ -5873,7 +5874,8 @@ FF47_W_:
 	bhs 1f
 	add r2,r2,#1
 	str r2,[\ptr,#56]
-	tst r2,#7
+	and r2,r2,#7			@(the first recorded frame of 8, then every 8th)
+	cmp r2,#1
 	ldrne r2,=_C1
 	bne 0f
 1:	ldr r2,=_C1h
@@ -5887,7 +5889,8 @@ FF47_W_:
 	bhs 1f
 	add r2,r2,#1
 	str r2,[\ptr,#60]
-	tst r2,#7
+	and r2,r2,#7			@(the first recorded frame of 8, then every 8th)
+	cmp r2,#1
 	ldrne r2,=_36
 	bne 0f
 1:	ldr r2,=_36h
