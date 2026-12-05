@@ -202,6 +202,12 @@ palette restano invariati. Il font del menu non ha dieresi né accenti, quindi v
   <img src="docs/satoru_display.png" alt="Menu Schermo di Satoru in inglese e tedesco" width="640">
 </p>
 
+I dieci design del menu di Schermo -> Design (il menu principale in ognuno):
+
+<p align="center">
+  <img src="docs/satoru_designs.png" alt="I dieci design del menu di Satoru: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic" width="800">
+</p>
+
 ### CPU, timer e mapper
 - JR attraverso $FFFF/$0000, bug di HALT, EI;DI, gestione degli interrupt secondo IE, valori iniziali dei
   registri.

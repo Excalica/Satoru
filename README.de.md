@@ -198,6 +198,12 @@ Akzente; sie werden ausgeschrieben (ae, oe, ue) oder weggelassen.
   <img src="docs/satoru_display.png" alt="Anzeige-Menü von Satoru auf Englisch und Deutsch" width="640">
 </p>
 
+Die zehn Menü-Designs von Anzeige -> Design (jeweils das Hauptmenü):
+
+<p align="center">
+  <img src="docs/satoru_designs.png" alt="Die zehn Menü-Designs von Satoru: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic" width="800">
+</p>
+
 ### CPU, Timer und Mapper
 - JR über $FFFF/$0000, HALT-Bug, EI;DI, Interrupt-Dispatch auf IE, Startwerte der Register.
 - Timer-Interrupt zur nächsten Zeilengrenze; DIV läuft innerhalb der Zeile weiter, ein DIV-Schreibzugriff

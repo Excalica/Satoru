@@ -198,6 +198,12 @@ The menu font has no umlauts or accents, so they are written out (ae, oe, ue) or
   <img src="docs/satoru_display.png" alt="Satoru's Display menu in English and German" width="640">
 </p>
 
+The ten menu designs of Display -> Design (the main menu in each):
+
+<p align="center">
+  <img src="docs/satoru_designs.png" alt="Satoru's ten menu designs: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic" width="800">
+</p>
+
 ### CPU, timers and mappers
 - JR across $FFFF/$0000, HALT bug, EI;DI, interrupt dispatch on IE, register start values.
 - Timer interrupt at the next line boundary; DIV runs on within the line, and a DIV write restarts the

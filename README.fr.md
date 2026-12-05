@@ -207,6 +207,12 @@ donc omis.
   <img src="docs/satoru_display.png" alt="Menu Affichage de Satoru en anglais et en allemand" width="640">
 </p>
 
+Les dix designs du menu d'Affichage -> Design (le menu principal dans chacun) :
+
+<p align="center">
+  <img src="docs/satoru_designs.png" alt="Les dix designs du menu de Satoru : Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic" width="800">
+</p>
+
 ### CPU, timers et mappers
 - JR à travers $FFFF/$0000, bug de HALT, EI;DI, déclenchement des interruptions selon IE, valeurs
   initiales des registres.

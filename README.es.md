@@ -203,6 +203,12 @@ La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ello
   <img src="docs/satoru_display.png" alt="Menú Pantalla de Satoru en inglés y alemán" width="640">
 </p>
 
+Los diez diseños del menú de Pantalla -> Diseño (el menú principal en cada uno):
+
+<p align="center">
+  <img src="docs/satoru_designs.png" alt="Los diez diseños del menú de Satoru: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic" width="800">
+</p>
+
 ### CPU, temporizadores y mappers
 - JR a través de $FFFF/$0000, bug de HALT, EI;DI, despacho de interrupciones según IE, valores iniciales
   de los registros.
