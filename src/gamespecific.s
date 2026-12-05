@@ -906,6 +906,8 @@ hack_table:
 	.word hack_elmo			@elmo in grouchland (u)
 	.word hack_flint		@flintstones - burgertime in bedrock (e)
 	.word hack_flint		@flintstones - burgertime in bedrock (u)
+	.word hack_cphlpoll		@golden goal (g)
+	.word hack_cphlpoll		@golden goal (e)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -953,6 +955,8 @@ hack_game_names:
 	.asciz "ELMO IN GROAELE"
 	.asciz "BGRTMBEDROKBFSP"	@2359: waits for its VBlank stirring its random number (hack_flint)
 	.asciz "BTIMEBEDRCKBFSE"
+	.asciz "GOLDEN GOALAAFD"	@0F52: waits for its interrupt to change ($CC7B) with cp (hl) / jr z,-3 (hack_cphlpoll)
+	.asciz "GOLDEN GOALAAFX"
 	.byte 0
 	.align 2
 	
