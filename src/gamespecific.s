@@ -904,6 +904,8 @@ hack_table:
 	.word hack_crndiv		@david beckham soccer (e)
 	.word hack_elmo			@elmo in grouchland (e)
 	.word hack_elmo			@elmo in grouchland (u)
+	.word hack_flint		@flintstones - burgertime in bedrock (e)
+	.word hack_flint		@flintstones - burgertime in bedrock (u)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -949,6 +951,8 @@ hack_game_names:
 	.asciz "DAVID BECKHBJ2P"	@3437: the same division
 	.asciz "ELMO GROUCHAELP"	@08EE: task loop without HALT (hack_elmo)
 	.asciz "ELMO IN GROAELE"
+	.asciz "BGRTMBEDROKBFSP"	@2359: waits for its VBlank stirring its random number (hack_flint)
+	.asciz "BTIMEBEDRCKBFSE"
 	.byte 0
 	.align 2
 	
@@ -1212,6 +1216,83 @@ _EB_gta:	@and c of the new keys routine (hack_gta)
 	opAND gb_bc,8
 	andeq cycles,cycles,#CYC_MASK
 	fetch 4
+hack_flint:	@The Flintstones - Burgertime in Bedrock (E, U): 2359: call 022D / ld a,($C1AA) / cp 1 /
+	@jp c,2359 waits for its VBlank handler to count $C1AA, stirring its random number on every
+	@pass (022D: x = x*17 + $5C93, low byte at $DFFF, high at $C0A2): half of the game's time
+	@(76 % of full speed). The call becomes $EB (_EB_flint)
+	ldr_ r2,memmap_tbl+0
+	ldr r1,=0x2359
+	add r2,r2,r1
+	adr r3,.L_flint_bytes
+	mov r1,#0
+0:	ldrb r0,[r3,r1]
+	ldrb r12,[r2,r1]
+	cmp r0,r12
+	bne hack_done
+	add r1,r1,#1
+	cmp r1,#11
+	blo 0b
+	ldr_ r2,memmap_tbl+0
+	add r2,r2,#0x22C
+	ldrb r0,[r2,#1]
+	ldrb r1,[r2,#10]
+	cmp r0,#0xFA
+	cmpeq r1,#0xCB
+	bne hack_done
+	mov r0,#0xEB
+	ldr r1,=0x2359
+	bl _pokevram
+	ldr r1,=_EB_flint
+	str r1,[r10,#0xEB*4]
+	b hack_done
+.L_flint_bytes:
+	.byte 0xCD,0x2D,0x02,0xFA,0xAA,0xC1,0xFE,0x01,0xDA,0x59,0x23
+	.align 2
+_EB_flint:	@the call of hack_flint. While ($C1AA) is 0 only an interrupt ends the loop: the passes that
+	@end within the line, 264 cycles each, are done at once (the random number that many times
+	@on; A, DE, HL and the flags as the last pass leaves them). The pass across the line's end,
+	@and the one that leaves the loop, run as they are (the call itself)
+	ldr_ r2,memmap_tbl+0x0C*4
+	ldr r0,=0xC1AA
+	ldrb r0,[r2,r0]
+	cmp r0,#0
+	bne 9f
+	movs r1,cycles,asr#CYC_SHIFT
+	ble 9f
+	mov r0,#248			@passes: x*248/65536 <= x/264
+	mul r1,r0,r1
+	movs r1,r1,lsr#16
+	beq 9f
+	add r0,r1,r1,lsl#5		@264 = 8*33
+	sub cycles,cycles,r0,lsl#(CYC_SHIFT+3)
+	ldr r0,=0xC0A2
+	ldrb r12,[r2,r0]
+	ldr_ lr,memmap_tbl+0x0D*4
+	ldr r0,=0xDFFF
+	ldrb r0,[lr,r0]
+	orr r0,r0,r12,lsl#8
+	ldr r12,=0x5C93
+1:	add gb_hl,r0,r0,lsl#4		@HL = x*17
+	add r0,gb_hl,r12
+	mov r0,r0,lsl#16
+	mov r0,r0,lsr#16
+	subs r1,r1,#1
+	bne 1b
+	mov gb_hl,gb_hl,lsl#16
+	ldr r1,=0xDFFF
+	strb r0,[lr,r1]
+	mov r12,r0,lsr#8
+	ldr r1,=0xC0A2
+	strb r12,[r2,r1]
+	and r1,r0,#0xFF			@D = the low byte, E = the high byte
+	orr r1,r12,r1,lsl#8
+	mov gb_de,r1,lsl#16
+	mov gb_a,#0			@ld a,($C1AA) / cp 1
+	mov gb_flg,#PSR_n|PSR_C|PSR_h
+	sub gb_pc,gb_pc,#1
+	fetch 0
+9:	ldr pc,[r10,#0xCD*4]
+	.ltorg
 hack_elmo:	@Elmo in Grouchland (E, U): 08EE: ld a,($D9E2) / and a / jr nz,0902 / ... / 0902: call 0941 /
 	@jr 08EE, with 0941: ldh a,($92) / and a / ret nz / ... Its task loop spins so, without HALT,
 	@while both are not 0, until an interrupt clears one (77 % of the game's time; 70-88 % of
