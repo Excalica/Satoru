@@ -908,6 +908,8 @@ hack_table:
 	.word hack_flint		@flintstones - burgertime in bedrock (u)
 	.word hack_cphlpoll		@golden goal (g)
 	.word hack_cphlpoll		@golden goal (e)
+	.word hack_ntnew		@digimon 2 (unl)
+	.word hack_ntnew		@digimon 4 (unl)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -957,6 +959,8 @@ hack_game_names:
 	.asciz "BTIMEBEDRCKBFSE"
 	.asciz "GOLDEN GOALAAFD"	@0F52: waits for its interrupt to change ($CC7B) with cp (hl) / jr z,-3 (hack_cphlpoll)
 	.asciz "GOLDEN GOALAAFX"
+	.asciz "DIGIMON 2     "	@NT "new" mapper: 8KB ROM banks (hack_ntnew)
+	.asciz "DIGIMON 4     "
 	.byte 0
 	.align 2
 	
@@ -1538,6 +1542,15 @@ hack_rampoll:	@ld a,(nnnn) with the RAM wait check (_FA_poll, io.s): only for ga
 	@as it costs every ld a,(nnnn) a few cycles (Freestyle Scooter 3.5 points with it everywhere)
 	ldr r1,=_FA_poll
 	str r1,[r10,#0xFA*4]
+	b hack_done
+
+hack_ntnew:	@NT "new" carts: their mapper's write handlers over MBC5's (mappers.s nt_W0)
+	ldr r1,=nt_W0
+	str_ r1,writemem_tbl
+	str_ r1,writemem_tbl+4
+	ldr r1,=nt_W1
+	str_ r1,writemem_tbl+8
+	str_ r1,writemem_tbl+12
 	b hack_done
 
 hack_cphlpoll:	@cp (hl) with the wait check (_BE_poll, io.s)

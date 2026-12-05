@@ -1031,6 +1031,56 @@ mbc4init:
 	str_ r0,readmem_tbl_-44
 
 	mov pc,lr
+@----------------------------------------------------------------------------
+@NT "new" carts (Digimon 2, Digimon 4): MBC5 until a write to $14xx; from then on a write to
+@$2000-$23FF maps an 8KB bank at $4000-$5FFF and one to $2400-$27FF maps one at $6000-$7FFF
+@(banks under 2 count as 2), as in mGBA (_GBNTNew). Without it the games jump into the wrong
+@half of a bank and lock up. Set up by title (gamespecific.s hack_ntnew); from ROM: a few bank
+@writes a frame. mapperdata: 8 split mode, 9/10 8KB bank at $4000/$6000 (0: of the 16KB bank)
+@----------------------------------------------------------------------------
+nt_W0:	@$0000-$1FFF
+	and r1,addy,#0xFF00
+	cmp r1,#0x1400
+	bne RamEnable
+	mov r1,#1
+	strb_ r1,mapperdata+8
+	mov pc,lr
+nt_W1:	@$2000-$3FFF
+	ldrb_ r1,mapperdata+8
+	cmp r1,#0
+	beq 1f
+	mov r1,addy,lsr#10
+	sub r1,r1,#8
+	cmp r1,#1
+	bhi 0f
+	and r0,r0,#0xFF
+	cmp r0,#2
+	movlo r0,#2
+	add r2,globalptr,r1
+	strb r0,[r2,#mapperdata+9]
+	mov addy,r1,lsl#3
+	mov r2,#0
+	b mbc6_rom_
+0:	mov r1,#0			@a 16KB bank again
+	strb_ r1,mapperdata+9
+	strb_ r1,mapperdata+10
+1:	ldr pc,=MBC5map0
+nt_restore:	@after a state load (state.s): the 8KB banks over the 16KB one
+	ldrb_ r0,mapperdata+9
+	cmp r0,#0
+	beq 0f
+	str lr,[sp,#-4]!
+	mov addy,#0
+	mov r2,#0
+	bl mbc6_rom_
+	ldr lr,[sp],#4
+0:	ldrb_ r0,mapperdata+10
+	cmp r0,#0
+	moveq pc,lr
+	mov addy,#8
+	mov r2,#0
+	b mbc6_rom_
+	.ltorg
 	.popsection
 
 @----------------------------------------------------------------------------
