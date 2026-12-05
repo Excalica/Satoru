@@ -897,6 +897,7 @@ hack_table:
 	.word hack_bmmax		@red challenger (u)
 	.word hack_bmmax		@yami no senshi (j)
 	.word hack_missile		@missile command (e) (cgb)
+	.word hack_qix			@qix adventure (e)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -935,6 +936,7 @@ hack_game_names:
 	.asciz "B-MAX-RED"
 	.asciz "B-MAXYAMI"
 	.asciz "MISSILE CMDALCP"	@3401: waits for bits of $C0C5 to clear with ld a,(nn) / and n / jr nz,-7 (hack_missile)
+	.asciz "QIXADVENTURAQYP"	@1780: waits for the pointer at $C5D9 counting passes in $D009 (hack_qix)
 	.byte 0
 	.align 2
 	
@@ -1168,6 +1170,53 @@ _EB_handsoftime:
 	andeq cycles,cycles,#CYC_MASK
 1:	fetch 4
 
+hack_qix:	@Qix Adventure (E): 1780: ld hl,$D009 / ld a,(hl) / inc a / ld (hl),a / ld hl,$C5D9 / ld a,(hl+) /
+	@ld h,(hl) / ld l,a / ld a,l / or h / jr z,1780. Its main loop waits so for its interrupt to
+	@set the pointer at $C5D9, counting the passes in $D009; no HALT, half of the game's time
+	@(73 % of full speed in its menus and levels). The or h (178D) becomes $EB (_EB_qix)
+	ldr_ r2,memmap_tbl+0
+	ldr r1,=0x1780
+	add r2,r2,r1
+	adr r3,.L_qix_bytes
+	mov r1,#0
+0:	ldrb r0,[r3,r1]
+	ldrb r12,[r2,r1]
+	cmp r0,r12
+	bne hack_done
+	add r1,r1,#1
+	cmp r1,#16
+	blo 0b
+	mov r0,#0xEB
+	ldr r1,=0x178D
+	bl _pokevram
+	ldr r1,=_EB_qix
+	str r1,[r10,#0xEB*4]
+	b hack_done
+.L_qix_bytes:
+	.byte 0x21,0x09,0xD0,0x7E,0x3C,0x77,0x21,0xD9,0xC5,0x2A,0x66,0x6F,0x7D,0xB4,0x28,0xF0
+	.align 2
+_EB_qix:	@or h of the Qix Adventure wait (hack_qix). While the result is 0 nothing but an interrupt
+	@can end the loop: the passes that end within the line, 84 cycles each, are done at once,
+	@($D009) gets their number added; the pass across the line's end runs as it is
+	and r0,gb_hl,#0xFF000000
+	opOR r0,0
+	bne 1f
+	movs r1,cycles,asr#CYC_SHIFT
+	ble 1f
+	ldr r0,=780			@passes: x*780/65536 <= x/84
+	mul r1,r0,r1
+	movs r1,r1,lsr#16
+	beq 1f
+	ldr_ r2,memmap_tbl+0x0D*4
+	ldr r0,=0xD009
+	ldrb r12,[r2,r0]
+	add r12,r12,r1
+	strb r12,[r2,r0]
+	add r0,r1,r1,lsl#2		@84*passes = 4*(21*passes)
+	add r0,r0,r1,lsl#4
+	sub cycles,cycles,r0,lsl#(CYC_SHIFT+2)
+1:	fetch 4
+	.ltorg
 hack_drymouth:
 	mov r0,#0xEB
 	ldr r1,=0x33D2
