@@ -2118,7 +2118,10 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	ldr r0,=0x06014000+13*32
 	mov r2,#32
 	bl_long memcpy32
-	ldr r1,=fontpal_bin		@sprite palette 15 (the icon menu's: it loads its own again)
+	ldr r0,=design_colours		@sprite palette 15: the menu design's font palette (the icon
+	mov lr,pc			@menu loads its own again)
+	bx r0
+	add r1,r0,#64
 	ldr r0,=0x05000200+15*32
 	mov r2,#32
 	bl_long memcpy32

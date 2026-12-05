@@ -150,7 +150,7 @@ void loadfont()
 }
 void loadfontpal()
 {
-	memcpy32(FONT_PAL,&fontpal_bin,64);
+	memcpy32(FONT_PAL,design_colours()+64,64);	//the menu design's (ui.c)
 }
 void get_ready_to_display_text()
 {

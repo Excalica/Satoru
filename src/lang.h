@@ -20,6 +20,7 @@ typedef struct {
 	const char *fsrate;	//full screen frame rate (ui.c fsrateset)
 	const char *credits;	//main menu: who Satoru builds on (ui.c credits)
 	const char *fslinepal;	//full screen per-line palettes (ui.c fslinepalset)
+	const char *design;	//the menu's colours (ui.c designset), up to the colon also the list's title
 	const char *custompal;		//own palettes in the palette list: "<custompal> 1-3" (ui.c)
 	const char *palgroup[3];	//palette editor rows: background, sprites 1, sprites 2
 	const char *paledit[4];		//palette editor help lines

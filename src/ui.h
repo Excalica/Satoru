@@ -51,6 +51,12 @@ void colorset(void);
 void screenset(void);
 void fsrateset(void);
 void fslinepalset(void);
+void designset(void);
+#define DESIGN_COUNT 10
+#define DESIGN_NOW ((g_satoru_border >> 3) & 15)	//the menu's design: bits 3-6 of satoru_border (equates.h)
+#define DESIGN_SET(d) (g_satoru_border = (g_satoru_border & 7) | (d) << 3)
+const u8 *design_colours(void);
+extern const char *const design_names[DESIGN_COUNT];
 extern u8 stretchmode;
 extern u8 fs_rate;
 extern u8 fs_linepal_off;

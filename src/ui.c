@@ -117,7 +117,7 @@ const fptr fnlist2[]={vblset,fpsset,sleepset,swapAB,autostateset,
 autodetect_speedhack,
 #endif
 gbtype,changeautoborder,satoruborderset,gbatype};
-const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum};
+const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum,designset};
 
 const fptr fnlist4[]={
 #if SPEEDHACKS_OLD
@@ -153,7 +153,7 @@ static const u8 vals2[]={3,2,4,2,2,
 0,
 #endif
 4,2,2,2};
-static const u8 vals3[]={0,5,2,4,5,2,4};
+static const u8 vals3[]={0,5,2,4,5,2,4,0};
 static const u8 vals4[]={
 #if SPEEDHACKS_OLD
 0,
@@ -342,7 +342,17 @@ static void icons_load(int page)	//the pictures of a page's tiles
 	{
 		memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + grid_at(page * TILES_PAGE + k)->id * ICON_BYTES, ICON_BYTES);
 	}
-	memcpy32((u16*)0x05000200 + 14 * 16, menuiconspal_bin, 64);
+	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);
+}
+static void icon_at(int k, int x, int y, int pal)	//the tile in cells k at x, y in sprite palette pal
+{
+	int c = ICON_CELL + k * 36;
+	u16 *o = AGB_OAM16 + (96 + k * 4) * 4;
+	pal <<= 12;
+	o[1] = x | 0x8000;            o[2] = c | pal;          o[0] = y | 0x0400;			//32x32
+	o[5] = (x + 32) | 0x8000;     o[6] = (c + 16) | pal;   o[4] = y | 0x8400;			//16x32
+	o[9] = x | 0x8000;            o[10] = (c + 24) | pal;  o[8] = (y + 32) | 0x4400;	//32x16
+	o[13] = (x + 32) | 0x4000;    o[14] = (c + 32) | pal;  o[12] = (y + 32) | 0x0400;	//16x16
 }
 static void icons_draw(int sel)		//the page of tile sel, that one in the bright palette
 {
@@ -350,13 +360,7 @@ static void icons_draw(int sel)		//the page of tile sel, that one in the bright 
 	icons_blank();
 	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
 	{
-		int x = 6 + 60 * (k & 3), y = 10 + 74 * (k >> 2), c = ICON_CELL + k * 36;
-		int pal = (page * TILES_PAGE + k == sel ? 15 : 14) << 12;
-		u16 *o = AGB_OAM16 + (96 + k * 4) * 4;
-		o[1] = x | 0x8000;            o[2] = c | pal;          o[0] = y | 0x0400;			//32x32
-		o[5] = (x + 32) | 0x8000;     o[6] = (c + 16) | pal;   o[4] = y | 0x8400;			//16x32
-		o[9] = x | 0x8000;            o[10] = (c + 24) | pal;  o[8] = (y + 32) | 0x4400;	//32x16
-		o[13] = (x + 32) | 0x4000;    o[14] = (c + 32) | pal;  o[12] = (y + 32) | 0x0400;	//16x16
+		icon_at(k, 6 + 60 * (k & 3), 10 + 74 * (k >> 2), page * TILES_PAGE + k == sel ? 15 : 14);
 	}
 }
 static void tile_palette(void)		//the palette list of Display, straight from its tile
@@ -373,6 +377,60 @@ void ui5()
 	subui(5);
 }
 
+//Display > Design: the list of designs, with four menu tiles beside it (the second one selected)
+//in the colours of the one under the cursor, as are the texts and the title's tile: Up/Down show
+//another design at once, A keeps it, B goes back to the one from before.
+static void draw_design_list(void)
+{
+	char head[24];
+	int k;
+	DESIGN_SET(selected);
+	loadfontpal();
+	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);
+	cls(2);
+	strcpy(head, L->design);
+	for (k = 0; head[k] && head[k] != ':'; k++);
+	head[k] = 0;
+	title2(" # ", head);
+	for (k = 0; k < DESIGN_COUNT; k++)
+	{
+		drawtext(35 + k, design_names[k], selected == k);
+	}
+}
+void designset(void)
+{
+	static const u8 shown[4] = { T_SAVE, T_DISPLAY, T_OPTIONS, T_LANG };
+	int key, k, from = DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0;
+	icons_take();
+	for (k = 0; k < 4; k++)
+	{
+		memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + shown[k] * ICON_BYTES, ICON_BYTES);
+		icon_at(k, 124 + 60 * (k & 1), 24 + 64 * (k >> 1), k == 1 ? 15 : 14);
+	}
+	selected = from;
+	draw_design_list();
+	oldkey = ~REG_P1;		//reset key input
+	do {
+		key = getmenuinput(0);
+		if (key & (UP + DOWN))
+		{
+			selected = (selected + (key & UP ? DESIGN_COUNT - 1 : 1)) % DESIGN_COUNT;
+			draw_design_list();
+		}
+	} while (!(key & (A_BTN + B_BTN + R_BTN + L_BTN)));
+	if (!(key & A_BTN))
+	{
+		selected = from;
+		draw_design_list();
+	}
+	icons_hide();
+	while (key & (B_BTN + L_BTN + R_BTN))
+	{
+		waitframe();		//(polling REG_P1 too fast seems to cause problems)
+		key = ~REG_P1;
+	}
+}
+
 //The icon menu's hidden picture (R L R L R L R L): the Satoru logo in 3D (tools/menuicons/
 //make_logo3d.py), two 64x64 sprites in the tiles' place, gently bobbing, and a line below it,
 //until a key is pressed. The caller puts the tiles back (icons_load: their cells and palettes).
@@ -384,7 +442,7 @@ static void logo3d(void)
 	int t;
 	icons_take();
 	memcpy32(ICON_VRAM, logo3d_bin, 4096);
-	memcpy32((u16*)0x05000200 + 15 * 16, logo3dpal_bin, 32);
+	memcpy32((u16*)0x05000200 + 15 * 16, design_colours() + 128, 32);
 	cls(1);
 	drawtext(16, "     Ad nova per vetera!", -1);
 	for (t = 0; ; t++)
@@ -766,6 +824,15 @@ char *const paltxt[]=
 char *const palnumtxt[]={"0","1","2","3"};
 EWRAM_BSS u8 fs_rate;	//full screen: 0 auto (every 2nd frame, every 4th while behind), else every fs_rate-th frame (fullscreen.s)
 EWRAM_BSS u8 fs_linepal_off;	//full screen: 1 = no per-line palettes (fullscreen.s fs_palrec)
+//The menu's design (Display > Design): the colours of the icon tiles, texts, menu tiles and the 3D
+//logo, 160 bytes each in designs.bin (tools/menuicons/make_designs.py, same order as the names)
+extern const u8 designs_bin[];
+const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic"};
+const u8 *design_colours(void)	//icon palettes (64 bytes), font palettes (64), 3D logo palette (32)
+{
+	int d = DESIGN_NOW;
+	return designs_bin + (d < DESIGN_COUNT ? d : 0) * 160;
+}
 const char *const fsratetxt[] = {"Auto", "60", "30", "20", "15"};
 EWRAM_BSS u8 stretchmode;	//screen: 0 normal, 1 full screen, 2 full screen 4:3, 3 full screen 10:9 (fullscreen.s)
 EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 on (redo all), 2 on
@@ -897,6 +964,7 @@ void drawui3()
 	print_2(L->fsrate,fsratetxt[fs_rate]);
 	print_2(L->fslinepal,L->onoff[!fs_linepal_off]);
 	print_2(L->sgbpalnum,palnumtxt[sgb_palette_number]);
+	print_2(L->design,design_names[DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0]);
 }
 
 void drawui4()
@@ -1975,7 +2043,7 @@ static void ck_load(void)		//the chips, the bar's strip, the palette
 	v[CK_GREEN] = 0x3324;			//(34,200,100)
 	v[CK_RED] = 0x2D3C;			//(225,75,95)
 	v[CK_BLUE] = CK_FONTPAL[16 + 8];		//the highlighted font's colour
-	memcpy32((u16*)0x05000200 + 14 * 16, menuiconspal_bin, 64);	//the chips: as the icon tiles
+	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);	//the chips: as the icon tiles
 	CK_FONTPAL[16 + 1] = 0x20A3;		//the selected line's background
 }
 static void ck_sprites(int n, int sel, int page)	//card, chips, bar
