@@ -47,6 +47,8 @@ var sintaxGames = map[string]sintaxGame{
 	"6a15fc7dbb3b9d7c130b9a25b568d39c655d68ca": {"He Jin Zhuang Bei II (Unl)", 0x9, [4]byte{0x33, 0x44, 0x55, 0x66}},
 	"e97508fa49564d56550ad467f4c543f3f218db76": {"San Guo Wu Shang 5 (Bynasty Warriors Advance 5) (Unl)", 0x7, [4]byte{0x11, 0x3F, 0xB5, 0x19}},
 	"2fbbf4e3a40eda75b0876d207502727f8dacca11": {"Shao Lin Shi San Gun - Ying Xiong Jiu Zhu (Unl)", 0xB, [4]byte{0x23, 0x45, 0x67, 0x89}},
+	"0829cbcab3ef5d03c94d5efe769f4f4a93ac47fa": {"2003 Ha Li Bo Te 2 - Xiao Shi De Mi Shi (Unl)", 0xD, [4]byte{0x1A, 0x4B, 0x65, 0xBF}},
+	"0d230b20388f4396d6345b8eb59f54fc169ad8ee": {"2003 Ha Li Xiao Zi IV (Unl)", 0xD, [4]byte{0x1A, 0x4B, 0x65, 0xBF}},
 }
 
 // The bit orders of the modes mGBA knows (_sintaxReordering): bit i of the bank the cart selects
