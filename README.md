@@ -12,8 +12,9 @@
 **English** | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
 <p align="center">
-  <a href="https://github.com/Excalica/Satoru/raw/main/docs/satoru_trailer.mp4"><img src="docs/satoru_trailer.jpg" alt="Satoru v0.9-rc1 trailer (4 minutes): click to download" width="720"></a>
-  <br><a href="https://github.com/Excalica/Satoru/raw/main/docs/satoru_trailer.mp4"><b>Download the trailer</b></a> (MP4, 4:00, 13 MB)
+  <a href="https://www.youtube.com/watch?v=bEfqcf5u2j8"><img src="docs/satoru_features.jpg" alt="Satoru v0.99-rc1 feature tour (5 minutes): watch on YouTube" width="720"></a>
+  <br><a href="https://www.youtube.com/watch?v=bEfqcf5u2j8"><b>Watch the v0.99-rc1 feature tour</b></a> (YouTube, 5:00)
+  <br><sub>Older: <a href="https://github.com/Excalica/Satoru/raw/main/docs/satoru_trailer.mp4">v0.9-rc1 trailer</a> (MP4, 4:00, 13 MB)</sub>
 </p>
 
 **Latest: Satoru v0.99-rc1** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
