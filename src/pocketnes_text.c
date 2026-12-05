@@ -132,7 +132,10 @@ void loadfont()
 	//there while empty cells keep showing the game.
 	{
 		u32 *t = (u32*)FONT_MEM;
-		int words = (*(const u32*)&font_lz77 >> 8) / 4;
+		//whole glyphs only: the font is 0xAC4 bytes, and the UI map's first row (SCREENBASE) starts
+		//at FONT_MEM+0xAC0; a last partial glyph turned its first 16 spaces into marks (DSSMM plugin,
+		//SGB auto border dry run: autoborder_end calls this after cls)
+		int words = ((*(const u32*)&font_lz77 >> 8) / 4) & ~7;
 		int i, j;
 		for (i = 0; i < words; i += 8)
 		{
