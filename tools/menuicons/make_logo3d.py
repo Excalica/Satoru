@@ -84,4 +84,5 @@ def main():
         p = im.convert("RGB").resize((W * 4, H * 4), Image.NEAREST)
         p.save(sys.argv[sys.argv.index("--preview") + 1])
 
-main()
+if __name__ == "__main__":
+    main()
