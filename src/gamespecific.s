@@ -898,6 +898,7 @@ hack_table:
 	.word hack_bmmax		@yami no senshi (j)
 	.word hack_missile		@missile command (e) (cgb)
 	.word hack_qix			@qix adventure (e)
+	.word hack_gta			@grand theft auto (e)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -937,6 +938,7 @@ hack_game_names:
 	.asciz "B-MAXYAMI"
 	.asciz "MISSILE CMDALCP"	@3401: waits for bits of $C0C5 to clear with ld a,(nn) / and n / jr nz,-7 (hack_missile)
 	.asciz "QIXADVENTURAQYP"	@1780: waits for the pointer at $C5D9 counting passes in $D009 (hack_qix)
+	.asciz "GRAND THEFTAOAP"	@06CA: new keys; its menus call it in a loop without HALT (hack_gta)
 	.byte 0
 	.align 2
 	
@@ -1170,6 +1172,36 @@ _EB_handsoftime:
 	andeq cycles,cycles,#CYC_MASK
 1:	fetch 4
 
+hack_gta:	@Grand Theft Auto (E): 06CA: push bc / push hl / ldh a,($91) / ld hl,$FFBB / ld c,a / xor (hl) /
+	@and b / ld b,a / xor (hl) / ld (hl),a / ld a,b / and c / pop hl / pop bc / ret gives the keys of B
+	@newly pressed. Its menus (bank $DE, 522F) call it in a loop until one is, without HALT: 85 % of
+	@the time there (80 % of full speed). The and c (06D8) becomes $EB: with no new key the line
+	@ends (_EB_gta); the callers that ask once a frame lose the rest of one line
+	ldr_ r2,memmap_tbl+0
+	ldr r1,=0x06CA
+	add r2,r2,r1
+	adr r3,.L_gta_bytes
+	mov r1,#0
+0:	ldrb r0,[r3,r1]
+	ldrb r12,[r2,r1]
+	cmp r0,r12
+	bne hack_done
+	add r1,r1,#1
+	cmp r1,#18
+	blo 0b
+	mov r0,#0xEB
+	ldr r1,=0x06D8
+	bl _pokevram
+	ldr r1,=_EB_gta
+	str r1,[r10,#0xEB*4]
+	b hack_done
+.L_gta_bytes:
+	.byte 0xC5,0xE5,0xF0,0x91,0x21,0xBB,0xFF,0x4F,0xAE,0xA0,0x47,0xAE,0x77,0x78,0xA1,0xE1,0xC1,0xC9
+	.align 2
+_EB_gta:	@and c of the new keys routine (hack_gta)
+	opAND gb_bc,8
+	andeq cycles,cycles,#CYC_MASK
+	fetch 4
 hack_qix:	@Qix Adventure (E): 1780: ld hl,$D009 / ld a,(hl) / inc a / ld (hl),a / ld hl,$C5D9 / ld a,(hl+) /
 	@ld h,(hl) / ld l,a / ld a,l / or h / jr z,1780. Its main loop waits so for its interrupt to
 	@set the pointer at $C5D9, counting the passes in $D009; no HALT, half of the game's time
