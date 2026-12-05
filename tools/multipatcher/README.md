@@ -1,6 +1,6 @@
 # Satoru-Multi-Patcher
 
-The program that was called ROM builder, with its own version number (1.0) now.
+The program that was called ROM builder, with its own version number (1.1 now).
 
 Makes a playable GBA ROM: a Satoru build followed by one or more Game Boy ROMs, each padded or cut to
 the size its header declares, as `make game.gbc` does (see "Making a playable ROM" in the main README).
