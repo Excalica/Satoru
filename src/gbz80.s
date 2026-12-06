@@ -341,9 +341,10 @@ _20:@	JR NZ,*	jump if not zero
 @----------------------------------------------------------------------------
 	tst gb_flg,#PSR_Z
 	ldrsb r0,[gb_pc],#1
-	addeq gb_pc,gb_pc,r0
-	subeq cycles,cycles,#4*CYCLE
-	jr_wrapcheck eq
+	bne nobranch
+	add gb_pc,gb_pc,r0
+	jr_wrapcheck
+	fetch 12
 nobranch:
 	fetch 8
 #if SPEEDHACKS_NEW
@@ -434,14 +435,10 @@ _28:@	JR Z,*	jump if zero
 @----------------------------------------------------------------------------
 	tst gb_flg,#PSR_Z
 	ldrsb r0,[gb_pc],#1
-@	beq _28_
-	addne gb_pc,gb_pc,r0
-	subne cycles,cycles,#4*CYCLE
-	jr_wrapcheck ne
-@	cmp r0,#-4
-@	andeq cycles,cycles,#CYC_MASK
-_28_:
-	fetch 8
+	beq nobranch
+	add gb_pc,gb_pc,r0
+	jr_wrapcheck
+	fetch 12
 
 #if SPEEDHACKS_NEW
 @----------------------------------------------------------------------------
@@ -606,10 +603,10 @@ _30:@	JR NC,*	jump if no carry
 @----------------------------------------------------------------------------
 	tst gb_flg,#PSR_C
 	ldrsb r0,[gb_pc],#1
-	addeq gb_pc,gb_pc,r0
-	subeq cycles,cycles,#4*CYCLE
-	jr_wrapcheck eq
-	fetch 8
+	bne nobranch
+	add gb_pc,gb_pc,r0
+	jr_wrapcheck
+	fetch 12
 #if SPEEDHACKS_NEW
 @----------------------------------------------------------------------------
 _30x:@	JR NC,*	jump if no carry - speedhack version
@@ -678,10 +675,10 @@ _38:@	JR C,*	jump if carry
 @----------------------------------------------------------------------------
 	tst gb_flg,#PSR_C
 	ldrsb r0,[gb_pc],#1
-	addne gb_pc,gb_pc,r0
-	subne cycles,cycles,#4*CYCLE
-	jr_wrapcheck ne
-	fetch 8
+	beq nobranch
+	add gb_pc,gb_pc,r0
+	jr_wrapcheck
+	fetch 12
 #if SPEEDHACKS_NEW
 @----------------------------------------------------------------------------
 _38x:@	JR C,*	jump if carry - speedhack version
