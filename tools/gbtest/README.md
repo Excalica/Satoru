@@ -117,6 +117,14 @@ STAT/LY polls, the scan at the start...).
   game's LCD is off or an SGB screen freeze holds the picture. Not seen: VRAM changed during the frame,
   colours that are wrong but consistent, a sprite the game moved that Satoru does not show, and the full
   screen (which `full!=normal` compares with the normal picture).
+- **ref** (`--ref N`, in `check`): every N GB frames the normal picture is held against the one of mGBA's GB
+  core (`build/gbref`), which runs the same game on the same model with the same keys. The two do not count
+  frames alike, so mGBA's frame that fits best is looked for a few frames around the last offset found. The
+  pictures are compared up to recolouring (each colour of one must be one colour in the other, either way
+  round), so Satoru's DMG palettes, gamma and colour correction do not matter. A game is listed when 3 % of
+  the picture differs at two checkpoints in a row, with the bytes of VRAM that differ there. It tells a real
+  fault from a limit of the `render` check, and finds what that cannot see; it also lists games where the two
+  emulators have run apart (other timing, another random number), which a look at the screens tells.
 - **tempo**: busy cycles per GB frame over the run and in the worst window between two checkpoints, and
   whether the game crossed real time (280,896).
 

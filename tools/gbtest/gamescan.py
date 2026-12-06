@@ -26,13 +26,16 @@ diff sorts each game into classes and groups the games with the same signature:
                colours) at two checkpoints in a row: "new" if only the new build does it, "both" if the old did too
   phase        the full screen's picture depends on the GBA frame the mode was entered at (--phases)
   tempo        busy cycles per GB frame: whole run and the worst window between two checkpoints
+  ref          (--ref N, check only) the normal picture is unlike the one of mGBA's GB core, which runs the same
+               keys beside Satoru: compared up to recolouring, with the frame of mGBA that fits best within a
+               few frames (the two do not count frames alike); 3 % of the picture at two checkpoints in a row
   render       (--render N) the normal picture is not what the GB's state asks for: gbrender.py draws BG, window
                and sprites from VRAM, OAM, the palettes and the display registers followed line by line through
                the frame, and the colours of the picture must follow that; by layer, with the bands
 LIST is a JSON list of {"name", "path"} or a directory of .gb/.gbc files. ROMs and pictures are never written
 to --out, only names and numbers.
 """
-import argparse, hashlib, json, os, re, struct, sys, tempfile, shutil, multiprocessing, zlib
+import argparse, hashlib, json, os, re, struct, subprocess, sys, tempfile, shutil, multiprocessing, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -271,7 +274,127 @@ class Run:
         return True
 
 
+class Ref:
+    """mGBA's GB core (build/gbref) run beside Satoru: the same game, model and keys."""
+    def __init__(self, rom_path, model, tmp):
+        self.p = subprocess.Popen([os.path.join(HERE, "build", "gbref"), rom_path, model], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+        self.at, self.tmp, self.keys = 0, tmp, []
+
+    def cmd(self, line):
+        self.p.stdin.write(line + "\n")
+        self.p.stdin.flush()
+        out = []
+        while True:
+            l = self.p.stdout.readline()
+            if not l:
+                raise RuntimeError("gbref died during %r" % line)
+            l = l.rstrip("\n")
+            if l == "ok":
+                return out
+            out.append(l)
+
+    def to(self, frame):
+        """runs to its frame `frame`, pressing the keys due on the way (self.keys: [(frame, mask)], sorted)"""
+        while self.at < frame:
+            nxt = min([f for f, _ in self.keys if f > self.at] + [frame])
+            self.cmd("frames %d" % (min(nxt, frame) - self.at))
+            self.at = min(nxt, frame)
+            for f, k in self.keys:
+                if f == self.at:
+                    self.cmd("keys %x" % k)
+
+    def rows(self):
+        path = os.path.join(self.tmp, "ref.png")
+        self.cmd("shot %s" % path)
+        return raw_rows(path)[2]
+
+    def vram(self):
+        path = os.path.join(self.tmp, "ref.vram")
+        self.cmd("vram %s" % path)
+        return open(path, "rb").read()
+
+    def close(self):
+        try:
+            self.p.stdin.write("quit\n")
+            self.p.stdin.flush()
+        except Exception:
+            pass
+        self.p.kill()
+
+
+def unlike(a, b):
+    """two 160x144 pictures (rows of RGB bytes), up to recolouring: the pixels (%) that do not have the colour
+    most pixels of their colour in the other picture have; the smaller of both directions, so the picture with
+    more colours (Satoru's DMG palettes, an SGB palette) may split the other one's"""
+    def one(x, y):
+        seen = {}
+        for r, q in zip(x, y):
+            for i in range(0, 480, 3):
+                d = seen.setdefault(r[i:i + 3], {})
+                c = q[i:i + 3]
+                d[c] = d.get(c, 0) + 1
+        return sum(sum(d.values()) - max(d.values()) for d in seen.values())
+    return round(min(one(a, b), one(b, a)) / 230.4, 2)
+
+
+def ref_record(emu, elf, rom_path, frames, step):
+    """Satoru's normal picture and VRAM at every checkpoint against mGBA's, which runs the same keys. The two
+    do not count frames alike (boot, a frame of lag here or there): mGBA's frame that fits best is looked for
+    around the last offset found, and kept. -> cps: f, miss (% of the picture unlike mGBA's best frame), off
+    (mGBA frame - Satoru frame there), vram (bytes that differ at that frame), blank (one colour)"""
+    try:
+        run = Run(emu, elf, rom_path, False)
+    except Exception as ex:
+        return dict(error=str(ex)[:200], cps=[])
+    h, sy, g = run.h, run.sy, run.s.g
+    cps, ref, off = [], None, 0
+    plan = key_plan(frames, 0)
+    shot = os.path.join(run.dir, "s.png")
+
+    def checkpoint(f):
+        nonlocal ref, off
+        if ref is None:
+            gbc = h.read(g + sy["gbcmode"], 1)[0]
+            sgb = h.read(g + sy["sgbmode"], 1)[0]
+            ref = Ref(rom_path, "CGB" if gbc else "SGB" if sgb else "DMG", run.dir)
+        if ("darkness" in sy and h.read(sy["darkness"], 1)[0]) or h.read(g + sy["sgb_mask"], 1)[0]:
+            return                              # Satoru's own screen, or an SGB screen freeze
+        h.shot(shot)
+        w, hh, rows = raw_rows(shot)
+        x0, y0 = (w - 160) // 2, (hh - 144) // 2
+        mine = [r[x0 * 3:(x0 + 160) * 3] for r in rows[y0:y0 + 144]]
+        ref.keys = [(kf + off, k) for kf, k in plan]
+        best = None
+        for span in (2, 10):                    # near the last offset first, wider if nothing fits
+            lo = max(f + off - span, ref.at)
+            for rf in range(lo, f + off + span + 1):
+                ref.to(rf)
+                m = unlike(mine, ref.rows())
+                if best is None or m < best[0]:
+                    best = (m, rf - f, ref.vram())
+                if m == 0:
+                    break
+            if best[0] < 3:
+                break
+        off = best[1] if best[0] < 3 else off
+        vram = h.read(sy["XGB_VRAM"], 0x4000)
+        cps.append(dict(f=f, miss=best[0], off=best[1], vram=sum(1 for a, b in zip(vram, best[2]) if a != b),
+                        blank=len(set(mine)) == 1 and len(set(mine[0][i:i + 3] for i in range(0, 480, 3))) == 1))
+    try:
+        ok = run.play(frames, step, 0, checkpoint)
+        out = dict(cps=cps, **({} if ok else {"error": "stopped"}))
+    except Exception as ex:
+        out = dict(error=str(ex)[:200], cps=cps)
+    if ref:
+        ref.close()
+    run.close()
+    return out
+
+
 def record(emu, elf, rom_path, full, frames, step, phase):
+    if full == "ref":
+        return ref_record(emu, elf, rom_path, frames, step)
     try:
         run = Run(emu, elf, rom_path, full, phase)
     except Exception as ex:
@@ -317,6 +440,8 @@ RENDER_VERSION = 2          # of render_check: its records are cached under this
 def mode_name(full, phase):
     if full == "render":
         return "render%d" % RENDER_VERSION
+    if full == "ref":
+        return "ref"
     return ("full" if full else "normal") + ("_p%d" % phase if phase else "")
 
 
@@ -337,9 +462,13 @@ def job(a):
     return p
 
 
+def step_of(a, full):
+    return a.render if full == "render" else a.ref if full == "ref" else a.step
+
+
 def measure(emu, elf, games, a, modes):
     emu_sha = sha12(emu)
-    todo = [(emu, elf, emu_sha, g, full, a.frames, a.render if full == "render" else a.step, phase, a.cache)
+    todo = [(emu, elf, emu_sha, g, full, a.frames, step_of(a, full), phase, a.cache)
             for g in games for full, phase in modes]
     todo = [t for t in todo if not os.path.exists(cache_path(a.cache, emu_sha, t[3]["path"], t[3]["name"], t[4],
                                                               t[5], t[6], t[7]))]
@@ -354,7 +483,19 @@ def measure(emu, elf, games, a, modes):
 
 def load(cache, emu_sha, g, full, a, phase=0):
     return json.load(open(cache_path(cache, emu_sha, g["path"], g["name"], full, a.frames,
-                                     a.render if full == "render" else a.step, phase)))
+                                     step_of(a, full), phase)))
+
+
+def ref_faults(r):
+    """checkpoints of a ref run where the picture is unlike mGBA's (3 % or more, not a blank screen), if two
+    follow one another: -> (worst %, GB frames, the frames mGBA is ahead there, bytes of VRAM that differ)"""
+    cps = r["cps"]
+    bad = [c for c in cps if c["miss"] >= 3.0 and not c["blank"]]
+    if not any(a["miss"] >= 3.0 and b["miss"] >= 3.0 and not a["blank"] and not b["blank"]
+               for a, b in zip(cps, cps[1:])):
+        return None
+    w = max(bad, key=lambda c: c["miss"])
+    return w["miss"], [c["f"] for c in bad], w["off"], w["vram"]
 
 
 def render_faults(r):
@@ -565,10 +706,16 @@ def cmd_check(a):
     """One build against fixed limits: runs that stop, stand still or stay blank, a full screen that shows
     something else than the normal picture, windows over real time and what the time goes to."""
     games = [g for g in games_of(a.games) if not a.filter or re.search(a.filter, g["name"])]
-    sha = measure(a.emu, a.elf, games, a, [(False, 0), (True, 0)] + ([("render", 0)] if a.render else []))
+    sha = measure(a.emu, a.elf, games, a, [(False, 0), (True, 0)] + ([("render", 0)] if a.render else []) +
+                  ([("ref", 0)] if a.ref else []))
     groups, slow = {}, []
     for g in games:
         rec = {full: load(a.cache, sha, g, full, a) for full in (False, True)}
+        mf = ref_faults(load(a.cache, sha, g, "ref", a)) if a.ref else None
+        if mf:
+            groups.setdefault("ref normal: the picture is unlike mGBA's", []).append(
+                (g["name"], "up to %.1f %% of the picture, GB frames %s, VRAM %d bytes apart there" %
+                 (mf[0], ",".join(map(str, mf[1][:8])), mf[3])))
         rf = render_faults(load(a.cache, sha, g, "render", a)) if a.render else None
         if rf:
             groups.setdefault("render normal: %s" % rf[0], []).append(
@@ -716,6 +863,9 @@ def main():
                        help="full screen also with the mode entered 1..N-1 GBA frames later")
         p.add_argument("--render", type=int, default=0, metavar="N",
                        help="every N GB frames hold the normal picture against gbrender's from the GB's state (0: off)")
+        p.add_argument("--ref", type=int, default=0, metavar="N",
+                       help="every N GB frames hold the normal picture against mGBA's GB core run with the same "
+                            "keys (build/gbref), up to recolouring and a few frames either way (0: off; check only)")
         p.add_argument("--jobs", type=int, default=os.cpu_count())
         p.add_argument("--filter", help="regex on the game's name")
     p = sub.add_parser("run"); common(p)

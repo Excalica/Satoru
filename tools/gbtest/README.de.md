@@ -123,6 +123,15 @@ CGB-Paletten je Zeile, Vollbild-Zeichner, STAT/LY-Abfragen, die Suche beim Start
   SGB-Rahmen-Probelaufs), das LCD des Spiels aus ist oder ein SGB-Standbild das Bild hält. Nicht gesehen
   werden: VRAM-Änderungen mitten im Bild, falsche, aber einheitliche Farben, ein vom Spiel verschobenes
   Sprite, das Satoru nicht zeigt, und das Vollbild (das `full!=normal` mit dem Normalbild vergleicht).
+- **ref** (`--ref N`, in `check`): alle N GB-Bilder wird das Normalbild mit dem von mGBAs GB-Kern
+  (`build/gbref`) verglichen, der dasselbe Spiel auf demselben Modell mit denselben Tasten spielt. Die beiden
+  zählen Bilder nicht gleich; deshalb wird das am besten passende Bild von mGBA einige Bilder um den zuletzt
+  gefundenen Versatz gesucht. Verglichen wird bis auf Umfärbung (jede Farbe des einen muss im anderen eine
+  Farbe sein, in einer der beiden Richtungen): Satorus DMG-Paletten, Gamma und Farbkorrektur spielen keine
+  Rolle. Ein Spiel wird gelistet, wenn an zwei Prüfpunkten hintereinander 3 % des Bilds abweichen, mit der
+  Zahl der VRAM-Bytes, die dort abweichen. Das trennt echte Fehler von Grenzen der `render`-Prüfung und findet,
+  was diese nicht sehen kann; gelistet werden auch Spiele, in denen die beiden Emulatoren auseinandergelaufen
+  sind (anderes Timing, andere Zufallszahl) – das zeigt ein Blick auf die Bilder.
 - **tempo**: Rechenzyklen je GB-Bild über den Lauf und im schlechtesten Fenster zwischen zwei Prüfpunkten,
   und ob das Spiel die Echtzeit (280.896) überschritten oder unterschritten hat.
 
