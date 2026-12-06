@@ -911,6 +911,7 @@ hack_table:
 	.word hack_ntnew		@digimon 2 (unl)
 	.word hack_ntnew		@digimon 4 (unl)
 	.word hack_chongwu		@chong wu xiao jing ling (unl)
+	.word hack_nodelay		@shengui diguo zhi emo cheng (unl)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -963,6 +964,7 @@ hack_game_names:
 	.asciz "DIGIMON 2     "	@NT "new" mapper: 8KB ROM banks (hack_ntnew)
 	.asciz "DIGIMON 4     "
 	.asciz "DIGIMON"		@Chong Wu Xiao Jing Ling: its mapper check at the start (hack_chongwu)
+	.asciz "EMO  -by WS    "	@Shengui Diguo Zhi Emo Cheng: sums bank 0, so no delay loop patch (hack_nodelay)
 	.byte 0
 	.align 2
 	
@@ -1579,6 +1581,26 @@ hack_ntnew:	@NT "new" carts: their mapper's write handlers over MBC5's (mappers.
 	str_ r1,writemem_tbl+12
 	b hack_done
 
+hack_nodelay:	@Shengui Diguo Zhi Emo Cheng (Unl): sums $0200-$3FFF at the start (bank $1C:4D0C, to $D7D7)
+	@and clears its RAM after the intro when the sum is not $87D1 (bank $34:4AC7), which left the
+	@screen white: hack_delay had put $F4 over the two dec bc at 13B1 and 13B9. $F4 gets a handler
+	@of its own here, so hack_delay leaves the ROM alone. Three other games carry the same title
+	@(Castlevania EMO Demo, Pian Wai Zhang Huang Jin Tai Yang, Yong Zhe Dou E Long VIII): they
+	@have their loops elsewhere and keep the patch. Both ways go on as a game without an entry
+	@(hack_countwait), as before
+	ldr_ r1,memmap_tbl+0
+	add r1,r1,#0x1300
+	ldrb r0,[r1,#0xB1]
+	ldrb r2,[r1,#0xB9]
+	cmp r0,#0x0B
+	cmpeq r2,#0x0B
+	bne hack_countwait
+	adr r1,_F4_nodelay
+	str r1,[r10,#0xF4*4]
+	b hack_countwait
+_F4_nodelay:
+	ldr pc,0f
+0:	.word _lockup
 hack_cphlpoll:	@cp (hl) with the wait check (_BE_poll, io.s)
 	ldr r1,=_BE_poll
 	str r1,[r10,#0xBE*4]
