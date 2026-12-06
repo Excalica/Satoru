@@ -328,6 +328,10 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	addgt r2,r2,#1
 	strgt r2,[r12,#FS_BASE]
 4:
+	ldrb_ r2,lcdctrl0frame		@the game's LCD is off: nothing to draw, the screen is white
+	tst r2,#0x80			@(full_vblank). What changes meanwhile is drawn with the first
+	moveq r0,#1			@frame of the LCD on, whole (FS_VCHG)
+	beq 8f
 	ldrb_ r2,sgb_mask		@SGB screen freeze (MASK_EN 1): the picture stays as it is,
 	cmp r2,#1			@as in the normal screen (consume_dirty_tiles, display_bg).
 	moveq r0,#1			@Madden '95 changes tiles and maps under it and sends the new
@@ -2251,6 +2255,9 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	tst r0,#0x80			@and on until a new frame is ready
 	moveq r0,#1
 	streq r0,[r12,#FS_STALE]
+	streq r12,[r12,#FS_VCHG]	@and the next frame is drawn whole: a picture that stands
+					@still has nothing new to draw and stayed white when the last
+					@frame drawn was one of the LCD off (Frogger 2's logos, at times)
 	ldr r0,[r12,#FS_STALE]
 	ldr r1,=0x0404			@mode 4, BG2
 	cmp r0,#0
