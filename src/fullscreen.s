@@ -163,7 +163,8 @@
  FS_GEN		= 124		@maps written: the tile row caches are stale
  FS_SMASK	= FS_CWIN + 264	@sprites on each line (fs_render, line 0): 144 x 2 words
  FS_OAMS	= FS_SMASK + 1152	@the OAM after the frame's first sprite DMA (160 bytes)
-	.if FS_OAMS + 160 > 0x06000000 + 160*FS_ROW
+ FS_PALS	= FS_OAMS + 160	@the palettes fs_present showed last (gbc_palette2, 128 bytes)
+	.if FS_PALS + 128 > 0x06000000 + 160*FS_ROW
 	.error "full screen state past page 0"
 	.endif
 
@@ -1178,6 +1179,15 @@ fs_basecheck:	@line 0 of a frame to draw (fs_line0): what is new since the last 
 	ldr r2,=FS_PALC
 	mov r3,#32
 	bl fs_cmpcopy
+	ldr r1,=gbc_palette2		@and the copy transfer_palette_ shows (copy_gbc_palette, line
+	ldr r2,=FS_PALS			@75) against the one shown last: a frame put on screen in
+	mov r3,#32			@the vblank (FS_READY) shows a newer copy than line 0 saw.
+1:	ldr r4,[r1],#4			@Beetlejuice fades by swapping two BGPs frame by frame, ended
+	ldr r5,[r2],#4			@on the one line 0 had seen last and kept the other on screen
+	eor r5,r5,r4
+	orr r11,r11,r5
+	subs r3,r3,#1
+	bne 1b
 	str r11,[r12,#FS_PALCHG]
 	orr r7,r7,r11
 	mov r0,#0
@@ -2312,6 +2322,13 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses r0-r3,r12
 	stmfd sp!,{lr}
 	bl_long transfer_palette_
+	ldr r0,=gbc_palette2		@what it showed, for fs_basecheck
+	ldr r1,=FS_PALS
+	mov r2,#32
+0:	ldr r3,[r0],#4
+	str r3,[r1],#4
+	subs r2,r2,#1
+	bne 0b
 	ldr r0,=AGB_PALETTE+0x100	@bank 8+p: OBJ palette p at 4-7, BG colours again at 8-11
 	mov r3,#8
 1:	ldr r1,[r0,#0x100]
