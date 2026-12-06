@@ -10,6 +10,7 @@
 
 > [!CAUTION]
 > **EverDrive GBA Pro:** do not switch on Tilt for Satoru in the EverDrive for now. It would damage saves. A separate EverDrive GBA Pro build will follow.
+
 <p align="center">
   <a href="https://buymeacoffee.com/excalica" target="_blank">
     <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="250">
