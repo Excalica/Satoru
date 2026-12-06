@@ -444,7 +444,8 @@ static void logo3d(void)
 	memcpy32(ICON_VRAM, logo3d_bin, 4096);
 	memcpy32((u16*)0x05000200 + 15 * 16, design_colours() + 128, 32);
 	cls(1);
-	drawtext(16, "     Ad nova per vetera!", -1);
+	drawtext(16, "     Ad nova per vetera!", 1);	//in the design's highlight colour, as the logo
+	(SCREENBASE)[16 * 32] = 0x5000;	//(without the cursor drawtext puts before it)
 	for (t = 0; ; t++)
 	{
 		u32 before = oldkey;
