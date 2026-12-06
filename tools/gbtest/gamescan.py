@@ -26,6 +26,9 @@ diff sorts each game into classes and groups the games with the same signature:
                colours) at two checkpoints in a row: "new" if only the new build does it, "both" if the old did too
   phase        the full screen's picture depends on the GBA frame the mode was entered at (--phases)
   tempo        busy cycles per GB frame: whole run and the worst window between two checkpoints
+  render       (--render N) the normal picture is not what the GB's state asks for: gbrender.py draws BG, window
+               and sprites from VRAM, OAM, the palettes and the display registers followed line by line through
+               the frame, and the colours of the picture must follow that; by layer, with the bands
 LIST is a JSON list of {"name", "path"} or a directory of .gb/.gbc files. ROMs and pictures are never written
 to --out, only names and numbers.
 """
@@ -121,7 +124,7 @@ class Run:
         self.sy = symbols(elf)
         self.h = Harness(img)
         self.s = Satoru(self.h, self.sy)
-        self.full = full
+        self.full = full = full is True
         self.s.boot()
         if full:
             self.h.frames(phase)                 # the mode is entered at another GBA frame
@@ -142,6 +145,69 @@ class Run:
         if "GBC_EXRAM" in sy:
             r["xram"] = h.read(sy["GBC_EXRAM"], 0x6000)
         return r
+
+    REG_AT = dict(lcdc=0, scx=2, scy=3, bgp=7, obp0=8, obp1=9, wx=10, wy=11)   # from lcdctrl on (equates.h)
+
+    def render_check(self):
+        """The picture of the next GB frame against gbrender's from the GB's state: the display registers
+        are followed line by line through that frame (they and `scanline` lie in 12 bytes: `watch` stops at
+        every change), VRAM, OAM and the palettes are taken at its end. -> gbrender.compare's result for the
+        screenshot that fits best among the next four GBA frames, with the number of register writes seen."""
+        import gbrender
+        h, sy, g = self.h, self.sy, self.s.g
+        base = g + sy["lcdctrl"]
+        cur = list(h.read(base, 12))
+        oampos = self.h.u32(g + sy["scanline_oam_position"])
+        oampos -= (oampos & 0x80000000) << 1
+        lines, low, writes, pal0, linepal = [None] * 144, False, 0, None, False
+        for _ in range(1500):
+            r = h.cmd("watch %x 12 2" % base)
+            m = re.match(r"pc=\w+ offset=(\d+) (\w\w)->(\w\w)", r[0]) if r and r[-1] == "hit" else None
+            if not m:
+                break
+            off, new = int(m.group(1)), int(m.group(3), 16)
+            cur[off] = new
+            if off == 4:                        # scanline: a new line starts with the registers as they are
+                if new < 144:
+                    lines[new], low = tuple(cur), True
+                    p = h.read(sy["gbc_palette"], 0x80)
+                    linepal = linepal or (pal0 is not None and p != pal0)
+                    pal0 = p
+                elif low:
+                    break
+                continue
+            writes += 1
+            ly = cur[4]
+            if ly < 144 and lines[ly] is not None:
+                c = re.search(r"r8=(\w+)", r[0])
+                cyc = int(c.group(1), 16) if c else 0
+                cyc -= (cyc & 0x80000000) << 1
+                if cyc >= oampos:               # not yet in HBlank: this line still shows it
+                    lines[ly] = tuple(cur)
+        if not low:
+            return None
+        last = None
+        for y in range(144):
+            last = lines[y] = lines[y] or last or tuple(cur)
+        st = dict(vram=h.read(sy["XGB_VRAM"], 0x4000), oam=h.read(h.u32(sy["_gb_oam_buffer_screen"]), 0xA0),
+                  pal=h.read(sy["gbc_palette"], 0x80), cgb=h.read(g + sy["gbcmode"], 1)[0] != 0,
+                  sgb=h.read(g + sy["sgbmode"], 1)[0] != 0,
+                  linepal=linepal,              # the palettes changed from one line to another
+                  lines=[{k: v[o] for k, o in self.REG_AT.items()} for v in lines])
+        keys, layers = gbrender.render(st)
+        shot, best = os.path.join(self.dir, "r.png"), None
+        for k in range(4):
+            h.shot(shot)
+            w, hh, rows = raw_rows(shot)
+            x0, y0 = (w - 160) // 2, (hh - 144) // 2
+            c = gbrender.compare(keys, layers, [r[x0 * 3:(x0 + 160) * 3] for r in rows[y0:y0 + 144]])
+            if best is None or c["miss"] < best["miss"]:
+                best = dict(c, shot=k)
+            if c["miss"] == 0:
+                break
+            h.frames(1)
+        best["writes"], best["linepal"] = writes, linepal
+        return best
 
     def to(self, gbf):
         """Runs to GB frame gbf exactly, stopped at the GB's line 144 (newframe_vblank): the same instant of
@@ -183,6 +249,9 @@ def record(emu, elf, rom_path, full, frames, step, phase):
     cps = []
     shot = os.path.join(run.dir, "s.png")
 
+    def render_checkpoint(f):
+        cps.append(dict(f=f, gbf=run.s.gb_frame(), rend=run.render_check()))
+
     def checkpoint(f):
         tot, idle = run.h.stats()
         run.h.shot(shot)
@@ -191,6 +260,10 @@ def record(emu, elf, rom_path, full, frames, step, phase):
         cps.append(dict(f=f, gbf=run.s.gb_frame(), gba=run.h.frame(), st=st, pic=ph, bands=bands, grid=grid,
                         cols=cols, edge=edge, busy=tot - idle))
     try:
+        if full == "render":
+            ok = run.play(frames, step, phase, render_checkpoint)
+            run.close()
+            return dict(cps=cps, **({} if ok else {"error": "stopped"}))
         ok = run.play(frames, step, phase, checkpoint)
         out = dict(cps=cps)
         if not ok:
@@ -209,7 +282,7 @@ def record(emu, elf, rom_path, full, frames, step, phase):
 
 
 def mode_name(full, phase):
-    return ("full" if full else "normal") + ("_p%d" % phase if phase else "")
+    return full if full == "render" else ("full" if full else "normal") + ("_p%d" % phase if phase else "")
 
 
 def cache_path(cache, emu_sha, rom_path, name, full, frames, step, phase):
@@ -231,9 +304,10 @@ def job(a):
 
 def measure(emu, elf, games, a, modes):
     emu_sha = sha12(emu)
-    todo = [(emu, elf, emu_sha, g, full, a.frames, a.step, phase, a.cache) for g in games for full, phase in modes]
+    todo = [(emu, elf, emu_sha, g, full, a.frames, a.render if full == "render" else a.step, phase, a.cache)
+            for g in games for full, phase in modes]
     todo = [t for t in todo if not os.path.exists(cache_path(a.cache, emu_sha, t[3]["path"], t[3]["name"], t[4],
-                                                              a.frames, a.step, t[7]))]
+                                                              t[5], t[6], t[7]))]
     if todo:
         print("%s: %d runs to do" % (os.path.basename(emu), len(todo)), flush=True)
         with multiprocessing.Pool(a.jobs) as pool:
@@ -244,11 +318,28 @@ def measure(emu, elf, games, a, modes):
 
 
 def load(cache, emu_sha, g, full, a, phase=0):
-    return json.load(open(cache_path(cache, emu_sha, g["path"], g["name"], full, a.frames, a.step, phase)))
+    return json.load(open(cache_path(cache, emu_sha, g["path"], g["name"], full, a.frames,
+                                     a.render if full == "render" else a.step, phase)))
+
+
+def render_faults(r):
+    """checkpoints of a render run where the picture is not what the GB's state asks for (1 % of the pixels
+    or more), if there are two: -> (layer most of it is in, worst %, GB frames, bands) or None"""
+    bad = [c for c in r["cps"] if c.get("rend") and c["rend"]["miss"] >= 1.0]
+    if len(bad) < 2:
+        return None
+    worst = max(bad, key=lambda c: c["rend"]["miss"])["rend"]
+    layer = max(("bg", "win", "obj"), key=lambda k: sum(c["rend"][k] for c in bad))
+    name = dict(bg="background", win="window", obj="sprites")[layer]
+    if all(c["rend"].get("linepal") for c in bad):
+        name += ", palettes change per line"
+    elif all(c["rend"]["writes"] for c in bad):
+        name += ", registers change during the frame"
+    return name, worst["miss"], [c["f"] for c in bad], worst["bands"]
 
 
 def modes_of(a):
-    return [(False, 0), (True, 0)] + [(True, k) for k in range(1, a.phases)]
+    return [(False, 0), (True, 0)] + [(True, k) for k in range(1, a.phases)] + ([("render", 0)] if a.render else [])
 
 
 # --- classes ---------------------------------------------------------------
@@ -341,6 +432,13 @@ def classify(g, a, so, sn):
             out.append(("tempo %s: %s%s" % (m, "slower" if t[0] > 0 or t[1] > 5 * a.tempo else "faster", cross),
                         "%+.1f %% (%.0fk -> %.0fk), worst window %+.1f %% at GB frame %d" %
                         (t[0], t[3] / 1000, t[4] / 1000, t[1], t[2])))
+    if a.render:
+        fo, fn = render_faults(load(a.cache, so, g, "render", a)), render_faults(load(a.cache, sn, g, "render", a))
+        if fo or fn:
+            f = fn or fo
+            out.append(("render normal %s: %s" % ("new" if not fo else "both" if fn else "old only (gone)", f[0]),
+                        "up to %.1f %% of the picture, GB frames %s, bands %s" %
+                        (f[1], ",".join(map(str, f[2][:6])), bands_text(f[3], 18))))
     mo = set(mismatch_cps(rec[False][0], rec[True][0]))
     mn = set(mismatch_cps(rec[False][1], rec[True][1]))
     if mn - mo:
@@ -432,10 +530,15 @@ def cmd_check(a):
     """One build against fixed limits: runs that stop, stand still or stay blank, a full screen that shows
     something else than the normal picture, windows over real time and what the time goes to."""
     games = [g for g in games_of(a.games) if not a.filter or re.search(a.filter, g["name"])]
-    sha = measure(a.emu, a.elf, games, a, [(False, 0), (True, 0)])
+    sha = measure(a.emu, a.elf, games, a, [(False, 0), (True, 0)] + ([("render", 0)] if a.render else []))
     groups, slow = {}, []
     for g in games:
         rec = {full: load(a.cache, sha, g, full, a) for full in (False, True)}
+        rf = render_faults(load(a.cache, sha, g, "render", a)) if a.render else None
+        if rf:
+            groups.setdefault("render normal: %s" % rf[0], []).append(
+                (g["name"], "up to %.1f %% of the picture, GB frames %s, bands %s" %
+                 (rf[1], ",".join(map(str, rf[2][:6])), bands_text(rf[3], 18))))
         for full, r in rec.items():
             m = "full" if full else "normal"
             if r.get("error"):
@@ -501,7 +604,7 @@ def cmd_run(a):
 
 def cmd_diff(a):
     games = [g for g in games_of(a.games) if not a.filter or re.search(a.filter, g["name"])]
-    so = measure(a.old, a.old_elf, games, a, [(False, 0), (True, 0)])
+    so = measure(a.old, a.old_elf, games, a, [(False, 0), (True, 0)] + ([("render", 0)] if a.render else []))
     sn = measure(a.new, a.new_elf, games, a, modes_of(a))
     groups, per_game, clean = {}, {}, 0
     for g in games:
@@ -576,6 +679,8 @@ def main():
         p.add_argument("--step", type=int, default=60, help="GB frames between checkpoints")
         p.add_argument("--phases", type=int, default=1,
                        help="full screen also with the mode entered 1..N-1 GBA frames later")
+        p.add_argument("--render", type=int, default=0, metavar="N",
+                       help="every N GB frames hold the normal picture against gbrender's from the GB's state (0: off)")
         p.add_argument("--jobs", type=int, default=os.cpu_count())
         p.add_argument("--filter", help="regex on the game's name")
     p = sub.add_parser("run"); common(p)

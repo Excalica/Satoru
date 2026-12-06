@@ -108,6 +108,16 @@ CGB-Paletten je Zeile, Vollbild-Zeichner, STAT/LY-Abfragen, die Suche beim Start
   des Vollbilds auch ohne Vergleichsstand.
 - **phase** (`--phases N`): das Vollbild wird zusätzlich 1 bis N-1 GBA-Bilder später eingeschaltet; sein Bild
   darf davon nicht abhängen.
+- **render** (`--render N`, in `check` und `diff`): alle N GB-Bilder wird das Normalbild mit dem verglichen,
+  was der Zustand des GB verlangt. `gbrender.py` zeichnet BG, Fenster und Sprites aus VRAM, der angezeigten
+  Sprite-Tabelle, den Paletten und den Anzeigeregistern; die Register werden Zeile für Zeile durch dieses
+  Bild verfolgt (Scroll- und Fensterwechsel mitten im Bild werden also gezeichnet wie auf dem GB). Das Bild
+  muss überall dort eine Farbe haben, wo der Zeichner eine hat (je Zeile, wenn die Paletten von Zeile zu
+  Zeile wechseln): Gamma, Farbkorrektur und SGB-Farben spielen keine Rolle, eine falsche Kachel, Position,
+  Priorität oder Zeile schon. Ein Spiel wird mit der Ebene gelistet, in der der größte Teil der Abweichung
+  liegt, wenn an zwei Prüfpunkten 1 % des Bilds abweicht. Nicht gesehen werden: VRAM- oder Sprite-Änderungen
+  mitten im Bild, falsche, aber einheitliche Farben und das Vollbild (das `full!=normal` mit dem Normalbild
+  vergleicht).
 - **tempo**: Rechenzyklen je GB-Bild über den Lauf und im schlechtesten Fenster zwischen zwei Prüfpunkten,
   und ob das Spiel die Echtzeit (280.896) überschritten oder unterschritten hat.
 

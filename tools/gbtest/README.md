@@ -103,6 +103,15 @@ STAT/LY polls, the scan at the start...).
   screen without a build to compare with.
 - **phase** (`--phases N`): the full screen is also entered 1 to N-1 GBA frames later; its picture should not
   depend on that.
+- **render** (`--render N`, in `check` and `diff`): every N GB frames the normal picture is held against what
+  the GB's state asks for. `gbrender.py` draws BG, window and sprites from VRAM, the sprite table on screen,
+  the palettes and the display registers, which are followed line by line through that frame (so scroll and
+  window changes during the frame are drawn as the GB would). The picture must use one colour wherever the
+  renderer has one (by line where the palettes change from line to line): gamma, colour correction and SGB
+  colours do not matter, a wrong tile, position, priority or line does. A game is listed with the layer most
+  of the difference is in when 1 % of the picture differs at two checkpoints. Not seen: VRAM or sprites
+  changed during the frame, colours that are wrong but consistent, and the full screen (which `full!=normal`
+  compares with the normal picture).
 - **tempo**: busy cycles per GB frame over the run and in the worst window between two checkpoints, and
   whether the game crossed real time (280,896).
 
