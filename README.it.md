@@ -3,6 +3,10 @@
 <p align="center">
   <img src="docs/satoru_logo.png" alt="Satoru" width="92">
 </p>
+<p align="center">
+  <b>Sito web: <a href="https://satoru-emu.org/it/">satoru-emu.org</a></b><br>
+  Funzioni, elenco giochi del test in tre fasi, download per ogni cartuccia e il video del tour, in cinque lingue.
+</p>
 
 [English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | **Italiano**
 

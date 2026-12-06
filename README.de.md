@@ -3,6 +3,10 @@
 <p align="center">
   <img src="docs/satoru_logo.png" alt="Satoru" width="92">
 </p>
+<p align="center">
+  <b>Webseite: <a href="https://satoru-emu.org/de/">satoru-emu.org</a></b><br>
+  Funktionen, Spieleliste des Drei-Phasen-Tests, Downloads für jedes Modul und das Video zur Feature-Tour, in fünf Sprachen.
+</p>
 
 [English](README.md) | **Deutsch** | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 

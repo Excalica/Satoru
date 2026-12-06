@@ -4,6 +4,10 @@
   <img src="docs/satoru_logo.png" alt="Satoru" width="92">
 </p>
 <p align="center">
+  <b>Website: <a href="https://satoru-emu.org/">satoru-emu.org</a></b><br>
+  Features, game list of the three-phase test, downloads for every cart and the feature tour video, in five languages.
+</p>
+<p align="center">
   <a href="https://buymeacoffee.com/excalica" target="_blank">
     <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="250">
   </a>
