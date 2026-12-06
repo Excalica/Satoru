@@ -6,7 +6,7 @@ name: Build
 # release release_tag, creating the tag if it doesn't exist (for when a tag can't be pushed).
 on:
   push:
-    branches: [main]
+    branches: [master]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
