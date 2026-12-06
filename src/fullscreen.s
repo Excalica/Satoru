@@ -299,6 +299,13 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	cmp r0,r2
 	beq 3f
 	str r0,[r12,#FS_DFRAME]
+	ldr r0,=io_write_tbl		@full_enter runs in the GBA vblank interrupt: an FF69 write of
+	ldr r2,[r0,#0x69*4]		@the game it cut into may go on as in the normal picture
+	ldr r0,=FF69_W			@(FF69_W, cgbp_newline: per-line palettes recorded), which
+	cmp r2,r0			@then keeps itself going (cgbp_frame_end at line 144) and the
+	ldrne r0,=FF69_W_write		@full screen gets no per-line palettes: Frogger 2 all in
+	cmpne r2,r0			@wrong colours, depending on where the interrupt fell
+	bleq fs_unrecord
 	@Auto (fs_rate 0, ui.c): every 2nd frame while the game keeps up with real time (GBA
 	@vblanks - GB frames not above the last low), every 4th while it is behind (frame
 	@skip). Else every fs_rate-th
@@ -2442,6 +2449,24 @@ fs_solid:	@the 16 one-colour tiles at 0x0600C000 (main.c: "make 16 solid tiles")
 	tst r0,#0x200
 	beq 0b
 	bx lr
+
+fs_unrecord:	@fs_line0: per-line palettes recorded as in the normal picture after full_enter.
+	@Off again (as bgp_reset, cgbp part) and FF69 to the full screen's handler. r0,r2=?
+	stmfd sp!,{r1,lr}
+	ldr r0,=cgbp_state
+	mov r1,#0
+	str r1,[r0]
+	strb r1,[r0,#CP_SKIP]
+	str r1,[r0,#CP_SHOW]
+	str r1,[r0,#CP_DISPLAY]
+	ldr r0,=io_write_tbl
+	ldr r1,=fs_ff69b
+	ldr r2,=fs_linepal_off
+	ldrb r2,[r2]
+	cmp r2,#0
+	ldreq r1,=fs_ff69
+	str r1,[r0,#0x69*4]
+	ldmfd sp!,{r1,pc}
 
 fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
 	ldr r0,=io_write_tbl
