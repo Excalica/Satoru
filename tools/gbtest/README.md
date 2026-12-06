@@ -72,6 +72,43 @@ leave it alone; screenshots at seven GB frames up to 2400) in two emulators:
 show as `NEW`; games in the database whose ROM is missing are listed. Exit status is 0 only if every game is
 `PASS`. `busy/fr` above 280,896 means the game runs slower than real time on a GBA.
 
+## Comparing two builds over many games
+
+    python3 tools/gbtest/gamescan.py diff --old OLD.gba --old-elf OLD.elf --new satoru.gba --new-elf satoru.elf \
+        --games LIST --out tools/gbtest/out/scan [--filter REGEX] [--phases 3]
+
+`LIST` is a JSON list of `{"name", "path"}` or a folder of ROMs. Each game runs 1800 GB frames in the normal
+picture and in full screen, with Start and A pressed at fixed GB frames. Every 60 GB frames a checkpoint
+notes hashes of the GB's state (work RAM, VRAM, OAM, HRAM, CGB palettes), of the picture (whole, per band of
+8 rows, a coarse grid, what lies around the GB's picture) and the busy cycles since the last one. The records
+of a build are cached by the hash of its `.gba` (`build/gamescan`), so the old build is measured once and
+`run --emu ... --elf ...` measures one build ahead of time. Only names and numbers are written.
+
+`check --emu ... --elf ... --out DIR [--profile]` holds one build against fixed limits, without a second build:
+runs that stop, reach an instruction the GB does not have (`_lockup`), stand still at the end or stay blank;
+a full screen that shows something else than the normal picture; and every window over real time (280,896
+busy cycles per GB frame). With `--profile` the worst window of each such game is profiled and the games are
+grouped by what the time goes to there (the game's own code, CGB palettes per line, the full screen renderer,
+STAT/LY polls, the scan at the start...).
+
+`diff` sorts every game into classes and lists the games of each:
+
+- **state**: the GB's state differs, so emulation or timing changed; with the first GB frame, the regions and
+  whether it lasts, repeats or passes. `locate --game NAME [--mode full]` runs both builds side by side from
+  the checkpoint before and prints the first GB frame and the addresses that differ.
+- **picture**: the state is the same and the picture is not: the GBA side. The bands that differ are given;
+  a difference around the GB's picture is its own class.
+- **full!=normal**: within one build the full screen shows something else than the normal picture at two
+  checkpoints in a row (blank, or a grid far off): `new`, `both` or `old only`. This finds faults of the full
+  screen without a build to compare with.
+- **phase** (`--phases N`): the full screen is also entered 1 to N-1 GBA frames later; its picture should not
+  depend on that.
+- **tempo**: busy cycles per GB frame over the run and in the worst window between two checkpoints, and
+  whether the game crossed real time (280,896).
+
+It does not replace looking: a class says where to look, and games that only go wrong after minutes of play or
+with other keys are not seen.
+
 ## Battery saves
 
     python3 tools/gbtest/savetest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/save

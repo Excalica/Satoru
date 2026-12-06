@@ -76,6 +76,44 @@ Unbekannte ROMs erscheinen als `NEW`; Spiele aus der Datenbank, deren ROM fehlt,
 Exit-Status ist nur 0, wenn jedes Spiel `PASS` ist. `busy/fr` über 280.896 heißt, dass das Spiel auf einem
 GBA langsamer als in Echtzeit läuft.
 
+## Zwei Stände über viele Spiele vergleichen
+
+    python3 tools/gbtest/gamescan.py diff --old ALT.gba --old-elf ALT.elf --new satoru.gba --new-elf satoru.elf \
+        --games LISTE --out tools/gbtest/out/scan [--filter REGEX] [--phases 3]
+
+`LISTE` ist eine JSON-Liste aus `{"name", "path"}` oder ein Ordner mit ROMs. Jedes Spiel läuft 1800 GB-Bilder
+im Normalbild und im Vollbild, mit Start und A an festen GB-Bildern. Alle 60 GB-Bilder hält ein Prüfpunkt
+Prüfsummen fest: vom Zustand des GB (Arbeitsspeicher, VRAM, OAM, HRAM, CGB-Paletten), vom Bild (ganz, je
+Band aus 8 Zeilen, ein grobes Raster, der Bereich um das GB-Bild) und die Rechenzyklen seit dem letzten
+Prüfpunkt. Die Aufzeichnungen eines Stands liegen nach der Prüfsumme seiner `.gba` im Zwischenspeicher
+(`build/gamescan`): der alte Stand wird nur einmal gemessen, und `run --emu ... --elf ...` misst einen Stand
+im Voraus. Geschrieben werden nur Namen und Zahlen.
+
+`check --emu ... --elf ... --out DIR [--profile]` misst einen Stand an festen Grenzen, ohne zweiten Stand:
+Läufe, die stehen bleiben, einen Befehl erreichen, den der GB nicht hat (`_lockup`), am Ende stillstehen oder
+leer bleiben; ein Vollbild, das etwas anderes zeigt als das Normalbild; und jedes Fenster über Echtzeit
+(280.896 Rechenzyklen je GB-Bild). Mit `--profile` wird das schlechteste Fenster jedes solchen Spiels
+profiliert, und die Spiele werden danach gruppiert, wohin die Zeit dort geht (eigener Code des Spiels,
+CGB-Paletten je Zeile, Vollbild-Zeichner, STAT/LY-Abfragen, die Suche beim Start ...).
+
+`diff` ordnet jedes Spiel in Klassen ein und listet die Spiele je Klasse:
+
+- **state**: der Zustand des GB weicht ab, also Emulation oder Takt; mit erstem GB-Bild, Speicherbereichen
+  und ob es bleibt, wiederkehrt oder vorübergeht. `locate --game NAME [--mode full]` lässt beide Stände ab
+  dem Prüfpunkt davor nebeneinander laufen und nennt das erste GB-Bild und die abweichenden Adressen.
+- **picture**: gleicher Zustand, anderes Bild: die GBA-Seite. Die abweichenden Bänder werden genannt; eine
+  Abweichung um das GB-Bild herum ist eine eigene Klasse.
+- **full!=normal**: innerhalb eines Stands zeigt das Vollbild an zwei Prüfpunkten in Folge etwas anderes als
+  das Normalbild (leer oder ein weit abweichendes Raster): `new`, `both` oder `old only`. Das findet Fehler
+  des Vollbilds auch ohne Vergleichsstand.
+- **phase** (`--phases N`): das Vollbild wird zusätzlich 1 bis N-1 GBA-Bilder später eingeschaltet; sein Bild
+  darf davon nicht abhängen.
+- **tempo**: Rechenzyklen je GB-Bild über den Lauf und im schlechtesten Fenster zwischen zwei Prüfpunkten,
+  und ob das Spiel die Echtzeit (280.896) überschritten oder unterschritten hat.
+
+Das Ansehen ersetzt es nicht: eine Klasse sagt, wo man hinsehen muss, und Spiele, die erst nach Minuten oder
+mit anderen Tasten falsch laufen, sieht es nicht.
+
 ## Batterie-Spielstände
 
     python3 tools/gbtest/savetest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/save
