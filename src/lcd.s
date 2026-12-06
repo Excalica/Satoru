@@ -3251,6 +3251,12 @@ mode3_sprites:	@sprites make mode 3 longer (about 6 dots each, up to 10 a line).
 	str r1,[r0]
 	ldr r0,=FF41_hack_setmode0
 	str r2,[r0]
+	and r0,r1,#0xF00		@mode0_start, as in updatespeed
+	and r1,r1,#0xFF
+	mov r0,r0,lsr#7
+	mov r1,r1,ror r0
+	ldr r0,=mode0_start
+	str r1,[r0]
 	bx lr
 	.popsection
 

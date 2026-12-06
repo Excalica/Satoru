@@ -327,6 +327,7 @@ vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank ST
 	ldr pc,=vbl_irq_ret
 
 lyc_changed:	@from checkScanlineIRQ: the LY=LYC bit changed (twice a frame at most)
+	ldr r1,=lcdstat
 	strb r2,[r1]
 	strb r2,[r1,#-12] @FIXME
 	@has it turned on, and interrupts are enabled?
@@ -358,12 +359,7 @@ stat_line_irq:	@from checkScanlineIRQ at a visible line's start, HBlank or mode 
 	strneb_ r0,gb_if
 	movne r2,#1			@r2=1: a STAT interrupt is due now
 	moveq r2,#0
-	ldr r0,=FF41_modify1		@cmp cycles,#T: STAT reads mode 0 below T
-	ldr r0,[r0]
-	and addy,r0,#0xF00
-	and r0,r0,#0xFF
-	mov addy,addy,lsr#7
-	mov r0,r0,ror addy		@T
+	ldr r0,mode0_start		@T: STAT reads mode 0 below T
 	cmp r2,#0
 	bne hblank_split		@a CPU in HALT wakes now: split the line
 	ldrb r2,[gb_pc]
@@ -417,12 +413,8 @@ hblank_split_now:	@from FF41_W_: HBlank STAT turned on during a visible line. r1
 	ldrne r3,=line144
 	cmpne r0,r3
 	bxne lr
-	ldr r0,=FF41_modify1		@T, as in stat_line_irq
+	ldr r0,=mode0_start		@T, as in stat_line_irq
 	ldr r0,[r0]
-	and r3,r0,#0xF00
-	and r0,r0,#0xFF
-	mov r3,r3,lsr#7
-	mov r0,r0,ror r3
 	cmp cycles,r0			@HBlank already?
 	bxlt lr
 	sub cycles,cycles,r0
@@ -472,12 +464,7 @@ FF41_R_split:	@STAT before HBlank on a split line: mode 2, then mode 3 (never mo
 
 	.pushsection .iwram.3, "ax", %progbits
 hblank_irq:	@the split line's HBlank: back to the line's timing, raise STAT
-	ldr r0,=FF41_modify1
-	ldr r0,[r0]
-	and r2,r0,#0xF00
-	and r0,r0,#0xFF
-	mov r2,r2,lsr#7
-	mov r0,r0,ror r2		@T
+	ldr r0,mode0_start		@T
 	add cycles,cycles,r0
 	ldrb_ r1,scanline		@the next line's handler, as the line handlers chain them
 	cmp r1,#75
@@ -506,6 +493,7 @@ hblank_irq:	@the split line's HBlank: back to the line's timing, raise STAT
 	orr r0,r0,#0x02		@2=LCD STAT
 	strb_ r0,gb_if
 	ldr pc,=checkMasterIRQ
+mode0_start:	.word 204*CYCLE		@cycles left in a line when mode 0 starts: FF41_modify1's threshold (updatespeed, mode3_sprites)
 	.ltorg
 	.popsection
 	.ltorg
@@ -560,8 +548,7 @@ _checkScanlineIRQ:
 	ldrb_ r1,scanline
 	ldrb_ r0,lcdyc
 	cmp r0,r1
-	adrl r1,lcdstat
-	ldrb r0,[r1]
+	ldrb r0,lcdstat
 	@LY==LYC bit must change from 0 to 1 to trigger an LY==LYC interrupt
 	orreq r2,r0,#4
 	bicne r2,r0,#4

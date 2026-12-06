@@ -2508,6 +2508,12 @@ updatespeed:
 	ldr r12,=FF41_modify1
 	ldr r0,FF41_modifydata
 	str r0,[r12]
+	and r12,r0,#0xF00		@its threshold, for the HBlank STAT code (timeout.s)
+	and r0,r0,#0xFF
+	mov r12,r12,lsr#7
+	mov r0,r0,ror r12
+	ldr r12,=mode0_start
+	str r0,[r12]
 	ldr r12,=FF41_modify2
 	ldr r0,FF41_modifydata+4
 	str r0,[r12]
@@ -2551,6 +2557,12 @@ updatespeed:
 	str_ r0,scanline_oam_position
 	ldr r12,=FF41_modify1
 	ldr r0,FF41_modifydata+8
+	str r0,[r12]
+	and r12,r0,#0xF00		@its threshold, for the HBlank STAT code (timeout.s)
+	and r0,r0,#0xFF
+	mov r12,r12,lsr#7
+	mov r0,r0,ror r12
+	ldr r12,=mode0_start
 	str r0,[r12]
 	ldr r12,=FF41_modify2
 	ldr r0,FF41_modifydata+12
