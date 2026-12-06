@@ -8,6 +8,9 @@
   Funciones, lista de juegos de la prueba de tres fases, descargas para cada cartucho y el vídeo del recorrido, en cinco idiomas.
 </p>
 
+> [!CAUTION]
+> **EverDrive GBA Pro:** por ahora no actives Tilt para Satoru en el EverDrive. Dañaría las partidas guardadas. Habrá un build aparte para el EverDrive GBA Pro.
+
 [English](README.md) | [Deutsch](README.de.md) | **Español** | [Français](README.fr.md) | [Italiano](README.it.md)
 
 **Versión actual: Satoru v0.99-rc1** – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)

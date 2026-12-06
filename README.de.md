@@ -8,6 +8,9 @@
   Funktionen, Spieleliste des Drei-Phasen-Tests, Downloads für jedes Modul und das Video zur Feature-Tour, in fünf Sprachen.
 </p>
 
+> [!CAUTION]
+> **EverDrive GBA Pro:** Tilt für Satoru im EverDrive vorerst nicht einschalten. Das würde Spielstände beschädigen. Ein eigener Build für das EverDrive GBA Pro folgt.
+
 [English](README.md) | **Deutsch** | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md)
 
 **Aktuell: Satoru v0.99-rc1** – [Release-Notes](RELEASE_NOTES.md#deutsch) (English, Deutsch, Español, Français, Italiano)
