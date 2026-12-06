@@ -152,9 +152,19 @@ class Run:
         """The picture of the next GB frame against gbrender's from the GB's state: the display registers
         are followed line by line through that frame (they and `scanline` lie in 12 bytes: `watch` stops at
         every change), VRAM, OAM and the palettes are taken at its end. -> gbrender.compare's result for the
-        screenshot that fits best among the next four GBA frames, with the number of register writes seen."""
+        screenshot that fits best among the next four GBA frames, with the number of register writes seen.
+        A register write lands on the line it was seen in or the next one, by its place in the line; as that
+        place is not exact, each line may also take the registers of the line before or after it. The OAM
+        is followed line by line too (sprites moved within the frame). None: nothing to hold the picture
+        against (Satoru's own screens over the game, the game's LCD off, an SGB screen freeze)."""
         import gbrender
         h, sy, g = self.h, self.sy, self.s.g
+        if "darkness" in sy and h.read(sy["darkness"], 1)[0]:
+            return None                         # the loading screen or the ROM menu, not the game
+        if "sgb_mask" in sy and h.read(g + sy["sgb_mask"], 1)[0]:
+            return None
+        oamp = sy.get("_gb_oam_buffer_writing")
+        oams = [None] * 144
         base = g + sy["lcdctrl"]
         cur = list(h.read(base, 12))
         oampos = self.h.u32(g + sy["scanline_oam_position"])
@@ -170,6 +180,8 @@ class Run:
             if off == 4:                        # scanline: a new line starts with the registers as they are
                 if new < 144:
                     lines[new], low = tuple(cur), True
+                    if oamp:
+                        oams[new] = h.read(h.u32(oamp), 0xA0)
                     p = h.read(sy["gbc_palette"], 0x80)
                     linepal = linepal or (pal0 is not None and p != pal0)
                     pal0 = p
@@ -189,24 +201,42 @@ class Run:
         last = None
         for y in range(144):
             last = lines[y] = lines[y] or last or tuple(cur)
-        st = dict(vram=h.read(sy["XGB_VRAM"], 0x4000), oam=h.read(h.u32(sy["_gb_oam_buffer_screen"]), 0xA0),
+        if not any(v[0] & 0x80 for v in lines):
+            return None                         # the game's LCD is off
+        screen = h.read(h.u32(sy["_gb_oam_buffer_screen"]), 0xA0)
+        moved = oamp and len({o for o in oams if o}) > 1   # the OAM changed within the frame
+        if "cgbp_state" in sy and h.read(sy["cgbp_state"] + 4, 8) != bytes(8):
+            linepal = True                      # Satoru shows per-line palettes (CP_SHOW, CP_DISPLAY): a
+                                                # game may write them every other frame only
+        st = dict(vram=h.read(sy["XGB_VRAM"], 0x4000), oam=screen,
                   pal=h.read(sy["gbc_palette"], 0x80), cgb=h.read(g + sy["gbcmode"], 1)[0] != 0,
                   sgb=h.read(g + sy["sgbmode"], 1)[0] != 0,
-                  linepal=linepal,              # the palettes changed from one line to another
-                  lines=[{k: v[o] for k, o in self.REG_AT.items()} for v in lines])
-        keys, layers = gbrender.render(st)
+                  linepal=linepal)              # the palettes changed from one line to another
+        regs = [{k: v[o] for k, o in self.REG_AT.items()} for v in lines]
+        last = screen
+        for y in range(144):
+            last = oams[y] = oams[y] or last
+        variants = []
+        for d in (0, -1, 1):
+            at = [min(max(y + d, 0), 143) for y in range(144)]
+            variants.append(gbrender.render(dict(st, lines=[regs[y] for y in at])))
+            if oamp and (moved or oams[0] != screen):   # the OAM the game sees, line by line, too
+                variants.append(gbrender.render(dict(st, lines=[regs[y] for y in at],
+                                                     oams=[oams[y] for y in at])))
         shot, best = os.path.join(self.dir, "r.png"), None
         for k in range(4):
             h.shot(shot)
             w, hh, rows = raw_rows(shot)
             x0, y0 = (w - 160) // 2, (hh - 144) // 2
-            c = gbrender.compare(keys, layers, [r[x0 * 3:(x0 + 160) * 3] for r in rows[y0:y0 + 144]])
+            pic = [r[x0 * 3:(x0 + 160) * 3] for r in rows[y0:y0 + 144]]
+            c = gbrender.best_of([gbrender.compare(k, l, pic) for k, l in variants])
+            del c["lines"]
             if best is None or c["miss"] < best["miss"]:
                 best = dict(c, shot=k)
             if c["miss"] == 0:
                 break
             h.frames(1)
-        best["writes"], best["linepal"] = writes, linepal
+        best["writes"], best["linepal"], best["oam"] = writes, linepal, bool(moved)
         return best
 
     def to(self, gbf):
@@ -281,8 +311,13 @@ def record(emu, elf, rom_path, full, frames, step, phase):
     return out
 
 
+RENDER_VERSION = 2          # of render_check: its records are cached under this number
+
+
 def mode_name(full, phase):
-    return full if full == "render" else ("full" if full else "normal") + ("_p%d" % phase if phase else "")
+    if full == "render":
+        return "render%d" % RENDER_VERSION
+    return ("full" if full else "normal") + ("_p%d" % phase if phase else "")
 
 
 def cache_path(cache, emu_sha, rom_path, name, full, frames, step, phase):

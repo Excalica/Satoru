@@ -115,9 +115,14 @@ CGB-Paletten je Zeile, Vollbild-Zeichner, STAT/LY-Abfragen, die Suche beim Start
   muss überall dort eine Farbe haben, wo der Zeichner eine hat (je Zeile, wenn die Paletten von Zeile zu
   Zeile wechseln): Gamma, Farbkorrektur und SGB-Farben spielen keine Rolle, eine falsche Kachel, Position,
   Priorität oder Zeile schon. Ein Spiel wird mit der Ebene gelistet, in der der größte Teil der Abweichung
-  liegt, wenn an zwei Prüfpunkten 1 % des Bilds abweicht. Nicht gesehen werden: VRAM- oder Sprite-Änderungen
-  mitten im Bild, falsche, aber einheitliche Farben und das Vollbild (das `full!=normal` mit dem Normalbild
-  vergleicht).
+  liegt, wenn an zwei Prüfpunkten 1 % des Bilds abweicht. Ein Registerschreiben darf für die Zeile davor oder
+  danach gelten, und Sprites kommen aus der angezeigten Tabelle oder Zeile für Zeile aus der, die das Spiel
+  sieht (mitten im Bild verschobene Sprites), je nachdem, was zu einer Zeile besser passt. Das Fenster wird
+  nur gezeichnet, wenn WY und LY in einer Zeile mit eingeschaltetem Fenster übereinstimmten, wie auf dem GB.
+  Nicht verglichen wird, solange Satorus eigene Bildschirme über dem Spiel liegen (ROM-Menü, Ladebild des
+  SGB-Rahmen-Probelaufs), das LCD des Spiels aus ist oder ein SGB-Standbild das Bild hält. Nicht gesehen
+  werden: VRAM-Änderungen mitten im Bild, falsche, aber einheitliche Farben, ein vom Spiel verschobenes
+  Sprite, das Satoru nicht zeigt, und das Vollbild (das `full!=normal` mit dem Normalbild vergleicht).
 - **tempo**: Rechenzyklen je GB-Bild über den Lauf und im schlechtesten Fenster zwischen zwei Prüfpunkten,
   und ob das Spiel die Echtzeit (280.896) überschritten oder unterschritten hat.
 

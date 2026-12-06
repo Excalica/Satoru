@@ -109,9 +109,14 @@ STAT/LY polls, the scan at the start...).
   window changes during the frame are drawn as the GB would). The picture must use one colour wherever the
   renderer has one (by line where the palettes change from line to line): gamma, colour correction and SGB
   colours do not matter, a wrong tile, position, priority or line does. A game is listed with the layer most
-  of the difference is in when 1 % of the picture differs at two checkpoints. Not seen: VRAM or sprites
-  changed during the frame, colours that are wrong but consistent, and the full screen (which `full!=normal`
-  compares with the normal picture).
+  of the difference is in when 1 % of the picture differs at two checkpoints. A register write may count
+  for the line before or after the one it was seen in, and sprites are taken from the table on screen or from
+  the one the game sees, line by line (sprites moved during the frame), whichever fits a line better. The
+  window is drawn only when WY met LY on a line that had it on, as on the GB. Nothing is compared while
+  Satoru's own screens are over the game (ROM menu, the loading screen of the SGB border dry run), while the
+  game's LCD is off or an SGB screen freeze holds the picture. Not seen: VRAM changed during the frame,
+  colours that are wrong but consistent, a sprite the game moved that Satoru does not show, and the full
+  screen (which `full!=normal` compares with the normal picture).
 - **tempo**: busy cycles per GB frame over the run and in the worst window between two checkpoints, and
   whether the game crossed real time (280,896).
 
