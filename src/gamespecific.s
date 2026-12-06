@@ -2138,9 +2138,10 @@ wayforward_misc_addresses:
 	.short 0xC460, 0xC274
 	
 _EB_incwait:	@inc (hl) at the head of "inc (hl) / ld a,(nn) / or a / jr z,-7" (hack_incwait). While (nn)
-	@is 0 nothing but the line's end can end the loop, so the passes that end within the line, 44
-	@cycles each, are done at once: (hl) gets their number added. Then the inc (hl) itself runs as
-	@it is (the pass across the line's end). HL and nn must be in $C000-$CFFF, else it is a plain inc (hl)
+	@is 0 nothing but the line's end can end the loop, so the passes that start within the line, 44
+	@cycles each, are done at once: (hl) gets their number added, the last of them runs across the
+	@line's end, and the CPU is left at the loop's head as the jr z leaves it (A = 0, Z set).
+	@HL and nn must be in $C000-$CFFF, else it is a plain inc (hl)
 	ldrb r0,[gb_pc,#1]
 	ldrb r1,[gb_pc,#2]
 	orr r0,r0,r1,lsl#8
@@ -2154,11 +2155,10 @@ _EB_incwait:	@inc (hl) at the head of "inc (hl) / ld a,(nn) / or a / jr z,-7" (h
 	cmp r1,#0
 	bne 1f
 	mov r1,cycles,asr#4
-	cmp r1,#44
-	blt 1f
 	ldr r0,=1489			@passes: x*1489/65536 <= x/44
 	mul r1,r0,r1
 	mov r1,r1,lsr#16
+	add r1,r1,#1			@and the one that runs across the line's end
 	add r2,r2,gb_hl,lsr#16
 	ldrb r0,[r2]
 	add r0,r0,r1
@@ -2166,6 +2166,10 @@ _EB_incwait:	@inc (hl) at the head of "inc (hl) / ld a,(nn) / or a / jr z,-7" (h
 	add r0,r1,r1,lsl#1		@44*passes = 4*(11*passes)
 	add r0,r0,r1,lsl#3
 	sub cycles,cycles,r0,lsl#6
+	sub gb_pc,gb_pc,#1		@at the loop's head again
+	mov gb_a,#0
+	mov gb_flg,#PSR_Z
+	fetch 0				@to the line's end (or here once more, where 1489/65536 fell short)
 1:	ldr pc,[gb_optbl,#0x34*4]
 	.ltorg
 _pokevram:
