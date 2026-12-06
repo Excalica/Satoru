@@ -69,6 +69,27 @@ def key_plan(frames, phase):
     return ev
 
 
+PLANS, PLAN_TAG = {}, ""    # --plans: ROM path -> key events found by `explore`; their mark in the cache
+
+
+def plan_for(rom_path, frames, phase):
+    """the key events of a game: its own plan (--plans) or key_plan's"""
+    if rom_path in PLANS:
+        return [(f + phase, k) for f, k in PLANS[rom_path] if f <= frames]
+    return key_plan(frames, phase)
+
+
+def load_plans(a, games):
+    global PLAN_TAG
+    if not getattr(a, "plans", None):
+        return
+    d = json.load(open(a.plans))
+    for g in games:
+        if "events" in d.get(g["name"], ()):
+            PLANS[g["path"]] = [tuple(e) for e in d[g["name"]]["events"]]
+    PLAN_TAG = "_k" + hashlib.sha1(open(a.plans, "rb").read()).hexdigest()[:8]
+
+
 def raw_rows(path):
     """The harness's screenshots: 8-bit RGB, no row filter. -> w, h, rows as bytes (pngdec for anything else)."""
     data = open(path, "rb").read()
@@ -124,6 +145,7 @@ class Run:
         self.dir = tempfile.mkdtemp()
         img = os.path.join(self.dir, "x.gba")
         open(img, "wb").write(open(emu, "rb").read() + open(rom_path, "rb").read())
+        self.rom = rom_path
         self.sy = symbols(elf)
         self.h = Harness(img)
         self.s = Satoru(self.h, self.sy)
@@ -261,7 +283,7 @@ class Run:
 
     def play(self, frames, step, phase, on_checkpoint):
         """Runs to GB frame `frames` with the key plan; on_checkpoint(frame) at every step-th frame."""
-        ev = key_plan(frames, phase if not self.full else 0)
+        ev = plan_for(self.rom, frames, phase if not self.full else 0)
         todo = sorted(set([f for f, _ in ev] + list(range(step, frames + 1, step))))
         keys = dict(ev)
         for f in todo:
@@ -349,7 +371,7 @@ def ref_record(emu, elf, rom_path, frames, step):
         return dict(error=str(ex)[:200], cps=[])
     h, sy, g = run.h, run.sy, run.s.g
     cps, ref, off = [], None, 0
-    plan = key_plan(frames, 0)
+    plan = plan_for(rom_path, frames, 0)
     shot = os.path.join(run.dir, "s.png")
 
     def checkpoint(f):
@@ -439,10 +461,10 @@ RENDER_VERSION = 2          # of render_check: its records are cached under this
 
 def mode_name(full, phase):
     if full == "render":
-        return "render%d" % RENDER_VERSION
+        return "render%d" % RENDER_VERSION + PLAN_TAG
     if full == "ref":
-        return "ref"
-    return ("full" if full else "normal") + ("_p%d" % phase if phase else "")
+        return "ref" + PLAN_TAG
+    return ("full" if full else "normal") + ("_p%d" % phase if phase else "") + PLAN_TAG
 
 
 def cache_path(cache, emu_sha, rom_path, name, full, frames, step, phase):
@@ -661,7 +683,7 @@ def profile_window(emu, elf, g, full, at, step, gba_frames=45):
     import bisect, subprocess
     from harness import NM
     run = Run(emu, elf, g["path"], full)
-    keys = dict(key_plan(at + step, 0))
+    keys = dict(plan_for(g["path"], at + step, 0))
     for f in sorted(k for k in keys if k <= at) + [at]:
         if not run.to(f):
             break
@@ -823,7 +845,7 @@ def cmd_locate(a):
     lo = max(0, first - a.step) if a.at is None else a.at
     print("%s (%s): looking from GB frame %d on" % (g["name"], a.mode, lo))
     ra, rb = Run(a.old, a.old_elf, g["path"], full), Run(a.new, a.new_elf, g["path"], full)
-    keys = dict(key_plan(a.frames, 0))
+    keys = dict(plan_for(g["path"], a.frames, 0))
     for f in sorted(k for k in keys if k <= lo):
         for r in (ra, rb):
             r.to(f)
@@ -850,6 +872,84 @@ def cmd_locate(a):
     rb.close()
 
 
+EXPLORE_KEYS = [(8, 3), (1, 6), (2, 1), (0x10, 3), (0x20, 1), (0x80, 2), (0x40, 1), (0x11, 2), (4, 1)]
+
+
+def screens(rom_path, model, events, frames, tmp):
+    """the different screens mGBA shows under these key events: its picture every 30 frames from frame 300,
+    as a 8x6 grid of brightness in 8 steps (an animation on one screen counts once, mostly)"""
+    ref = Ref(rom_path, model, tmp)
+    ref.keys = sorted(events)
+    seen = set()
+    try:
+        for f in range(300, frames + 1, 30):
+            ref.to(f)
+            rows = ref.rows()
+            sig = []
+            for gy in range(6):
+                for gx in range(8):
+                    t = 0
+                    for y in range(gy * 24 + 4, gy * 24 + 24, 8):
+                        r = rows[y]
+                        for x in range(gx * 20 + 2, gx * 20 + 20, 6):
+                            t += r[x * 3] + r[x * 3 + 1] + r[x * 3 + 2]
+                    sig.append(t // (9 * 3 * 32))
+            seen.add(tuple(sig))
+    finally:
+        ref.close()
+    return len(seen)
+
+
+def explore_job(t):
+    g, frames, tries = t
+    import random
+    rom = open(g["path"], "rb").read(0x150)
+    model = "CGB" if rom[0x143] & 0x80 else "SGB" if rom[0x146] == 3 else "DMG"
+    tmp = tempfile.mkdtemp()
+    rnd = random.Random(zlib.crc32(g["name"].encode()))
+    best = None
+    try:
+        for n in range(tries):
+            if n == 0:
+                ev = key_plan(frames, 0)
+            else:
+                ev, t = [], 300 + rnd.randrange(60)
+                keys = [k for k, w in EXPLORE_KEYS for _ in range(w)]
+                while t < frames - 50:
+                    hold = rnd.choice((4, 4, 8, 20, 40))
+                    ev += [(t, rnd.choice(keys)), (t + hold, 0)]
+                    t += hold + rnd.randrange(10, 70)
+            n_scr = screens(g["path"], model, ev, frames, tmp)
+            if n == 0:
+                first = n_scr
+            if best is None or n_scr > best[0]:
+                best = (n_scr, ev)
+    except Exception as ex:
+        return g["name"], dict(error=str(ex)[:200])
+    finally:
+        shutil.rmtree(tmp, True)
+    return g["name"], dict(events=best[1], screens=best[0], default=first, model=model)
+
+
+def cmd_explore(a):
+    """For every game the key events, among `--tries` random ones and the default plan, that show the most
+    different screens in mGBA (fast: no Satoru in it). The file goes to run/check/diff with --plans."""
+    games = [g for g in games_of(a.games) if not a.filter or re.search(a.filter, g["name"])]
+    out = json.load(open(a.out)) if os.path.exists(a.out) else {}
+    todo = [(g, a.frames, a.tries) for g in games if g["name"] not in out]
+    with multiprocessing.Pool(a.jobs) as pool:
+        for n, (name, r) in enumerate(pool.imap_unordered(explore_job, todo), 1):
+            out[name] = r
+            if n % 100 == 0 or n == len(todo):
+                json.dump(out, open(a.out + ".tmp", "w"))
+                os.replace(a.out + ".tmp", a.out)
+                print("  %d/%d" % (n, len(todo)), flush=True)
+    ok = [r for r in out.values() if "events" in r]
+    more = sum(1 for r in ok if r["screens"] > r["default"])
+    print("%d games: %d with a plan that shows more screens than the default one; screens %d -> %d in all" %
+          (len(ok), more, sum(r["default"] for r in ok), sum(r["screens"] for r in ok)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -866,8 +966,13 @@ def main():
         p.add_argument("--ref", type=int, default=0, metavar="N",
                        help="every N GB frames hold the normal picture against mGBA's GB core run with the same "
                             "keys (build/gbref), up to recolouring and a few frames either way (0: off; check only)")
+        p.add_argument("--plans", help="key events per game, from `explore` (default: Start and A now and then)")
         p.add_argument("--jobs", type=int, default=os.cpu_count())
         p.add_argument("--filter", help="regex on the game's name")
+    p = sub.add_parser("explore")
+    p.add_argument("--games", required=True); p.add_argument("--out", required=True, help="plans file (JSON)")
+    p.add_argument("--frames", type=int, default=1800); p.add_argument("--tries", type=int, default=12)
+    p.add_argument("--jobs", type=int, default=os.cpu_count()); p.add_argument("--filter")
     p = sub.add_parser("run"); common(p)
     p.add_argument("--emu", required=True); p.add_argument("--elf", required=True)
     p = sub.add_parser("check"); common(p)
@@ -888,7 +993,9 @@ def main():
             p.add_argument("--mode", choices=("normal", "full"), default="normal")
             p.add_argument("--at", type=int, help="GB frame to start looking at (default: from the cache)")
     a = ap.parse_args()
-    dict(run=cmd_run, check=cmd_check, diff=cmd_diff, locate=cmd_locate)[a.cmd](a)
+    if a.cmd != "explore":
+        load_plans(a, games_of(a.games))
+    dict(run=cmd_run, check=cmd_check, diff=cmd_diff, locate=cmd_locate, explore=cmd_explore)[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -128,6 +128,15 @@ STAT/LY polls, the scan at the start...).
 - **tempo**: busy cycles per GB frame over the run and in the worst window between two checkpoints, and
   whether the game crossed real time (280,896).
 
+**Further into the games.** The default keys (Start, then A, before every 300th frame) leave most games at
+their title or first menu. `gamescan.py explore --games ... --out plans.json` looks, in mGBA alone (about
+5,000 frames a second), for key events that show more: per game the default plan and `--tries` random ones
+(Start, A, B, the directions, held for 4 to 40 frames), scored by the different screens seen. On a sample
+of 81 games a better plan was found for 76, with 54 % more screens in all. `--plans plans.json` in `run`,
+`check` and `diff` plays them; their records are cached apart. Once a game is in play, `ref` lists more
+games that only ran apart from mGBA (a few frames of timing decide what a game does next): look before
+believing it.
+
 It does not replace looking: a class says where to look, and games that only go wrong after minutes of play or
 with other keys are not seen.
 

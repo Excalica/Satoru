@@ -135,6 +135,16 @@ CGB-Paletten je Zeile, Vollbild-Zeichner, STAT/LY-Abfragen, die Suche beim Start
 - **tempo**: Rechenzyklen je GB-Bild über den Lauf und im schlechtesten Fenster zwischen zwei Prüfpunkten,
   und ob das Spiel die Echtzeit (280.896) überschritten oder unterschritten hat.
 
+**Weiter ins Spiel hinein.** Die Standardtasten (Start, dann A, vor jedem 300. Bild) lassen die meisten Spiele
+im Titel oder ersten Menü stehen. `gamescan.py explore --games ... --out plans.json` sucht allein in mGBA
+(etwa 5.000 Bilder je Sekunde) nach Tastenfolgen, die mehr zeigen: je Spiel der Standardplan und `--tries`
+zufällige (Start, A, B, die Richtungen, 4 bis 40 Bilder gehalten), bewertet nach der Zahl verschiedener
+Bildschirme. In einer Stichprobe von 81 Spielen fand sich für 76 ein besserer Plan, insgesamt 54 % mehr
+Bildschirme. `--plans plans.json` in `run`, `check` und `diff` spielt sie; ihre Aufzeichnungen liegen getrennt
+im Cache. Ist ein Spiel einmal im Spielgeschehen, listet `ref` mehr Spiele, die nur von mGBA
+auseinandergelaufen sind (wenige Bilder Zeitversatz entscheiden, was ein Spiel als Nächstes tut): erst
+ansehen, dann glauben.
+
 Das Ansehen ersetzt es nicht: eine Klasse sagt, wo man hinsehen muss, und Spiele, die erst nach Minuten oder
 mit anderen Tasten falsch laufen, sieht es nicht.
 
