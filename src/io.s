@@ -1666,6 +1666,7 @@ _FF07W:@		TAC - Timer Control
 _FF0FW:
 @----------------------------------------------------------------------------
 	@store interrupt flags
+	and r0,r0,#0x1F			@IF has 5 bits: 5-7 are not kept (they read as 1, _FF0FR)
 	strb_ r0,gb_if
 	b_long immediate_check_irq
 @----------------------------------------------------------------------------
