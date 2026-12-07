@@ -36,6 +36,7 @@ LIST is a JSON list of {"name", "path"} or a directory of .gb/.gbc files. ROMs a
 to --out, only names and numbers.
 """
 import argparse, hashlib, json, os, re, struct, subprocess, sys, tempfile, shutil, multiprocessing, zlib
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -296,6 +297,9 @@ class Run:
         return True
 
 
+REF_LIMIT = 120                                 # seconds gbref has for one command (150 frames: under 1 s)
+
+
 class Ref:
     """mGBA's GB core (build/gbref) run beside Satoru: the same game, model and keys."""
     def __init__(self, rom_path, model, tmp):
@@ -304,17 +308,28 @@ class Ref:
         self.at, self.tmp, self.keys = 0, tmp, []
 
     def cmd(self, line):
-        self.p.stdin.write(line + "\n")
-        self.p.stdin.flush()
-        out = []
-        while True:
-            l = self.p.stdout.readline()
-            if not l:
-                raise RuntimeError("gbref died during %r" % line)
-            l = l.rstrip("\n")
-            if l == "ok":
-                return out
-            out.append(l)
+        """one command and its answer. gbref gets REF_LIMIT seconds for it: mGBA never comes back from some
+        dumps that lock up (Kou Dai Yao Guai - Bai Jin Ban), and a whole run would wait for it."""
+        late = []
+        timer = threading.Timer(REF_LIMIT, lambda: (late.append(1), self.p.kill()))
+        timer.start()
+        try:
+            self.p.stdin.write(line + "\n")
+            self.p.stdin.flush()
+            out = []
+            while True:
+                l = self.p.stdout.readline()
+                if not l:
+                    break
+                l = l.rstrip("\n")
+                if l == "ok":
+                    return out
+                out.append(l)
+        except OSError:                         # it is gone already: the write finds the pipe closed
+            pass
+        finally:
+            timer.cancel()
+        raise RuntimeError("gbref %s during %r" % ("gave no answer in %d s" % REF_LIMIT if late else "died", line))
 
     def to(self, frame):
         """runs to its frame `frame`, pressing the keys due on the way (self.keys: [(frame, mask)], sorted)"""
@@ -343,6 +358,12 @@ class Ref:
         except Exception:
             pass
         self.p.kill()
+        for f in (self.p.stdin, self.p.stdout):
+            try:
+                f.close()
+            except Exception:                   # what was still to be written to a gbref that died
+                pass
+        self.p.wait()
 
 
 def unlike(a, b):
