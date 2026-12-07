@@ -111,10 +111,26 @@ _lockup:	@D3 DB DD E3 E4 EB EC ED F4 FC FD are no instructions: real hardware ha
 	@op_table lists these opcodes as _xx and _ED (no-ops): game_specific_hacks_reset
 	@points them here at every reset
 @----------------------------------------------------------------------------
+	ldr_ r1,lastbank
+	sub r1,gb_pc,r1
+	sub r1,r1,#1			@this opcode's GB address
+	cmp r1,#0x10000
+	bhs jr_wrapped
 	bic cycles,cycles,#CYC_IE
 	sub gb_pc,gb_pc,#1
 	and cycles,cycles,#CYC_MASK
 	fetch 4
+jr_wrapped:	@not in the 64K: a JR in $0000-$007D went back past $0000 (Polished Crystal's LCD vector:
+	@$0048 push af / $0049 jr -84 -> $FFF7 in HRAM) and met the sled, 128 bytes of $FD that the
+	@linker script puts at the end of .vram1, right in front of the bank 0 copy (cache.c bank_1).
+	@Its place in the 64K: r1's low 16 bits. The JR handlers do not look for this themselves
+	mov r1,r1,lsl#16
+	mov gb_pc,r1,lsr#16
+	encodePC
+	fetch 0
+	.popsection
+	.pushsection .vramsled, "a", %progbits
+	.fill 128,1,0xFD
 	.popsection
 @----------------------------------------------------------------------------
 _xx:@	???					;invalid opcode
@@ -271,7 +287,6 @@ _18:@	JR *	relative jump
 	add gb_pc,gb_pc,r0
 	cmn r0,#2			@jr $ waits for an interrupt (Deadly Skies' main loop): the rest of
 	andeq cycles,cycles,#CYC_MASK	@the line goes by at once, as in HALT
-	jr_wrapcheck
 	fetch 8
 #if SPEEDHACKS_NEW
 @----------------------------------------------------------------------------
@@ -281,7 +296,6 @@ _18x:@	JR *	relative jump
 	add gb_pc,gb_pc,r0
 	cmn r0,#2			@jr $, as in _18
 	andeq cycles,cycles,#CYC_MASK
-	jr_wrapcheck
 _18x_modify:
 	cmp r0,#-4
 	bleq speedhack_check
@@ -343,7 +357,6 @@ _20:@	JR NZ,*	jump if not zero
 	ldrsb r0,[gb_pc],#1
 	bne nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 	fetch 12
 nobranch:
 	fetch 8
@@ -355,7 +368,6 @@ _20x:@	JR NZ,*	jump if not zero - speedhack version
 	ldrsb r0,[gb_pc],#1
 	bne nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 _20x_modify:
 	cmp r0,#-4
 	bleq speedhack_check
@@ -437,7 +449,6 @@ _28:@	JR Z,*	jump if zero
 	ldrsb r0,[gb_pc],#1
 	beq nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 	fetch 12
 
 #if SPEEDHACKS_NEW
@@ -448,7 +459,6 @@ _28x:@	JR Z,*	jump if zero - speedhack version
 	ldrsb r0,[gb_pc],#1
 	beq nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 _28x_modify:
 	cmp r0,#-4
 	bleq speedhack_check
@@ -605,7 +615,6 @@ _30:@	JR NC,*	jump if no carry
 	ldrsb r0,[gb_pc],#1
 	bne nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 	fetch 12
 #if SPEEDHACKS_NEW
 @----------------------------------------------------------------------------
@@ -615,7 +624,6 @@ _30x:@	JR NC,*	jump if no carry - speedhack version
 	ldrsb r0,[gb_pc],#1
 	bne nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 _30x_modify:
 	cmp r0,#-4
 	bleq speedhack_check
@@ -677,7 +685,6 @@ _38:@	JR C,*	jump if carry
 	ldrsb r0,[gb_pc],#1
 	beq nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 	fetch 12
 #if SPEEDHACKS_NEW
 @----------------------------------------------------------------------------
@@ -687,7 +694,6 @@ _38x:@	JR C,*	jump if carry - speedhack version
 	ldrsb r0,[gb_pc],#1
 	beq nobranch
 	add gb_pc,gb_pc,r0
-	jr_wrapcheck
 _38x_modify:
 	cmp r0,#-4
 	bleq speedhack_check
@@ -2136,7 +2142,7 @@ _CB11:@		RL C
 	opRLL gb_bc
 	.popsection
 
-	.pushsection .vram1, "ax", %progbits
+	.pushsection .iwram.0
 @----------------------------------------------------------------------------
 _CB15:@		RL L
 @----------------------------------------------------------------------------
@@ -2461,7 +2467,7 @@ _CBC5:@		SET x,L		, actually CB-C5,CD,D5,DD,E5,ED,F5 & FD
 	opSETL gb_hl
 	fetch 8
 
-	.pushsection .vram1, "ax", %progbits
+	.pushsection .iwram.0
 @----------------------------------------------------------------------------
 _CBC6:@		SET x,(HL)	, actually CB-C6,CE,D6,DE,E6,EE,F6 & FE
 @----------------------------------------------------------------------------

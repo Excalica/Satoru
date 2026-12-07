@@ -294,6 +294,9 @@ SECTIONS
 	{
 		*(.vram1)
 		*(SORT_BY_NAME(.vram1.*))
+		/* its last 128 bytes: the JR sled in front of the bank 0 copy at 0x0600FE00 (gbz80.s jr_wrapped) */
+		. = LENGTH(vram1) - 128;
+		KEEP(*(.vramsled))
 		. = ALIGN(4);  /* REQUIRED. LD is flaky without it. */
 		__vram1_end = ABSOLUTE(.);
 		__vram1_end__ = ABSOLUTE(.);

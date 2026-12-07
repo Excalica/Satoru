@@ -8320,20 +8320,8 @@ _FF44_PC_2:
 	.word 0
 _FF44_handler_2:
 	.word 0
-globals_gap:	@48 bytes (equates.h): jr_wrap lives here, the rest is free
-jr_wrap:	@re-encode gb_pc after a JR wrapped past $0000 or $FFFF, keeps r0
-@----------------------------------------------------------------------------
-	ldr_ r1,lastbank
-	sub r1,gb_pc,r1
-	mov r1,r1,lsl#16
-	mov gb_pc,r1,lsr#16
-	and r1,gb_pc,#0xF000
-	adr_ r2,memmap_tbl
-	ldr r2,[r2,r1,lsr#10]
-	str_ r2,lastbank
-	add gb_pc,gb_pc,r2
-	bx lr
-	.skip 48-(.-globals_gap)
+globals_gap:	@48 bytes (equates.h), free
+	.skip 48
 
 
 

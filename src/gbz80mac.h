@@ -18,16 +18,6 @@
 	add gb_pc,gb_pc,r0
 	.endm
 
-	.macro jr_wrapcheck cc		@JR past $0000/$FFFF (e.g. $0048 -> HRAM -> $00xx) leaves gb_pc
-	ldr\cc r1,[globalptr,#lastbank]	@outside the mapped 64K; re-encode it if so
-	sub\cc r1,gb_pc,r1		@cc = the branch-taken condition. When it fails, C is still clear
-	cmp\cc r1,#0x10000		@from tst gb_flg,#PSR_x (bit 31 of the immediate is 0)
-	blhs jr_wrap
-#if PERF_COUNTER
-	bl perf_count_jr
-#endif
-	.endm		@r1=?
-
 	.macro encodePC_afterpush16		@push16 already does "adr r2,memmap_tbl"
 	and r1,gb_pc,#0xF000
 @	adr r2,memmap_tbl
