@@ -3258,6 +3258,27 @@ mode3_sprites:	@sprites make mode 3 longer (about 6 dots each, up to 10 a line).
 	ldr r0,=mode0_start
 	str r1,[r0]
 	bx lr
+
+ob_split_conv:	@ob_show, the sprite size having been switched at line r0 (OL_SSPLIT): sprites that
+	@start above that line have the other size than the frame's end (r6, r7). One at a time by dm_conv.
+	@in: as dm_conv
+	stmfd sp!,{r4,r8,r11,lr}
+	add r4,r0,#16
+	mov r8,r9
+	mov r11,r6
+1:	ldrb r0,[addy]
+	mov r6,r11
+	cmp r0,r4
+	eorlo r6,r6,#0x8000
+	cmp r6,#0
+	mvneq r7,#0
+	mvnne r7,#1
+	add r9,addy,#4
+	bl_long dm_conv
+	cmp addy,r8
+	bne 1b
+	ldmfd sp!,{r4,r8,r11,pc}
+	.ltorg
 	.popsection
 
 
@@ -3280,7 +3301,7 @@ OAMfinish:@		transfer OAM from GB to GBA
 	movne r6,#0x8000
 	mvneq r7,#0
 	mvnne r7,#1
-dm_conv:	@ob_show: addy = GB OAM entries, r9 = their end, r2 = GBA OAM, r5-r7 as here
+dm_conv:	@ob_show, ob_split_conv: addy = GB OAM entries, r9 = their end, r2 = GBA OAM, r5-r7 as here
 dm11:
 	ldr r3,[addy],#4
 	ands r0,r3,#0xff
@@ -4109,6 +4130,21 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	ldmfd sp!,{r1}
 	ldr pc,=FF40_W_onoff_done
 FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
+	tst r2,#0x04		@sprite size switched while lines are drawn: Donkey Kong 2001's map has 8x8
+	beq 3f			@sprites down to line 20 (the place's name) and 8x16 below. The GBA's
+	tst r2,#0x80		@sprites get their size once a frame, from the LCDC of the frame's end:
+	bne 3f			@the name was 16 lines high, each letter with the next tile under it.
+	tst r0,#0x80		@OL_SPLIT = the first line with the new size; ob_show gives the sprites
+	beq 3f			@of a sprite DMA's band that start above it the other size (ob_split_conv)
+	stmfd sp!,{r1,r2}
+	ldrb_ r1,scanline
+	cmp r1,#143
+	addlo r1,r1,#1
+	ldrlo r2,=objl_state
+	strlob r1,[r2,#OL_SPLIT]
+	ldmfd sp!,{r1,r2}
+3:	tst r2,#0xD8
+	ldreq pc,=FF40_W_onoff_done
 	tst r2,#0x58		@BG/window map or tile data switched in VBlank: a hi-colour game may show
 	beq FF40_W_onoff		@its other buffer, with other line palettes (Jungle Book's film flips every
 	stmfd sp!,{r0-r2}		@4th frame; it was scrambled for 2 frames). The line palettes reused from
@@ -4153,7 +4189,7 @@ FF40W_entry:
 	orrne cycles,#CYC_LCD_ENABLED
 	biceq cycles,#CYC_LCD_ENABLED
 	eor r2,r1,r0
-	tst r2,#0xD8		@LCD turned on or off, BG/window map or tile data switched? (ROM)
+	tst r2,#0xDC		@LCD turned on or off, BG/window map, tile data or sprite size switched? (ROM)
 	ldrne pc,=FF40_W_rare
 FF40_W_onoff_done:
 	stmfd sp!,{r0,lr}
@@ -6409,6 +6445,9 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
  OL_HDMA	= 16		@1: DMA3 copies the table's entries (from the next frame on, if
 				@just set). apply16 reads it
  OL_GBC		= 17		@for objl_conv: gbcmode
+ OL_SPLIT	= 18		@sprite bands (their state is full): first line after LCDC bit 2 (sprite
+				@size) was switched during this frame's lines, 0 = none (FF40_W_rare)
+ OL_SSPLIT	= 19		@	that of the frame on screen (ob_frame; ob_show)
  OL_TALL	= 20		@	attribute 0 shape bit (0x8000 for 8x16 sprites)
  OL_TMASK	= 24		@	tile mask (~1 for 8x16 sprites)
  OL_REARM	= 28		@frame learning resumes (waiting)
@@ -6736,6 +6775,10 @@ ob_frame:	@line 144, as the OAM buffers swap: the frame's sprite bands go to the
 	ldr r2,=oband_state
 	mov r1,#0			@the next frame's OAM from VBlank: not yet
 	strb r1,[r2,#OB_VBL]
+	ldr r12,=objl_state		@the line the sprite size was switched at (FF40_W_rare)
+	ldrb r0,[r12,#OL_SPLIT]
+	strb r0,[r12,#OL_SSPLIT]
+	strb r1,[r12,#OL_SPLIT]
 	ldrb r0,[r2,#OB_FIRST]
 	ldrb r1,[r2,#OB_SFIRST]
 	orrs r1,r1,r0
@@ -6797,8 +6840,14 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	movne r6,#0x8000
 	mvneq r7,#0
 	mvnne r7,#1
+	ldr r0,=objl_state		@the size was switched during the lines (Donkey Kong 2001's map
+	ldrb r0,[r0,#OL_SSPLIT]		@shows the place's name from an OAM of its own, with 8x8 sprites)
+	cmp r0,#0
+	bne 5f
 	bl_long dm_conv
-	ldr r9,=oband_state
+	b 6f
+5:	bl_long ob_split_conv
+6:	ldr r9,=oband_state
 3:	ldrb r1,[r9,#OB_SHOWN]		@hide the rest shown last time
 	strb r8,[r9,#OB_SHOWN]
 	mov r3,#AGB_OAM
