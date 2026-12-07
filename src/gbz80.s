@@ -3100,6 +3100,8 @@ SGB_attributes:	.word 0
  .section .iwram.end.107, "ax", %progbits
 XGB_RAM: .skip 0x2000
 XGB_HRAM: .skip 0x80
+	.fill 4,1,0xFD		@GB code running on past $FFFF, where it would meet whatever follows HRAM here:
+				@$FD is _lockup, which sees the address and goes on at $0000 (jr_wrapped)
  .section .bss.end
  .align
 joy_live_at:	.skip 4		@joy0_W: GB frame and line/16 of the last live button read
