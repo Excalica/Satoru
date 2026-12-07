@@ -217,7 +217,8 @@ _FC:@	Shantae Speed Hack (off-page call)
 	@.text
 	
 @----------------------------------------------------------------------------
-_FD:@	Shantae Speed Hack (replaces 5 instructions)
+_ED_wf:@	Shantae Speed Hack (replaces 5 instructions). Opcode $ED: it was $FD, which is now the
+	@one illegal opcode that no hack takes in any game (hack_mul16 leaves $ED to these games)
 @----------------------------------------------------------------------------
 	@1314:
 	@push de	16
@@ -847,7 +848,7 @@ game_specific_hacks_reset:
 	str r1,[r10,r0,lsl#2]
 	subs r2,r2,#1
 	bgt 0b
-	@the illegal opcodes hang (_lockup, gbz80.s): the ten bytes above and $ED
+	@the illegal opcodes hang (_lockup, gbz80.s): the ten bytes above and $FD, which no hack takes
 	ldr r1,=_lockup
 	ldr r12,=wayforward_hack_bytes
 	mov r2,#10
@@ -855,7 +856,7 @@ game_specific_hacks_reset:
 	str r1,[r10,r0,lsl#2]
 	subs r2,r2,#1
 	bgt 9b
-	str r1,[r10,#0xED*4]
+	str r1,[r10,#0xFD*4]
 	
 	bl hack_get_game_number
 	ldrpl pc,[pc,r0,lsl#2]
@@ -2108,10 +2109,10 @@ _EB_addwait:	@ld a,(nn) at the head of "ld a,(nn) / add a,n / ld (nn),a / ldh a,
 	fetch 16
 	
 wayforward_hack_bytes:
-	.byte 0xFC,0xEB,0xEC,0xFD,0xE3,0xE4,0xDB,0xDD,0xD3,0xF4
+	.byte 0xFC,0xEB,0xEC,0xED,0xE3,0xE4,0xDB,0xDD,0xD3,0xF4
 	.byte 0,0
 wayforward_hack_instructions:
-	.word  _FC, _EB, _EC, _FD, _E3, _E4, _DB, _DD, _D3, _F4
+	.word  _FC, _EB, _EC, _ED_wf, _E3, _E4, _DB, _DD, _D3, _F4
 wayforward_hack_addresses:
 	@      call    rng     memcpy  ai_1    ai_2    ai_3    ai_4    ai_5    ai_6    ai_7
 	@shantae
@@ -2191,7 +2192,8 @@ _pokevram_notaligned:
 	.align 2
 hack_mul16:	@every game (from hack_done): the 16x16 multiply loop "L: sla e / rl d / jr nc,+1 / add hl,bc / add hl,hl /
 	@dec a / jr nz,L" in bank 0 (165 ROMs: Microsoft Puzzle Collection, Puzzled, Logical, Flintstones,
-	@ATV Racing...): its sla e becomes $ED (_ED_mul16). Searched 4 bytes at a time for a $CB
+	@ATV Racing...): its sla e becomes $ED (_ED_mul16), unless the game's own hack has taken $ED (the
+	@WayForward games, _ED_wf). Searched 4 bytes at a time for a $CB
 	ldr_ r4,memmap_tbl+0
 	add r5,r4,#0x4000
 	sub r5,r5,#16
@@ -2221,6 +2223,12 @@ hack_mul16:	@every game (from hack_done): the 16x16 multiply loop "L: sla e / rl
 	add r1,r1,#1
 	cmp r1,#11
 	blo 1b
+	ldr r0,[r10,#0xED*4]
+	ldr r1,=_lockup
+	ldr r2,=_ED_mul16
+	cmp r0,r1
+	cmpne r0,r2
+	bne 2f
 	ldr_ r2,memmap_tbl+0
 	sub r1,r3,r2
 	mov r0,#0xED
