@@ -18,7 +18,7 @@
 	add gb_pc,gb_pc,r0
 	.endm
 
-	.macro encodePC_afterpush16		@push16 already does "adr r2,memmap_tbl"
+	.macro encodePC_afterpush16		@push16 (and pop16) already does "adr r2,memmap_tbl"
 	and r1,gb_pc,#0xF000
 @	adr r2,memmap_tbl
 	ldr r0,[r2,r1,lsr#10]

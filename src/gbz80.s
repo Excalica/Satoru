@@ -1503,7 +1503,7 @@ _C9_:@
 _C9:@	RET
 @----------------------------------------------------------------------------
 	pop16 gb_pc
-	encodePC
+	encodePC_afterpush16
 	fetch 16
 @----------------------------------------------------------------------------
 _CA:@	JP Z,$nnnn
@@ -1816,7 +1816,7 @@ _FA:@	LD A,(nnnn)	load A from (nnnn)
 _D9:@	RETI, return and enable interrupt
 @----------------------------------------------------------------------------
 	pop16 gb_pc
-	encodePC
+	encodePC_afterpush16
 	sub cycles,cycles,#12*CYCLE		@total of 16 cycles
 	orr cycles,cycles,#CYC_IE		@unlike EI, takes effect immediately
 	sub cycles,cycles,#4*CYCLE
