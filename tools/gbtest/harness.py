@@ -86,9 +86,11 @@ class Satoru:
         final run(1) can miss tests that finish within their first few frames.)"""
         for _ in range(max_frames):
             if self.opcode_handler(0x40) and self.gb_frame() == 0:
-                if "_lockup" in self.s and self.opcode_handler(0xED) != self.s["_lockup"]:
+                if "_lockup" in self.s and self.s["_lockup"] not in (self.opcode_handler(0xED),
+                                                                     self.opcode_handler(0xFD)):
                     self.h.frames(1)    # the table is set up, but cpu_reset has not yet pointed the
-                    continue            # illegal opcodes at _lockup (the exit opcode $ED among them)
+                    continue            # illegal opcodes at _lockup (the exit opcode $ED among them).
+                                        # $ED or $FD: a game's hack may have taken one of them since
                 return
             self.h.frames(1)
         raise RuntimeError("Satoru opcode table never initialised")
