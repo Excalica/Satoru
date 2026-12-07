@@ -1678,8 +1678,17 @@ _EA:@	LD (nnnn),A	write A to (nnnn)
 	ldrb addy,[gb_pc],#1
 	ldrb r0,[gb_pc],#1
 	orr addy,addy,r0,lsl#8
+	sub r1,addy,#0xC000		@WRAM, where most of these go, without the table:
+	cmp r1,#0x2000
 	mov r0,gb_a,lsr#24
-	writemem
+	bhs 1f
+	cmp r1,#0x1000
+	addlo r2,globalptr,#xgb_ram		@$C000-$CFFF is always xgb_ram (wram_W)
+	strlob r0,[r2,r1]
+	ldrhs r2,[globalptr,#memmap_tbl+52]	@$D000-$DFFF: the bank (wram_W_2; wram_W when it is bank 1)
+	strhsb r0,[r2,addy]
+	fetch 16
+1:	writemem
 	fetch 16
 @----------------------------------------------------------------------------
 _EE:@	XOR #nn
@@ -1809,7 +1818,17 @@ _FA:@	LD A,(nnnn)	load A from (nnnn)
 	ldrb addy,[gb_pc],#1
 	ldrb r0,[gb_pc],#1
 	orr addy,addy,r0,lsl#8
-	readmem
+	sub r1,addy,#0xC000		@WRAM, where most of these go, without the table:
+	cmp r1,#0x2000
+	bhs 1f
+	cmp r1,#0x1000
+	addlo r2,globalptr,#xgb_ram		@$C000-$CFFF is always xgb_ram (mem_RC0)
+	ldrlob r0,[r2,r1]
+	ldrhs r2,[globalptr,#memmap_tbl+52]	@$D000-$DFFF: the bank (mem_RC0_2)
+	ldrhsb r0,[r2,addy]
+	mov gb_a,r0,lsl#24
+	fetch 16
+1:	readmem
 	mov gb_a,r0,lsl#24
 	fetch 16
 @----------------------------------------------------------------------------
