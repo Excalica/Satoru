@@ -14,7 +14,8 @@
  *                       to PATH whenever the HuC-3 mapper's state changes
  *   cgbpal              print the 64 CGB palette words (BG 0-31, OBJ 32-63) in hex
  *   iolog N PATH [LO HI]  run N GB frames one instruction at a time and append each write to a video register
- *                       (FF40-FF4F, FF51-FF55, FF68-FF6B), or to LO-HI (hex), to PATH as "frame ly pc reg value"
+ *                       (FF40-FF4F, FF51-FF55, FF68-FF6B), or to LO-HI (hex), to PATH as "frame ly pc reg value".
+ *                       Seen: the loads to memory, push, inc/dec (hl) and the CB instructions on (hl)
  *   pclog N PATH LO HI  run N GB frames one instruction at a time and append "frame ly pc a sp time" for each
  *                       instruction executed at LO-HI (hex) to PATH
  *   quit
@@ -74,6 +75,29 @@ static int ioTarget(struct mCore* core, struct SM83Core* cpu, uint8_t* value, un
 		const uint8_t r[] = { cpu->b, cpu->c, cpu->d, cpu->e, cpu->h, cpu->l };
 		addr = cpu->hl;
 		*value = r[op - 0x70];
+	} else if (op == 0x34 || op == 0x35) {	/* inc/dec (hl) */
+		addr = cpu->hl;
+		*value = core->rawRead8(core, addr, -1) + (op == 0x34 ? 1 : -1);
+	} else if (op == 0xCB) {		/* rotates, shifts, res and set on (hl); bit writes nothing */
+		uint8_t cb = core->rawRead8(core, cpu->pc + 1, -1);
+		if ((cb & 7) == 6 && (cb & 0xC0) != 0x40) {
+			addr = cpu->hl;
+			uint8_t m = core->rawRead8(core, addr, -1);
+			int bit = 1 << ((cb >> 3) & 7);
+			int carry = cpu->f.c;
+			switch (cb >> 3) {
+			case 0: m = m << 1 | m >> 7; break;			/* rlc */
+			case 1: m = m >> 1 | m << 7; break;			/* rrc */
+			case 2: m = m << 1 | carry; break;			/* rl */
+			case 3: m = m >> 1 | carry << 7; break;			/* rr */
+			case 4: m = m << 1; break;				/* sla */
+			case 5: m = m >> 1 | (m & 0x80); break;			/* sra */
+			case 6: m = m << 4 | m >> 4; break;			/* swap */
+			case 7: m = m >> 1; break;				/* srl */
+			default: m = cb & 0x40 ? m | bit : m & ~bit; break;	/* set, res */
+			}
+			*value = m;
+		}
 	}
 	if (hi) {
 		return addr >= (int) lo && addr <= (int) hi ? addr : -1;
