@@ -304,12 +304,11 @@
 @---------------------------------------
 
 	.macro opDEC8 x
-	and gb_flg,gb_flg,#PSR_C	@save carry
-	orr gb_flg,gb_flg,#PSR_n	@set n
+	orr gb_flg,gb_flg,#PSR_n+PSR_Z+PSR_h	@carry stays, n is set, Z and h unless...
 	tst \x,#0x0f000000			@h
-	orreq gb_flg,gb_flg,#PSR_h
+	bicne gb_flg,gb_flg,#PSR_h
 	subs \x,\x,#0x01000000
-	orreq gb_flg,gb_flg,#PSR_Z
+	bicne gb_flg,gb_flg,#PSR_Z
 	.endm
 
 	.macro opDEC8A
@@ -318,13 +317,12 @@
 	.endm
 
 	.macro opDEC8H x
-	and gb_flg,gb_flg,#PSR_C	@save carry
-	orr gb_flg,gb_flg,#PSR_n	@set n
+	orr gb_flg,gb_flg,#PSR_n+PSR_Z+PSR_h	@carry stays, n is set, Z and h unless...
 	tst \x,#0x0f000000			@h
-	orreq gb_flg,gb_flg,#PSR_h
+	bicne gb_flg,gb_flg,#PSR_h
 	sub \x,\x,#0x01000000
 	tst \x,#0xff000000			@Z
-	orreq gb_flg,gb_flg,#PSR_Z
+	bicne gb_flg,gb_flg,#PSR_Z
 	fetch 4
 	.endm
 
@@ -337,13 +335,12 @@
 	.endm
 
 	.macro opDEC8b
-	and gb_flg,gb_flg,#PSR_C	@save carry
-	orr gb_flg,gb_flg,#PSR_n	@set n
+	orr gb_flg,gb_flg,#PSR_n+PSR_Z+PSR_h	@carry stays, n is set, Z and h unless...
 	tst r0,#0x0f				@h
-	orreq gb_flg,gb_flg,#PSR_h
+	bicne gb_flg,gb_flg,#PSR_h
 	subs r0,r0,#0x01
 @	ands r0,r0,#0xff			;Not needed!?!
-	orreq gb_flg,gb_flg,#PSR_Z	@Z
+	bicne gb_flg,gb_flg,#PSR_Z	@Z
 	.endm
 
 	.macro opDEC16 x
