@@ -52,6 +52,8 @@ static void RegisterDmaPackets() __attribute__((noinline, long_call));	//ROM: ra
 static void CopyMap(u8 *destAddress, u8 *sourceAddress, int dest, int byteCount) __attribute__((long_call));
 
 extern u32 fs_dmachg;	//fullscreen.s: a DMA changed tiles or wrote a map, for the lines that follow in this frame
+void fs_pkttiles(u32 *bits) __attribute__((long_call));	//fullscreen.s: sprites that show these tiles are drawn again
+extern u32 DIRTY_TILE_BITS[];	//equates.h: a bit for 2 tiles, VRAM bank 1 from word 6
 
 static __inline u8* GetRealAddress(int address)
 {
@@ -422,6 +424,13 @@ static void RegisterDmaPackets()
 		{
 			memcpy(GetRealAddress(0x8000 + inList[i].dest - dmaBaseAddress), inList[i].source, inList[i].length);	//sources are unaligned (ROM)
 		}
+		//sprite tiles written apart from the packets: those registered count as new (as store_dirty_packets,
+		//lcd.s, has it in the normal picture; here for the dirty bits full screen has not taken yet)
+		if ((DIRTY_TILE_BITS[0] | DIRTY_TILE_BITS[6]) != 0)	//(not _dirty_tile_bits: that is the selected bank's half)
+		{
+			vram_packets_registered_bank0[0].dest = 0;
+			vram_packets_registered_bank1[0].dest = 0;
+		}
 	}
 
 	//sanity check outList
@@ -527,6 +536,25 @@ static void RegisterDmaPackets()
 	if (dirtyPacketIndex < MAX_PACKETS)
 	{
 		vram_packets_dirty[dirtyPacketIndex].byteCount = 0;
+	}
+
+	//full screen draws a sprite again when its OAM entry or a tile it shows has changed. The packets'
+	//tiles have no dirty bits (those of sprite tiles would have BG rows drawn again): the tiles of the
+	//packets that changed, a bit for 2 as in DIRTY_TILE_BITS, for fs_pkttiles
+	if (stretchmode != 0 && dirtyPacketIndex != 0)
+	{
+		u32 bits[12];
+		for (int i = 0; i < 12; i++) bits[i] = 0;
+		for (int i = 0; i < dirtyPacketIndex; i++)
+		{
+			int first = vram_packets_dirty[i].tileNumber;
+			int last = first + (vram_packets_dirty[i].byteCount + 15) / 16;
+			for (int b = first / 2; b < (last + 1) / 2 && b < 12 * 32; b++)
+			{
+				bits[b >> 5] |= 1u << (b & 31);
+			}
+		}
+		fs_pkttiles(bits);
 	}
 }
 

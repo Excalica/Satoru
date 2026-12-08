@@ -176,7 +176,9 @@
  FS_SMASK	= FS_CWIN + 264	@sprites on each line (fs_render, line 0): 144 x 2 words
  FS_OAMS	= FS_SMASK + 1152	@the OAM after the frame's first sprite DMA (160 bytes)
  FS_PALS	= FS_OAMS + 160	@the palettes fs_present showed last (gbc_palette2, 128 bytes)
-	.if FS_PALS + 128 > 0x06000000 + 160*FS_ROW
+ FS_PKTB	= FS_PALS + 128	@sprites to draw again in the next frame drawn (as FS_OAMCHG): they
+				@show tiles of packets changed since the last one (fs_pkttiles)
+	.if FS_PKTB + 4 > 0x06000000 + 160*FS_ROW
 	.error "full screen state past page 0"
 	.endif
 
@@ -382,7 +384,19 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	stmfd sp!,{r3-r9,r11,lr}	@a frame to draw: anything new since the last one checked?
 	bl_long fs_basecheck			@(r0 = FS_BASECHG | FS_REGW)
 	ldr r12,=FS_STATE
-	cmp r0,#0
+	ldr r2,=FS_PKTB			@and the sprites that show tiles of packets changed since
+	ldr r1,[r2]			@(fs_pkttiles)
+	cmp r1,#0
+	beq 0f
+	mov r0,#0
+	str r0,[r2]
+	ldr r0,[r12,#FS_OAMCHG]
+	orr r0,r0,r1
+	str r0,[r12,#FS_OAMCHG]
+	bl_long fs_sprmark
+	ldr r12,=FS_STATE
+	mov r0,#1
+0:	cmp r0,#0
 	moveq r0,#1			@no: as a frame that is not drawn
 	streq r0,[r12,#FS_SKIP]
 	beq 6f
@@ -1372,17 +1386,21 @@ fs_vramcheck:	@tiles and maps written since the last time (their dirty bits, whi
 	mov r0,#0
 	ldr r11,[r12,#FS_VCHG]
 	str r0,[r12,#FS_VCHG]
-	ldr r1,=RECENT_TILENUM
-	ldr r2,[r1]
-	orr r11,r11,r2
-	str r0,[r1]
 	ldr r1,=dirty_map_words		@64 bytes, a map row each; then DIRTY_TILE_BITS (48, a bit
-	mov r3,#16			@for 2 tiles, bank 1 from byte 24): equates.h
+	ldr r2,[r1,#RECENT_TILENUM-dirty_map_words]	@for 2 tiles, bank 1 from byte 24): equates.h
+	orr r11,r11,r2
+	str r0,[r1,#RECENT_TILENUM-dirty_map_words]
+	mov r3,#16
 	mov r6,#0
 0:	ldr r2,[r1],#4
 	orr r6,r6,r2
 	subs r3,r3,#1
 	bne 0b
+	ldr r2,[r1]			@sprite tiles of the packets' (dma.c, tiles 0-63 of a bank)
+	ldr r8,[r1,#0x18]		@written apart from them: the packets registered count as
+	orrs r2,r2,r8			@new, as store_dirty_packets (lcd.s) has it; RegisterDmaPackets
+	strne r3,[r1,#vram_packets_registered_bank0-DIRTY_TILE_BITS]	@for those not taken yet
+	strne r3,[r1,#vram_packets_registered_bank1-DIRTY_TILE_BITS]
 	mov r3,#12
 	mov r8,#0
 0:	ldr r2,[r1],#4
@@ -1421,15 +1439,16 @@ fs_sprtiles:	@fs_vramcheck: tiles were written (DIRTY_TILE_BITS: a bit for 2 til
 	@above or below the screen) shows such a tile: a game that animates BG tiles every
 	@frame had every line with a sprite drawn again for the same picture (Kirby Tilt 'n'
 	@Tumble). With OAMs after sprite DMAs (FS_SNL, FS_SNLP), which are not looked at:
-	@always. r12 = FS_STATE. Uses r0-r5
+	@always. r12 = FS_STATE. Uses r0-r5,r7,r9
 	ldr r0,[r12,#FS_SNL]
 	ldr r1,[r12,#FS_SNLP]
 	and r0,r0,r1
 	mvn r1,#0xFF000000
 	cmp r0,r1
 	bne 2f
-	ldr r1,=FS_OAMC
 	ldr r2,=DIRTY_TILE_BITS
+fs_sprtiles2:	@(fs_pkttiles: the tiles at r2)
+	ldr r1,=FS_OAMC
 	ldrb_ r5,gbcmode
 	ldr r7,=fs_bandtab
 	ldr r9,[r12,#FS_OAMCHG]
@@ -2497,6 +2516,11 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	mov r1,#0
 	mov r2,#572
 	bl_long memset32
+	mov r1,#0			@WayForward games (dma.c): the packets registered so far have
+	ldr r0,=vram_packets_registered_bank0	@their tiles in the tile cache, not in GB VRAM: as
+	str r1,[r0]			@new when the game sends them again (fs_pkttiles)
+	ldr r0,=vram_packets_registered_bank1
+	str r1,[r0]
 	bl_long bgp_reset		@per-line palettes and sprites off (unhooks objl)
 	ldr r0,=GLOBAL_PTR_BASE		@POP DE, POP BC and LD (HL),n as plain: cgbp_frame_end, which
 	ldr r1,=_D1			@puts the hi-colour fast paths (lcd.s _D1h, _C1h, _36h) in and
@@ -2860,6 +2884,55 @@ fs_hooked:	@the mode is set up (one of its scanline hooks is on)? eq: yes. r0,r1
 	cmp r0,r1
 	ldrne r1,=fs_idle_hook
 	cmpne r0,r1
+	bx lr
+
+	.global fs_pkttiles
+fs_pkttiles:	@void fs_pkttiles(u32 *bits), dma.c (RegisterDmaPackets, WayForward games): packets
+	@with other tiles than those registered went to GB VRAM, bits = their tiles (as
+	@DIRTY_TILE_BITS, which they do not set: the dirty bits of sprite tiles have BG rows
+	@drawn again, fs_roweval). The sprites that show one are drawn again: of a frame
+	@being drawn (from its line 153 on) as fs_vramcheck would have them, else with the
+	@next one drawn (FS_PKTB, fs_line0). Shantae's figure showed each new pose a frame
+	@drawn late: its OAM entries stay as they are
+	stmfd sp!,{r4-r11,lr}
+	ldr r10,=GLOBAL_PTR_BASE
+	mov r4,r0
+	bl fs_hooked
+	bne 9f
+	ldr r12,=FS_STATE
+	ldr r6,[r12,#FS_OAMCHG]
+	ldr r0,[r12,#FS_SNL]		@(OAMs after sprite DMAs are not looked at: every sprite,
+	ldr r1,[r12,#FS_SNLP]		@as fs_sprtiles)
+	and r0,r0,r1
+	mvn r1,#0xFF000000
+	cmp r0,r1
+	mvnne r8,#0
+	bne 1f
+	mov r0,#0
+	str r0,[r12,#FS_OAMCHG]
+	mov r2,r4
+	bl_long fs_sprtiles2
+	ldr r12,=FS_STATE
+	ldr r8,[r12,#FS_OAMCHG]
+	str r6,[r12,#FS_OAMCHG]
+1:	cmp r8,#0
+	beq 9f
+	ldr_ r0,scanlinehook
+	ldr r1,=full_line_hook
+	cmp r0,r1
+	beq 2f
+	ldr r1,=FS_PKTB			@no frame being drawn
+	ldr r0,[r1]
+	orr r0,r0,r8
+	str r0,[r1]
+	b 9f
+2:	orr r6,r6,r8			@fs_burst draws them at line 144; lines drawn as they
+	str r6,[r12,#FS_OAMCHG]		@start are marked, and those above are drawn with the
+	ldr r0,[r12,#FS_SYNC]		@next frame (FS_REGW: it has something to draw)
+	cmp r0,#0
+	strne r12,[r12,#FS_REGW]
+	bl_long fs_sprmark
+9:	ldmfd sp!,{r4-r11,lr}
 	bx lr
 
 full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt like a state load
