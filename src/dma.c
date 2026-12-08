@@ -242,23 +242,47 @@ int incoming_packet_cursor;
 //Copies DMA data to the BG maps. copy_map_and_compare sets one dirty byte per 32 map bytes, starting at
 //bit 0, so a transfer starting at the second 16 bytes of a dirty byte (always 16 byte aligned) does those
 //bytes on their own: their bits are 4-7.
+//Full screen draws the lines that follow again (fs_dmachg) only when a cell changed: Kirby Tilt 'n' Tumble
+//sends its whole map again every frame. A transfer within one dirty byte (every HBlank block) collects
+//its bits apart to see that; a longer one looks at its dirty bytes after the copy, so a map row that was
+//dirty already counts as changed (as every transfer did before). Only in full screen: the other screen
+//modes copy as before.
 static void CopyMap(u8 *destAddress, u8 *sourceAddress, int dest, int byteCount)
 {
 	u8 *dirty = &dirty_map_words[(dest - 0x9800) / 32];
-	fs_dmachg = 1;
+	u32 changed = 0;
 	if ((dest & 16) && byteCount > 0)
 	{
 		u8 bits = 0;
 		copy_map_and_compare(destAddress, sourceAddress, 16, &bits);
 		*dirty++ |= bits << 4;
+		changed = bits;
 		destAddress += 16;
 		sourceAddress += 16;
 		byteCount -= 16;
 	}
-	if (byteCount > 0)
+	if (byteCount > 0 && stretchmode == 0)	//(not looked at: as it was)
 	{
 		copy_map_and_compare(destAddress, sourceAddress, byteCount, dirty);
+		return;
 	}
+	if (byteCount > 32)
+	{
+		const u8 *p = dirty;
+		int n = (byteCount + 31) / 32;
+		copy_map_and_compare(destAddress, sourceAddress, byteCount, dirty);
+		for (; n > 0 && ((u32)p & 3); n--) changed |= *p++;
+		for (; n >= 4; n -= 4, p += 4) changed |= *(const u32*)p;
+		for (; n > 0; n--) changed |= *p++;
+	}
+	else if (byteCount > 0)
+	{
+		u8 bits = 0;
+		copy_map_and_compare(destAddress, sourceAddress, byteCount, &bits);
+		*dirty |= bits;
+		changed |= bits;
+	}
+	if (changed) fs_dmachg = 1;
 }
 
 void VRAM_CODE new_dma_packet(u32 newDestAddress, u8* newSourceAddress)
