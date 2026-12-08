@@ -106,7 +106,8 @@
 				@the frame: FS_STAMP), noted by full_line_hook
  FS_OAMS2	= FS_LNEW + 1152	@the OAM after the frame's second and third sprite DMA
  FS_OAMS3	= FS_OAMS2 + 160
-	.if FS_OAMS3 + 160 > 0x06018000
+ FS_DTILES	= FS_OAMS3 + 160	@fs_rowdirty: the tiles written, by tile number (32 bytes)
+	.if FS_DTILES + 32 > 0x06018000
 	.error "full screen tables past VRAM"
 	.endif
  FS_BASECHG	= 108		@tiles, maps, OAM or palettes changed since the last frame checked
@@ -1582,32 +1583,50 @@ fs_rowdirty:	@marks (FS_LREG, bit 12 of the 2nd word: full_line_hook then notes 
 	@a tile written. A map row is looked at once (r9, r11: rows done of the maps at 9800
 	@and 9C00; r4, r5: those found written). Keeps r6, r8, r11. Uses r0-r5,r7,r9,r12
 	stmfd sp!,{r6,r8,r11,lr}
-	ldr r0,=DIRTY_TILE_BITS		@which sixteens of tile numbers have a tile written, in
-	mov r1,#0			@either bank and with either addressing (bit n: tiles
-	mov r2,#0			@16n..16n+15; bytes 16-23 are tiles 256-383, numbers
-0:	ldrb r3,[r0,r2]			@0-127): fs_roweval passes over the other cells
-	add r12,r0,#24
+	ldr r0,=DIRTY_TILE_BITS		@the tiles written by tile number, a bit for 2, for each
+	ldr r1,=FS_DTILES		@VRAM bank (16 bytes): numbers 0-127 are tiles 256-383 too
+	mov r2,#2			@(bytes 16-23), with the other addressing
+0:	ldmia r0!,{r3-r8}
+	orr r3,r3,r7
+	orr r4,r4,r8
+	stmia r1!,{r3-r6}
+	subs r2,r2,#1
+	bne 0b
+	sub r1,r1,#32			@and which sixteens of tile numbers have one written, in
+	mov r4,#0			@either bank (bit n: 16n..16n+15): fs_roweval passes over
+	mov r2,#0			@the other cells
+0:	ldrb r3,[r1,r2]
+	add r12,r1,#16
 	ldrb r12,[r12,r2]
 	orrs r3,r3,r12
-	beq 2f
+	movne r3,#1
+	orrne r4,r4,r3,lsl r2
+	add r2,r2,#1
 	cmp r2,#16
-	movlo r3,r2
-	subhs r3,r2,#16
-	mov r12,#1
-	orr r1,r1,r12,lsl r3
-2:	add r2,r2,#1
-	cmp r2,#24
 	bne 0b
-	stmfd sp!,{r1}			@(fs_roweval: [sp,#24] there)
+	stmfd sp!,{r4}			@(fs_roweval: [sp,#28] there)
 	mov r4,#0
 	mov r5,#0
 	mov r9,#0
 	mov r11,#0
 	mov r7,#0
+	ldr r0,=FS_LREG
+	ldr r12,[r0]
+	mvn r12,r12			@r12: the registers of the line above, r3: its BG written
 1:	ldr r0,=FS_LREG
 	add r0,r0,r7,lsl#3
 	ldmia r0,{r6,r8}
-	mov r1,r6,lsr#16		@BG: map row of SCY + line, map by LCDC bit 3
+	cmp r6,r12			@the registers of the line above, no window and the same
+	bne 4f				@map row (SCY + line): as that one. 7 lines of 8
+	tst r8,#0x100
+	bne 4f
+	add r1,r7,r6,lsr#16
+	tst r1,#7
+	beq 4f
+	cmp r3,#0
+	bne 2f
+	b 3f
+4:	mov r1,r6,lsr#16		@BG: map row of SCY + line, map by LCDC bit 3
 	and r1,r1,#0xFF
 	add r1,r1,r7
 	mov r1,r1,lsr#3
@@ -1615,6 +1634,9 @@ fs_rowdirty:	@marks (FS_LREG, bit 12 of the 2nd word: full_line_hook then notes 
 	mov r0,r6,lsr#3
 	and r0,r0,#1
 	bl fs_rowtest
+	mov r12,r6
+	movne r3,#1
+	moveq r3,#0
 	bne 2f
 	tst r8,#0x100			@window: map row of its line, map by LCDC bit 6
 	beq 3f
@@ -1623,6 +1645,8 @@ fs_rowdirty:	@marks (FS_LREG, bit 12 of the 2nd word: full_line_hook then notes 
 	mov r0,r6,lsr#6
 	and r0,r0,#1
 	bl fs_rowtest
+	mov r12,r6
+	mov r3,#0
 	beq 3f
 2:	orr r8,r8,#0x1000
 	ldr r0,=FS_LREG+4
@@ -1660,7 +1684,7 @@ fs_rowtest:	@r0 = map (0: 9800, 1: 9C00), r1 = its row. Out: ne if written. Uses
 fs_roweval:	@r0 = map, r1 = row: ne if one of its 32 cells was written, or shows a tile that
 	@was (with either tile addressing: tiles 0-127 are 256-383 too; CGB: the attributes'
 	@VRAM bank). Keeps r2-r11. Uses r0,r1,r12
-	stmfd sp!,{r2-r7}
+	stmfd sp!,{r2-r8}
 	add r3,r1,r0,lsl#5
 	ldr r2,=dirty_map_words
 	ldrb r2,[r2,r3]
@@ -1668,15 +1692,36 @@ fs_roweval:	@r0 = map, r1 = row: ne if one of its 32 cells was written, or shows
 	bne 9f
 	ldr r2,=XGB_VRAM+0x1800
 	add r2,r2,r3,lsl#5
-	ldr r4,=DIRTY_TILE_BITS
-	ldr r5,[sp,#24]			@(fs_rowdirty's sixteens)
+	ldr r4,=FS_DTILES
+	ldr r5,[sp,#28]			@(fs_rowdirty's sixteens)
 	cmp r5,#0
 	beq 9f				@no tile written
-	mov r3,#31
+	mov r12,#1
+	mov r3,#28
+4:	ldr r0,[r2,r3]			@4 cells at a time: the sixteens of their tiles. Most rows
+	mov r1,r0,lsr#28		@of most games show none of a sixteen written (Kirby Tilt
+	mov r8,r12,lsl r1		@'n' Tumble: 1 cell in 170)
+	mov r1,r0,lsr#20
+	and r1,r1,#15
+	orr r8,r8,r12,lsl r1
+	mov r1,r0,lsr#12
+	and r1,r1,#15
+	orr r8,r8,r12,lsl r1
+	mov r1,r0,lsr#4
+	and r1,r1,#15
+	orr r8,r8,r12,lsl r1
+	tst r8,r5
+	bne 5f
+6:	subs r3,r3,#4
+	bpl 4b
+	cmp r0,r0
+9:	ldmfd sp!,{r2-r8}
+	bx lr
+5:	add r3,r3,#3			@one of them: the 4 cells one by one
+	mov r8,#4
 1:	ldrb r0,[r2,r3]
 	mov r1,r0,lsr#4
-	mov r1,r5,lsr r1
-	tst r1,#1
+	tst r5,r12,lsl r1
 	beq 3f
 	mov r6,r4
 	ldrb_ r1,gbcmode
@@ -1685,25 +1730,17 @@ fs_roweval:	@r0 = map, r1 = row: ne if one of its 32 cells was written, or shows
 	add r1,r2,#0x2000
 	ldrb r1,[r1,r3]
 	tst r1,#8
-	addne r6,r4,#24
+	addne r6,r4,#16
 2:	mov r1,r0,lsr#1
 	and r1,r1,#7
-	mov r12,#1
-	mov r12,r12,lsl r1
 	ldrb r7,[r6,r0,lsr#4]
-	tst r7,r12
-	bne 9f
-	cmp r0,#128
-	bhs 3f
-	add r1,r6,#16
-	ldrb r7,[r1,r0,lsr#4]
-	tst r7,r12
-	bne 9f
-3:	subs r3,r3,#1
-	bpl 1b
-	cmp r0,r0
-9:	ldmfd sp!,{r2-r7}
-	bx lr
+	tst r7,r12,lsl r1
+	bne 9b
+3:	sub r3,r3,#1
+	subs r8,r8,#1
+	bne 1b
+	add r3,r3,#1
+	b 6b
 	.ltorg
 
 fs_copyback:	@the lines noted for the frame from the back buffer to the bitmap (full_vblank; here,
