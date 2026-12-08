@@ -13,7 +13,7 @@
 
 [English](README.md) | [Deutsch](README.de.md) | **Español** | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Versión actual: Satoru v0.99-rc1** – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)
+**Versión actual: Satoru v1.0** – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)
 
 Satoru es un emulador de Game Boy y Game Boy Color para Game Boy Advance, versión 0.99-rc1. El objetivo
 es una alta compatibilidad sin hacer más lenta la GBA: cada cambio se mide en tiempo de CPU. La salida
@@ -252,7 +252,7 @@ ejecutada sin interfaz en mGBA (`tools/gbtest/runtests.py`):
 
 | Colección | superadas |
 |---|---|
-| Blargg | 1/9 |
+| Blargg | 2/9 |
 | Mooneye Test Suite | 48/112 |
 | Mooneye (wilbertpol) | 17/116 |
 | GBMicrotest | 138/513 |
@@ -262,11 +262,11 @@ ejecutada sin interfaz en mGBA (`tools/gbtest/runtests.py`):
 | cgb-acid2 / dmg-acid2 | 0/2 |
 | MBC3 tester | 1/1 |
 | rtc3test (reloj MBC3) | 1/3 |
-| **Total** | **210/916** |
+| **Total** | **211/916** |
 
-Medido con v0.99-rc1 (210/916, como v0.91-rc1). v0.12a a v0.9-rc1: 206/916; desde entonces también pasan intr_timing (Mooneye y wilbertpol), ei_delay_halt (SameSuite) y ei-halt (AGE).
+Medido con v1.0 (211/916). v0.12a a v0.9-rc1: 206/916; desde entonces también pasan intr_timing (Mooneye y wilbertpol), ei_delay_halt (SameSuite) y ei-halt (AGE) (v0.91-rc1 y v0.99-rc1: 210/916), y desde v0.99-rc1 halt_bug (Blargg).
 
-Blargg cpu_instrs se supera. La mayoría de las demás pruebas necesitan una temporización exacta al ciclo
+Blargg cpu_instrs y halt_bug se superan. La mayoría de las demás pruebas necesitan una temporización exacta al ciclo
 dentro de una línea, que Satoru no emula en favor de la velocidad. En rtc3test se superan todas las
 comprobaciones lógicas; las mediciones de tiempo se desvían un periodo de DIV (15,6 ms) porque el
 temporizador se recarga en los límites de línea.
