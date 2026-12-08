@@ -401,7 +401,19 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	moveq r0,#1			@no: as a frame that is not drawn
 	streq r0,[r12,#FS_SKIP]
 	beq 6f
-	ldr_ r0,frame			@yes: its lines are noted from here on
+	ldr r1,[r12,#FS_SYNC]		@yes. Lines drawn as they start: those the last frame noted had
+	cmp r1,#0			@after its first sprite DMA (FS_SNLP) are marked, as fs_rowdirty
+	ldrneb r0,[r12,#FS_SNLP]	@does. The DMA may come at a later line this time, or not at
+	rsbnes r2,r0,#144		@all, and the OAM a line shows is not among its registers: the
+	ble 31f				@lines in between kept the other OAM's sprites. From the DMA
+	ldr r1,=FS_LREG+4		@on every line is drawn anyway (fs_oamsnap); fs_burst has
+	add r1,r1,r0,lsl#3		@fs_line144's FS_OAMCHG for it
+30:	ldr r0,[r1]
+	orr r0,r0,#0x1000
+	str r0,[r1],#8
+	subs r2,r2,#1
+	bne 30b
+31:	ldr_ r0,frame			@its lines are noted from here on
 	mov r0,r0,lsl#12
 	str r0,[r12,#FS_STAMP]
 	mov r0,#0
