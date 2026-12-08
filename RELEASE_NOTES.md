@@ -8,6 +8,37 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v1.0 (2026-12-08)
+
+The first stable release: full screen draws only what changed, a faster CPU core, and fixes found by testing the whole game collection.
+
+**Faster**
+- **Full screen** draws again only the lines that changed: when a game writes tiles or maps while the picture is drawn, only the lines that show them; sprites only on the lines of the sprites that moved; a status bar under the window no longer for the scroll behind it; a map sent again by DMA only if a cell changed. Examples (GBA time per Game Boy frame): Harvest Moon 2 −29 %, Cardcaptor Sakura – Tomoeda Shougakkou Daiundoukai −9 %, Kirby Tilt 'n' Tumble −18 % (96.9 → 100 % of full speed), Pokémon Polished Crystal while lines are drawn as they start −40 %. Over 2,945 games in full screen: −4.4 % on average.
+- **CPU core**: `LD A,(nnnn)` and `LD (nnnn),A` reach WRAM directly, `JR` no longer checks every jump for leaving the 64 KB address space, a `JR cc` not taken, `RET`/`RETI` and `DEC` take fewer instructions, HBlank STAT and the scanline interrupt check do less work per line.
+
+**Fixed**
+- Full screen:
+  - line 0 showed an older picture (Robopon, Bear in the Big Blue House, Hamster Paradise 4, SD Gundam Gaiden, Xenon 2, Donkey Kong Country and others);
+  - stale lines in Akumajou Special, Razor Freestyle Scooter, Prince of Persia (E) and the status bar of Pokémon Pinball;
+  - Hugo – Black Diamond Fever's missing sprites;
+  - a stray pixel in line 54 after a battery save (Pokémon Polished Crystal, Fuurai no Shiren GB2);
+  - Frogger 2 in wrong colours or white;
+  - Beetlejuice staying in the pale colours of a fade.
+- Donkey Kong 2001: the place name on the world map was drawn twice over itself (sprite size switched during the picture).
+- Shengui Diguo Zhi Emo Cheng (Unl) stayed white after its intro.
+- `IF` keeps only its five interrupt bits (blargg's halt_bug).
+- GB code that runs past $FFFF goes on at $0000.
+- The grey hash marks at the top left on SuperChis Prime and EZ-Flash Omega DE with the DSSMM plugin (Pokémon Trading Card Game), reported by Merkin.
+- The hidden picture's line below the logo now takes the menu design's colour.
+
+**Known issues**
+- In a few games full screen costs more GBA time per frame than in v0.99-rc1 while still running at full speed: Galaga & Galaxian, Choplifter III, Tiger Woods PGA Tour 2000. Antz Racing loses about 1 % of speed.
+- Sachen 4 in 1 / 8 in 1 collections in full screen: the clock digits in the status bar can show 1–2 frames late.
+- EverDrive GBA Pro: no tilt sensor for Satoru yet (see the README).
+
+**Notes**
+- Full screen compared with the build before these changes over 2,945 + 323 games of the collection, as it runs and with the lines drawn as they start forced on: no run failed; speed 99.05 → 99.20 % on average.
+
 ### Satoru v0.99-rc1 (2026-12-05)
 
 The last release candidate before 1.0: compatibility and speed, plus a few menu additions.
@@ -539,6 +570,37 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 ## Deutsch
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+
+### Satoru v1.0 (08.12.2026)
+
+Die erste stabile Version: Das Vollbild zeichnet nur noch, was sich geändert hat, der CPU-Kern ist schneller, und Fehler aus dem Test der ganzen Spielesammlung sind behoben.
+
+**Schneller**
+- **Vollbild** zeichnet nur noch die Zeilen neu, die sich geändert haben: Schreibt ein Spiel Kacheln oder Maps, während das Bild gezeichnet wird, nur die Zeilen, die sie zeigen; Sprites nur in den Zeilen der Sprites, die sich bewegt haben; eine Statusleiste unter dem Fenster nicht mehr wegen des Scrollens dahinter; eine per DMA neu gesendete Map nur, wenn sich eine Zelle geändert hat. Beispiele (GBA-Zeit je Game-Boy-Bild): Harvest Moon 2 −29 %, Cardcaptor Sakura – Tomoeda Shougakkou Daiundoukai −9 %, Kirby Tilt 'n' Tumble −18 % (96,9 → 100 % des vollen Tempos), Pokémon Polished Crystal beim zeilenweisen Zeichnen −40 %. Über 2.945 Spiele im Vollbild: −4,4 % im Mittel.
+- **CPU-Kern**: `LD A,(nnnn)` und `LD (nnnn),A` greifen direkt auf das WRAM zu, `JR` prüft nicht mehr bei jedem Sprung, ob er den 64-KB-Adressraum verlässt, ein nicht genommenes `JR cc`, `RET`/`RETI` und `DEC` brauchen weniger Befehle, HBlank-STAT und die Prüfung des Zeilen-Interrupts tun je Zeile weniger.
+
+**Behoben**
+- Vollbild:
+  - Zeile 0 zeigte ein älteres Bild (Robopon, Bear in the Big Blue House, Hamster Paradise 4, SD Gundam Gaiden, Xenon 2, Donkey Kong Country und weitere);
+  - veraltete Zeilen in Akumajou Special, Razor Freestyle Scooter, Prince of Persia (E) und in der Statusleiste von Pokémon Pinball;
+  - fehlende Sprites in Hugo – Black Diamond Fever;
+  - ein verirrter Bildpunkt in Zeile 54 nach dem Speichern (Pokémon Polished Crystal, Fuurai no Shiren GB2);
+  - Frogger 2 in falschen Farben oder weiß;
+  - Beetlejuice blieb in den blassen Farben einer Überblendung.
+- Donkey Kong 2001: Der Ortsname auf der Weltkarte wurde doppelt übereinander gezeichnet (Spritegröße mitten im Bild umgeschaltet).
+- Shengui Diguo Zhi Emo Cheng (Unl) blieb nach dem Intro weiß.
+- `IF` behält nur seine fünf Interrupt-Bits (blargg halt_bug).
+- GB-Code, der über $FFFF hinausläuft, geht bei $0000 weiter.
+- Die grauen Strichmarken oben links auf SuperChis Prime und EZ-Flash Omega DE mit dem DSSMM-Plugin (Pokémon Trading Card Game), gemeldet von Merkin.
+- Die Linie unter dem Logo im versteckten Bild nimmt jetzt die Farbe des Menü-Designs an.
+
+**Bekannte Probleme**
+- In einigen Spielen kostet das Vollbild je Bild mehr GBA-Zeit als in v0.99-rc1, läuft aber weiter mit vollem Tempo: Galaga & Galaxian, Choplifter III, Tiger Woods PGA Tour 2000. Antz Racing verliert etwa 1 % Tempo.
+- Sachen 4 in 1 / 8 in 1 im Vollbild: Die Uhrziffern in der Statusleiste können 1–2 Bilder zu spät erscheinen.
+- EverDrive GBA Pro: noch kein Neigungssensor für Satoru (siehe README).
+
+**Hinweise**
+- Vollbild mit dem Build vor diesen Änderungen verglichen, über 2.945 + 323 Spiele der Sammlung, im normalen Betrieb und mit erzwungenem zeilenweisem Zeichnen: kein Lauf fehlgeschlagen; Tempo im Mittel 99,05 → 99,20 %.
 
 ### Satoru v0.99-rc1 (05.12.2026)
 
@@ -1072,6 +1134,37 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v1.0 (08/12/2026)
+
+La primera versión estable: la pantalla completa solo dibuja lo que ha cambiado, el núcleo de la CPU es más rápido y se corrigen fallos encontrados al probar toda la colección de juegos.
+
+**Más rápido**
+- **Pantalla completa** vuelve a dibujar solo las líneas que han cambiado: si un juego escribe tiles o mapas mientras se dibuja la imagen, solo las líneas que los muestran; los sprites solo en las líneas de los sprites que se han movido; una barra de estado bajo la ventana ya no por el desplazamiento del fondo; un mapa enviado de nuevo por DMA solo si ha cambiado una celda. Ejemplos (tiempo de GBA por fotograma de Game Boy): Harvest Moon 2 −29 %, Cardcaptor Sakura – Tomoeda Shougakkou Daiundoukai −9 %, Kirby Tilt 'n' Tumble −18 % (96,9 → 100 % de la velocidad completa), Pokémon Polished Crystal con dibujo línea a línea −40 %. En 2.945 juegos en pantalla completa: −4,4 % de media.
+- **Núcleo de la CPU**: `LD A,(nnnn)` y `LD (nnnn),A` acceden directamente a la WRAM, `JR` ya no comprueba en cada salto si sale del espacio de 64 KB, un `JR cc` no tomado, `RET`/`RETI` y `DEC` necesitan menos instrucciones, HBlank STAT y la comprobación de la interrupción de línea trabajan menos por línea.
+
+**Corregido**
+- Pantalla completa:
+  - la línea 0 mostraba una imagen anterior (Robopon, Bear in the Big Blue House, Hamster Paradise 4, SD Gundam Gaiden, Xenon 2, Donkey Kong Country y otros);
+  - líneas desfasadas en Akumajou Special, Razor Freestyle Scooter, Prince of Persia (E) y en la barra de estado de Pokémon Pinball;
+  - sprites que faltaban en Hugo – Black Diamond Fever;
+  - un píxel suelto en la línea 54 tras guardar (Pokémon Polished Crystal, Fuurai no Shiren GB2);
+  - Frogger 2 con colores erróneos o en blanco;
+  - Beetlejuice se quedaba con los colores pálidos de un fundido.
+- Donkey Kong 2001: el nombre del lugar en el mapa del mundo se dibujaba dos veces superpuesto (tamaño de sprite cambiado en mitad de la imagen).
+- Shengui Diguo Zhi Emo Cheng (Unl) se quedaba en blanco tras la introducción.
+- `IF` conserva solo sus cinco bits de interrupción (halt_bug de blargg).
+- El código de GB que pasa de $FFFF continúa en $0000.
+- Las marcas grises arriba a la izquierda en SuperChis Prime y EZ-Flash Omega DE con el plugin DSSMM (Pokémon Trading Card Game), informado por Merkin.
+- La línea bajo el logo de la imagen oculta toma ahora el color del diseño del menú.
+
+**Problemas conocidos**
+- En algunos juegos la pantalla completa cuesta más tiempo de GBA por fotograma que en v0.99-rc1, aunque sigue a velocidad completa: Galaga & Galaxian, Choplifter III, Tiger Woods PGA Tour 2000. Antz Racing pierde alrededor de un 1 % de velocidad.
+- Recopilatorios Sachen 4 in 1 / 8 in 1 en pantalla completa: los dígitos del reloj en la barra de estado pueden aparecer 1–2 fotogramas tarde.
+- EverDrive GBA Pro: todavía sin sensor de inclinación para Satoru (ver el README).
+
+**Notas**
+- Pantalla completa comparada con la versión anterior a estos cambios en 2.945 + 323 juegos de la colección, en funcionamiento normal y con el dibujo línea a línea forzado: ninguna ejecución falló; velocidad media 99,05 → 99,20 %.
+
 ### Satoru v0.99-rc1 (05/12/2026)
 
 La última versión candidata antes de la 1.0: compatibilidad y velocidad, y algunas novedades en el menú.
@@ -1604,6 +1697,37 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v1.0 (08/12/2026)
+
+La première version stable : le plein écran ne redessine que ce qui a changé, le cœur du CPU est plus rapide, et des erreurs trouvées en testant toute la collection de jeux sont corrigées.
+
+**Plus rapide**
+- **Plein écran** ne redessine que les lignes qui ont changé : si un jeu écrit des tuiles ou des cartes pendant que l'image est dessinée, seulement les lignes qui les montrent ; les sprites seulement sur les lignes des sprites qui ont bougé ; une barre d'état sous la fenêtre plus pour le défilement derrière elle ; une carte renvoyée par DMA seulement si une case a changé. Exemples (temps GBA par image Game Boy) : Harvest Moon 2 −29 %, Cardcaptor Sakura – Tomoeda Shougakkou Daiundoukai −9 %, Kirby Tilt 'n' Tumble −18 % (96,9 → 100 % de la vitesse normale), Pokémon Polished Crystal en dessin ligne par ligne −40 %. Sur 2 945 jeux en plein écran : −4,4 % en moyenne.
+- **Cœur du CPU** : `LD A,(nnnn)` et `LD (nnnn),A` accèdent directement à la WRAM, `JR` ne vérifie plus à chaque saut s'il sort de l'espace de 64 Ko, un `JR cc` non pris, `RET`/`RETI` et `DEC` demandent moins d'instructions, le STAT HBlank et le contrôle de l'interruption de ligne travaillent moins par ligne.
+
+**Corrigé**
+- Plein écran :
+  - la ligne 0 montrait une image plus ancienne (Robopon, Bear in the Big Blue House, Hamster Paradise 4, SD Gundam Gaiden, Xenon 2, Donkey Kong Country et d'autres) ;
+  - lignes périmées dans Akumajou Special, Razor Freestyle Scooter, Prince of Persia (E) et dans la barre d'état de Pokémon Pinball ;
+  - sprites manquants dans Hugo – Black Diamond Fever ;
+  - un pixel égaré à la ligne 54 après une sauvegarde (Pokémon Polished Crystal, Fuurai no Shiren GB2) ;
+  - Frogger 2 avec de mauvaises couleurs ou en blanc ;
+  - Beetlejuice restait dans les couleurs pâles d'un fondu.
+- Donkey Kong 2001 : le nom du lieu sur la carte du monde était dessiné deux fois l'un sur l'autre (taille des sprites changée pendant l'image).
+- Shengui Diguo Zhi Emo Cheng (Unl) restait blanc après son intro.
+- `IF` ne garde que ses cinq bits d'interruption (halt_bug de blargg).
+- Le code GB qui dépasse $FFFF continue à $0000.
+- Les traits gris en haut à gauche sur SuperChis Prime et EZ-Flash Omega DE avec le plugin DSSMM (Pokémon Trading Card Game), signalés par Merkin.
+- La ligne sous le logo de l'image cachée prend maintenant la couleur du thème du menu.
+
+**Problèmes connus**
+- Dans quelques jeux le plein écran coûte plus de temps GBA par image qu'en v0.99-rc1, tout en restant à pleine vitesse : Galaga & Galaxian, Choplifter III, Tiger Woods PGA Tour 2000. Antz Racing perd environ 1 % de vitesse.
+- Compilations Sachen 4 in 1 / 8 in 1 en plein écran : les chiffres de l'horloge dans la barre d'état peuvent apparaître avec 1–2 images de retard.
+- EverDrive GBA Pro : pas encore de capteur d'inclinaison pour Satoru (voir le README).
+
+**Remarques**
+- Plein écran comparé à la version précédant ces changements sur 2 945 + 323 jeux de la collection, en fonctionnement normal et avec le dessin ligne par ligne forcé : aucun échec ; vitesse moyenne 99,05 → 99,20 %.
+
 ### Satoru v0.99-rc1 (05/12/2026)
 
 La dernière version candidate avant la 1.0 : compatibilité et vitesse, plus quelques ajouts au menu.
@@ -2135,6 +2259,37 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 ## Italiano
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+
+### Satoru v1.0 (08/12/2026)
+
+La prima versione stabile: lo schermo intero ridisegna solo ciò che è cambiato, il core della CPU è più veloce e sono corretti errori trovati testando l'intera collezione di giochi.
+
+**Più veloce**
+- **Schermo intero** ridisegna solo le righe cambiate: se un gioco scrive tile o mappe mentre l'immagine viene disegnata, solo le righe che li mostrano; gli sprite solo sulle righe degli sprite che si sono mossi; una barra di stato sotto la finestra non più per lo scorrimento dietro di essa; una mappa reinviata via DMA solo se una cella è cambiata. Esempi (tempo GBA per fotogramma Game Boy): Harvest Moon 2 −29 %, Cardcaptor Sakura – Tomoeda Shougakkou Daiundoukai −9 %, Kirby Tilt 'n' Tumble −18 % (96,9 → 100 % della velocità piena), Pokémon Polished Crystal con disegno riga per riga −40 %. Su 2.945 giochi a schermo intero: −4,4 % in media.
+- **Core della CPU**: `LD A,(nnnn)` e `LD (nnnn),A` accedono direttamente alla WRAM, `JR` non controlla più a ogni salto se esce dallo spazio di 64 KB, un `JR cc` non preso, `RET`/`RETI` e `DEC` richiedono meno istruzioni, lo STAT HBlank e il controllo dell'interrupt di riga lavorano meno per riga.
+
+**Corretto**
+- Schermo intero:
+  - la riga 0 mostrava un'immagine più vecchia (Robopon, Bear in the Big Blue House, Hamster Paradise 4, SD Gundam Gaiden, Xenon 2, Donkey Kong Country e altri);
+  - righe non aggiornate in Akumajou Special, Razor Freestyle Scooter, Prince of Persia (E) e nella barra di stato di Pokémon Pinball;
+  - sprite mancanti in Hugo – Black Diamond Fever;
+  - un pixel vagante alla riga 54 dopo un salvataggio (Pokémon Polished Crystal, Fuurai no Shiren GB2);
+  - Frogger 2 con colori sbagliati o bianco;
+  - Beetlejuice restava nei colori pallidi di una dissolvenza.
+- Donkey Kong 2001: il nome del luogo sulla mappa del mondo veniva disegnato due volte sovrapposto (dimensione degli sprite cambiata durante l'immagine).
+- Shengui Diguo Zhi Emo Cheng (Unl) restava bianco dopo l'intro.
+- `IF` conserva solo i suoi cinque bit di interrupt (halt_bug di blargg).
+- Il codice GB che supera $FFFF prosegue a $0000.
+- I segni grigi in alto a sinistra su SuperChis Prime ed EZ-Flash Omega DE con il plugin DSSMM (Pokémon Trading Card Game), segnalati da Merkin.
+- La linea sotto il logo dell'immagine nascosta prende ora il colore del tema del menu.
+
+**Problemi noti**
+- In alcuni giochi lo schermo intero costa più tempo GBA per fotogramma che in v0.99-rc1, pur restando a piena velocità: Galaga & Galaxian, Choplifter III, Tiger Woods PGA Tour 2000. Antz Racing perde circa l'1 % di velocità.
+- Raccolte Sachen 4 in 1 / 8 in 1 a schermo intero: le cifre dell'orologio nella barra di stato possono apparire con 1–2 fotogrammi di ritardo.
+- EverDrive GBA Pro: ancora nessun sensore di inclinazione per Satoru (vedi il README).
+
+**Note**
+- Schermo intero confrontato con la versione precedente a queste modifiche su 2.945 + 323 giochi della collezione, nel funzionamento normale e con il disegno riga per riga forzato: nessuna esecuzione fallita; velocità media 99,05 → 99,20 %.
 
 ### Satoru v0.99-rc1 (05/12/2026)
 
