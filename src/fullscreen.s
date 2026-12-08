@@ -561,7 +561,19 @@ fs_rec_slow:	@full_line_hook, before line r1 is noted: the OAM after a sprite DM
 	@palettes of the line above (per-line palettes) or the BG palettes' second set.
 	@Back at fs_rec2
 @----------------------------------------------------------------------------
-	ldr r2,[r12,#FS_SYNC]		@lines drawn as they start: the CPU has written cells of a
+	cmp r0,#FS_EVSYNC		@(r0: FS_EVT) nothing but lines drawn as they start, and this
+	bne 69f				@one starts no map row, of the BG or of the window: nothing
+	ldr r2,=FS_LREG			@to look at (7 lines of 8)
+	add r2,r2,r1,lsl#3
+	ldmia r2,{r0,r2}
+	add r0,r1,r0,lsr#16
+	tst r0,#7
+	beq 69f
+	tst r2,#0x100
+	ldreq pc,=fs_rec2
+	tst r2,#0x70000
+	ldrne pc,=fs_rec2
+69:	ldr r2,[r12,#FS_SYNC]		@lines drawn as they start: the CPU has written cells of a
 	cmp r2,#0			@map row since the last check (fs_vramcheck clears the dirty
 	beq 66f				@bits)? Looked at where the line starts a row of the BG or of
 	ldr r2,=FS_LREG			@the window, as it was drawn (with other registers it is
@@ -580,7 +592,7 @@ fs_rec_slow:	@full_line_hook, before line r1 is noted: the OAM after a sprite DM
 	ldrb r2,[r12,r2]
 	ldr r12,=FS_STATE
 	cmp r2,#0
-	bne 67f
+	ldrne pc,=fs_rowmark
 60:	add r2,r1,r0,lsr#16		@(SCY + line)
 	tst r2,#7
 	bne 65f
@@ -591,7 +603,8 @@ fs_rec_slow:	@full_line_hook, before line r1 is noted: the OAM after a sprite DM
 	ldr r0,=dirty_map_words
 	ldrb r0,[r0,r2]
 	cmp r0,#0
-	bne 67f
+	ldrne pc,=fs_rowmark
+fs_rowmarked:
 65:	ldr r0,[r12,#FS_EVT]		@nothing else since the last line: back
 	bic r0,r0,#FS_EVSYNC
 	cmp r1,#1
@@ -672,7 +685,9 @@ fs_rec_slow:	@full_line_hook, before line r1 is noted: the OAM after a sprite DM
 	str r0,[r12,#FS_EVT]
 	ldmfd sp!,{r1,r3-r9,r11,lr}
 	ldr pc,=fs_rec2
-67:	ldr r0,[r12,#FS_GEN]		@a map row written: this line and the 7 below it
+	.pushsection .text		@(rare, and 8 lines are drawn for it: in ROM)
+fs_rowmark:	@fs_rec_slow: a map row written, this line (r1) and the 7 below it are drawn
+	ldr r0,[r12,#FS_GEN]
 	add r0,r0,#1
 	str r0,[r12,#FS_GEN]
 	ldr r2,=FS_LREG+4
@@ -686,7 +701,9 @@ fs_rec_slow:	@full_line_hook, before line r1 is noted: the OAM after a sprite DM
 	subs r0,r0,#1
 	bne 68b
 	ldr r12,=FS_STATE
-	b 65b
+	ldr pc,=fs_rowmarked
+	.ltorg
+	.popsection
 
 fs_oamsnap:	@a sprite DMA since the last line (r1). If it started a band (ob_dma: not a first
 	@one at line 100 or later, which brings the next frame's sprites, Donkey Kong Land), the
