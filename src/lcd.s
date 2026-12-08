@@ -6000,10 +6000,20 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	strb r1,[r0,#CP_SKIP]
 	str r1,[r0,#CP_SHOW]
 	str r1,[r0,#CP_DISPLAY]
+	ldr r2,=_scanlinehook		@full screen: the buffers are its back buffer (FS_BK0,
+	ldr r2,[r2]			@fullscreen.s), where an entry written is the first pixel of
+	ldr r3,=full_line_hook		@line 54, shown with the next sprite that moves there; and
+	cmp r2,r3			@save code may have run over it. No entries then, and every
+	ldrne r3,=fs_idle_hook		@line is drawn again (FS_VCHG)
+	cmpne r2,r3
+	ldreq r2,=FS_VCHG_ADDR
+	streq r2,[r2]
+	beq 0f
 	strb r1,[r0,#CP_BUFS]		@entry 0 starts at line 0
 	ldr r2,=CP_BUFSIZE
 	add r2,r2,#CP_BUFS
 	strb r1,[r0,r2]
+0:
 	ldr r0,=objl_state		@per-line sprites: learning, nothing to show, DMA3 is
 	strb r1,[r0,#OL_MODE]		@apply16's
 	strb r1,[r0,#OL_DONE]
