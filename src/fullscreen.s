@@ -1357,6 +1357,8 @@ fs_vramcheck:	@tiles and maps written since the last time (their dirty bits, whi
 	cmp r11,#0
 	bleq fs_rowdirty
 	ldr r12,=FS_STATE
+	cmp r8,#0			@tiles: the sprites that show one
+	blne fs_sprtiles
 	mov r0,#0
 	ldr r1,=dirty_map_words
 	mov r3,#28
@@ -1366,14 +1368,49 @@ fs_vramcheck:	@tiles and maps written since the last time (their dirty bits, whi
 	ldr r1,=VRAM_chr_lastAddr	@VRAM_chr marks a tile again only after this is reset
 	mov r2,#0xFF			@(as GetNextTileAndLength_dirty_first does)
 	strb r2,[r1]
-	cmp r8,#0			@tiles: sprites may show them
-	strne r12,[r12,#FS_OAMCHG]
 8:	ldr r0,[r12,#FS_BASECHG]
 	orr r0,r0,r11
 	str r0,[r12,#FS_BASECHG]
 	orr r0,r0,r6
 	orr r0,r0,r8
 	ldmfd sp!,{pc}
+
+fs_sprtiles:	@fs_vramcheck: tiles were written (DIRTY_TILE_BITS: a bit for 2 tiles, bank 1 from bit
+	@192). Sprites are drawn again (FS_OAMCHG) if one of the frame's (FS_OAMC; not one
+	@above or below the screen) shows such a tile: a game that animates BG tiles every
+	@frame had every line with a sprite drawn again for the same picture (Kirby Tilt 'n'
+	@Tumble). With OAMs after sprite DMAs (FS_SNL, FS_SNLP), which are not looked at:
+	@always. r12 = FS_STATE. Uses r0-r5
+	ldr r0,[r12,#FS_SNL]
+	ldr r1,[r12,#FS_SNLP]
+	and r0,r0,r1
+	mvn r1,#0xFF000000
+	cmp r0,r1
+	bne 2f
+	ldr r1,=FS_OAMC
+	ldr r2,=DIRTY_TILE_BITS
+	ldrb_ r5,gbcmode
+	mov r3,#40
+0:	ldr r0,[r1],#4			@Y, X, tile, attributes
+	and r4,r0,#0xFF
+	sub r4,r4,#1
+	cmp r4,#159
+	bhs 1f
+	mov r4,r0,lsr#17
+	and r4,r4,#0x7F
+	tst r0,#0x08000000		@(CGB: VRAM bank 1)
+	cmpne r5,#0
+	addne r4,r4,#192
+	ldrb r0,[r2,r4,lsr#3]
+	and r4,r4,#7
+	mov r0,r0,lsr r4
+	tst r0,#1
+	bne 2f
+1:	subs r3,r3,#1
+	bne 0b
+	bx lr
+2:	str r12,[r12,#FS_OAMCHG]
+	bx lr
 
 fs_sprmark:	@lines drawn as they start (FS_SYNC) and sprites to draw again (FS_OAMCHG): the lines
 	@with sprites, now (the OAM of line 0, 16 lines a sprite) or as they were drawn, are
