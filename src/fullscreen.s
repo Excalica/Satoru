@@ -284,6 +284,7 @@ fs_rec2:	stmfd sp!,{r3-r5}
 	orrlo r2,r2,#0x100
 	addlo r5,r5,#0x10000
 	strlo r5,[r12,#FS_WINREC]
+	ldrlo pc,=fs_rec3		@(it may cover the line)
 3:	bic r2,r2,#0xFF0000
 	ldr r3,[r12,#FS_STAMP]
 	orr r2,r2,r3
@@ -483,6 +484,40 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	.ltorg
 
 	.popsection
+
+fs_rec3:	@fs_rec2: the window is on line r1, whose registers (r0, r2: as they are noted; r3-r5
+	@on the stack) are not those it was drawn with. Nothing to draw if the window covered
+	@the line then as now (WX <= 7, the same line of the window) and it is SCX, SCY or the
+	@BG's map that differ: FS_LREG takes them. A status bar over a scrolling BG
+	ldr r3,[r12,#FS_BASECHG]
+	cmp r3,#0
+	bne 3f
+	cmp r0,#0x08000000		@WX <= 7
+	bhs 3f
+	ldr r5,=FS_LREG
+	add r5,r5,r1,lsl#3
+	ldmia r5,{r3,r4}		@as drawn
+	eor r4,r4,r2
+	bics r4,r4,#0xC00		@(sprites drawn on it.) The window on it, its line, WY and
+	bne 3f				@the palettes' set as drawn, and not marked to draw
+	eor r3,r3,r0
+	bic r3,r3,#0x00FF0000
+	bic r3,r3,#0x0000FF00
+	bics r3,r3,#0x08
+	streq r0,[r5]
+	ldmeqfd sp!,{r3-r5}
+	ldreq pc,=default_scanlinehook
+3:	bic r2,r2,#0xFF0000		@to draw: noted, as fs_rec2 does
+	ldr r3,[r12,#FS_STAMP]
+	orr r2,r2,r3
+	ldr r3,=FS_LNEW
+	add r3,r3,r1,lsl#3
+	stmia r3,{r0,r2}
+	str r12,[r12,#FS_ANY]
+	ldr r3,[r12,#FS_SYNC]		@drawn now, as the line starts?
+	cmp r3,#0
+	ldmfd sp!,{r3-r5}
+	ldreq pc,=default_scanlinehook
 
 fs_sync_line:	@full_line_hook has noted line r1 and lines are drawn as they start (FS_SYNC):
 	@into the back buffer
