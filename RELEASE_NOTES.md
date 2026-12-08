@@ -51,7 +51,6 @@ The last release candidate before 1.0: compatibility and speed, plus a few menu 
   - *Patch ROM*: applies IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA and N64), RUP, PPF and Paper Mario Star Rod patches, optionally a second one on top (e.g. the translation of a hack); corrects the Game Boy header checksums afterwards.
   - *Saves*: moves a game's save between Satoru and plain saves (emulators, EverDrive GB, cartridge readers, Goomba), like `tools/satorusave.py`.
   - A size limit per patch format, changeable in an *Advanced mode* with a warning.
-- **Game test**: 1,922 ROMs ran 20,000 frames each in normal mode and full screen; the results are in the README and in `docs/satoru_spieletest.html`.
 
 **Changed**
 - **Game code `SATR` in every build** (before: `GMBC`, Goomba Color's code, and `RTCX` in the EverDrive build). The separate EverDrive test build with `SATR` is gone. Where an emulator or a flash cart is told the save type by game code (mGBA: `[override.GMBC]`), the entry now needs `SATR`. `make GAMECODE=XXXX` still builds with a code of your own.
@@ -584,7 +583,6 @@ Der letzte Release Candidate vor 1.0: Kompatibilität und Tempo, dazu ein paar E
   - *ROM patchen*: wendet Patches in IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA und N64), RUP, PPF und Paper Mario Star Rod an, auf Wunsch einen zweiten obendrauf (etwa die Übersetzung eines Hacks); korrigiert danach die Prüfsummen im Game-Boy-Header.
   - *Spielstände*: bringt den Spielstand eines Spiels zwischen Satoru und normalen Spielständen hin und her (Emulatoren, EverDrive GB, Modul-Lesegeräte, Goomba), wie `tools/satorusave.py`.
   - Eine Größengrenze je Patch-Format, änderbar im *Fortgeschrittenenmodus* mit Warnung.
-- **Spieletest**: 1.922 ROMs liefen je 20.000 Bilder im Normalmodus und im Vollbild; die Ergebnisse stehen im README und in `docs/satoru_spieletest.html`.
 
 **Geändert**
 - **Spielcode `SATR` in jedem Build** (bisher: `GMBC`, der Code von Goomba Color, und `RTCX` im EverDrive-Build). Den eigenen EverDrive-Testbuild mit `SATR` gibt es nicht mehr. Wo ein Emulator oder eine Flashkarte den Speichertyp über den Spielcode erfährt (mGBA: `[override.GMBC]`), braucht der Eintrag jetzt `SATR`. `make GAMECODE=XXXX` baut weiterhin mit einem eigenen Code.
@@ -1117,7 +1115,6 @@ La última versión candidata antes de la 1.0: compatibilidad y velocidad, y alg
   - *Patch ROM*: aplica parches IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA y N64), RUP, PPF y Paper Mario Star Rod, si se quiere un segundo encima (p. ej. la traducción de un hack); después corrige las sumas de comprobación de la cabecera de Game Boy.
   - *Saves*: lleva la partida de un juego entre Satoru y partidas normales (emuladores, EverDrive GB, lectores de cartuchos, Goomba), como `tools/satorusave.py`.
   - Un límite de tamaño por formato de parche, modificable en el *Advanced mode* con aviso.
-- **Prueba de juegos**: 1.922 ROMs funcionaron 20.000 fotogramas cada una en modo normal y en pantalla completa; los resultados están en el README y en `docs/satoru_spieletest.html`.
 
 **Cambiado**
 - **Código de juego `SATR` en todos los builds** (antes: `GMBC`, el código de Goomba Color, y `RTCX` en el build EverDrive). El build de prueba EverDrive aparte con `SATR` ya no existe. Donde un emulador o un cartucho flash recibe el tipo de guardado por el código de juego (mGBA: `[override.GMBC]`), la entrada necesita ahora `SATR`. `make GAMECODE=XXXX` sigue compilando con un código propio.
@@ -1650,7 +1647,6 @@ La dernière version candidate avant la 1.0 : compatibilité et vitesse, plus qu
   - *Patch ROM* : applique les patchs IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA et N64), RUP, PPF et Paper Mario Star Rod, au besoin un second par-dessus (p. ex. la traduction d'un hack) ; corrige ensuite les sommes de contrôle de l'en-tête Game Boy.
   - *Saves* : transfère la sauvegarde d'un jeu entre Satoru et des sauvegardes ordinaires (émulateurs, EverDrive GB, lecteurs de cartouches, Goomba), comme `tools/satorusave.py`.
   - Une taille maximale par format de patch, modifiable dans l'*Advanced mode* avec avertissement.
-- **Test des jeux** : 1 922 ROM ont tourné 20 000 images chacune en mode normal et en plein écran ; les résultats sont dans le README et dans `docs/satoru_spieletest.html`.
 
 **Modifié**
 - **Code de jeu `SATR` dans tous les builds** (avant : `GMBC`, le code de Goomba Color, et `RTCX` dans le build EverDrive). Le build de test EverDrive séparé avec `SATR` n'existe plus. Là où un émulateur ou une cartouche flash reçoit le type de sauvegarde par le code de jeu (mGBA : `[override.GMBC]`), l'entrée a maintenant besoin de `SATR`. `make GAMECODE=XXXX` compile toujours avec un code à soi.
@@ -2183,7 +2179,6 @@ L'ultima release candidate prima della 1.0: compatibilità e velocità, più qua
   - *Patch ROM*: applica patch IPS, EBP, BPS, UPS, xdelta, BDF, APS (GBA e N64), RUP, PPF e Paper Mario Star Rod, se serve una seconda sopra (ad es. la traduzione di un hack); poi corregge le somme di controllo dell'intestazione Game Boy.
   - *Saves*: sposta il salvataggio di un gioco tra Satoru e salvataggi normali (emulatori, EverDrive GB, lettori di cartucce, Goomba), come `tools/satorusave.py`.
   - Un limite di dimensione per formato di patch, modificabile nell'*Advanced mode* con avviso.
-- **Test dei giochi**: 1.922 ROM hanno girato 20.000 fotogrammi ciascuna in modalità normale e a schermo intero; i risultati sono nel README e in `docs/satoru_spieletest.html`.
 
 **Modificato**
 - **Codice gioco `SATR` in tutti i build** (prima: `GMBC`, il codice di Goomba Color, e `RTCX` nel build EverDrive). Il build di test EverDrive separato con `SATR` non c'è più. Dove un emulatore o una flash cart riceve il tipo di salvataggio dal codice gioco (mGBA: `[override.GMBC]`), la voce ora richiede `SATR`. `make GAMECODE=XXXX` compila ancora con un codice proprio.
