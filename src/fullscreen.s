@@ -107,7 +107,14 @@
  FS_OAMS2	= FS_LNEW + 1152	@the OAM after the frame's second and third sprite DMA
  FS_OAMS3	= FS_OAMS2 + 160
  FS_DTILES	= FS_OAMS3 + 160	@fs_rowdirty: the tiles written, by tile number (32 bytes)
-	.if FS_DTILES + 32 > 0x06018000
+ FS_PAR		= FS_DTILES + 32	@fs_parity: GB frame in which line 144 last saw tiles or maps written
+				@during the lines, for even frames and for odd ones (2 words)
+ FS_PPREF	= 8		@nonzero: only frames of this kind are checked (2 | frame & 1)
+ FS_PWIN	= 12		@frames for which the other kind counts as written during too
+ FS_PTRY	= 16		@the next frame noted is the first of the kind preferred
+ FS_PWIN2	= 20		@the same, doubled by a kind preferred that lasted less than 64 frames
+ FS_PFLIP	= 24		@GB frame in which the kind preferred was chosen
+	.if FS_PAR + 28 > 0x06018000
 	.error "full screen tables past VRAM"
 	.endif
  FS_BASECHG	= 108		@tiles, maps, OAM or palettes changed since the last frame checked
@@ -373,11 +380,23 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	movne r3,#0
 	ldr r2,[r12,#FS_SKIPS]
 	cmp r2,r3
-	movhs r2,#0			@draw
-	movhs r0,#0
-	addlo r2,r2,#1			@skip
-	movlo r0,#1
-	str r2,[r12,#FS_SKIPS]
+	blo 52f
+	tst r3,#1			@due. At a rate that keeps to every 2nd frame: only if it is
+	beq 51f				@of the kind fs_parity prefers, else the next one
+	ldr r0,=FS_PAR
+	ldr r0,[r0,#FS_PPREF]
+	cmp r0,#0
+	beq 51f
+	ldr_ r1,frame
+	eor r0,r0,r1
+	tst r0,#1
+	bne 52f
+51:	mov r2,#0			@draw
+	mov r0,#0
+	b 53f
+52:	add r2,r2,#1			@skip
+	mov r0,#1
+53:	str r2,[r12,#FS_SKIPS]
 8:	str r0,[r12,#FS_SKIP]
 	ldmfd sp!,{r3}
 	cmp r0,#0
@@ -794,12 +813,8 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	bne 0b				@vblank before
 	ldr r12,=FS_STATE
 	ldr r1,[r12,#FS_SYNC]
-	cmp r0,#0
-	movne r2,#8
-	bne 5f
-	subs r2,r1,#1
-	movmi r2,#0
-5:	str r2,[r12,#FS_SYNC]
+	bl fs_parity			@(r2: 8 for those written, else one less)
+	str r2,[r12,#FS_SYNC]
 	ldr r2,[r12,#FS_SNL]		@the OAMs after sprite DMAs are not those of the last frame
 	ldr r3,[r12,#FS_SNLP]		@noted, or start at other lines: sprites are drawn again
 	str r2,[r12,#FS_SNLP]		@(fs_basecheck compares line 0's)
@@ -834,6 +849,126 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	strne r3,[r12,#FS_READY]
 9:	ldmfd sp!,{r3-r9,r11,lr}
 	ldr pc,=default_scanlinehook
+	.ltorg
+
+@----------------------------------------------------------------------------
+fs_parity:	@fs_line144: FS_SYNC for the next frame. in: r0 = nonzero if tiles or maps were written
+	@during this frame's lines, r1 = FS_SYNC, r12 = FS_STATE. out: r2. Uses r3-r8.
+	@Every 2nd or 4th frame is drawn, so the frames drawn are all even or all odd, and a
+	@game that writes during the lines of every 2nd frame only (Final Fantasy Legend III:
+	@the odd ones) is drawn by fs_burst for good or line by line for good, at half the
+	@frames, depending on which it started with; and lines drawn as they start settle on
+	@the frames written during (2 frames until the vblank shows them, 1 after the others).
+	@So: written during this frame, but not during one of the other kind for FS_PWIN
+	@frames: those are drawn from now on (FS_PPREF, fs_line0), by fs_burst. If the first
+	@of them is written during too, lines are drawn as they start, as before, and the next
+	@try comes after twice the frames (a game that writes in every frame: one frame noted
+	@and not drawn every 17 seconds), until 8 frames in a row were not written during (a
+	@game that wrote in every frame while it loaded: Tiny Toon Adventures - Dizzy's Candy
+	@Quest). A frame of the kind preferred written during once in a while (Darkman: a map
+	@row every 30 frames) is not drawn, and the kind stays. Twice in 16 frames: the other
+	@kind, or both. A kind that lasted less than 64 frames (a game that writes during
+	@frames of both kinds, now and then: SD Gundam Gaiden, Tip Off; every change costs
+	@frames not drawn) doubles FS_PWIN2, which counts as FS_PWIN does, until one lasts.
+	@(8 frames in a row not written during do not undo that: a game that writes in every
+	@3rd frame is drawn line by line at every 3rd, the ones in between)
+@----------------------------------------------------------------------------
+	ldr r3,=FS_PAR
+	cmp r0,#0
+	bne 1f
+	subs r2,r1,#1
+	movmi r2,#0
+	ldr r4,[r3,#FS_PTRY]
+	cmp r4,#0
+	bne 3f
+	cmp r1,#1			@the 8th frame in a row not written during
+	moveq r4,#16
+	streq r4,[r3,#FS_PWIN]
+	bx lr
+3:	mov r4,#0			@the first of its kind, and not written during: it stays
+	str r4,[r3,#FS_PTRY]
+	mov r4,#16
+	str r4,[r3,#FS_PWIN]
+	bx lr
+1:	mov r2,#8
+	ldr r4,=fs_rate			@(every frame or every 3rd: no kind to keep to)
+	ldrb r4,[r4]
+	tst r4,#1
+	ldreq r4,[r12,#FS_FORCE]
+	cmpeq r4,#0
+	bxne lr
+	ldr_ r4,frame
+	and r5,r4,#1
+	ldr r6,[r3,r5,lsl#2]
+	str r4,[r3,r5,lsl#2]
+	sub r6,r4,r6			@(frames since this kind was last written during)
+	eor r5,r5,#1
+	ldr r7,[r3,r5,lsl#2]
+	sub r7,r4,r7
+	ldr r8,[r3,#FS_PPREF]		@the kind preferred, not its first frame, and not written
+	eor r8,r8,r5			@during in the last 16 frames: this frame is not drawn
+	cmp r8,#3			@(fs_line144), the kind stays. (The other kind is looked at
+	ldreq r8,[r3,#FS_PTRY]		@again when it was last seen written 17 seconds ago)
+	cmpeq r8,#0
+	bne 7f
+	cmp r6,#16
+	bls 7f
+	cmp r7,#1024
+	movls r2,#0
+	bxls lr
+	b 4f
+7:	ldr r4,[r3,#FS_PWIN]
+	ldr r8,[r3,#FS_PWIN2]
+	cmp r8,r4
+	movlo r8,r4
+	cmp r7,r8
+	bls 2f
+4:	mov r8,lr			@the other kind, by fs_burst, starting with the next frame
+	bl fs_parlast
+	mov lr,r8
+	orr r5,r5,#2
+	str r5,[r3,#FS_PPREF]
+	str r5,[r3,#FS_PTRY]
+	ldr_ r4,frame
+	str r4,[r3,#FS_PFLIP]
+	mov r2,#8
+	str r2,[r12,#FS_SKIPS]
+	mov r2,#0
+	bx lr
+2:	ldr r6,[r3,#FS_PTRY]		@both kinds
+	cmp r6,#0
+	beq 5f
+	mov r4,r4,lsl#1			@(the first frame of the kind tried)
+	cmp r4,#1024
+	movhi r4,#1024
+	str r4,[r3,#FS_PWIN]
+	b 6f
+5:	mov r8,lr
+	bl fs_parlast
+	mov lr,r8
+6:	mov r6,#0
+	str r6,[r3,#FS_PTRY]
+	str r6,[r3,#FS_PPREF]
+	bx lr
+fs_parlast:	@the kind preferred, if there is one and it is past its first frame, ends: FS_PWIN2
+	@doubled if it lasted less than 64 frames, else 16 again. Uses r4,r6,r7
+	ldr r4,[r3,#FS_PPREF]
+	cmp r4,#0
+	bxeq lr
+	ldr r4,[r3,#FS_PTRY]
+	cmp r4,#0
+	bxne lr
+	ldr_ r4,frame
+	ldr r6,[r3,#FS_PFLIP]
+	sub r6,r4,r6
+	ldr r7,[r3,#FS_PWIN2]
+	cmp r6,#64
+	movhs r7,#16
+	movlo r7,r7,lsl#1
+	cmp r7,#1024
+	movhi r7,#1024
+	str r7,[r3,#FS_PWIN2]
+	bx lr
 	.ltorg
 	.popsection
 
@@ -2643,6 +2778,16 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r0,[r1,#FS_WINREC]
 	str r0,[r1,#FS_EVT]
 	str r0,[r1,#FS_DMAW]
+	ldr r2,=FS_PAR			@fs_parity: neither kind of frame written during yet
+	str r0,[r2,#FS_PPREF]
+	str r0,[r2,#FS_PTRY]
+	str r0,[r2,#FS_PFLIP]
+	mov r0,#16
+	str r0,[r2,#FS_PWIN]
+	str r0,[r2,#FS_PWIN2]
+	mov r0,#0x80000000
+	str r0,[r2]
+	str r0,[r2,#4]
 	ldr r0,=FS_LPBUF
 	str r0,[r1,#FS_RECB]
 	ldr r0,=fs_hblank		@HBlank interrupt: per-line palettes
