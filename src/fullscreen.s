@@ -61,6 +61,16 @@
  FS_DST		= 24		@the line in the bitmap (column 8)
  FS_SEL		= 28		@sprites on the line: OAM offsets, 10 words
  FS_SKIP	= 68		@this frame is not drawn
+ FS_EVN		= 100		@fs_tilesnow: times this frame the lines were marked during it
+ FS_TEV		= 120		@tiles were written before a VRAM bank switch (fs_w4f) since the
+				@last line
+ FS_EVP		= 128		@frames to go in which tiles written during the lines have every
+				@line after them drawn: the game writes them too often to mark
+ FS_TBURST	= 72		@tiles were written at the last line: fs_tilesnow marks at the
+				@first line without (not at 132: the window's tiles overwrite the
+				@word before FS_WINBUF)
+ FS_EVSYNC	= 0x40000000	@FS_EVT: lines are drawn as they start (FS_SYNC), fs_rec_slow
+				@looks at the maps before each (set at line 0 and by itself)
  FS_VBL		= 76		@GBA vblanks (full_vblank)
  FS_BASE	= 80		@GBA vblanks - GB frames when the game last kept up
  FS_SKIPS	= 84		@frames not drawn in a row
@@ -194,13 +204,16 @@ fs_tabr:	@the same, horizontally flipped (fs_tab + 2048)
 	.set fsb,fsb+1
 	.endr
 
+	.pushsection .text	@(read when a tile row is cached, fs_call_tiles: in ROM)
+	.align 2
 fs_attrbase:	@BG attribute byte -> colour base of its 4 pixels: 128 + palette*16, +8 with the
-	@priority bit (fs_tab + 4096)
+	@priority bit
 	.set fsb,0
 	.rept 256
 	.word (0x80 | ((fsb&7)<<4) | ((fsb&0x80)>>4)) * 0x01010101
 	.set fsb,fsb+1
 	.endr
+	.popsection
 
 	.pushsection .iwram.3, "ax", %progbits
 @----------------------------------------------------------------------------
@@ -221,7 +234,7 @@ fs_rec:	ldr r12,=FS_STATE
 	ldrb r0,[r0]			@writes tiles during the lines (fs_line144)
 	cmp r0,#0xFF
 	strne r12,[r12,#FS_MIDW]
-	strne r12,[r12,#FS_BASECHG]	@(and the lines from here on may show them: all noted)
+	strne r12,[r12,#FS_EVT]		@(and the lines from here on may show them: fs_tilesnow)
 	ldr r0,fs_dmachg		@the same for tiles an HBlank DMA has changed (not for one
 	cmp r0,#0			@that writes what is there: Hugo's, every frame)
 	strne r12,[r12,#FS_BASECHG]
@@ -422,7 +435,19 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	str r0,[r12,#FS_WINREC]
 	str r0,[r12,#FS_DMAW]		@(the OAM of line 0 is fs_basecheck's copy)
 	str r0,[r12,#FS_MIDW]
+	str r0,[r12,#FS_EVN]
+	str r0,[r12,#FS_TEV]
+	str r0,[r12,#FS_TBURST]
 	str r0,[r12,#FS_SNAPCHG]
+	ldr r0,[r12,#FS_EVP]
+	subs r0,r0,#1
+	strpl r0,[r12,#FS_EVP]
+	ldr r0,[r12,#FS_EVT]		@(fs_rec_slow before every line drawn as it starts)
+	bic r0,r0,#FS_EVSYNC
+	ldr r1,[r12,#FS_SYNC]
+	cmp r1,#0
+	orrne r0,r0,#FS_EVSYNC
+	str r0,[r12,#FS_EVT]
 	mvn r0,#0xFF000000
 	str r0,[r12,#FS_SNL]
 	ldr r0,=oband_state
@@ -437,10 +462,23 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	stmfd sp!,{r3-r9,r11,lr}
 	bl_long fs_vramcheck
 	ldr r12,=FS_STATE
+	cmp r8,#0			@(tiles: sprites may show them)
+	blne_long fs_sprmark
 	ldmfd sp!,{r3-r9,r11,lr}
 	ldr r0,=FS_LNEW+4		@what line 153 noted for line 0 (its registers then) does
-	mov r1,#0			@not count: noted again now, or kept (Dragon Warrior III
-	str r1,[r0]			@sets SCY in between: its line 0 was right every 2nd frame)
+	ldr r1,[r0]			@not count: noted again now, or kept (Dragon Warrior III
+	ldr r2,[r12,#FS_STAMP]		@sets SCY in between: its line 0 was right every 2nd frame).
+	eor r1,r1,r2			@Drawn then (FS_SYNC), it is as its registers say but not in
+	movs r1,r1,lsr#12		@the bitmap, where only lines noted get (fs_copyback): noted
+	bne 4f				@again
+	ldr r1,[r12,#FS_SYNC]
+	cmp r1,#0
+	ldrne r1,=FS_LREG+4
+	ldrne r2,[r1]
+	orrne r2,r2,#0x1000
+	strne r2,[r1]
+4:	mov r1,#0
+	str r1,[r0]
 	b 1b
 	.ltorg
 
@@ -471,8 +509,55 @@ fs_rec_slow:	@full_line_hook, before line r1 is noted: the OAM after a sprite DM
 	@palettes of the line above (per-line palettes) or the BG palettes' second set.
 	@Back at fs_rec2
 @----------------------------------------------------------------------------
-	stmfd sp!,{r1,r3-r9,r11,lr}
+	ldr r2,[r12,#FS_SYNC]		@lines drawn as they start: the CPU has written cells of a
+	cmp r2,#0			@map row since the last check (fs_vramcheck clears the dirty
+	beq 66f				@bits)? Looked at where the line starts a row of the BG or of
+	ldr r2,=FS_LREG			@the window, as it was drawn (with other registers it is
+	add r2,r2,r1,lsl#3		@noted anyway): then the row's 8 lines are marked, and drawn
+	ldmia r2,{r0,r2}		@with the row cached again (FS_GEN). As when every line was
+	tst r2,#0x100			@drawn: a row written after its first line shows in the next
+	beq 60f				@frame (fs_rowdirty then). Prisma opens a text box from the
+	mov r2,r2,lsr#16		@top down while the picture is drawn
+	tst r2,#7
+	bne 60f
+	mov r2,r2,lsr#3
+	and r2,r2,#31
+	tst r0,#0x40
+	orrne r2,r2,#32
+	ldr r12,=dirty_map_words
+	ldrb r2,[r12,r2]
 	ldr r12,=FS_STATE
+	cmp r2,#0
+	bne 67f
+60:	add r2,r1,r0,lsr#16		@(SCY + line)
+	tst r2,#7
+	bne 65f
+	mov r2,r2,lsr#3
+	and r2,r2,#31
+	tst r0,#0x08
+	orrne r2,r2,#32
+	ldr r0,=dirty_map_words
+	ldrb r0,[r0,r2]
+	cmp r0,#0
+	bne 67f
+65:	ldr r0,[r12,#FS_EVT]		@nothing else since the last line: back
+	bic r0,r0,#FS_EVSYNC
+	cmp r1,#1
+	orreq r0,r0,#1
+	cmp r0,#0
+	ldreq pc,=fs_rec2
+66:	stmfd sp!,{r1,r3-r9,r11,lr}
+	ldr r12,=FS_STATE
+	ldr r0,=VRAM_chr_lastAddr	@tiles written since the last line (r0), or up to it
+	ldrb r0,[r0]
+	eor r0,r0,#0xFF
+	ldr r2,[r12,#FS_TEV]
+	orr r0,r0,r2
+	ldr r2,[r12,#FS_TBURST]
+	orrs r2,r2,r0
+	blne fs_tilesnow
+	ldr r12,=FS_STATE
+	ldr r1,[sp]
 	ldr r0,[r12,#FS_DMAW]
 	cmp r0,#0
 	blne fs_oamsnap
@@ -527,9 +612,29 @@ fs_rec_slow:	@full_line_hook, before line r1 is noted: the OAM after a sprite DM
 	str r0,[r12,#FS_WINREC]
 8:	ldr r12,=FS_STATE
 	ldr r0,[r12,#FS_PALW]
+	ldr r1,[r12,#FS_TBURST]
+	orr r0,r0,r1
+	ldr r1,[r12,#FS_SYNC]
+	cmp r1,#0
+	orrne r0,r0,#FS_EVSYNC
 	str r0,[r12,#FS_EVT]
 	ldmfd sp!,{r1,r3-r9,r11,lr}
 	ldr pc,=fs_rec2
+67:	ldr r0,[r12,#FS_GEN]		@a map row written: this line and the 7 below it
+	add r0,r0,#1
+	str r0,[r12,#FS_GEN]
+	ldr r2,=FS_LREG+4
+	add r2,r2,r1,lsl#3
+	rsb r0,r1,#144
+	cmp r0,#8
+	movhi r0,#8
+68:	ldr r12,[r2]
+	orr r12,r12,#0x1000
+	str r12,[r2],#8
+	subs r0,r0,#1
+	bne 68b
+	ldr r12,=FS_STATE
+	b 65b
 
 fs_oamsnap:	@a sprite DMA since the last line (r1). If it started a band (ob_dma: not a first
 	@one at line 100 or later, which brings the next frame's sprites, Donkey Kong Land), the
@@ -544,6 +649,9 @@ fs_oamsnap:	@a sprite DMA since the last line (r1). If it started a band (ob_dma
 	cmp r0,r2
 	bxeq lr
 	str r2,[r12,#FS_DMAL]
+	ldr r0,[r12,#FS_SYNC]		@(lines drawn as they start: those from here on with the
+	cmp r0,#0			@new OAM's sprites)
+	strne r12,[r12,#FS_BASECHG]
 	ldr r0,[r12,#FS_STAMP]
 	and r3,r0,#0xC00
 	cmp r3,#0xC00
@@ -1196,7 +1304,10 @@ fs_basecheck:	@line 0 of a frame to draw (fs_line0): what is new since the last 
 	str r0,[r1]
 	stmfd sp!,{r7}
 	bl fs_vramcheck
-	ldmfd sp!,{r7}
+	ldr r12,=FS_STATE
+	stmfd sp!,{r0}
+	bl fs_sprmark
+	ldmfd sp!,{r0,r7}
 	ldr r12,=FS_STATE
 	ldr r1,[r12,#FS_REGW]		@registers written since the last frame checked
 	mov r2,#0
@@ -1243,9 +1354,6 @@ fs_vramcheck:	@tiles and maps written since the last time (their dirty bits, whi
 	strne r1,[r12,#FS_GEN]
 	orrs r0,r6,r8
 	beq 8f
-	ldr r1,[r12,#FS_SYNC]		@(lines drawn as they start: every line again, the game
-	cmp r1,#0			@goes on writing during them)
-	orrne r11,r11,r0
 	cmp r11,#0
 	bleq fs_rowdirty
 	ldr r12,=FS_STATE
@@ -1262,13 +1370,100 @@ fs_vramcheck:	@tiles and maps written since the last time (their dirty bits, whi
 	strne r12,[r12,#FS_OAMCHG]
 8:	ldr r0,[r12,#FS_BASECHG]
 	orr r0,r0,r11
-	ldr r1,[r12,#FS_SYNC]		@(lines drawn as they start: with their sprites)
-	cmp r1,#0
-	ldrne r1,[r12,#FS_OAMCHG]
-	orrne r0,r0,r1
 	str r0,[r12,#FS_BASECHG]
 	orr r0,r0,r6
 	orr r0,r0,r8
+	ldmfd sp!,{pc}
+
+fs_sprmark:	@lines drawn as they start (FS_SYNC) and sprites to draw again (FS_OAMCHG): the lines
+	@with sprites, now (the OAM of line 0, 16 lines a sprite) or as they were drawn, are
+	@marked like fs_rowdirty's; the others are kept. A frame with OAMs after sprite DMAs
+	@(FS_SNLP): every line. r12 = FS_STATE. Uses r0-r4
+	ldr r0,[r12,#FS_SYNC]
+	cmp r0,#0
+	ldrne r0,[r12,#FS_OAMCHG]
+	cmpne r0,#0
+	bxeq lr
+	ldr r0,[r12,#FS_SNLP]
+	mvn r1,#0xFF000000
+	cmp r0,r1
+	strne r12,[r12,#FS_BASECHG]
+	bxne lr
+	ldr r2,=FS_LREG+4
+	mov r3,#144
+1:	ldr r0,[r2],#8
+	tst r0,#0xC00
+	orrne r0,r0,#0x1000
+	strne r0,[r2,#-8]
+	subs r3,r3,#1
+	bne 1b
+	ldr r4,=FS_OAMC
+	mov r3,#40
+2:	ldrb r1,[r4],#4			@Y: lines Y-16 to Y-1
+	subs r0,r1,#16
+	movmi r0,#0
+	cmp r1,#144
+	movhi r1,#144
+	subs r1,r1,r0
+	ble 4f
+	ldr r2,=FS_LREG+4
+	add r2,r2,r0,lsl#3
+3:	ldr r0,[r2]
+	orr r0,r0,#0x1000
+	str r0,[r2],#8
+	subs r1,r1,#1
+	bne 3b
+4:	subs r3,r3,#1
+	bne 2b
+	bx lr
+
+fs_tilesnow:	@fs_rec_slow at line r1: the CPU wrote tiles since the last line (r0 nonzero) or up to
+	@it (FS_TBURST). Lines drawn as they start (FS_SYNC): while it writes, the lines are
+	@drawn (marked here); at the first line without, the lines that show what it wrote, or
+	@sprites, are marked (fs_vramcheck) and the others kept. That twice a frame; a game
+	@that writes at more places has every line after them noted, as in a frame fs_burst
+	@would draw (which is not drawn then, fs_line144), and for the next 30 frames from the
+	@first write on (FS_EVP). r12 = FS_STATE. Uses r0-r9,r11,r12
+	stmfd sp!,{lr}
+	mov r2,#0
+	str r2,[r12,#FS_TEV]
+	cmp r0,#0
+	ldrne r2,=VRAM_chr_lastAddr	@(seen: the next write shows again)
+	movne r3,#0xFF
+	strneb r3,[r2]
+	ldr r2,[r12,#FS_SYNC]
+	cmp r2,#0
+	beq 0f
+	ldr r2,[r12,#FS_EVP]
+	cmp r2,#0
+	bgt 0f
+	cmp r1,#128			@(or too far down to be worth it)
+	blo 1f
+0:	mov r2,#0
+	str r2,[r12,#FS_TBURST]
+	str r12,[r12,#FS_BASECHG]
+	ldmfd sp!,{pc}
+1:	cmp r0,#0
+	beq 3f
+	ldr r0,[r12,#FS_EVN]
+	cmp r0,#2
+	bhs 2f
+	str r12,[r12,#FS_TBURST]
+	ldr r2,=FS_LREG+4
+	ldr r0,[r2,r1,lsl#3]
+	orr r0,r0,#0x1000
+	str r0,[r2,r1,lsl#3]
+	ldmfd sp!,{pc}
+2:	mov r0,#60			@the third place (line 0 counts twice a frame)
+	str r0,[r12,#FS_EVP]
+	b 0b
+3:	str r0,[r12,#FS_TBURST]		@written up to the last line
+	ldr r0,[r12,#FS_EVN]
+	add r0,r0,#1
+	str r0,[r12,#FS_EVN]
+	bl fs_vramcheck
+	ldr r12,=FS_STATE
+	bl fs_sprmark
 	ldmfd sp!,{pc}
 
 fs_rowdirty:	@marks (FS_LREG, bit 12 of the 2nd word: full_line_hook then notes the line) the
@@ -1954,7 +2149,8 @@ fs_w4f:	@FF4F (VBK, CGB): the VRAM bank switch resets VRAM_chr_lastAddr, by whic
 	cmp r1,#0xFF
 	ldrne r12,=FS_STATE
 	strne r12,[r12,#FS_MIDW]
-	strne r12,[r12,#FS_BASECHG]
+	strne r12,[r12,#FS_TEV]
+	strne r12,[r12,#FS_EVT]
 	ldr pc,=FF4F_W
 
 fs_ff69b:	@FF69 (BCPD) without per-line palettes: fs_rec_slow looks for the second set
