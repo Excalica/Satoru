@@ -135,7 +135,9 @@
 				@a band) as of the last OAM kept
  FS_SYNC	= 540		@frames to go with the lines drawn as they start (0: fs_burst)
  FS_OAMCHG	= 548		@the OAM changed since the last frame checked (fs_basecheck,
-				@FS_SNAPCHG): sprites are drawn again
+				@FS_SNAPCHG): sprites are drawn again. A bit for 8 lines (bit 0:
+				@lines 0-7), set for those an entry that changed has, as it was
+				@and as it is (fs_bandtab); every bit for the other reasons
  FS_SELN	= 552		@fs_sprsel: sprites on the line (FS_SEL)
  FS_SNL		= 556		@lines from which the frame's 2nd, 3rd and 4th OAM count (a byte
 				@each, $FF: none)
@@ -759,9 +761,9 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	str r2,[r12,#FS_SNLP]		@(fs_basecheck compares line 0's)
 	eor r2,r2,r3
 	ldr r3,[r12,#FS_SNAPCHG]
-	orr r2,r2,r3
-	ldr r3,[r12,#FS_OAMCHG]
-	orr r2,r2,r3
+	orrs r3,r2,r3
+	ldr r2,[r12,#FS_OAMCHG]		@(then on every line; else fs_basecheck's lines)
+	mvnne r2,#0
 	str r2,[r12,#FS_OAMCHG]
 	ldr r3,[r12,#FS_ANY]
 	cmp r1,#0
@@ -872,7 +874,12 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	ldmia r2,{r0,r2}
 	orrs r0,r0,r2
 	beq 7f
-4:	str r3,[r12,#FS_RA]
+4:	ldr r0,[r12,#FS_OAMCHG]		@(only where an entry that changed is or was)
+	mov r2,r1,lsr#3
+	mov r0,r0,lsr r2
+	tst r0,#1
+	beq 7f
+	str r3,[r12,#FS_RA]
 	str r4,[r12,#FS_RB]
 	bl fs_head
 	cmp r8,#0
@@ -1313,8 +1320,7 @@ fs_basecheck:	@line 0 of a frame to draw (fs_line0): what is new since the last 
 	beq 0f
 	ldr_ r1,gb_oam_buffer_screen
 0:	ldr r2,=FS_OAMC
-	mov r3,#40
-	bl fs_cmpcopy
+	bl fs_oamcmp
 	mov r7,r11
 	str r7,[r12,#FS_OAMCHG]		@sprites to draw again
 	mov r11,#0
@@ -1425,6 +1431,8 @@ fs_sprtiles:	@fs_vramcheck: tiles were written (DIRTY_TILE_BITS: a bit for 2 til
 	ldr r1,=FS_OAMC
 	ldr r2,=DIRTY_TILE_BITS
 	ldrb_ r5,gbcmode
+	ldr r7,=fs_bandtab
+	ldr r9,[r12,#FS_OAMCHG]
 	mov r3,#40
 0:	ldr r0,[r1],#4			@Y, X, tile, attributes
 	and r4,r0,#0xFF
@@ -1440,21 +1448,25 @@ fs_sprtiles:	@fs_vramcheck: tiles were written (DIRTY_TILE_BITS: a bit for 2 til
 	and r4,r4,#7
 	mov r0,r0,lsr r4
 	tst r0,#1
-	bne 2f
+	ldrneb r4,[r1,#-4]		@its lines
+	ldrne r4,[r7,r4,lsl#2]
+	orrne r9,r9,r4
 1:	subs r3,r3,#1
 	bne 0b
+	str r9,[r12,#FS_OAMCHG]
 	bx lr
-2:	str r12,[r12,#FS_OAMCHG]
+2:	mvn r0,#0
+	str r0,[r12,#FS_OAMCHG]
 	bx lr
 
 fs_sprmark:	@lines drawn as they start (FS_SYNC) and sprites to draw again (FS_OAMCHG): the lines
 	@with sprites, now (the OAM of line 0, 16 lines a sprite) or as they were drawn, are
 	@marked like fs_rowdirty's; the others are kept. A frame with OAMs after sprite DMAs
-	@(FS_SNLP): every line. r12 = FS_STATE. Uses r0-r4
+	@(FS_SNLP): every line. Only in FS_OAMCHG's lines. r12 = FS_STATE. Uses r0-r6
 	ldr r0,[r12,#FS_SYNC]
 	cmp r0,#0
-	ldrne r0,[r12,#FS_OAMCHG]
-	cmpne r0,#0
+	ldrne r5,[r12,#FS_OAMCHG]
+	cmpne r5,#0
 	bxeq lr
 	ldr r0,[r12,#FS_SNLP]
 	mvn r1,#0xFF000000
@@ -1462,16 +1474,24 @@ fs_sprmark:	@lines drawn as they start (FS_SYNC) and sprites to draw again (FS_O
 	strne r12,[r12,#FS_BASECHG]
 	bxne lr
 	ldr r2,=FS_LREG+4
-	mov r3,#144
+	mov r3,#0
 1:	ldr r0,[r2],#8
-	tst r0,#0xC00
+	mov r1,r3,lsr#3
+	mov r1,r5,lsr r1
+	tst r1,#1
+	tstne r0,#0xC00
 	orrne r0,r0,#0x1000
 	strne r0,[r2,#-8]
-	subs r3,r3,#1
+	add r3,r3,#1
+	cmp r3,#144
 	bne 1b
 	ldr r4,=FS_OAMC
+	ldr r6,=fs_bandtab
 	mov r3,#40
 2:	ldrb r1,[r4],#4			@Y: lines Y-16 to Y-1
+	ldr r0,[r6,r1,lsl#2]
+	tst r0,r5
+	beq 4f
 	subs r0,r1,#16
 	movmi r0,#0
 	cmp r1,#144
@@ -1696,6 +1716,50 @@ fs_copyback:	@the lines noted for the frame from the back buffer to the bitmap (
 	ldmfd sp!,{r4-r11}
 	bx lr
 	.ltorg
+
+	.pushsection .text	@(read for the entries that changed: in ROM)
+	.align 2
+fs_bandtab:	@FS_OAMCHG's bits for a sprite with OAM Y: lines Y-16 to Y-1 (16 high or 8), 8 lines a bit
+	.set fs_bt_y, 0
+	.rept 256
+	.if (fs_bt_y == 0) || (fs_bt_y >= 160)
+	.word 0
+	.else
+	.if fs_bt_y > 16
+	.set fs_bt_t, (fs_bt_y - 16) >> 3
+	.else
+	.set fs_bt_t, 0
+	.endif
+	.if fs_bt_y > 144
+	.set fs_bt_b, 17
+	.else
+	.set fs_bt_b, (fs_bt_y - 1) >> 3
+	.endif
+	.word (2 << fs_bt_b) - (1 << fs_bt_t)
+	.endif
+	.set fs_bt_y, fs_bt_y + 1
+	.endr
+	.popsection
+
+fs_oamcmp:	@the OAM at r1 vs the one kept at r2, copied there; r11 |= the lines (FS_OAMCHG) of
+	@the entries that differ, as they were and as they are. Uses r1-r6
+	ldr r6,=fs_bandtab
+	mov r3,#40
+1:	ldr r4,[r1],#4
+	ldr r5,[r2],#4
+	cmp r4,r5
+	bne 2f
+3:	subs r3,r3,#1
+	bne 1b
+	bx lr
+2:	str r4,[r2,#-4]
+	and r4,r4,#0xFF
+	and r5,r5,#0xFF
+	ldr r4,[r6,r4,lsl#2]
+	ldr r5,[r6,r5,lsl#2]
+	orr r11,r11,r4
+	orr r11,r11,r5
+	b 3b
 
 fs_cmpcopy:	@r3 words at r1 vs r2, copied there; r11 |= the differences
 1:	ldr r4,[r1],#4
