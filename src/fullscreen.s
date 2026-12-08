@@ -1210,13 +1210,15 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	ldreq r6,=FS_OAMS2
 	ldrhi r6,=FS_OAMS3
 	str r6,[r12,#FS_OAMP]
-	ldr r2,=FS_SMASK		@from this line on (the lines before are drawn)
-	add r2,r2,r11,lsl#3
+	ldr r2,=FS_SMASK		@from this line on (the lines before are drawn), cleared
+	bic r3,r11,#1			@2 lines at a time
+	add r2,r2,r3,lsl#3
+	rsb r3,r3,#144
 	mov r0,#0
 	mov r1,#0
-	rsb r3,r11,#144
 1:	stmia r2!,{r0,r1}
-	subs r3,r3,#1
+	stmia r2!,{r0,r1}
+	subs r3,r3,#2
 	bne 1b
 	mov r5,#0
 1:	ldrb r0,[r6,r5]			@Y
@@ -1260,10 +1262,12 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	mov r0,#2
 6:	cmp r8,#0
 	beq 7f
-	movs r8,r8,lsr#1
-	strcs r5,[r3,r4,lsl#2]
-	addcs r4,r4,#1
+5:	movs r8,r8,lsr#1		@(an entry not on the line: there is one after it)
+	addcc r5,r5,#4
+	bcc 5b
+	str r5,[r3,r4,lsl#2]
 	add r5,r5,#4
+	add r4,r4,#1
 	cmp r4,#10
 	bne 6b
 	b 2f
