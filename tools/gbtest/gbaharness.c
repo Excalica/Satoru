@@ -24,7 +24,7 @@
  *                       changed it and r0-r15 before it ran, then "hit" or "timeout"
  *   gbtrace N PATH GPTR  step N frames; append one line per GB instruction Satoru dispatches
  *                       (an opcode handler of the table at GPTR = GLOBAL_PTR_BASE is entered):
- *                       "gbpc bank4base a f bc de hl sp" (hex), to compare with gbref pclog
+ *                       "gbpc bank4base a f bc de hl sp" (hex), GB frame and line, to compare with gbref pclog
  *   dma                 per DMA channel: control, next source and next destination
  *   regs                r0-r15 and cpsr
  *   ssave SLOT / sload SLOT  save / restore the whole machine state in memory slot 0-15 (not the save file)
@@ -384,8 +384,9 @@ int main(int argc, char** argv) {
 						uint32_t b4 = core->rawRead32(core, gp + 1088 + 4 * 4, -1);
 						(void) romstart;
 						bank = b4;
-						fprintf(f, "%04x %08x %02x %02x %04x %04x %04x %04x\n", addr & 0xFFFF, bank, r[4] >> 24,
-						        r[3] >> 24, r[5] >> 16, r[6] >> 16, r[7] >> 16, r[11] >> 16);
+						fprintf(f, "%04x %08x %02x %02x %04x %04x %04x %04x %u %u\n", addr & 0xFFFF, bank, r[4] >> 24,
+						        r[3] >> 24, r[5] >> 16, r[6] >> 16, r[7] >> 16, r[11] >> 16,
+						        core->rawRead32(core, gp + 1204, -1), core->rawRead8(core, gp + 0x4e8, -1));
 						++cnt;
 					}
 				}
