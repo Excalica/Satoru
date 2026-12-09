@@ -6487,6 +6487,11 @@ objl_learn_W:	@OAM_W while learning or in band mode, instead of its store. in: r
 	ldr r1,=objl_state
 	ldrb r1,[r1,#OL_MODE]
 	cmp r1,#3
+	ldrne_ r1,scanlinehook		@full screen (it does not switch modes): a band as well, whose
+	ldrne r12,=full_line_hook	@OAM fs_line144 takes (NBA Jam 2001 writes its players' sprites
+	cmpne r1,r12			@at lines 5-15; full screen showed line 0's OAM, without them)
+	ldrne r12,=fs_idle_hook
+	cmpne r1,r12
 	bleq objl_band			@band mode: the OAM before this write, for the lines above
 	ldmia sp,{r0-r2}
 	bl objl_note
