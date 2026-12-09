@@ -8,6 +8,25 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v1.01 (2026-12-09)
+
+A maintenance release with fixes found by testing the game collection and the test ROMs.
+
+**Fixed**
+- Full screen:
+  - NBA Jam 2001 showed no players (sprites the game writes while the picture is drawn); in the game it now also runs a little faster (62.7/63.1 → 64.3/65.1 % of full speed);
+  - the window of Game Boy games took the sprite colours instead of the background colours: Top Rank Tennis' court and crowd came out blue and white, Magnetic Soccer's POW/CATCH panel blue.
+- Timer: DIV and TIMA ran 0.65 % fast (SameSuite div_write_trigger now passes; rtc3test measures a second as 992.5 ms instead of 985.3 ms).
+- HBlank DMA: a stopped transfer now reads as stopped in FF55.
+- Super Game Boy: the screen blanking that shows colour 0 showed black (Harvest Moon GB flashed black between screens).
+- Pac-In-Time (E) no longer hangs at the first Start press.
+- Loading a state now clears the whole list of pending VRAM transfers (the last entries kept those of the running game).
+
+**Notes**
+- Test ROMs: 212/916 (v1.0: 211/916).
+- Timer, HBlank DMA and full screen fixes each compared with the build before over all 3,270 games of the collection: speed unchanged within the measuring noise; pictures differ only in timing (the timer fix moves transitions and random values), no display fault.
+- Tools (tools/gbtest): `gbtrace` in the harness writes a GB instruction trace of Satoru with frame and line; `poke` in gbref writes a byte of GB memory.
+
 ### Satoru v1.0 (2026-12-08)
 
 The first stable release: full screen draws only what changed, a faster CPU core, and fixes found by testing the whole game collection.
@@ -570,6 +589,25 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 ## Deutsch
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+
+### Satoru v1.01 (09.12.2026)
+
+Eine Wartungsversion mit Fehlerbehebungen aus dem Test der Spielesammlung und der Test-ROMs.
+
+**Behoben**
+- Vollbild:
+  - NBA Jam 2001 zeigte keine Spieler (Sprites, die das Spiel schreibt, während das Bild gezeichnet wird); im Spiel läuft es jetzt auch etwas schneller (62,7/63,1 → 64,3/65,1 % der vollen Geschwindigkeit);
+  - das Fenster von Game-Boy-Spielen bekam die Sprite-Farben statt der Hintergrundfarben: Platz und Publikum von Top Rank Tennis waren blau und weiß, das POW/CATCH-Feld von Magnetic Soccer blau.
+- Timer: DIV und TIMA liefen 0,65 % zu schnell (SameSuite div_write_trigger besteht jetzt; rtc3test misst eine Sekunde als 992,5 ms statt 985,3 ms).
+- HBlank-DMA: Eine gestoppte Übertragung liest sich in FF55 jetzt als gestoppt.
+- Super Game Boy: Die Bildschirmausblendung, die Farbe 0 zeigt, zeigte Schwarz (Harvest Moon GB blitzte zwischen den Bildschirmen schwarz).
+- Pac-In-Time (E) hängt nicht mehr beim ersten Druck auf Start.
+- Das Laden eines Spielstands leert jetzt die ganze Liste ausstehender VRAM-Übertragungen (die letzten Einträge behielten die des laufenden Spiels).
+
+**Hinweise**
+- Test-ROMs: 212/916 (v1.0: 211/916).
+- Timer-, HBlank-DMA- und Vollbild-Fixes jeweils über alle 3.270 Spiele der Sammlung mit dem Build davor verglichen: Geschwindigkeit innerhalb des Messrauschens unverändert; Bilder unterscheiden sich nur im Zeitpunkt (der Timer-Fix verschiebt Übergänge und Zufallswerte), kein Anzeigefehler.
+- Werkzeuge (tools/gbtest): `gbtrace` im Harness schreibt eine GB-Befehlsspur von Satoru mit Bild und Zeile; `poke` in gbref schreibt ein Byte des GB-Speichers.
 
 ### Satoru v1.0 (08.12.2026)
 
@@ -1134,6 +1172,25 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v1.01 (09/12/2026)
+
+Una versión de mantenimiento con correcciones encontradas al probar la colección de juegos y las ROMs de prueba.
+
+**Corregido**
+- Pantalla completa:
+  - NBA Jam 2001 no mostraba a los jugadores (sprites que el juego escribe mientras se dibuja la imagen); en el juego ahora también va algo más rápido (62,7/63,1 → 64,3/65,1 % de la velocidad completa);
+  - la ventana de los juegos de Game Boy tomaba los colores de los sprites en lugar de los del fondo: la pista y el público de Top Rank Tennis salían azules y blancos, el panel POW/CATCH de Magnetic Soccer azul.
+- Temporizador: DIV y TIMA iban un 0,65 % demasiado rápido (SameSuite div_write_trigger ahora pasa; rtc3test mide un segundo como 992,5 ms en lugar de 985,3 ms).
+- DMA en HBlank: una transferencia detenida ahora se lee como detenida en FF55.
+- Super Game Boy: el borrado de pantalla que muestra el color 0 mostraba negro (Harvest Moon GB parpadeaba en negro entre pantallas).
+- Pac-In-Time (E) ya no se cuelga al pulsar Start por primera vez.
+- Cargar un estado ahora vacía toda la lista de transferencias de VRAM pendientes (las últimas entradas conservaban las del juego en curso).
+
+**Notas**
+- ROMs de prueba: 212/916 (v1.0: 211/916).
+- Las correcciones del temporizador, del DMA en HBlank y de la pantalla completa, comparadas cada una con la compilación anterior en los 3.270 juegos de la colección: velocidad sin cambios dentro del ruido de medición; las imágenes solo difieren en el momento (la corrección del temporizador desplaza transiciones y valores aleatorios), ningún fallo de imagen.
+- Herramientas (tools/gbtest): `gbtrace` en el harness escribe una traza de instrucciones GB de Satoru con fotograma y línea; `poke` en gbref escribe un byte de la memoria GB.
+
 ### Satoru v1.0 (08/12/2026)
 
 La primera versión estable: la pantalla completa solo dibuja lo que ha cambiado, el núcleo de la CPU es más rápido y se corrigen fallos encontrados al probar toda la colección de juegos.
@@ -1697,6 +1754,25 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v1.01 (09/12/2026)
+
+Une version de maintenance avec des corrections trouvées en testant la collection de jeux et les ROM de test.
+
+**Corrigé**
+- Plein écran :
+  - NBA Jam 2001 n'affichait pas les joueurs (sprites que le jeu écrit pendant que l'image est dessinée) ; en jeu, il tourne aussi un peu plus vite (62,7/63,1 → 64,3/65,1 % de la pleine vitesse) ;
+  - la fenêtre des jeux Game Boy prenait les couleurs des sprites au lieu de celles du fond : le court et le public de Top Rank Tennis sortaient bleus et blancs, le panneau POW/CATCH de Magnetic Soccer bleu.
+- Timer : DIV et TIMA allaient 0,65 % trop vite (SameSuite div_write_trigger réussit désormais ; rtc3test mesure une seconde à 992,5 ms au lieu de 985,3 ms).
+- DMA HBlank : un transfert arrêté se lit désormais comme arrêté dans FF55.
+- Super Game Boy : l'effacement d'écran qui montre la couleur 0 montrait du noir (Harvest Moon GB clignotait en noir entre les écrans).
+- Pac-In-Time (E) ne se bloque plus au premier appui sur Start.
+- Charger un état vide désormais toute la liste des transferts VRAM en attente (les dernières entrées gardaient celles du jeu en cours).
+
+**Remarques**
+- ROM de test : 212/916 (v1.0 : 211/916).
+- Les corrections du timer, du DMA HBlank et du plein écran, comparées chacune avec la version précédente sur les 3 270 jeux de la collection : vitesse inchangée dans le bruit de mesure ; les images ne diffèrent que par le moment (la correction du timer décale transitions et valeurs aléatoires), aucun défaut d'affichage.
+- Outils (tools/gbtest) : `gbtrace` dans le harness écrit une trace des instructions GB de Satoru avec image et ligne ; `poke` dans gbref écrit un octet de la mémoire GB.
+
 ### Satoru v1.0 (08/12/2026)
 
 La première version stable : le plein écran ne redessine que ce qui a changé, le cœur du CPU est plus rapide, et des erreurs trouvées en testant toute la collection de jeux sont corrigées.
@@ -2259,6 +2335,25 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 ## Italiano
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+
+### Satoru v1.01 (09/12/2026)
+
+Una versione di manutenzione con correzioni trovate testando la collezione di giochi e le ROM di test.
+
+**Corretto**
+- Schermo intero:
+  - NBA Jam 2001 non mostrava i giocatori (sprite che il gioco scrive mentre l'immagine viene disegnata); in gioco ora va anche un po' più veloce (62,7/63,1 → 64,3/65,1 % della velocità piena);
+  - la finestra dei giochi Game Boy prendeva i colori degli sprite invece di quelli dello sfondo: il campo e il pubblico di Top Rank Tennis uscivano blu e bianchi, il pannello POW/CATCH di Magnetic Soccer blu.
+- Timer: DIV e TIMA andavano lo 0,65 % troppo veloci (SameSuite div_write_trigger ora passa; rtc3test misura un secondo come 992,5 ms invece di 985,3 ms).
+- DMA in HBlank: un trasferimento fermato ora si legge come fermato in FF55.
+- Super Game Boy: l'oscuramento dello schermo che mostra il colore 0 mostrava il nero (Harvest Moon GB lampeggiava in nero tra le schermate).
+- Pac-In-Time (E) non si blocca più alla prima pressione di Start.
+- Caricare uno stato ora svuota tutta la lista dei trasferimenti VRAM in sospeso (le ultime voci conservavano quelle del gioco in corso).
+
+**Note**
+- ROM di test: 212/916 (v1.0: 211/916).
+- Le correzioni di timer, DMA in HBlank e schermo intero, confrontate ciascuna con la build precedente su tutti i 3.270 giochi della collezione: velocità invariata entro il rumore di misura; le immagini differiscono solo nel momento (la correzione del timer sposta transizioni e valori casuali), nessun difetto di visualizzazione.
+- Strumenti (tools/gbtest): `gbtrace` nell'harness scrive una traccia delle istruzioni GB di Satoru con fotogramma e riga; `poke` in gbref scrive un byte della memoria GB.
 
 ### Satoru v1.0 (08/12/2026)
 
