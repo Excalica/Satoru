@@ -361,12 +361,26 @@ finishpacket:
 	strb_ r0,lineslow
 
 	
-	@SGB speedhack to remove 6 frame delay
+	@SGB speedhack to remove 6 frame delay. Not for Pac-In-Time (E): the shortened delays after its
+	@fade packets bring the VBlank in between the LCDC copy losing bit 7 and the clear of its
+	@VBlank flag ($3513): the handler turns the LCD off, the game then waits in HALT for a VBlank
+	@that never comes (hangs at the first Start). (J) and (U) are not affected
+	stmfd sp!,{r1,r2}
+	ldr_ r0,memmap_tbl+0
+	ldrb r1,[r0,#0x14D]		@header checksum, global checksum
+	ldrb r2,[r0,#0x14E]
+	orr r1,r1,r2,lsl#8
+	ldrb r2,[r0,#0x14F]
+	orr r1,r1,r2,lsl#16
+	ldr r0,=0x2F6057
+	cmp r1,r0
+	ldmfd sp!,{r1,r2}
+	beq 0f
 	adr r0,sgb_speedhack_nop
 	str r0,[gb_optbl]
 	ldr_ r0,frame
 	str_ r0,sgb_hack_frame
-	
+0:
 	and r0,r2,#0xF8
 	ldr pc,[pc,r0,lsr#1]
 NULL:
