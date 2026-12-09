@@ -9,6 +9,7 @@
  *   shot PATH           write the 160x144 screen as PNG
  *   vram PATH           write both 8 KB VRAM banks to PATH
  *   peek ADDR N         print N bytes of GB memory from ADDR (current banks) in hex
+ *   poke ADDR HEX       write one byte of GB memory (current banks)
  *   sram PATH           write the cartridge RAM to PATH
  *   huc3log N PATH      run N GB frames one instruction at a time, appending "frame ly pc mode value index"
  *                       to PATH whenever the HuC-3 mapper's state changes
@@ -192,6 +193,10 @@ int main(int argc, char** argv) {
 				printf("%02x", core->rawRead8(core, (strtoul(arg, NULL, 16) + i) & 0xFFFF, -1));
 			}
 			printf("\n");
+		} else if (!strcmp(cmd, "poke") && n >= 2) {
+			unsigned v = 0;
+			sscanf(line, "%*s %*s %x", &v);
+			core->rawWrite8(core, strtoul(arg, NULL, 16) & 0xFFFF, -1, v);
 		} else if (!strcmp(cmd, "sram") && n >= 2) {
 			struct GB* gb = core->board;
 			FILE* f = fopen(arg, "wb");
