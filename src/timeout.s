@@ -303,9 +303,33 @@ toLineZero_modify2:
 	ldr r1,=perf_jrcount_latched
 	str r0,[r1]
 #endif
+	bl_long timer_line_back		@this short line and line 153 are one line for DIV and TIMA
 	ldr_ pc,scanlinehook
 #endif
 
+	.pushsection .text
+timer_line_back:	@toLineZero, once a frame: checkTimerIRQ adds a whole line at every line event, and the
+	@frame has 155 of them (line 153 is 16 cycles, the VBlank line 0 the rest): DIV and TIMA ran
+	@1/154 fast (DIV 0.65 % ahead of mGBA; rtc3test measured a second as 985 ms, div_write_trigger
+	@failed). Take one line back; TIMA only where it cannot pass below zero.
+	@r0-r2, addy free
+	ldr_ r1,timercyclesperscanline
+	ldr_ r0,dividereg
+	sub r0,r0,r1,lsl#12
+	str_ r0,dividereg
+	ldrb_ r2,timerctrl
+	tst r2,#0x4
+	bxeq lr
+	ands r2,r2,#3
+	moveq r2,#4
+	mov r0,#18
+	sub r2,r0,r2,lsl#1
+	mov r1,r1,lsl r2
+	ldr_ r0,timercounter
+	subs r0,r0,r1
+	strcs r0,[globalptr,#timercounter]
+	bx lr
+	.popsection
 	.pushsection .text
 vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank STAT came at its
 	@HBlank (stat_line_irq), before this, as on hardware. (Once a frame: ROM)
