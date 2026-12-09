@@ -22,6 +22,9 @@
  *                       before it (pc, cpsr, r0-r3, r9, sp, lr), then "hit" or "timeout"
  *   watch ADDR LEN MAXFRAMES  step until one of LEN (<=256) bytes at ADDR changes; print the PC that
  *                       changed it and r0-r15 before it ran, then "hit" or "timeout"
+ *   gbtrace N PATH GPTR  step N frames; append one line per GB instruction Satoru dispatches
+ *                       (an opcode handler of the table at GPTR = GLOBAL_PTR_BASE is entered):
+ *                       "gbpc bank4base a f bc de hl sp" (hex), to compare with gbref pclog
  *   dma                 per DMA channel: control, next source and next destination
  *   regs                r0-r15 and cpsr
  *   ssave SLOT / sload SLOT  save / restore the whole machine state in memory slot 0-15 (not the save file)
@@ -327,6 +330,69 @@ int main(int argc, char** argv) {
 			}
 			if (cmd[1] == 's' ? !core->saveState(core, slots[a]) : !core->loadState(core, slots[a])) {
 				printf("error state\n");
+			}
+		} else if (!strcmp(cmd, "gbtrace") && n >= 3) {
+			/* gbtrace MAXFRAMES PATH GLOBALPTR: step MAXFRAMES video frames and append one line per GB
+			 * instruction Satoru dispatches ("ldr pc,[r10,r0,lsl#2]" taken) to PATH:
+			 * "gbpc bank a f bc de hl sp" (hex; bank = ROM bank at $4000-$7FFF, from memmap_tbl at
+			 * GLOBALPTR+1088). For comparison with gbref pclog. */
+			char path[512];
+			unsigned long gp = 0;
+			if (sscanf(line, "%*s %*s %511s %lx", path, &gp) < 2) {
+				printf("usage\n");
+			} else {
+				FILE* f = fopen(path, "a");
+				uint32_t end = core->frameCounter(core) + a;
+				uint32_t romstart = 0;
+				static uint32_t tbl[256];
+				uint32_t tblframe = 0xFFFFFFFF, lastnpc = 0;
+				unsigned long cnt = 0;
+				while (core->frameCounter(core) < end) {
+					uint32_t pc = _ARMPCAddress(gba->cpu);
+					(void) pc;
+					stepOne(core, gba);
+					uint32_t npc = _ARMPCAddress(gba->cpu);
+					if (core->frameCounter(core) != tblframe) {	/* opcode handlers: table at GLOBALPTR */
+						tblframe = core->frameCounter(core);
+						for (int k = 0; k < 256; ++k) {
+							tbl[k] = core->rawRead32(core, gp + k * 4, -1) & ~1u;
+						}
+					}
+					int disp = 0;
+					if (npc != lastnpc) {
+						for (int k = 0; k < 256; ++k) {
+							if (tbl[k] == npc) {
+								disp = 1;
+								break;
+							}
+						}
+					}
+					lastnpc = npc;
+					uint32_t r9 = gba->cpu->gprs[9];
+					uint32_t r[12];
+					memcpy(r, gba->cpu->gprs, sizeof(r));
+					if (disp && f) {
+						uint32_t gpc = r9 - 1, addr = 0xFFFFFFFF, bank = 0;
+						for (int pg = 0; pg < 16; ++pg) {
+							uint32_t b = core->rawRead32(core, gp + 1088 + pg * 4, -1);
+							uint32_t x = gpc - b;
+							if (x >= (uint32_t) pg * 0x1000 && x < (uint32_t) (pg + 1) * 0x1000) {
+								addr = x;
+								break;
+							}
+						}
+						uint32_t b4 = core->rawRead32(core, gp + 1088 + 4 * 4, -1);
+						(void) romstart;
+						bank = b4;
+						fprintf(f, "%04x %08x %02x %02x %04x %04x %04x %04x\n", addr & 0xFFFF, bank, r[4] >> 24,
+						        r[3] >> 24, r[5] >> 16, r[6] >> 16, r[7] >> 16, r[11] >> 16);
+						++cnt;
+					}
+				}
+				if (f) {
+					fclose(f);
+				}
+				printf("%lu\n", cnt);
 			}
 		} else if (!strcmp(cmd, "regs")) {
 			for (int i = 0; i < 16; ++i) {
