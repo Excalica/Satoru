@@ -1293,7 +1293,8 @@ fs_bg:	@the line's BG and window (after fs_head). Uses r0-r9,r11,r12
 	mov r1,#0
 	str r1,[r12,#FS_FINE]
 	ldr r3,=FS_WINBUF
-	ldr r6,=0x90909090		@DMG: the window's own palette (1)
+	ldr r6,=0x80808080		@DMG: BGP's colours, as the BG (palette 1 holds OBJ0's colours:
+					@Top Rank Tennis' court and crowd came out blue and white)
 	ldr r7,=FS_CWIN
 	bl fs_call_tiles
 	mov r0,#0			@a word after the tiles (read by fs_funnel)
