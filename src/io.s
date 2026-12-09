@@ -1093,9 +1093,16 @@ cancel_hdma:
     ldr r1,=_dma_blocks_total
     mov r2,#0x00
     strb r2,[r1]
-    
-    bx lr  @ I'm not sure if this is right or not
+	@stopped: FF55 reads bit 7 set and the blocks left - 1 (Pan Docs), so a loop waiting for
+	@bit 7 ends; it read as still running until the next HDMA
+	ldr r1,=_dma_blocks_remaining
+	ldrb r2,[r1]
+	add r2,r2,#0x80
+	strb r2,[r1]
+    bx lr
 general_dma:
+	mov r1,#0				@FF55 reads $FF after it (not the blocks left of a stopped HDMA)
+	strb_ r1,dma_blocks_remaining
     @ Steal cycles
 	ldr_ r1,cyclesperscanline
 	cmp r1,#DOUBLE_SPEED
