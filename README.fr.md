@@ -13,9 +13,9 @@
 
 [English](README.md) | [Deutsch](README.de.md) | [Español](README.es.md) | **Français** | [Italiano](README.it.md)
 
-**Version actuelle : Satoru v1.0** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
+**Version actuelle : Satoru v1.01** – [notes de version](RELEASE_NOTES.md#français) (English, Deutsch, Español, Français, Italiano)
 
-Satoru est un émulateur Game Boy et Game Boy Color pour la Game Boy Advance, version 0.99-rc1. L'objectif
+Satoru est un émulateur Game Boy et Game Boy Color pour la Game Boy Advance, version 1.01. L'objectif
 est une compatibilité élevée sans ralentir la GBA : chaque modification est mesurée en temps CPU. Un rendu
 parfait au pixel près n'est pas un objectif.
 
@@ -260,20 +260,20 @@ exécutée sans interface dans mGBA (`tools/gbtest/runtests.py`) :
 | Mooneye Test Suite | 48/112 |
 | Mooneye (wilbertpol) | 17/116 |
 | GBMicrotest | 138/513 |
-| SameSuite | 2/78 |
+| SameSuite | 3/78 |
 | AGE | 1/47 |
 | Mealybug Tearoom | 1/35 |
 | cgb-acid2 / dmg-acid2 | 0/2 |
 | MBC3 tester | 1/1 |
 | rtc3test (horloge MBC3) | 1/3 |
-| **Total** | **211/916** |
+| **Total** | **212/916** |
 
-Mesuré avec v1.0 (211/916). v0.12a à v0.9-rc1 : 206/916 ; depuis, intr_timing (Mooneye et wilbertpol), ei_delay_halt (SameSuite) et ei-halt (AGE) passent aussi (v0.91-rc1 et v0.99-rc1 : 210/916), et depuis v0.99-rc1 halt_bug (Blargg).
+Mesuré avec v1.01 (212/916). v0.12a à v0.9-rc1 : 206/916 ; depuis, intr_timing (Mooneye et wilbertpol), ei_delay_halt (SameSuite) et ei-halt (AGE) passent aussi (v0.91-rc1 et v0.99-rc1 : 210/916), depuis v0.99-rc1 halt_bug (Blargg) (v1.0 : 211/916) et depuis v1.0 div_write_trigger (SameSuite).
 
 Blargg cpu_instrs et halt_bug réussissent. La plupart des autres tests demandent une synchronisation exacte au cycle près
 à l'intérieur d'une ligne, que Satoru n'émule pas au profit de la vitesse. Dans rtc3test, toutes les
-vérifications logiques réussissent ; les mesures de temps sont décalées d'une période de DIV (15,6 ms)
-parce que le timer se recharge aux limites de ligne.
+vérifications logiques réussissent ; le tic mesure une seconde à 992,5 ms
+(v1.0 : 985,3 ms) parce que les timers avancent une fois par ligne.
 
 **Jeux** : 224 jeux Game Boy et Game Boy Color (y compris des hacks comme Pokémon Prism) ont tourné 10 000
 images chacun en mode normal et en plein écran avec un plan de touches fixe, en parallèle du cœur Game Boy

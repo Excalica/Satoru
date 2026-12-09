@@ -13,9 +13,9 @@
 
 [English](README.md) | [Deutsch](README.de.md) | **Español** | [Français](README.fr.md) | [Italiano](README.it.md)
 
-**Versión actual: Satoru v1.0** – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)
+**Versión actual: Satoru v1.01** – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)
 
-Satoru es un emulador de Game Boy y Game Boy Color para Game Boy Advance, versión 0.99-rc1. El objetivo
+Satoru es un emulador de Game Boy y Game Boy Color para Game Boy Advance, versión 1.01. El objetivo
 es una alta compatibilidad sin hacer más lenta la GBA: cada cambio se mide en tiempo de CPU. La salida
 perfecta al píxel no es un objetivo.
 
@@ -256,20 +256,20 @@ ejecutada sin interfaz en mGBA (`tools/gbtest/runtests.py`):
 | Mooneye Test Suite | 48/112 |
 | Mooneye (wilbertpol) | 17/116 |
 | GBMicrotest | 138/513 |
-| SameSuite | 2/78 |
+| SameSuite | 3/78 |
 | AGE | 1/47 |
 | Mealybug Tearoom | 1/35 |
 | cgb-acid2 / dmg-acid2 | 0/2 |
 | MBC3 tester | 1/1 |
 | rtc3test (reloj MBC3) | 1/3 |
-| **Total** | **211/916** |
+| **Total** | **212/916** |
 
-Medido con v1.0 (211/916). v0.12a a v0.9-rc1: 206/916; desde entonces también pasan intr_timing (Mooneye y wilbertpol), ei_delay_halt (SameSuite) y ei-halt (AGE) (v0.91-rc1 y v0.99-rc1: 210/916), y desde v0.99-rc1 halt_bug (Blargg).
+Medido con v1.01 (212/916). v0.12a a v0.9-rc1: 206/916; desde entonces también pasan intr_timing (Mooneye y wilbertpol), ei_delay_halt (SameSuite) y ei-halt (AGE) (v0.91-rc1 y v0.99-rc1: 210/916), desde v0.99-rc1 halt_bug (Blargg) (v1.0: 211/916) y desde v1.0 div_write_trigger (SameSuite).
 
 Blargg cpu_instrs y halt_bug se superan. La mayoría de las demás pruebas necesitan una temporización exacta al ciclo
 dentro de una línea, que Satoru no emula en favor de la velocidad. En rtc3test se superan todas las
-comprobaciones lógicas; las mediciones de tiempo se desvían un periodo de DIV (15,6 ms) porque el
-temporizador se recarga en los límites de línea.
+comprobaciones lógicas; el tic mide un segundo como 992,5 ms
+(v1.0: 985,3 ms) porque los temporizadores se actualizan una vez por línea.
 
 **Juegos**: 224 juegos de Game Boy y Game Boy Color (también hacks como Pokémon Prism) se ejecutaron 10.000
 fotogramas cada uno en modo normal y en pantalla completa con un plan de botones fijo, junto al núcleo de

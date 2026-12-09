@@ -25,9 +25,9 @@
   <br><sub>Older: <a href="https://github.com/Excalica/Satoru/raw/main/docs/satoru_trailer.mp4">v0.9-rc1 trailer</a> (MP4, 4:00, 13 MB)</sub>
 </p>
 
-**Latest: Satoru v1.0** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
+**Latest: Satoru v1.01** – [release notes](RELEASE_NOTES.md) (English, Deutsch, Español, Français, Italiano)
 
-Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 0.99-rc1. The goal is high
+Satoru is a Game Boy and Game Boy Color emulator for the Game Boy Advance, version 1.01. The goal is high
 compatibility without making the GBA slower: every change is measured in CPU time. Pixel-perfect output is
 not a goal.
 
@@ -252,19 +252,19 @@ headless in mGBA (`tools/gbtest/runtests.py`):
 | Mooneye Test Suite | 48/112 |
 | Mooneye (wilbertpol) | 17/116 |
 | GBMicrotest | 138/513 |
-| SameSuite | 2/78 |
+| SameSuite | 3/78 |
 | AGE | 1/47 |
 | Mealybug Tearoom | 1/35 |
 | cgb-acid2 / dmg-acid2 | 0/2 |
 | MBC3 tester | 1/1 |
 | rtc3test (MBC3 clock) | 1/3 |
-| **Total** | **211/916** |
+| **Total** | **212/916** |
 
-Measured with v1.0 (211/916). v0.12a to v0.9-rc1: 206/916; since then intr_timing (Mooneye and wilbertpol), ei_delay_halt (SameSuite) and ei-halt (AGE) pass as well (v0.91-rc1 and v0.99-rc1: 210/916), and since v0.99-rc1 halt_bug (Blargg).
+Measured with v1.01 (212/916). v0.12a to v0.9-rc1: 206/916; since then intr_timing (Mooneye and wilbertpol), ei_delay_halt (SameSuite) and ei-halt (AGE) pass as well (v0.91-rc1 and v0.99-rc1: 210/916), since v0.99-rc1 halt_bug (Blargg) (v1.0: 211/916), and since v1.0 div_write_trigger (SameSuite).
 
 Blargg cpu_instrs and halt_bug pass. Most other tests need cycle-exact timing within a line, which Satoru doesn't
-emulate in favour of speed. In rtc3test all logic checks pass; the timing measurements are off by one DIV
-period (15.6 ms) because the timer reloads at line boundaries.
+emulate in favour of speed. In rtc3test all logic checks pass; the tick measures a second as 992.5 ms
+(v1.0: 985.3 ms) because timers are updated once per line.
 
 **Games**: 224 Game Boy and Game Boy Color games (hacks such as Pokémon Prism included) each ran 10,000
 frames in normal mode and in full screen with a fixed key plan, side by side with mGBA's Game Boy core. None
