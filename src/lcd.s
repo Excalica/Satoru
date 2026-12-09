@@ -2765,7 +2765,7 @@ transfer_palette_:
 
 	ldrb_ r2,sgb_mask
 	cmp r2,#2
-	bge_long sgb_mask_palette
+	bge_long sgb_screen_blank
 
 	ldrb_ r2,lcdctrl0frame
 	tst r2,#0x80 @screen off?
@@ -2867,12 +2867,12 @@ white_palette:
 	mvn r0,#0
 	bne 3f
 	mov r2,#4
-sgb_mask_palette:
+sgb_screen_blank:	@SGB screen blanking: 2 = black, 3 = SGB colour 0; 4 = screen off
 	mov r0,#0
-	cmp r2,#4
-	ldreq r0,=SGB_PALETTE @if 3, use black, if 4, use SGB color #0
-	ldreqh r0,[r0]
-	orreq r0,r0,r0,lsl#16
+	cmp r2,#2
+	ldrne r0,=SGB_PALETTE @not 2: SGB colour 0
+	ldrneh r0,[r0]
+	orrne r0,r0,r0,lsl#16
 3:
 	mov r1,r0
 	mov r2,#16
