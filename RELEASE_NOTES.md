@@ -8,6 +8,24 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v1.03 (2026-12-10)
+
+A maintenance release: a fix from a hardware test, two more kinds of unlicensed carts, and old code taken out.
+
+**Fixed**
+- Quick save (hold R, press Select) and quick load (hold R, press Start) in full screen: the picture stayed broken until the menu was opened (reported on GBA and Nintendo DSi with an EverDrive GBA Pro, Pokémon Crystal Clear). Both now leave the full screen first and start it again afterwards, as the menu does.
+
+**New**
+- Li Cheng mapper: Tezhong Budui 2 – Jidi (Unl) runs (MBC5 that ignores writes to $2101–$2FFF). The Multi-Patcher keeps such a ROM whole instead of cutting it to the 64 KB its header says.
+- Multi-Patcher: Sintax values for Kou Dai Yao Guai – Bai Jin Ban, Spider-Man 3 (Movie Version, E) and Jing Ling Wang III. Zhen San Guo Wu Shuang 2 and Shu Ma Bao Long – Shui Jing Ban II were in the table already: patched, all five show the same pictures as mGBA.
+
+**Removed**
+- The multiboot code (menu tiles Link and MBoot): it was switched off in every build since the start and could no longer be built. Planned again after v1.2.
+
+**Notes**
+- Test ROMs: 212/916, unchanged.
+- Each change compared with the build before over all games of the collection: speed and pictures unchanged except Tezhong Budui 2, which runs now.
+
 ### Satoru v1.01 (2026-12-09)
 
 A maintenance release with fixes found by testing the game collection and the test ROMs.
@@ -590,6 +608,24 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 ## Deutsch
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+
+### Satoru v1.03 (10.12.2026)
+
+Eine Wartungsversion: ein Fehler aus einem Hardwaretest, zwei weitere Arten unlizenzierter Module und entfernter Altcode.
+
+**Behoben**
+- Schnellspeichern (R halten, Select drücken) und Schnellladen (R halten, Start drücken) im Vollbild: Das Bild blieb kaputt, bis das Menü geöffnet wurde (gemeldet auf GBA und Nintendo DSi mit EverDrive GBA Pro, Pokémon Crystal Clear). Beide verlassen jetzt erst das Vollbild und starten es danach wieder, wie das Menü.
+
+**Neu**
+- Li-Cheng-Mapper: Tezhong Budui 2 – Jidi (Unl) läuft (MBC5, der Schreibzugriffe auf $2101–$2FFF ignoriert). Der Multi-Patcher lässt ein solches ROM ganz, statt es auf die 64 KB aus seinem Kopf zu kürzen.
+- Multi-Patcher: Sintax-Werte für Kou Dai Yao Guai – Bai Jin Ban, Spider-Man 3 (Movie Version, E) und Jing Ling Wang III. Zhen San Guo Wu Shuang 2 und Shu Ma Bao Long – Shui Jing Ban II standen schon in der Tabelle: gepatcht zeigen alle fünf dieselben Bilder wie mGBA.
+
+**Entfernt**
+- Der Multiboot-Code (Menükacheln Link und MBoot): Er war seit Beginn in jedem Build abgeschaltet und ließ sich nicht mehr bauen. Wiedereinbau nach v1.2 geplant.
+
+**Hinweise**
+- Test-ROMs: 212/916, unverändert.
+- Jede Änderung über alle Spiele der Sammlung mit dem Build davor verglichen: Tempo und Bilder unverändert außer Tezhong Budui 2, das jetzt läuft.
 
 ### Satoru v1.01 (09.12.2026)
 
@@ -1174,6 +1210,24 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v1.03 (10/12/2026)
+
+Una versión de mantenimiento: una corrección de una prueba en hardware, dos tipos más de cartuchos sin licencia y código antiguo retirado.
+
+**Corregido**
+- Guardado rápido (mantener R, pulsar Select) y carga rápida (mantener R, pulsar Start) en pantalla completa: la imagen quedaba rota hasta abrir el menú (informado en GBA y Nintendo DSi con EverDrive GBA Pro, Pokémon Crystal Clear). Ahora ambos salen antes de la pantalla completa y la vuelven a iniciar después, como el menú.
+
+**Nuevo**
+- Mapper Li Cheng: Tezhong Budui 2 – Jidi (Unl) funciona (un MBC5 que ignora las escrituras en $2101–$2FFF). El Multi-Patcher deja esa ROM entera en lugar de cortarla a los 64 KB que dice su cabecera.
+- Multi-Patcher: valores Sintax para Kou Dai Yao Guai – Bai Jin Ban, Spider-Man 3 (Movie Version, E) y Jing Ling Wang III. Zhen San Guo Wu Shuang 2 y Shu Ma Bao Long – Shui Jing Ban II ya estaban en la tabla: parcheados, los cinco muestran las mismas imágenes que mGBA.
+
+**Retirado**
+- El código de multiboot (mosaicos Link y MBoot del menú): estaba desactivado en todas las versiones desde el principio y ya no se podía compilar. Previsto de nuevo después de v1.2.
+
+**Notas**
+- ROMs de prueba: 212/916, sin cambios.
+- Cada cambio comparado con la versión anterior en todos los juegos de la colección: velocidad e imágenes sin cambios salvo Tezhong Budui 2, que ahora funciona.
+
 ### Satoru v1.01 (09/12/2026)
 
 Una versión de mantenimiento con correcciones encontradas al probar la colección de juegos y las ROMs de prueba.
@@ -1757,6 +1811,24 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v1.03 (10/12/2026)
+
+Une version de maintenance : une correction issue d'un test sur matériel, deux types de cartouches sans licence en plus et du code ancien retiré.
+
+**Corrigé**
+- Sauvegarde rapide (maintenir R, appuyer sur Select) et chargement rapide (maintenir R, appuyer sur Start) en plein écran : l'image restait cassée jusqu'à l'ouverture du menu (signalé sur GBA et Nintendo DSi avec une EverDrive GBA Pro, Pokémon Crystal Clear). Les deux quittent maintenant d'abord le plein écran et le relancent ensuite, comme le menu.
+
+**Nouveau**
+- Mapper Li Cheng : Tezhong Budui 2 – Jidi (Unl) fonctionne (un MBC5 qui ignore les écritures en $2101–$2FFF). Le Multi-Patcher garde une telle ROM entière au lieu de la couper aux 64 Ko qu'indique son en-tête.
+- Multi-Patcher : valeurs Sintax pour Kou Dai Yao Guai – Bai Jin Ban, Spider-Man 3 (Movie Version, E) et Jing Ling Wang III. Zhen San Guo Wu Shuang 2 et Shu Ma Bao Long – Shui Jing Ban II étaient déjà dans la table : patchés, les cinq affichent les mêmes images que mGBA.
+
+**Retiré**
+- Le code multiboot (tuiles Link et MBoot du menu) : il était désactivé dans toutes les versions depuis le début et ne pouvait plus être compilé. Prévu à nouveau après la v1.2.
+
+**Remarques**
+- ROM de test : 212/916, inchangé.
+- Chaque changement comparé à la version précédente sur tous les jeux de la collection : vitesse et images inchangées sauf Tezhong Budui 2, qui fonctionne maintenant.
+
 ### Satoru v1.01 (09/12/2026)
 
 Une version de maintenance avec des corrections trouvées en testant la collection de jeux et les ROM de test.
@@ -2339,6 +2411,24 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 ## Italiano
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+
+### Satoru v1.03 (10/12/2026)
+
+Una versione di manutenzione: una correzione da un test su hardware, due tipi in più di cartucce senza licenza e codice vecchio rimosso.
+
+**Corretto**
+- Salvataggio rapido (tenere R, premere Select) e caricamento rapido (tenere R, premere Start) a schermo intero: l'immagine restava rovinata finché non si apriva il menu (segnalato su GBA e Nintendo DSi con EverDrive GBA Pro, Pokémon Crystal Clear). Ora entrambi escono prima dallo schermo intero e lo riavviano dopo, come il menu.
+
+**Nuovo**
+- Mapper Li Cheng: Tezhong Budui 2 – Jidi (Unl) funziona (un MBC5 che ignora le scritture in $2101–$2FFF). Il Multi-Patcher tiene intera una tale ROM invece di tagliarla ai 64 KB indicati dalla sua intestazione.
+- Multi-Patcher: valori Sintax per Kou Dai Yao Guai – Bai Jin Ban, Spider-Man 3 (Movie Version, E) e Jing Ling Wang III. Zhen San Guo Wu Shuang 2 e Shu Ma Bao Long – Shui Jing Ban II erano già nella tabella: patchati, tutti e cinque mostrano le stesse immagini di mGBA.
+
+**Rimosso**
+- Il codice multiboot (riquadri Link e MBoot del menu): era disattivato in tutte le versioni fin dall'inizio e non si poteva più compilare. Previsto di nuovo dopo la v1.2.
+
+**Note**
+- ROM di test: 212/916, invariato.
+- Ogni modifica confrontata con la versione precedente su tutti i giochi della collezione: velocità e immagini invariate tranne Tezhong Budui 2, che ora funziona.
 
 ### Satoru v1.01 (09/12/2026)
 
