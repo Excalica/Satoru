@@ -8,7 +8,7 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
-### Satoru v1.03 (2026-12-10)
+### Satoru v1.02 (2026-12-10)
 
 A maintenance release: a fix from a hardware test, two more kinds of unlicensed carts, and old code taken out.
 
@@ -609,7 +609,7 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
 
-### Satoru v1.03 (10.12.2026)
+### Satoru v1.02 (10.12.2026)
 
 Eine Wartungsversion: ein Fehler aus einem Hardwaretest, zwei weitere Arten unlizenzierter Module und entfernter Altcode.
 
@@ -1210,7 +1210,7 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
-### Satoru v1.03 (10/12/2026)
+### Satoru v1.02 (10/12/2026)
 
 Una versión de mantenimiento: una corrección de una prueba en hardware, dos tipos más de cartuchos sin licencia y código antiguo retirado.
 
@@ -1811,7 +1811,7 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
-### Satoru v1.03 (10/12/2026)
+### Satoru v1.02 (10/12/2026)
 
 Une version de maintenance : une correction issue d'un test sur matériel, deux types de cartouches sans licence en plus et du code ancien retiré.
 
@@ -2412,7 +2412,7 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
 
-### Satoru v1.03 (10/12/2026)
+### Satoru v1.02 (10/12/2026)
 
 Una versione di manutenzione: una correzione da un test su hardware, due tipi in più di cartucce senza licenza e codice vecchio rimosso.
 
