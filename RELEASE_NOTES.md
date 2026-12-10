@@ -10,10 +10,11 @@ Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes f
 
 ### Satoru v1.02 (2026-12-10)
 
-A maintenance release: a fix from a hardware test, two more kinds of unlicensed carts, and old code taken out.
+A maintenance release: two fixes from hardware tests, two more kinds of unlicensed carts, and old code taken out.
 
 **Fixed**
 - Quick save (hold R, press Select) and quick load (hold R, press Start) in full screen: the picture stayed broken until the menu was opened (reported on GBA and Nintendo DSi with an EverDrive GBA Pro, Pokémon Crystal Clear). Both now leave the full screen first and start it again afterwards, as the menu does.
+- Satoru border switched off in the menu while it was shown (for example after a restart with the border on): the menu text was cut off where the game's picture is (found on GBA with The Legend of Zelda: Link's Awakening). Switching it off now blanks the border; it is gone completely from the next restart.
 
 **New**
 - Li Cheng mapper: Tezhong Budui 2 – Jidi (Unl) runs (MBC5 that ignores writes to $2101–$2FFF). The Multi-Patcher keeps such a ROM whole instead of cutting it to the 64 KB its header says.
@@ -611,10 +612,11 @@ Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von d
 
 ### Satoru v1.02 (10.12.2026)
 
-Eine Wartungsversion: ein Fehler aus einem Hardwaretest, zwei weitere Arten unlizenzierter Module und entfernter Altcode.
+Eine Wartungsversion: zwei Fehler aus Hardwaretests, zwei weitere Arten unlizenzierter Module und entfernter Altcode.
 
 **Behoben**
 - Schnellspeichern (R halten, Select drücken) und Schnellladen (R halten, Start drücken) im Vollbild: Das Bild blieb kaputt, bis das Menü geöffnet wurde (gemeldet auf GBA und Nintendo DSi mit EverDrive GBA Pro, Pokémon Crystal Clear). Beide verlassen jetzt erst das Vollbild und starten es danach wieder, wie das Menü.
+- Satoru-Rahmen im Menü ausgeschaltet, während er zu sehen war (etwa nach einem Neustart mit eingeschaltetem Rahmen): Der Menütext war dort abgeschnitten, wo das Spielbild liegt (gefunden auf dem GBA mit The Legend of Zelda: Link's Awakening). Ausschalten macht den Rahmen jetzt schwarz; ab dem nächsten Neustart ist er ganz weg.
 
 **Neu**
 - Li-Cheng-Mapper: Tezhong Budui 2 – Jidi (Unl) läuft (MBC5, der Schreibzugriffe auf $2101–$2FFF ignoriert). Der Multi-Patcher lässt ein solches ROM ganz, statt es auf die 64 KB aus seinem Kopf zu kürzen.
@@ -1212,10 +1214,11 @@ Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene 
 
 ### Satoru v1.02 (10/12/2026)
 
-Una versión de mantenimiento: una corrección de una prueba en hardware, dos tipos más de cartuchos sin licencia y código antiguo retirado.
+Una versión de mantenimiento: dos correcciones de pruebas en hardware, dos tipos más de cartuchos sin licencia y código antiguo retirado.
 
 **Corregido**
 - Guardado rápido (mantener R, pulsar Select) y carga rápida (mantener R, pulsar Start) en pantalla completa: la imagen quedaba rota hasta abrir el menú (informado en GBA y Nintendo DSi con EverDrive GBA Pro, Pokémon Crystal Clear). Ahora ambos salen antes de la pantalla completa y la vuelven a iniciar después, como el menú.
+- Borde Satoru desactivado en el menú mientras se veía (por ejemplo tras reiniciar con el borde activado): el texto del menú quedaba cortado donde está la imagen del juego (encontrado en GBA con The Legend of Zelda: Link's Awakening). Ahora desactivarlo pone el borde en negro; desde el siguiente reinicio desaparece del todo.
 
 **Nuevo**
 - Mapper Li Cheng: Tezhong Budui 2 – Jidi (Unl) funciona (un MBC5 que ignora las escrituras en $2101–$2FFF). El Multi-Patcher deja esa ROM entera en lugar de cortarla a los 64 KB que dice su cabecera.
@@ -1813,10 +1816,11 @@ Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en
 
 ### Satoru v1.02 (10/12/2026)
 
-Une version de maintenance : une correction issue d'un test sur matériel, deux types de cartouches sans licence en plus et du code ancien retiré.
+Une version de maintenance : deux corrections issues de tests sur matériel, deux types de cartouches sans licence en plus et du code ancien retiré.
 
 **Corrigé**
 - Sauvegarde rapide (maintenir R, appuyer sur Select) et chargement rapide (maintenir R, appuyer sur Start) en plein écran : l'image restait cassée jusqu'à l'ouverture du menu (signalé sur GBA et Nintendo DSi avec une EverDrive GBA Pro, Pokémon Crystal Clear). Les deux quittent maintenant d'abord le plein écran et le relancent ensuite, comme le menu.
+- Bordure Satoru désactivée dans le menu alors qu'elle était affichée (par exemple après un redémarrage avec la bordure activée) : le texte du menu était coupé là où se trouve l'image du jeu (constaté sur GBA avec The Legend of Zelda: Link's Awakening). La désactiver rend maintenant la bordure noire ; elle disparaît entièrement au redémarrage suivant.
 
 **Nouveau**
 - Mapper Li Cheng : Tezhong Budui 2 – Jidi (Unl) fonctionne (un MBC5 qui ignore les écritures en $2101–$2FFF). Le Multi-Patcher garde une telle ROM entière au lieu de la couper aux 64 Ko qu'indique son en-tête.
@@ -2414,10 +2418,11 @@ Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che vien
 
 ### Satoru v1.02 (10/12/2026)
 
-Una versione di manutenzione: una correzione da un test su hardware, due tipi in più di cartucce senza licenza e codice vecchio rimosso.
+Una versione di manutenzione: due correzioni da test su hardware, due tipi in più di cartucce senza licenza e codice vecchio rimosso.
 
 **Corretto**
 - Salvataggio rapido (tenere R, premere Select) e caricamento rapido (tenere R, premere Start) a schermo intero: l'immagine restava rovinata finché non si apriva il menu (segnalato su GBA e Nintendo DSi con EverDrive GBA Pro, Pokémon Crystal Clear). Ora entrambi escono prima dallo schermo intero e lo riavviano dopo, come il menu.
+- Bordo Satoru disattivato nel menu mentre era visibile (per esempio dopo un riavvio con il bordo attivo): il testo del menu era tagliato dove si trova l'immagine del gioco (riscontrato su GBA con The Legend of Zelda: Link's Awakening). Ora disattivarlo rende il bordo nero; dal riavvio successivo sparisce del tutto.
 
 **Nuovo**
 - Mapper Li Cheng: Tezhong Budui 2 – Jidi (Unl) funziona (un MBC5 che ignora le scritture in $2101–$2FFF). Il Multi-Patcher tiene intera una tale ROM invece di tagliarla ai 64 KB indicati dalla sua intestazione.
