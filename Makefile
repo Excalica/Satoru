@@ -28,9 +28,6 @@ include $(DEVKITARM)/gba_rules
 # We override the specs file because the default crt0 always clears EWRAM, and we don't want this.
 # when DevKitArm changes the specs files, change the copy in the project too!
 
-%_mb.elf:
-	@echo linking multiboot CUSTOM
-	@$(LD) $(LDFLAGS) -specs=../src/gba_mb_my.specs $(OFILES) $(LIBPATHS) $(LIBS) -o $@
 %.elf:
 	@echo linking cartridge CUSTOM
 	@$(LD)  $(LDFLAGS) -specs=../src/gba_my.specs $(OFILES) $(LIBPATHS) $(LIBS) -o $@
@@ -40,7 +37,7 @@ include $(DEVKITARM)/gba_rules
 
 
 #---------------------------------------------------------------------------------
-# TARGET is the name of the output, if this ends with _mb generates a multiboot image
+# TARGET is the name of the output
 # BUILD is the directory where object files & intermediate files will be placed
 # SOURCES is a list of directories containing source code
 # INCLUDES is a list of directories containing extra header files
@@ -146,7 +143,6 @@ CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
 DATA2		:=	fontpal.bin menuicons.bin menuiconspal.bin logo3d.bin logo3dpal.bin designs.bin
-DATA3		:=	#../satoru_mb.gba
 
 #---------------------------------------------------------------------------------
 # use CXX for linking C++ projects, CC for standard C
@@ -162,7 +158,7 @@ else
 endif
 #---------------------------------------------------------------------------------
 
-export OFILES	:= $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o) $(addsuffix .o,$(DATA1) $(DATA2) $(DATA3))
+export OFILES	:= $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o) $(addsuffix .o,$(DATA1) $(DATA2))
 
 #---------------------------------------------------------------------------------
 # build a list of include paths

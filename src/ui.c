@@ -19,9 +19,6 @@ void loadstate(int foo, void* dest){}
 //void savestatemenu(){} void loadstatemenu(){} void managesram(){}
 void quicksave(){} void quickload(){}
 #endif
-#if !MULTIBOOT
-//void multiboot(){}
-#endif
 
 EWRAM_BSS char str[32]; //ZOMG global variable!
 int print_2_func(int row, const char *src1, const char *src2);
@@ -86,30 +83,15 @@ void langset()
 
 //#define MENU2ITEMS 8+SPEEDHACKS_OLD			//othermenu items
 //#define MENU3ITEMS 3			//displaymenu items
-//
-////mainmenuitems when running from cart (not multiboot)
-//#define CARTMENUITEMS 7+MULTIBOOT+GOMULTIBOOT+(CARTSRAM*3)
-//#define MULTIBOOTMENUITEMS 7+MULTIBOOT	//"" when running from multiboot
-//
-//const char MENUXITEMS[]={CARTMENUITEMS,MULTIBOOTMENUITEMS,MENU2ITEMS,MENU3ITEMS};
 
 const fptr multifnlist[]={autoBset,autoAset,langset,ui3,ui2,ui4,
-#if MULTIBOOT
-multiboot,
-#endif
 sleep_,restart,exit_,credits};
 
 const fptr fnlist1[]={autoBset,autoAset,langset,ui3,ui2,ui4,
-#if MULTIBOOT
-multiboot,
-#endif
 #if CARTSRAM
 savestatemenu,loadstatemenu,managesram,
 #endif
 sleep_,
-#if GOMULTIBOOT
-go_multiboot,
-#endif
 restart,exit_,credits};
 
 const fptr fnlist2[]={vblset,fpsset,sleepset,swapAB,autostateset,
@@ -132,21 +114,12 @@ const fptr *const fnlistX[]={fnlist1,multifnlist,fnlist2,fnlist3,fnlist4,fnlist5
 //How many values each entry above steps through (0: not a value, e.g. a submenu): Right or A takes
 //the next value, Left the previous one (the function called count-1 times).
 static const u8 vals_multi[]={3,3,LANG_COUNT,0,0,0,
-#if MULTIBOOT
-0,
-#endif
 0,0,0,0};
 static const u8 vals1[]={3,3,LANG_COUNT,0,0,0,
-#if MULTIBOOT
-0,
-#endif
 #if CARTSRAM
 0,0,0,
 #endif
 0,
-#if GOMULTIBOOT
-0,
-#endif
 0,0,0};
 static const u8 vals2[]={3,2,4,2,2,
 #if SPEEDHACKS_OLD
@@ -243,19 +216,10 @@ static const tile_t tiles_cart[] = {
 #endif
 	{T_CLOCK,rtc_menu},
 	{T_SLEEP,sleep_},
-#if MULTIBOOT
-	{T_LINK,multiboot},
-#endif
-#if GOMULTIBOOT
-	{T_MBOOT,go_multiboot},
-#endif
 	{T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
 static const tile_t tiles_multi[] = {
 	{T_DISPLAY,ui3}, {T_PALETTE,tile_palette}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
 	{T_LANG,langset}, {T_CLOCK,rtc_menu},
-#if MULTIBOOT
-	{T_LINK,multiboot},
-#endif
 	{T_SLEEP,sleep_}, {T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
 #define UI_MB ((u32)textstart<0x8000000)		//running from RAM (multiboot): no cart SRAM
 //The clock tile is there only for a game with a clock (rtc.c clock_kind)
@@ -1083,25 +1047,6 @@ void brightset()
 	transfer_palette();				//make new palette visible
 }
 
-#if MULTIBOOT
-void multiboot()
-{
-	int i;
-	cls(1);
-	drawtext(9,"          Sending...",0);
-	i=SendMBImageToClient();
-	if(i) {
-		if(i<3)
-			drawtext(9,"         Link error.",0);
-		else
-			drawtext(9,"  Game is too big to send.",0);
-		if(i==2) drawtext(10,"       (Check cable?)",0);
-		for(i=0;i<90;i++)			//wait a while
-			waitframe();
-	}
-}
-#endif
-
 //Credits (main menu): the people and projects Satoru builds on, as in the README's list
 //(Satoru's own author is in the menu header).
 //Pages of up to 16 lines, separated by 0; names and project names are not translated. No #, $, %,
@@ -1624,100 +1569,6 @@ void changedmamode()
 	}
 }
 #endif
-
-#if GOMULTIBOOT
-void go_multiboot()
-{
-#if ROMVERSION
-	u8* rom_addr;
-	u32 max_mb_size=128*1024;
-	u32 romsize;
-	u8 *emu_src=(u8*)satoru_mb_gba;
-	u8 *emu_dest=(u8*)0x02000000;
-	u32 emu_size=SATORU_MB_GBA_SIZE;
-	int i;
-	int key;
-	
-	rom_addr=(u8*)findrom(selectedrom);
-	romsize = gb_rom_size(rom_addr);
-	if (romsize>max_mb_size)
-	{
-		cls(1);
-		drawtext(8, "Game is too big to multiboot",0);
-		for(i=0;i<90;i++)			//wait a while
-		{
-			waitframe();
-		}
-		return;
-	}
-	else
-	{
-		cls(1);
-		drawtext(8, "This will reset the emulator!",0);
-		drawtext(9, "       Are you sure?",0);
-		drawtext(10,"        A=YES, B=NO",0);
-		oldkey=~REG_P1;			//reset key input
-		do {
-			key=getmenuinput(10);
-			if(key&(B_BTN + R_BTN + L_BTN ))
-				return;
-		} while(!(key&(A_BTN)));
-		oldkey=~REG_P1;			//reset key input
-	}
-	REG_IME=0;
-	REG_DM0CNT_H=0;
-	REG_DM1CNT_H=0;
-	REG_DM2CNT_H=0;
-	REG_DM3CNT_H=0;
-	memcpy(emu_dest,emu_src,emu_size);
-	memcpy(emu_dest+emu_size,rom_addr,romsize);
-	jump_r0(0x02000000);
-#else
-	u8 *src, *dest;
-	int size;
-	int key;
-	int romsize;
-	int i;
-
-	src=(u8*)findrom(selectedrom);
-	dest=ewram_start;
-	romsize = gb_rom_size(src);
-	
-	size=max_multiboot_size;
-	if (romsize>size)
-	{
-		cls(1);
-		drawtext(8, "Game is too big to multiboot",0);
-		for(i=0;i<90;i++)			//wait a while
-		{
-			waitframe();
-		}
-		return;
-	}
-	else
-	{
-		cls(1);
-		drawtext(8, "This will reset the emulator!",0);
-		drawtext(9, "       Are you sure?",0);
-		drawtext(10,"        A=YES, B=NO",0);
-		oldkey=~REG_P1;			//reset key input
-		do {
-			key=getmenuinput(10);
-			if(key&(B_BTN + R_BTN + L_BTN ))
-				return;
-		} while(!(key&(A_BTN)));
-		oldkey=~REG_P1;			//reset key input
-	}
-
-	memcpy (dest,src,size);
-	textstart=dest;	
-	selectedrom=0;
-	loadcart(selectedrom,g_emuflags&0x300);
-	roms=1;
-#endif
-}
-#endif
-
 
 #if SPEEDHACKS_OLD
 u32*const speedhack_buffers[]=

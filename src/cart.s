@@ -38,7 +38,6 @@
 	.global romnum
 	.global g_cartflags
 	.global g_banks
-	.global MULTIBOOT_LIMIT
 	.global END_OF_EXRAM
 	
 	.global INSTANT_PAGES

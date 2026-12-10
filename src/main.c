@@ -37,7 +37,6 @@ EWRAM_BSS char rtc=0;
 #endif
 EWRAM_BSS char gameboyplayer=0;
 EWRAM_BSS char gbaversion;
-EWRAM_BSS u32 max_multiboot_size;		//largest possible multiboot transfer (init'd by boot.s)
 
 #define TRIM 0x4D495254
 
@@ -192,28 +191,11 @@ int main()
 	u32 heap_addr = (u32)(&__eheap_start);
 	ewram_start = (u8*)heap_addr;
 	
-	extern u8 MULTIBOOT_LIMIT[];
-	u32 multiboot_limit = (u32)(&MULTIBOOT_LIMIT);
-	max_multiboot_size = multiboot_limit - heap_addr;
-	
 	if (end_addr < 0x08000000 && copiedfromrom)
 	{
 		textstart += (0x08000000 - 0x02000000);
 	}
 
-	bool is_multiboot = (copiedfromrom == 0) && (end_addr < 0x08000000);
-	if (is_multiboot)
-	{
-		//copy appended data to __iwram_lma
-		u8* append_src=(u8*)end_addr;
-		u8* append_dest=(u8*)ewram_start;
-		u8* EWRAM_end=(u8*)0x02040000;
-		memmove(append_dest,append_src,EWRAM_end-append_src);
-		textstart=append_dest;
-		ewram_start=append_dest;
-		max_multiboot_size=((u32)(MULTIBOOT_LIMIT))-((u32)(ewram_start));
-	}
-	
 	extern int main_ui_selection;
 	main_ui_selection = -1;		//no in-game menu yet (pocketnes_text.c menu tiles)
 	ewram_canary_1 = 0xDEADBEEF;
@@ -221,43 +203,6 @@ int main()
 
 	C_entry();
 	return 0;
-	/*
-	u32 end_addr=(u32)(&__load_stop_iwram9);
-	
-	extern u32 MULTIBOOT_LIMIT;
-	bool is_multiboot = (copiedfromrom==0)&&(end_addr<0x08000000);
-	
-	if (is_multiboot)
-	{
-		//copy appended data to __iwram_lma
-		u8* append_src=(u8*)end_addr;
-		u8* append_dest=(u8*)(&__iwram_lma);
-		u8* EWRAM_end=(u8*)0x02040000;
-		memmove(append_dest,append_src,EWRAM_end-append_src);
-		textstart=append_dest;
-		ewram_start=append_dest;
-		max_multiboot_size=((u32)(MULTIBOOT_LIMIT))-((u32)(ewram_start));
-	}
-	else //running from cart
-	{
-		//is it compiled for multiboot?
-		if (end_addr<0x08000000)
-		{
-			textstart=(u8*)((end_addr)-0x02000000+0x08000000);
-			ewram_start=(u8*)(((u32)__iwram_lma));
-			max_multiboot_size=((u32)(MULTIBOOT_LIMIT))-((u32)(ewram_start));
-		}
-		else
-		{
-			textstart=(u8*)(end_addr);
-			ewram_start=(u8*)0x02000000;
-			max_multiboot_size=0;
-		}
-	}
-	max_multiboot_size=((u32)(MULTIBOOT_LIMIT))-((u32)(ewram_start));
-	C_entry();
-	return 0;
-	*/
 }
 
 #endif
