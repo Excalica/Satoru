@@ -4,7 +4,7 @@
 <h1 align="center">Satoru</h1>
 <p align="center">
   <b>Emulador de Game Boy y Game Boy Color para Game Boy Advance</b><br>
-  Versión 1.01 · funciona en hardware real desde cualquier flashcart
+  Versión 1.02 · funciona en hardware real desde cualquier flashcart
 </p>
 <p align="center">
   <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Descarga</b></a> ·
@@ -36,13 +36,13 @@ La salida perfecta al píxel no es un objetivo. Satoru se basa en Goomba, Goomba
 
    | Archivo | Para |
    |---|---|
-   | `satoru_v1.01.gba` | todos los flashcarts |
-   | `satoru_v1.01_everdrive.gba` | EverDrive GBA |
-   | `satoru_v1.01_ezo.gba` | EZ-Flash Omega |
-   | `satoru_v1.01_ezode.gba` | EZ-Flash Omega Definitive Edition (vibración a través del cartucho) |
-   | `satoru_v1.01_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
-   | `satoru_v1.01_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila |
-   | `satoru_v1.01_superchis.gba` | SuperChis / SuperCard (SuperFW), build de prueba |
+   | `satoru_v1.02.gba` | todos los flashcarts |
+   | `satoru_v1.02_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.02_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v1.02_ezode.gba` | EZ-Flash Omega Definitive Edition (vibración a través del cartucho) |
+   | `satoru_v1.02_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
+   | `satoru_v1.02_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila |
+   | `satoru_v1.02_superchis.gba` | SuperChis / SuperCard (SuperFW), build de prueba |
 
 2. **Añade tu juego.** Satoru-Multi-Patcher (Windows, Linux, macOS; en las descargas de la versión) crea la
    ROM jugable, también con varios juegos y un menú de selección. O añade el juego tú mismo:
@@ -204,7 +204,7 @@ la partida. La fuente del menú no tiene diéresis ni acentos, así que se escri
   el reloj del cartucho de GBA. Lo que un juego ajusta se conserva en la partida, más el tiempo transcurrido.
 - **HuC-3** y **TAMA5** (Tamagotchi 3) con sus relojes.
 - **Mappers**: MBC1 (modo 1, MBC1M), MBC2 con RAM integrada, MBC3, MBC30, MBC5 (también más de 4 MB), HuC-1,
-  HuC-3, TAMA5, multicartuchos de Sachen (4B-001 a 4B-009, 8-in-1), Digimon 2/4 (Unl).
+  HuC-3, TAMA5, multicartuchos de Sachen (4B-001 a 4B-009, 8-in-1), Digimon 2/4 (Unl), Li Cheng (Tezhong Budui 2 – Jidi).
 - **MBC7** (Kirby Tilt 'n' Tumble, Command Master): acelerómetro y EEPROM. La cruceta inclina la Game Boy,
   B da un golpe, manteniendo R el juego recibe la cruceta (Command Master: al revés).
 - **MBC6** (Net de Get): dos ventanas de ROM y dos de RAM; su flash se lee vacía.
@@ -224,7 +224,7 @@ al núcleo de Game Boy de mGBA. Los resultados de cada juego, en pantalla normal
 **[satoru-emu.org/es/games](https://satoru-emu.org/es/games/)**.
 
 **ROMs de prueba** ([c-sp/game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms) v7.0, sin interfaz en
-mGBA): **212/916** con v1.01. Blargg cpu_instrs y halt_bug se superan; la mayoría de las demás pruebas necesitan una
+mGBA): **212/916** con v1.02. Blargg cpu_instrs y halt_bug se superan; la mayoría de las demás pruebas necesitan una
 temporización exacta al ciclo dentro de una línea, que Satoru omite en favor de la velocidad.
 
 
