@@ -19,6 +19,7 @@ extern u8 ui_border_visible;
 extern u8 g_satoru_border;	//satoru_border in equates.h
 extern u8 _autoborderstate;	//1: the SGB border dry run (sgb.s)
 void satoru_border_load(void);	//satoruborder.c
+void satoru_border_clear(void);
 extern u8 darkness;
 //extern u8 border_visible;
 extern int ui_x;

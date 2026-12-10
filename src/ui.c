@@ -1529,17 +1529,17 @@ void changeautoborder()
 	auto_border=!auto_border;
 }
 //Satoru border (satoruborder.c) around the picture of games without an SGB border of their own: on
-//shows it at once (the menu's way out moves it in), off takes it away if it is the one shown
+//shows it at once (the menu's way out moves it in), off empties it if it is the one shown
 void satoruborderset()
 {
 	g_satoru_border ^= 1;
-	if ((g_satoru_border & 1) && !(ui_border_visible & 2))
-		satoru_border_load();
-	else if (!(g_satoru_border & 1) && (g_satoru_border & 2))
+	if (g_satoru_border & 1)
 	{
-		g_satoru_border &= ~2;
-		ui_border_visible &= ~2;
+		if (!(ui_border_visible & 2) || (g_satoru_border & 2))	//no border, or ours (emptied)
+			satoru_border_load();
 	}
+	else if (g_satoru_border & 2)
+		satoru_border_clear();	//(still "shown": ours, emptied)
 }
 //EWRAM with 1 wait state instead of 2: a few % faster (Satoru keeps its per-line buffers there),
 //but the GBA Micro and the DS crash with it. Not saved, so a power cycle always undoes it.
