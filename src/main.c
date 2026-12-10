@@ -117,8 +117,20 @@ static int known_cart_type(int t)
 		(t>=0x15 && t<=0x17) || (t>=0x19 && t<=0x1E) || t==0x20 || t==0x22 || t>=0xFC;
 }
 
+//Li Cheng carts (Tezhong Budui 2 - Jidi): their own logo at $0184 (mGBA: CRC32 $D2B57657), and an
+//MBC1 header that says 64KB on a 2MB ROM, as mGBA detects them (GB_UNL_LI_CHENG). An MBC5 that
+//ignores writes to $2101-$2FFF (mappers.s lichenginit); the size comes from the image, as for odd carts.
+static const u8 li_cheng_logo[0x30]={
+	0xCE,0xED,0x66,0x66,0xCC,0x0D,0x00,0x0B,0x03,0x73,0x00,0x83,0x00,0x0C,0x00,0x0D,
+	0x00,0x08,0x11,0x1F,0x88,0x89,0x00,0x0E,0xDC,0xCC,0x6E,0xE6,0xDD,0xDC,0xBB,0xBE,
+	0x33,0x33,0x66,0x63,0x66,0x6C,0xDD,0xD7,0xBB,0xB1,0x11,0x1F,0xBB,0xB1,0x3F,0x0E};
+static int li_cheng(const u8 *p)
+{
+	return p[0x147]==0x01 && !memcmp(p+0x184,li_cheng_logo,0x30);
+}
+
 //cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 3 Rocket Games (MBC1, RAM and battery as its
-//header says), 0 any other (also Sachen: sachen_kind)
+//header says), 4 Li Cheng (MBC5 with a gap), 0 any other (also Sachen: sachen_kind)
 int odd_cart(const u8 *p)
 {
 	if (sachen_header(p))
@@ -127,6 +139,8 @@ int odd_cart(const u8 *p)
 		return 3;
 	if (wisdom_tree(p))
 		return 1;
+	if (li_cheng(p))
+		return 4;
 	return known_cart_type(p[0x147]) ? 0 : 2;
 }
 

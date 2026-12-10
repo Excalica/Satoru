@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"hash/crc32"
 	"path/filepath"
 	"strings"
 )
@@ -79,6 +80,12 @@ func oddSize(d []byte) bool {
 				return true
 			}
 		}
+	}
+	// a Li Cheng cart (Tezhong Budui 2): its own logo at $0184 (CRC32 $D2B57657, as mGBA detects it)
+	// and an MBC1 header that says 64KB on a 2MB ROM; Satoru runs it as MBC5 with a gap (main.c
+	// li_cheng) and takes its size from the image
+	if t == 0x01 && len(d) >= 0x1B4 && crc32.ChecksumIEEE(d[0x184:0x1B4]) == 0xD2B57657 {
+		return true
 	}
 	known := t <= 3 || t == 5 || t == 6 || t == 8 || t == 9 || (t >= 0x0B && t <= 0x0D) ||
 		(t >= 0x0F && t <= 0x13) || (t >= 0x15 && t <= 0x17) || (t >= 0x19 && t <= 0x1E) ||
