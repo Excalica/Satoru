@@ -1,33 +1,305 @@
-# Satoru
-
 <p align="center">
   <img src="docs/satoru_logo.png" alt="Satoru" width="92">
 </p>
+<h1 align="center">Satoru</h1>
 <p align="center">
-  <b>Sitio web: <a href="https://satoru-emu.org/es/">satoru-emu.org</a></b><br>
-  Funciones, lista de juegos de la prueba de tres fases, descargas para cada cartucho y el vídeo del recorrido, en cinco idiomas.
+  <b>Emulador de Game Boy y Game Boy Color para Game Boy Advance</b><br>
+  Versión 1.01 · funciona en hardware real desde cualquier flashcart
+</p>
+<p align="center">
+  <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Descarga</b></a> ·
+  <a href="https://satoru-emu.org/es/">Sitio web</a> ·
+  <a href="https://satoru-emu.org/es/games/">Lista de juegos</a> ·
+  <a href="RELEASE_NOTES.md#español">Notas de la versión</a> ·
+  <a href="https://www.youtube.com/watch?v=bEfqcf5u2j8">Recorrido por las funciones (YouTube, 5 min)</a>
+</p>
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.de.md">Deutsch</a> · <b>Español</b> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a>
 </p>
 
 > [!CAUTION]
 > **EverDrive GBA Pro:** por ahora no actives Tilt para Satoru en el EverDrive. Dañaría las partidas guardadas. Habrá un build aparte para el EverDrive GBA Pro.
 
-[English](README.md) | [Deutsch](README.de.md) | **Español** | [Français](README.fr.md) | [Italiano](README.it.md)
+El objetivo es una alta compatibilidad sin hacer más lenta la GBA: cada cambio se mide en tiempo de CPU.
+La salida perfecta al píxel no es un objetivo. Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba
+(ver [Créditos](#créditos-y-licencia)).
 
-**Versión actual: Satoru v1.01** – [notas de la versión](RELEASE_NOTES.md#español) (English, Deutsch, Español, Français, Italiano)
+**Contenido:** [Inicio rápido](#inicio-rápido) · [Lo más destacado](#lo-más-destacado) · [Controles y menú](#controles-y-menú) · [Funciones](#funciones-en-detalle) · [Compatibilidad](#compatibilidad) · [Compilación](#compilación) · [Créditos y licencia](#créditos-y-licencia)
 
-Transparencia: Satoru se desarrolla con ayuda de herramientas de IA bajo la dirección y revisión del desarrollador – véase [uso de IA](AI_USAGE.md#español).
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=bEfqcf5u2j8"><img src="docs/satoru_features.jpg" alt="Recorrido por las funciones de Satoru v0.99-rc1 (5 minutos): ver en YouTube" width="480"></a>
+</p>
 
-Satoru es un emulador de Game Boy y Game Boy Color para Game Boy Advance, versión 1.01. El objetivo
-es una alta compatibilidad sin hacer más lenta la GBA: cada cambio se mide en tiempo de CPU. La salida
-perfecta al píxel no es un objetivo.
+## Inicio rápido
 
-## Funciones
+1. **Descarga** el build para tu cartucho desde la [última versión](https://github.com/Excalica/Satoru/releases/latest):
 
-### De dónde vienen las funciones
-Satoru se basa en MiGoomba (Michele Primavera), un fork de Jagoomba Color
-(Jaga), que es un fork de Goomba Color (Dwedit), surgido de Goomba (FluBBa). El núcleo del emulador (CPU,
-memoria, gráficos, sonido, soporte de GBC y SGB, menú, estados guardados) viene de Goomba y Goomba Color. Las
-funciones siguientes vienen de los proyectos intermedios; no se escribieron para Satoru:
+   | Archivo | Para |
+   |---|---|
+   | `satoru_v1.01.gba` | todos los flashcarts |
+   | `satoru_v1.01_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.01_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v1.01_ezode.gba` | EZ-Flash Omega Definitive Edition (vibración a través del cartucho) |
+   | `satoru_v1.01_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
+   | `satoru_v1.01_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila |
+   | `satoru_v1.01_superchis.gba` | SuperChis / SuperCard (SuperFW), build de prueba |
+
+2. **Añade tu juego.** Satoru-Multi-Patcher (Windows, Linux, macOS; en las descargas de la versión) crea la
+   ROM jugable, también con varios juegos y un menú de selección. O añade el juego tú mismo:
+   `copy /b satoru.gba + game.gbc game.gba` (Windows) o `cat satoru.gba game.gbc > game.gba`.
+3. **Juega.** Select+L abre el menú (primero mantén L, así el juego no ve Select).
+
+## Lo más destacado
+
+- **Pantalla completa** en tres formatos (240x160, 4:3, 10:9), con doble búfer, dibujando solo las líneas que cambiaron.
+- **Colores automáticos** para juegos de Game Boy, elegidos por juego como en un Super Game Boy; todas las paletas SGB,
+  las paletas de juegos de la GBC y tres propias con un editor.
+- **Super Game Boy**: bordes y áreas de color; un borde de Satoru para los juegos que no tienen uno.
+- **Las partidas sobreviven al apagado**: la RAM del cartucho se escribe directamente en la SRAM de la GBA; estados guardados;
+  las partidas pasan a y desde otros emuladores y flashcarts.
+- **Relojes**: reloj MBC3 completo (Pokémon Oro, Plata, Cristal), HuC-3 y TAMA5, con un menú de reloj.
+- **Cartuchos especiales**: MBC6, juegos de inclinación MBC7 (Kirby Tilt 'n' Tumble), multicartuchos de Sachen, vibración.
+- **Bucles de espera reconocidos** y saltados, así que muchos juegos van a velocidad completa en la GBA.
+- **Menú** con casillas, cinco idiomas (English, Deutsch, Español, Français, Italiano) y diez diseños.
+
+## Controles y menú
+
+| Botones en un juego | |
+|---|---|
+| Select+L | abre el menú (B lo cierra) |
+| R+Select / R+Start | guardado rápido / carga rápida |
+| L+Izquierda | siguiente modo de pantalla (Normal, Completa, Completa 4:3, Completa 10:9) |
+| L+Start | velocidad: normal, sin límite de fotogramas, cámara lenta |
+
+Mientras solo L o solo R estén pulsados, el juego no ve Select ni Start; mientras L esté pulsado, no ve Izquierda.
+
+El menú principal son dos páginas de casillas: Izquierda/Derecha y Arriba/Abajo se mueven, A abre una casilla. En las
+listas detrás de ellas, A o Derecha pasan un ajuste al siguiente valor, Izquierda al anterior. Los ajustes se guardan en
+la partida. La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ellos.
+
+<details>
+<summary><b>Todas las entradas del menú</b> (casillas, Imagen, Opcion, Rapidez)</summary>
+
+<p align="center">
+  <img src="docs/satoru_display.png" alt="Menú Pantalla de Satoru en inglés y alemán" width="640">
+</p>
+
+| Casilla | Función |
+|---|---|
+| Guardar, Cargar | estados guardados (varios por juego, en el guardado de la GBA) |
+| Imagen | pantalla, colores y paletas, ver abajo |
+| Paleta | la lista de paletas, abierta directamente |
+| Botones | disparo automático para A y B (siempre o solo manteniendo R), intercambiar A y B |
+| Opcion | otros ajustes, ver abajo |
+| Rapidez | trucos de velocidad, ver abajo |
+| Idioma | English, Deutsch, Espanol, Francais, Italiano |
+| SRAM | las partidas del guardado de la GBA; Select borra una |
+| Reloj | solo juegos con reloj (MBC3, HuC-3, TAMA5): cambiarlo campo a campo, tomar el reloj del cartucho GBA, +1 hora/día/semana, poner a 0; nada llega al juego antes de *Guardar*; *Usar reloj del GBA: SI / NO* |
+| Dormir | modo de reposo de la GBA; Start+Select la despierta (no en consolas con pantalla IPS o modificación de LED: puede que los botones no las despierten) |
+| Reset | reinicia el juego (con varios juegos: vuelve a la selección) |
+| Salir | vuelve al menú del flashcart en los cartuchos que lo admiten; si no, Satoru arranca de nuevo |
+| Credito | las personas y proyectos en los que se basa Satoru |
+
+| Imagen | Función |
+|---|---|
+| Paleta | para juegos de Game Boy: automática, o elegida a mano y guardada por juego; Izquierda/Derecha pasan de página; *Propia 1-3* son tuyas (A las edita: fondo, sprites 1, sprites 2, cuatro colores cada uno) |
+| Gamma | brillo de los colores |
+| Colores GBC: GBA / LCD GBC | vivos, o como los muestra la pantalla de la GBC |
+| Imagen: Normal / Completa / Completa 4:3 / Completa 10:9 | 160x144, 240x160, 213x160 o 177x160 |
+| Completa, fps: Auto / 60 / 30 / 20 / 15 | cada cuánto dibuja un fotograma la pantalla completa; Auto: uno de cada 2, uno de cada 4 cuando el juego se retrasa |
+| Completa, pal./linea: SI / NO | paletas que cambian de una línea a otra, también en pantalla completa (imágenes de alto color) |
+| Paleta SGB num.: 0-3 | solo juegos SGB: 1-3 ponen la paleta SGB 1-3 en lugar de la paleta 0 |
+| Diseno | los colores del menú: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic |
+
+| Opcion | Función |
+|---|---|
+| VSync: SI / NO / LENTO | esperar a la imagen de la GBA, ir sin freno o cámara lenta |
+| Medidor FPS | fotogramas por segundo en pantalla |
+| Autosuspension: 5min / 10min / 30min / NO | reposo tras ese tiempo sin pulsar nada (por defecto NO; déjalo en NO con pantalla IPS o modificación de LED) |
+| Cambiar A-B | A y B intercambiados |
+| Cargar estado auto | cargar el último estado guardado al iniciar el juego |
+| Game Boy: GB / SGB antes de GBC / GBC antes de SGB / GBC+SGB | *GB*: todos los juegos funcionan como Game Boy normal; las demás opciones eligen para juegos que admiten varios |
+| Borde SGB auto | mostrar el borde de Super Game Boy del juego |
+| Identificar como GBA | decir a los juegos de GBC que corren en una GBA (algunos añaden funciones o ajustan los colores) |
+| Borde Satoru: SI / NO | un borde con el logotipo de Satoru para los juegos sin borde SGB (pantalla normal) |
+
+| Rapidez | Función |
+|---|---|
+| Doble velocidad: Completa / Media | *Media*: los juegos de GBC a doble velocidad reciben solo la mitad del tiempo de CPU (menos tiempo de GBA, el juego puede ir más lento) |
+| Hack lineas LCD: NO / Bajo / Medio / Alto | un bucle que consulta LY termina la línea al instante; las lecturas de STAT adelantan el tiempo. Menos exacto; se fija por juego en cada arranque, no se guarda |
+| EWRAM (no Micro/DS): Normal / Rapida | RAM de trabajo de la GBA con 1 ciclo de espera en vez de 2 (unos % más rápido); falla en GB Micro, DS y DS Lite; no se guarda |
+| Acceso ROM: Normal / Rapida | ciclos de espera más rápidos para el cartucho (2-10 % más rápido); *Rapida* desde el inicio en cartuchos que superan una prueba de lectura; no se guarda |
+
+<p align="center">
+  <img src="docs/satoru_designs.png" alt="Los diez diseños del menú de Satoru" width="800">
+</p>
+
+<p align="center">
+  <img src="docs/satoru_languages.png" alt="Menú de Satoru en inglés, alemán, español, francés e italiano" width="720">
+</p>
+
+</details>
+
+## Funciones en detalle
+
+<details>
+<summary><b>Imagen</b></summary>
+
+- **Pantalla completa** (*Completa*, *Completa 4:3*, *Completa 10:9*) se dibuja por software en un mapa de bits, con
+  doble búfer (sin desgarro); solo se vuelven a dibujar las líneas que cambiaron. Velocidad por juego:
+  [satoru-emu.org/es/games](https://satoru-emu.org/es/games/).
+- **Colores automáticos para juegos de Game Boy**, como en un Super Game Boy real: la paleta propia del SGB para el
+  juego (26 títulos, reconocidos por el título de la cabecera, así que todas las versiones y regiones), si no la
+  recomendada por Nintendo Power (21 títulos), si no la paleta de Game Boy Color del juego (solo juegos de Nintendo,
+  como en una GBC), si no la paleta estándar 1-A del SGB. Los juegos con colores SGB propios los envían ellos mismos.
+  Una paleta elegida a mano sustituye a la automática y se guarda para los últimos 8 juegos.
+- **Áreas de color del Super Game Boy** (ATTR_BLK, ATTR_LIN, ATTR_DIV, ATTR_CHR) en fondo, ventana y sprites.
+- Paletas y sprites por línea para juegos DMG y GBC; los sprites alargan el modo 3; las escrituras en las paletas de
+  fondo durante el modo 3 se ignoran, como en el hardware (LEGO Racers). Varias DMA de OAM en un mismo fotograma
+  muestran sus sprites por franjas (Moorhuhn 2).
+
+</details>
+
+<details>
+<summary><b>Guardado</b></summary>
+
+- **Las partidas sobreviven al apagado**: la RAM del cartucho del juego en marcha se escribe directamente en la SRAM
+  de la GBA (siempre hasta 8 KB, 32 KB con 64 KB de SRAM de GBA). Si no, un autoguardado empaqueta la partida en
+  cuanto el juego desactiva la RAM del cartucho tras escribir, como hace Pokémon después de guardar.
+- Todo se guarda en el guardado de la GBA: estados guardados y la RAM de cartucho de cada juego, comprimidos con LZO
+  e identificados por una suma de comprobación de los primeros 16 KB de la ROM.
+
+  | RAM de cartucho del juego | SRAM de GBA de 64 KB | SRAM de GBA de 32 KB |
+  |---|---|---|
+  | hasta 8 KB | escritura directa | escritura directa |
+  | 32 KB | escritura directa, si los estados guardados y las demás partidas caben en los primeros 32 KB | se empaqueta al abrir el menú y con el autoguardado |
+  | 64 KB (MBC30) | modo propio, ver abajo | no compatible |
+
+- **Pokémon Cristal japonés** (MBC30, 64 KB de RAM de cartucho) usa la propia SRAM de 64 KB de la GBA: solo cuando es
+  el único juego de la ROM y no hay otras partidas en la SRAM. No tiene estados guardados, y los ajustes y el
+  reloj configurado solo duran hasta el apagado.
+- **Cartuchos repro sin pila** (`satoru_batteryless_carts.gba`) guardan la SRAM también en la flash ROM del cartucho
+  y la copian de vuelta al encender. Se escribe al abrir o cerrar el menú (A sí, B no), tras un guardado rápido
+  y en Suspender, Reiniciar y Salir, solo si algo cambió. Select+Arriba+B al encender arranca
+  sin la partida.
+- **Transferir partidas** entre Satoru y partidas normales de Game Boy (cartuchos reales, EverDrive GB, emuladores),
+  con el reloj MBC3: la pestaña *Saves* de Satoru-Multi-Patcher, o
+
+      python3 tools/satorusave.py list   SATORU.sav [GAME.gbc ...]
+      python3 tools/satorusave.py export SATORU.sav GAME.gbc GAME.sav
+      python3 tools/satorusave.py import SATORU.sav GAME.gbc GAME.sav [--delete-states]
+
+- **EZ-Flash Omega DE**: guarda en FRAM; espera unos diez segundos después de guardar antes de apagar.
+  **SuperChis / SuperCard**: SuperFW escribe la partida en la tarjeta SD con *Save to SD* o *Direct-Save*.
+- **mGBA** da a los juegos de GBA 32 KB de SRAM. Para 64 KB: Tools -> Game Overrides -> tipo de guardado "SRAM 64kB
+  (bootlegs only)", o `[override.SATR]` `savetype=SRAM512` en `~/.config/mgba/config.ini`.
+
+</details>
+
+<details>
+<summary><b>Relojes, mappers y CPU</b></summary>
+
+- **Reloj MBC3** (Pokémon Oro, Plata, Cristal, hacks como Prism): se puede ajustar y detener, con los acarreos del
+  hardware real, contador de días de 9 bits y bit de desbordamiento; funciona con el tiempo emulado y arranca desde
+  el reloj del cartucho de GBA. Lo que un juego ajusta se conserva en la partida, más el tiempo transcurrido.
+- **HuC-3** y **TAMA5** (Tamagotchi 3) con sus relojes.
+- **Mappers**: MBC1 (modo 1, MBC1M), MBC2 con RAM integrada, MBC3, MBC30, MBC5 (también más de 4 MB), HuC-1,
+  HuC-3, TAMA5, multicartuchos de Sachen (4B-001 a 4B-009, 8-in-1), Digimon 2/4 (Unl).
+- **MBC7** (Kirby Tilt 'n' Tumble, Command Master): acelerómetro y EEPROM. La cruceta inclina la Game Boy,
+  B da un golpe, manteniendo R el juego recibe la cruceta (Command Master: al revés).
+- **MBC6** (Net de Get): dos ventanas de ROM y dos de RAM; su flash se lee vacía.
+- **CPU y temporización**: bug de HALT, EI;DI, despacho de interrupciones según IE, los opcodes ilegales cuelgan la CPU,
+  registros como tras la ROM de arranque de la GBC; interrupción del temporizador en la línea siguiente, DIV sigue
+  contando dentro de la línea; interrupción STAT de HBlank en el HBlank de la línea (barra de estado de Rayman 2);
+  DMA de HBlank con los bancos de su inicio.
+- **Bucles de espera** que consultan LY, STAT, HRAM, el joypad o un HDMA en curso, bucles de retardo y muchas
+  esperas propias de cada juego terminan la línea al instante en vez de ejecutarse instrucción a instrucción.
+
+</details>
+
+## Compatibilidad
+
+**Juegos**: la velocidad y la imagen de Satoru se prueban con toda la colección de Game Boy y Game Boy Color, junto
+al núcleo de Game Boy de mGBA. Los resultados de cada juego, en pantalla normal y completa, están en el sitio web:
+**[satoru-emu.org/es/games](https://satoru-emu.org/es/games/)**.
+
+**ROMs de prueba** ([c-sp/game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms) v7.0, sin interfaz en
+mGBA): **212/916** con v1.01. Blargg cpu_instrs y halt_bug se superan; la mayoría de las demás pruebas necesitan una
+temporización exacta al ciclo dentro de una línea, que Satoru omite en favor de la velocidad.
+
+
+<details>
+<summary>Resultados por colección</summary>
+
+| Colección | superados |
+|---|--:|
+| Blargg | 2/9 |
+| Mooneye | 48/112 |
+| Mooneye (wilbertpol) | 17/116 |
+| GBMicrotest | 138/513 |
+| SameSuite | 3/78 |
+| AGE | 1/47 |
+| Mealybug | 1/35 |
+| acid2 | 0/2 |
+| MBC3 tester | 1/1 |
+| rtc3test | 1/3 |
+
+</details>
+
+### Problemas conocidos
+
+- **Game Boy Camera**: las ROMs de la cámara arrancan, pero hacer y guardar fotos no funciona (128 KB de RAM de
+  cartucho, y la GBA no tiene cámara).
+- **Colores de los sprites** en Le Mans 24 Hours y Chiki Chiki Machine Mou Race distintos de una Game Boy Color
+  (el coche es rojo en vez de naranja): ambos cambian las paletas de sprites línea a línea, Satoru las toma una vez
+  por imagen. Cambiarlo costaría un 2–10 % de velocidad en otros juegos.
+- **Sachen 4 in 1 / 8 in 1** en pantalla completa: los dígitos del reloj en la barra de estado pueden aparecer con 1–2 fotogramas de retraso.
+- **Ajustes**: un juego que parece roto o lento a menudo solo tiene un ajuste distinto del valor por defecto. Revisa
+  *Completa, fps* (Auto), *VSync* (SI, también se cambia con L+Start), *Doble velocidad* (Completa), *Hack lineas
+  LCD* (NO) y *EWRAM* (Normal; Rapida se cuelga en GB Micro y DS).
+- **Hardware real**: todavía no se ha probado todo en todas las consolas y cartuchos. Si aparece un fallo,
+  infórmalo en un [issue de GitHub](https://github.com/Excalica/Satoru/issues).
+
+## Compilación
+
+<details>
+<summary>Mostrar las variantes de compilación, las recopilaciones y las pruebas</summary>
+
+Instala devkitPro con las herramientas de GBA (devkitARM; en Windows la shell MSYS2 de devkitPro), luego `make`:
+genera `satoru.gba` y `satoru.elf` (con símbolos de depuración).
+
+| Comando | Salida | Diferencia con el build estándar |
+|---|---|---|
+| `make` | `satoru.gba` | |
+| `make VARIANT=ezo` | `satoru_ezo.gba` | reloj supuesto; los ajustes se guardan con Reiniciar, no al cerrar el menú ni con Salir |
+| `make VARIANT=ezode` | `satoru_ezode.gba` | reloj supuesto; vibración a través del cartucho |
+| `make VARIANT=everdrive` | `satoru_everdrive.gba` | reloj supuesto |
+| `make VARIANT=rumble` | `satoru_rumble.gba` | vibración también por el pin GPIO 3 |
+| `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | la partida se guarda también en la flash ROM |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | *Acceso ROM* se queda siempre en *Normal* (la memoria de la SuperCard es demasiado lenta) |
+
+`make game.gbc [OUT=name.gba]` crea una ROM jugable, `make game1.gbc game2.gb ...` una recopilación con un
+menú de selección. Cada ROM se rellena o se recorta al tamaño de su cabecera (se reconoce la cabecera de 512 bytes
+de una copiadora); el resultado debe caber en 32 MB.
+
+Todos los builds tienen el título de cabecera `SATORU` y el código de juego `SATR`. `make GAMECODE=XXXX` establece otro
+código; los flashcarts y emuladores pueden elegir el tipo de guardado según él, así que prueba primero tu propio código en tus cartuchos.
+
+**Pruebas**: `tools/gbtest` ejecuta Satoru sin interfaz en libmgba: ROMs de prueba (`runtests.py`), juegos reales frente
+al núcleo de Game Boy de mGBA (`gametests.py`), partidas, relojes y margen de pila. Detalles en
+[tools/gbtest/README.md](tools/gbtest/README.md) y [AGENTS.md](AGENTS.md).
+
+</details>
+
+## Créditos y licencia
+
+Satoru se basa en MiGoomba (Michele Primavera), un fork de Jagoomba Color (Jaga), que es un fork de Goomba Color
+(Dwedit), surgido de Goomba (FluBBa). El núcleo del emulador (CPU, memoria, gráficos, sonido, soporte de GBC y SGB,
+menú, estados guardados) viene de Goomba y Goomba Color. Las funciones siguientes vienen de los proyectos
+intermedios; no se escribieron para Satoru:
+
+<details>
+<summary><b>Lo que viene de MiGoomba, Jagoomba Color y Lesserkuma</b></summary>
 
 - **De MiGoomba (Michele Primavera):**
   - CPU y temporización: JR a través de $FFFF/$0000, el bug de HALT, EI;DI, despacho de interrupciones
@@ -56,7 +328,7 @@ funciones siguientes vienen de los proyectos intermedios; no se escribieron para
   Babel (lecturas de FF4F/FF70), Faceball 2000 (retardo de la interrupción serie) y Super Mario Land DX (RAM
   del cartucho desactivada al inicio), el tipo de Game Boy guardado por juego (NuVanDibe), las versiones para
   EZ-Flash Omega (Sterophonick y EZ-Flash).
-- **Del fork de Goomba Color de Lesserkuma (usado con permiso):** detección y escritura de la flash para
+- **Del fork de Goomba Color de Lesserkuma:** detección y escritura de la flash para
   cartuchos repro sin pila (`make VARIANT=batteryless_carts`).
 
 Además, desde el principio en Satoru: autoguardado, el reloj MBC3 completo (se puede ajustar y detener), DIV
@@ -64,387 +336,21 @@ sigue contando dentro de la línea y escribir en DIV reinicia el paso del tempor
 colores LCD de GBC, la pantalla estirada, el modo de guardado de Pokémon Cristal japonés y la versión para
 EverDrive. Todo lo demás se añadió en Satoru.
 
-### Guardado
-- **Las partidas sobreviven al apagado**: la RAM del cartucho del juego en marcha se escribe directamente
-  en la SRAM de la GBA (siempre hasta 8 KB, 32 KB con 64 KB de SRAM de GBA). Donde eso no es posible
-  (32 KB de RAM de cartucho con 32 KB de SRAM de GBA), un autoguardado empaqueta la partida en cuanto el
-  juego desactiva la RAM del cartucho tras escribir, como hace Pokémon después de guardar.
-- **Pokémon Cristal japonés (MBC30, 64 KB de RAM de cartucho)** tiene su propio modo de guardado: su RAM
-  de cartucho es la propia SRAM de 64 KB de la GBA. Solo cuando es el único juego de la ROM (sin
-  recopilación ni Pogoshell), la SRAM de la GBA es de 64 KB y no contiene partidas de otros juegos. Este
-  juego no tiene estados guardados, y los ajustes y el reloj configurado solo duran hasta el apagado (por
-  eso el reloj salta en cada inicio).
-- **`tools/satorusave.py`** transfiere partidas entre el guardado de GBA de Satoru y partidas normales de
-  Game Boy (cartuchos reales, EverDrive GB, emuladores), incluido el reloj MBC3 en los cartuchos que lo
-  tienen (bloque de 48 bytes en el formato de BGB/VBA-M/mGBA). El programa Satoru-Multi-Patcher hace lo mismo en una
-  ventana (pestaña *Saves*).
-- **Cartuchos repro sin pila**: el build aparte `satoru_batteryless_carts.gba` guarda la SRAM de la GBA
-  también en la flash ROM del cartucho y la copia de vuelta al encender. Escribe al abrir y cerrar el menú
-  (pregunta antes: A sí, B no), tras un guardado rápido y en Suspender, Reiniciar y Salir, cada vez solo si
-  algo cambió. Select+Arriba+B al encender arranca sin la partida. Sin chip flash guarda como el build normal.
-  El código de la flash viene del fork de Goomba Color de Lesserkuma.
-
-### Reloj MBC3 (Pokémon Oro, Plata, Cristal y hacks como Prism)
-- Reloj completo: se puede ajustar y detener, con los acarreos del hardware real, contador de días de 9
-  bits y bit de desbordamiento. Funciona con el tiempo emulado, así que los juegos lo miden con su propio
-  temporizador.
-- Arranca desde el reloj del cartucho de GBA (días desde 2000 como contador de días). Lo que un juego
-  ajusta se conserva en la partida (para los dos últimos juegos) y se restaura en el siguiente inicio,
-  más el tiempo transcurrido.
-
-### Imagen
-- **Áreas de color SGB**: ATTR_BLK, ATTR_LIN, ATTR_DIV y ATTR_CHR; las cuatro paletas SGB se ven en
-  fondo, ventana y sprites.
-- **Pantalla -> Colores GBC: GBA / LCD GBC**: los colores de GBC como los muestra la pantalla de la
-  GBC (menos saturados).
-- **Pantalla -> Imagen: Normal / Completa / Completa 4:3 / Completa 10:9**: *Completa* llena toda la
-  pantalla de la GBA (240x160); *Completa 4:3* ocupa 213x160 en el centro con franjas negras a los lados;
-  *Completa 10:9* tiene la forma de la pantalla de la Game Boy, 177x160, escalada igual en ambas
-  direcciones. En las tres la imagen se dibuja por software en un mapa de bits, con doble búfer (sin
-  desgarro), y solo se vuelven a dibujar las líneas que cambiaron. Velocidad en pantalla completa
-  (Auto, 10.000 fotogramas por juego con un plan de botones fijo, según la carga de la GBA, 58 juegos): 94,9 %
-  de media (v0.30.0: 89,7 %; modo normal 97,8 %), 41 de los 58 en tiempo real (v0.30.0: 28), entre ellos
-  Pokémon Oro, Azul y Cristal, Polished Crystal, Link's Awakening DX, Tetris, Donkey Kong Country, Rayman,
-  Mario Tennis y Beach'n Ball. Los más lentos también lo son en modo normal: Alone in the Dark: The New
-  Nightmare 59 %, European Super League 68 %, F-1 World Grand Prix II 69 %.
-- **Pantalla -> Completa, fps: Auto / 60 / 30 / 20 / 15**: cada cuánto dibuja un fotograma la pantalla
-  completa. Auto dibuja uno de cada 2 mientras el juego va a tiempo y uno de cada 4 cuando se retrasa. Menos
-  fotogramas dejan más tiempo al juego (Pokémon Oro jugando: 67 % a 60, 88 % a 30, 92 % a 20, 93 % a 15 y
-  con Auto; modo normal 98 %).
-- **Pantalla -> Completa, pal./linea: SI / NO** (activado por defecto):
-  paletas de fondo que cambian de una línea a otra también en pantalla completa, como en el modo normal
-  (imágenes de alto color como los logos de LEGO Racers, la intro de Mickey's Racing Adventure, las
-  escenas de Croc 2). Desactivado: como mucho dos juegos de paletas por imagen.
-- **Colores automáticos para juegos de Game Boy**, elegidos por juego como en un Super Game Boy real: la
-  paleta propia del SGB para el juego (26 títulos como Tetris 3-A o Link's Awakening 1-E, reconocidos por
-  el título de la cabecera, así que todas las versiones y regiones), si no la recomendada por Nintendo
-  Power (21 títulos), si no la paleta de Game Boy Color del juego (solo juegos de Nintendo, como en una
-  GBC), si no la paleta estándar 1-A del SGB. Ningún juego arranca en escala de grises. Los juegos con
-  colores SGB propios los envían ellos mismos.
-- **Pantalla -> Paleta**: todas las paletas (p. ej. Pea Soup, escala de grises, los 32 sets SGB 1-A a 4-H,
-  las paletas de juegos de GBC) en páginas; Izquierda/Derecha pasa de página, B vuelve a la paleta de antes. La elección sustituye a la
-  automática y se guarda para ese juego en la partida (para los últimos 8 juegos elegidos a mano); elegir de
-  nuevo la automática la elimina.
-- **Paletas propias**: las tres últimas entradas de la lista, *Propia 1-3*, son tuyas. A abre un editor con
-  los colores del fondo, los sprites 1 y los sprites 2 (cuatro de cada): elige un color con la cruceta, A lo
-  edita (Izquierda/Derecha: rojo, verde, azul; Arriba/Abajo: 0-31, se repite al mantener), y el juego de
-  detrás muestra el resultado. Una nueva empieza como copia de la paleta mostrada antes; cada cambio se
-  guarda en la partida.
-- Las escrituras en las paletas de fondo mientras se dibuja una línea (modo 3) se ignoran, como en el
-  hardware (colores de las carreras de LEGO Racers).
-- Paletas por línea para juegos DMG y GBC, sprites por línea, los sprites alargan el modo 3.
-- Varias DMA de OAM en un mismo fotograma muestran sus sprites por franjas, cada una en las líneas para las
-  que se cargó (Moorhuhn 2 carga sus sprites tres veces por fotograma).
-
-### Menú
-El menú se abre con Select+L (primero mantén L, así el juego no ve Select); B lo cierra. El juego se funde a negro detrás de él.
-El menú principal son dos páginas de casillas, cada una un dibujo con su nombre debajo: Izquierda/Derecha pasan de casilla en casilla y
-a la otra página, Arriba/Abajo cambian de fila, A abre una casilla. Los menús detrás de las casillas son listas: Arriba/Abajo eligen
-una entrada; A o Derecha pasan un ajuste a su siguiente valor, Izquierda al anterior; el texto tiene fondo negro para que se lea bien.
-En Pantalla el juego aparece durante 2 segundos tras cada cambio (paleta, gamma, colores) para mostrar el resultado; en el editor
-de paletas propias el juego sigue en pantalla, con los colores junto a su imagen. La casilla **Credito** nombra a las personas
-y proyectos en los que se basa Satoru.
-
-**Botones en un juego:** Select+L abre el menú; L+Izquierda pasa al siguiente modo de pantalla (Normal,
-Completa, Completa 4:3, Completa 10:9) al instante; R+Select hace un guardado rápido y R+Start lo carga; L+Start cambia
-la velocidad (normal, sin límite de fotogramas, cámara lenta). Mientras solo L o solo R estén pulsados, el
-juego no ve Select ni Start, y mientras L esté pulsado no ve Izquierda.
-
-**Idiomas:** English (inglés), Deutsch (alemán), Espanol, Francais (francés) e Italiano. Selecciona la
-casilla *Lang* (el globo) y pulsa A para pasar al siguiente idioma. La elección se
-guarda en la partida y se aplica a los nombres de las casillas, a los menús Pantalla, Opciones, Trucos de velocidad
-y Botones con sus valores y a las pantallas de estados guardados y SRAM. Los nombres de las paletas no cambian.
-La fuente del menú no tiene diéresis ni acentos, así que se escriben sin ellos.
-
-<p align="center">
-  <img src="docs/satoru_languages.png" alt="Menú de Satoru en inglés, alemán, español, francés e italiano" width="720">
-</p>
-
-### Entradas del menú
-
-| Casilla del menú principal | Función |
-|---|---|
-| Guardar / Cargar | estados guardados (varios por juego, en el guardado de la GBA) |
-| Imagen | menú *Pantalla*, ver abajo |
-| Paleta | la lista de paletas de Pantalla, abierta directamente |
-| Botones | *Turbo B / Turbo A: NO / SI / con R*: disparo automático del botón; *con R*: solo mientras se mantiene R; *Cambiar A-B*: A y B intercambiados |
-| Opcion | menú *Opciones*, ver abajo |
-| Rapidez | menú *Trucos de velocidad*, ver abajo |
-| Idioma | English, Deutsch, Espanol, Francais, Italiano |
-| SRAM | las partidas del guardado de la GBA; SELECT borra una |
-| Dormir | modo de reposo de la GBA; Start+Select la despierta. En consolas con pantalla IPS o modificación de LED puede que los botones no la despierten: ahí no uses Dormir y deja Autosuspension en NO |
-| Reset | reinicia el juego (con varios juegos: vuelve a la selección) |
-| Salir | reinicia la GBA y sale de Satoru: vuelve al menú del flashcart en los cartuchos que lo admiten; si no, Satoru arranca de nuevo |
-| Credito | las personas y proyectos en los que se basa Satoru |
-| Reloj | solo juegos con reloj (MBC3, HuC-3, TAMA5): el reloj del juego; cambiarlo campo a campo, tomar el reloj del cartucho GBA, +1 hora/día/semana, poner a 0, guardar (nada llega al juego antes de *Guardar*); *Usar reloj del GBA: SÍ / NO* |
-
-| Pantalla | Función |
-|---|---|
-| Paleta | paleta para juegos de Game Boy (automática, o elegida a mano y guardada por juego; páginas: Izquierda/Derecha; *Propia 1-3*: paletas propias, A las edita) |
-| Gamma | brillo de los colores |
-| Colores GBC: GBA / LCD GBC | vivos, o como los muestra la pantalla de la GBC |
-| Imagen: Normal / Completa / Completa 4:3 / Completa 10:9 | 160x144, 240x160, 213x160 o 177x160 (ver Imagen arriba) |
-| Completa, fps: Auto / 60 / 30 / 20 / 15 | cada cuánto dibuja un fotograma la pantalla completa |
-| Completa, pal./linea: SI / NO | paletas por línea en pantalla completa |
-| Paleta SGB num.: 0-3 | solo juegos SGB: 1-3 ponen la paleta SGB 1-3 en lugar de la paleta 0 (0: la que pone el juego) |
-| Diseno | los colores del menú: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic (Arriba/Abajo muestran uno al instante, A lo conserva, B vuelve atrás) |
-
-| Opciones | Función |
-|---|---|
-| VSync: SI / NO / LENTO | esperar a la imagen de la GBA, ir sin freno o cámara lenta |
-| Medidor FPS | fotogramas por segundo en pantalla |
-| Autosuspension: 5min / 10min / 30min / NO | reposo tras ese tiempo sin pulsar nada (por defecto NO; déjalo en NO en consolas con pantalla IPS o modificación de LED) |
-| Cambiar A-B | A y B intercambiados |
-| Cargar estado auto | cargar el último estado guardado al iniciar el juego |
-| Game Boy: GB / SGB antes de GBC / GBC antes de SGB / GBC+SGB | *GB*: todos los juegos funcionan como Game Boy normal, también los de GBC; las demás opciones eligen para juegos que admiten varios |
-| Borde SGB auto | mostrar el borde de Super Game Boy del juego |
-| Identificar como GBA | decir a los juegos de GBC que corren en una GBA (algunos añaden funciones o ajustan los colores) |
-| Borde Satoru: SÍ / NO | un borde con el logotipo de Satoru alrededor de la imagen de los juegos sin borde SGB propio (pantalla normal; NO de fábrica) |
-
-| Trucos de velocidad | Función |
-|---|---|
-| Doble velocidad: Completa / Media | *Completa*: los juegos de GBC a doble velocidad reciben tiempo de CPU doble; *Media*: solo sus temporizadores van al doble (menos tiempo de GBA, el juego puede ir más lento) |
-| Hack lineas LCD: NO / Bajo / Medio / Alto | Bajo/Medio/Alto: un bucle que consulta LY con `cp n` termina la línea al instante; cada lectura de STAT adelanta el tiempo 0, 32 o 240 puntos. Los bucles de espera terminan antes, menos exacto. Se fija por juego en cada arranque (algunos juegos lo reciben automáticamente), no se guarda |
-| EWRAM (no Micro/DS): Normal / Rapida | RAM de trabajo de la GBA con 1 ciclo de espera en vez de 2 (unos % más rápido); falla en GB Micro, DS y DS Lite; no se guarda |
-| Acceso ROM: Normal / Rapida | ROM del cartucho con los ciclos de espera que usan los juegos (3 y 1, búfer de prefetch activado) en vez de los 4 y 2 del arranque: 2-10 % más rápido. *Rapida* desde el inicio en cartuchos que superan una prueba de lectura al encender; los cartuchos demasiado lentos (SuperCard) se quedan en *Normal*; no se guarda |
-
-<p align="center">
-  <img src="docs/satoru_display.png" alt="Menú Pantalla de Satoru en inglés y alemán" width="640">
-</p>
-
-Los diez diseños del menú de Pantalla -> Diseño (el menú principal en cada uno):
-
-<p align="center">
-  <img src="docs/satoru_designs.png" alt="Los diez diseños del menú de Satoru: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic" width="800">
-</p>
-
-### CPU, temporizadores y mappers
-- JR a través de $FFFF/$0000, bug de HALT, EI;DI, despacho de interrupciones según IE, valores iniciales
-  de los registros.
-- Interrupción del temporizador en el siguiente límite de línea; DIV sigue contando dentro de la línea, y
-  una escritura en DIV reinicia el tick del temporizador.
-- Interrupción STAT de HBlank en el HBlank de la línea, como en el hardware (barra de estado de
-  Rayman 2, Pokémon Cristal, Croc).
-- Los trucos de velocidad saltan la espera en bucles que consultan LY (también `cp n / jr z`, `jp cc` de
-  vuelta a la lectura, `ld a,(ff00+c)` y bucles que comprueban un indicador o el modo 3 de STAT antes de LY:
-  Winnie the Pooh, Tarzan, Antz, Alone in the Dark), STAT (también con `ld a,(ff00+c)`, `and (hl)` y `and 3
-  / cp 3`: Mickey's Racing Adventure, Fish Files, The New Addams Family) o un HDMA en curso (`and $7F`, `cp
-  $FF`, `rlca`: LEGO Racers, Supreme Snowboarding, Donkey Kong Country).
-- DMA de HBlank: un bloque se transfiere en el HBlank de su línea cuando el juego lee FF55 allí, y durante
-  el VBlank la transferencia se detiene (colores de Extreme Ghostbusters, A Bug's Life).
-- Interrupción STAT solo en flanco ascendente: ninguna interrupción de modo 2 en la línea siguiente a una
-  coincidencia LY=LYC (Montezuma's Return).
-- MBC1 modo 1 y MBC1M, MBC2 con RAM integrada, HuC-1, HuC-3 con reloj, reloj MBC3, MBC30; el MBC5 arranca
-  con el banco de ROM 1 (Fort Boyard).
-- MBC7 (Kirby Tilt 'n' Tumble, Command Master): acelerómetro y guardado en EEPROM. La cruceta inclina la
-  Game Boy (poco a poco, como el sensor) y B da un golpe (Kirby salta); manteniendo R el juego recibe la
-  cruceta (Kirby mira por el nivel). En Command Master es al revés: la cruceta va al juego y R + cruceta
-  inclina.
-- MBC6 (Net de Get - Minigame @ 100): dos ventanas de ROM y dos de RAM; su flash (minijuegos descargados)
-  se lee vacía.
-- TAMA5 (Tamagotchi 3) con reloj: se guarda en la partida y al encender se pone al día con el reloj del
-  cartucho GBA, si lo tiene.
-- Multicartuchos de Sachen (4-in-1 4B-001 a 4B-009, 8-in-1): su cabecera cifrada y el logo de arranque
-  que comprueban.
-
-## Compatibilidad
-
-Colección de ROMs de prueba [c-sp/game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms) v7.0,
-ejecutada sin interfaz en mGBA (`tools/gbtest/runtests.py`):
-
-| Colección | superadas |
-|---|---|
-| Blargg | 2/9 |
-| Mooneye Test Suite | 48/112 |
-| Mooneye (wilbertpol) | 17/116 |
-| GBMicrotest | 138/513 |
-| SameSuite | 3/78 |
-| AGE | 1/47 |
-| Mealybug Tearoom | 1/35 |
-| cgb-acid2 / dmg-acid2 | 0/2 |
-| MBC3 tester | 1/1 |
-| rtc3test (reloj MBC3) | 1/3 |
-| **Total** | **212/916** |
-
-Medido con v1.01 (212/916). v0.12a a v0.9-rc1: 206/916; desde entonces también pasan intr_timing (Mooneye y wilbertpol), ei_delay_halt (SameSuite) y ei-halt (AGE) (v0.91-rc1 y v0.99-rc1: 210/916), desde v0.99-rc1 halt_bug (Blargg) (v1.0: 211/916) y desde v1.0 div_write_trigger (SameSuite).
-
-Blargg cpu_instrs y halt_bug se superan. La mayoría de las demás pruebas necesitan una temporización exacta al ciclo
-dentro de una línea, que Satoru no emula en favor de la velocidad. En rtc3test se superan todas las
-comprobaciones lógicas; el tic mide un segundo como 992,5 ms
-(v1.0: 985,3 ms) porque los temporizadores se actualizan una vez por línea.
-
-**Juegos**: 224 juegos de Game Boy y Game Boy Color (también hacks como Pokémon Prism) se ejecutaron 10.000
-fotogramas cada uno en modo normal y en pantalla completa con un plan de botones fijo, junto al núcleo de
-Game Boy de mGBA. Ninguno se cuelga. Velocidad en modo normal: 94 % de media, 153 juegos al 95 % o más, 23
-por debajo del 80 %; en pantalla completa, 81 % de media. Los más lentos son juegos hi-colour: The Fish
-Files 57 %, Deadly Skies 57 %, The New Addams Family 60 %, Alone in the Dark: The New Nightmare 67 %.
-Pokémon Polished Crystal recorrió 83 escenarios de hasta 60.000 fotogramas (unas 21 horas de juego por
-modo): 98 % de media en modo normal, 89 % en pantalla completa; las partidas que guardó cargan en mGBA.
-
-### No compatible
-
-- **Game Boy Camera / Pocket Camera** (tipo de cartucho $FC): la cámara guarda sus 30 fotos en 128 KB de RAM
-  del cartucho, cuatro veces lo que Satoru tiene para la RAM del cartucho, y la GBA no tiene cámara. Las tres
-  ROMs de la cámara arrancan (su velocidad en la lista de arriba está medida), pero hacer y guardar fotos no
-  funciona.
-
-### Problemas conocidos: cuidado con los ajustes incorrectos
-
-Algunos ajustes del menú cambian precisión o velocidad por otra cosa. Mal puestos, un juego parece roto o
-lento aunque Satoru lo ejecuta bien con los valores por defecto:
-
-- **Completa, fps: 60 o 30** (por defecto *Auto*): la pantalla completa dibuja entonces cada imagen o una de
-  cada 2 por software. Los juegos con mucho desplazamiento van mucho más lentos: Pokémon Prism al caminar va
-  a un 75 % con 60 y al 97 % con Auto. Deja *Auto* mientras un juego no sea lo bastante rápido.
-- **VSync: NO** (también con **L+Start**): el juego va tan rápido como puede, normalmente demasiado. *LENTO*
-  reduce la velocidad a la mitad. L+Start otra vez, o *SI* en el menú.
-- **Doble velocidad: Media**: los juegos GBC en doble velocidad reciben solo la mitad del tiempo de CPU y
-  pueden ir más lentos.
-- **Hack lineas LCD: Bajo/Medio/Alto**: los bucles de espera terminan antes, menos exacto. Solo para juegos
-  que lo necesitan.
-- **EWRAM: Rapida**: se cuelga en GB Micro, DS y DS Lite.
-
-Si un juego se comporta de forma extraña, compara primero estos ajustes con los valores por defecto.
-
-### Diferencias conocidas: colores de los sprites
-
-- **Le Mans 24 Hours** y **Chiki Chiki Machine Mou Race**: algunos sprites se ven con otros colores que en
-  una Game Boy Color (en Le Mans el coche es rojo en vez de naranja). Ambos juegos cambian las paletas de
-  sprites línea a línea; Satoru las toma una vez por imagen. Por ahora solo puede cambiarse a costa de la
-  velocidad de otros juegos (medido: 2–10 % más carga, p. ej. Keep the Balance, Vegas Games, Driver).
-
-### Aún sin probar en hardware real: se agradecen comentarios
-
-Estas partes funcionan en las pruebas con emulador, pero nadie las ha probado todavía en una GBA:
-
-- **Multiboot** (el mosaico MBoot del menú: Satoru y el juego enviados a una segunda GBA por cable link)
-  con el nuevo menú de mosaicos.
-- **Guardado batteryless** (`satoru_batteryless_carts.gba`): la escritura de la partida en la ROM flash del cartucho.
-
-Si pruebas alguna de ellas, dinos por favor en un
-[issue de GitHub](https://github.com/Excalica/Satoru/issues) si funciona, con tu consola y tu cartucho.
-
-## Compilación
-
-- Instala devkitPro con las herramientas de GBA (devkitARM); en Windows usa la shell MSYS2 de devkitPro.
-- `make` en este directorio genera `satoru.gba` (el emulador) y `satoru.elf` (con símbolos de depuración).
-
-| Comando | Salida | Para | Diferencia |
-|---|---|---|---|
-| `make` | `satoru.gba` | todos los cartuchos | |
-| `make VARIANT=ezo` | `satoru_ezo.gba` | EZ-Flash Omega | reloj supuesto en vez de detectado; los ajustes no se guardan al cerrar el menú ni con Salir (Reiniciar sí los guarda) |
-| `make VARIANT=ezode` | `satoru_ezode.gba` | EZ-Flash Omega Definitive Edition | reloj supuesto; vibración a través del cartucho |
-| `make VARIANT=everdrive` | `satoru_everdrive.gba` | EverDrive GBA | reloj supuesto |
-| `make VARIANT=rumble` | `satoru_rumble.gba` | cartuchos con vibración por GPIO | vibración también por el pin GPIO 3 |
-| `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila | la partida se guarda también en la flash ROM (ver Guardado); solo este build tiene ese código |
-| `make VARIANT=superchis` | `satoru_superchis.gba` | SuperChis / SuperCard con SuperFW | **build de prueba**: como el build estándar (reloj detectado), pero *Acceso ROM* se queda siempre en *Normal*: la memoria de la SuperCard es demasiado lenta para los ciclos de espera rápidos |
-
-La cabecera de la ROM tiene el título `SATORU` y, en todos los builds, el código de juego `SATR` (hasta
-v0.9-rc1: `GMBC`, el código de Goomba Color, y `RTCX` en el build EverDrive).
-
-`make GAMECODE=XXXX` establece otro código de juego (4 caracteres; la salida se llama entonces
-`satoru_XXXX.gba`). Los flashcarts y emuladores pueden elegir el tipo de guardado según el código de
-juego, y la ROM no tiene otro marcador de tipo de guardado por el que reconocerlo. Así que prueba primero
-tu propio código en tus propios cartuchos (guardar, apagar, encender; también un juego con 32 KB de RAM de
-cartucho y Pokémon Cristal japonés) y elige un código que no use ningún juego comercial de GBA.
-
-### Crear una ROM jugable
-
-Una ROM jugable es el emulador con una ROM de Game Boy añadida al final:
-
-    cat satoru.gba game.gbc > game.gba
-
-En Windows: `copy /b satoru.gba + game.gbc game.gba`.
-
-Sin línea de comandos: Satoru-Multi-Patcher, el programa que se llamaba ROM builder (Windows con ventana, Linux y macOS; en las descargas de cada
-versión) crea la ROM, también con varios juegos y nombres con espacios. También parchea ROMs (IPS, EBP, BPS, UPS, xdelta, BDF, APS, RUP, PPF, Star Rod; un segundo parche encima, p. ej. la
-traducción de un hack) y convierte partidas entre Satoru y otros emuladores, flash carts y lectores de cartuchos.
-Detalles: [tools/multipatcher/README.md](tools/multipatcher/README.md).
-
-`make` también lo hace, incluso para varios juegos con un menú de selección:
-
-    make path/to/game.gbc [OUT=name.gba]                # -> game.gba
-    make game1.gbc game2.gb game3.gbc [OUT=name.gba]    # -> compilation.gba
-
-Una ROM con la cabecera de 512 bytes de una copiadora delante se reconoce y arranca como sin ella
-(también cuando la carga el menú de un cartucho flash). Cada ROM se rellena o se recorta al tamaño de su cabecera; el resultado debe caber en 32 MB. Renombra
-antes los archivos con espacios en el nombre.
-
-## Partidas
-
-Satoru guarda todo en el guardado de la GBA (SRAM del flashcart o del emulador): estados guardados y la
-RAM de cartucho de cada juego, comprimidos con LZO e identificados por una suma de comprobación de los primeros 16 KB de la ROM.
-
-| RAM de cartucho del juego | SRAM de GBA de 64 KB | SRAM de GBA de 32 KB |
-|---|---|---|
-| hasta 8 KB | escritura directa | escritura directa |
-| 32 KB | escritura directa, si los estados guardados y las demás partidas caben en los primeros 32 KB | se empaqueta al abrir el menú (Select+L) y con el autoguardado cuando el juego desactiva la RAM del cartucho |
-| 64 KB (MBC30) | modo propio, ver arriba | no compatible |
-
-**SuperChis / SuperCard (SuperFW)**: aún no probado en hardware. SuperFW guarda la partida en la SRAM del
-cartucho y la escribe en la tarjeta SD (como `.sav` de 128 KB) con *Save to SD* en su menú dentro del
-juego o con *Direct-Save*; revisa sus ajustes para que la partida llegue a la tarjeta SD. Se agradecen
-los informes.
-
-**EZ-Flash Omega Definitive Edition**: guarda en FRAM; espera unos diez segundos después de guardar antes
-de apagar.
-
-**mGBA** da a los juegos de GBA 32 KB de SRAM. Para 64 KB: Tools -> Game Overrides -> tipo de guardado
-"SRAM 64kB (bootlegs only)", o en `~/.config/mgba/config.ini` (`[override.GMBC]` para los builds hasta
-v0.9-rc1):
-
-    [override.SATR]
-    savetype=SRAM512
-
-### Transferir partidas
-
-    python3 tools/satorusave.py list   SATORU.sav [GAME.gbc ...]
-    python3 tools/satorusave.py export SATORU.sav GAME.gbc GAME.sav
-    python3 tools/satorusave.py import SATORU.sav GAME.gbc GAME.sav [--delete-states]
-
-La herramienta necesita la ROM del juego y crea `SATORU.sav.bak` al importar (con `--out NUEVO.sav` escribe
-en su lugar un archivo nuevo). En cartuchos con reloj, la exportación escribe también el bloque del reloj y
-la importación lo adopta (`--no-clock` lo desactiva).
-
-Sin Python: la pestaña *Saves* de Satoru-Multi-Patcher hace lo mismo.
-
-## Pruebas
-
-`tools/gbtest` ejecuta Satoru sin interfaz en libmgba (preparación: `tools/gbtest/build.sh`,
-`tools/gbtest/fetch_roms.sh`):
-
-- `runtests.py`: las colecciones de ROMs de prueba; `diffruns.py` compara dos ejecuciones, incluido el
-  tiempo de CPU.
-- `gametests.py`: juegos reales frente a pantallas grabadas y el núcleo de Game Boy de mGBA.
-- `savetest.py`, `satorusave_test.py`, `rtctest.py`, `mbc30test.py`: partidas a través de reinicios,
-  estados guardados y el menú, el reloj MBC3 y el modo MBC30.
-- `testroms/sgbattr/sgbattr.py`: áreas de color SGB frente al núcleo SGB de mGBA.
-- `stackcheck.py`: margen de pila en la IWRAM. `profile.py`: en qué se va el tiempo de CPU.
-
-Detalles en [tools/gbtest/README.md](tools/gbtest/README.md) y [AGENTS.md](AGENTS.md) (en inglés).
-
-## Licencia
-
-Satoru se basa en proyectos anteriores (citados abajo): Goomba, Goomba Color, Jagoomba Color y MiGoomba. Su
-código no tiene licencia: todos los derechos sobre él siguen siendo de sus autores (FluBBa, Dwedit, Jaga y los
-colaboradores de Jagoomba Color, Michele Primavera). Satoru no licencia ese código, y la GPL de abajo no lo
-cubre. Satoru contiene además código de flash del fork de Goomba Color de Lesserkuma (build batteryless),
-usado con permiso; la GPL de abajo tampoco lo cubre.
-
-Los cambios propios de Excalica son Copyright (C) 2026 Excalica. Son software libre: puedes redistribuirlos
-y/o modificarlos según los términos de la GNU General Public License publicada por la Free Software
-Foundation, ya sea la versión 2 de la licencia o (a tu elección) cualquier versión posterior
-(GPL-2.0-or-later). Se distribuyen SIN NINGUNA GARANTÍA; consulta [LICENSE](LICENSE) para más detalles (texto
-original en inglés, el único vinculante).
-
-miniLZO está bajo la GPL (`src/minilzo.107/COPYING`); las demás partes de terceros citadas abajo conservan
-sus propias licencias.
-
----
+</details>
+
+**Licencia.** El código de Goomba, Goomba Color, Jagoomba Color y MiGoomba no tiene licencia: todos los derechos sobre
+él siguen siendo de sus autores (FluBBa, Dwedit, Jaga y los colaboradores de Jagoomba Color, Michele Primavera). Satoru
+no licencia ese código, y la GPL no lo cubre, como tampoco cubre el código de flash del fork de Goomba Color de
+Lesserkuma. Los cambios propios de Excalica son Copyright (C) 2026 Excalica, software libre bajo la
+GNU General Public License versión 2 o (a tu elección) cualquier versión posterior (GPL-2.0-or-later), SIN NINGUNA
+GARANTÍA; consulta [LICENSE](LICENSE) (texto original en inglés, el único vinculante). miniLZO está bajo la GPL
+(`src/minilzo.107/COPYING`); las demás partes de terceros conservan sus propias licencias.
 
 Herramientas utilizadas: Claude Code
 
-Basado en el trabajo de:
+<details>
+<summary><b>Basado en el trabajo de</b></summary>
+
 - **FluBBa** – Goomba, el emulador de Game Boy original para GBA: http://goomba.webpersona.com/
 - **Dwedit** – Goomba Color: https://www.dwedit.org/gba/goombacolor.php
 - **Jaga (EvilJagaGenius)** – Jagoomba Color, fork de Goomba Color (código del 2019-05-04):
@@ -476,3 +382,15 @@ Basado en el trabajo de:
 - **aaaaaa123456789** – rtc3test (prueba del reloj MBC3): https://github.com/aaaaaa123456789/rtc3test
 - **pret** – desensamblados de Pokémon Oro/Plata/Cristal, referencia para el comportamiento del reloj:
   https://github.com/pret/pokecrystal
+
+</details>
+
+## Agradecimientos especiales
+
+Un agradecimiento especial por su colaboración entre bastidores a un equipo muy querido: **Eric**, **Xaver**, **Cori**, **Angos**, **Leon**, **Isabella** y **Chantal**.
+
+<p align="center">
+  <a href="https://buymeacoffee.com/excalica" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="180"></a>
+</p>
+
+<sub>Satoru se desarrolla con ayuda de herramientas de IA bajo la dirección y revisión del desarrollador – véase [uso de IA](AI_USAGE.md#español).</sub>
