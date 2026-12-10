@@ -63,6 +63,12 @@ var sintaxGames = map[string]sintaxGame{
 	"e6ab58d212de83cb18e9eadac4cee5d0f6e4e31f": {"Zhen San Guo Wu Shuang 2 - Shin Sangokumusou 2 (Unl)", 0xD, [4]byte{0xF9, 0x25, 0x37, 0x18}},
 	"97d7e0d05205b02c6cb69e68978a3f0fd2e3fde0": {"Zhi Huan Wang - Shou Bu Qu (Unl)", 0xD, [4]byte{0x5A, 0x40, 0x17, 0x4B}},
 	"9eb0c468d5f898ef7b4d6ff74d7ff497b8c7818d": {"Zhi Zhu Xia III - Dian Ying Ban (Unl)", 0xD, [4]byte{0x4A, 0x47, 0x1C, 0x4B}},
+	// 10.12.: read from their start code in current mGBA (GB_UNL_SINTAX); Kou Dai Yao Guai uses the values
+	// of Shengui Diguo, Spider-Man 3 (E) those of its Chinese version, Jing Ling Wang III $44 for all four (the state the
+	// mapper holds from frame 5 on, read from mGBA; a log of the writes showed only the first)
+	"f9013985d7c40eccfa863e2ba808e64deaa4b384": {"Kou Dai Yao Guai - Bai Jin Ban (Unl)", 5, [4]byte{0xE6, 0x9E, 0x75, 0x67}},
+	"8a6b6a1300db59b86ddf87599cfc8edd2e52e2b0": {"Movie Version - Spider-Man 3 (Unl) (E)", 0xD, [4]byte{0x4A, 0x47, 0x1C, 0x4B}},
+	"8ef6ceb1b7894f43caa5f422d62d6c437f81e56d": {"Jing Ling Wang III (Unl)", 0x0, [4]byte{0x44, 0x44, 0x44, 0x44}},
 }
 
 // The bit orders of the modes mGBA knows (_sintaxReordering): bit i of the bank the cart selects
