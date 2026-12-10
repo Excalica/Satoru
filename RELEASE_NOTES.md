@@ -20,7 +20,7 @@ A maintenance release: a fix from a hardware test, two more kinds of unlicensed 
 - Multi-Patcher: Sintax values for Kou Dai Yao Guai – Bai Jin Ban, Spider-Man 3 (Movie Version, E) and Jing Ling Wang III. Zhen San Guo Wu Shuang 2 and Shu Ma Bao Long – Shui Jing Ban II were in the table already: patched, all five show the same pictures as mGBA.
 
 **Removed**
-- The multiboot code (menu tiles Link and MBoot): it was switched off in every build since the start and could no longer be built. Planned again after v1.2.
+- The multiboot code (menu tiles Link and MBoot): it was switched off in every build since the start and could no longer be built.
 
 **Notes**
 - Test ROMs: 212/916, unchanged.
@@ -621,7 +621,7 @@ Eine Wartungsversion: ein Fehler aus einem Hardwaretest, zwei weitere Arten unli
 - Multi-Patcher: Sintax-Werte für Kou Dai Yao Guai – Bai Jin Ban, Spider-Man 3 (Movie Version, E) und Jing Ling Wang III. Zhen San Guo Wu Shuang 2 und Shu Ma Bao Long – Shui Jing Ban II standen schon in der Tabelle: gepatcht zeigen alle fünf dieselben Bilder wie mGBA.
 
 **Entfernt**
-- Der Multiboot-Code (Menükacheln Link und MBoot): Er war seit Beginn in jedem Build abgeschaltet und ließ sich nicht mehr bauen. Wiedereinbau nach v1.2 geplant.
+- Der Multiboot-Code (Menükacheln Link und MBoot): Er war seit Beginn in jedem Build abgeschaltet und ließ sich nicht mehr bauen.
 
 **Hinweise**
 - Test-ROMs: 212/916, unverändert.
@@ -1222,7 +1222,7 @@ Una versión de mantenimiento: una corrección de una prueba en hardware, dos ti
 - Multi-Patcher: valores Sintax para Kou Dai Yao Guai – Bai Jin Ban, Spider-Man 3 (Movie Version, E) y Jing Ling Wang III. Zhen San Guo Wu Shuang 2 y Shu Ma Bao Long – Shui Jing Ban II ya estaban en la tabla: parcheados, los cinco muestran las mismas imágenes que mGBA.
 
 **Retirado**
-- El código de multiboot (mosaicos Link y MBoot del menú): estaba desactivado en todas las versiones desde el principio y ya no se podía compilar. Previsto de nuevo después de v1.2.
+- El código de multiboot (mosaicos Link y MBoot del menú): estaba desactivado en todas las versiones desde el principio y ya no se podía compilar.
 
 **Notas**
 - ROMs de prueba: 212/916, sin cambios.
@@ -1823,7 +1823,7 @@ Une version de maintenance : une correction issue d'un test sur matériel, deux 
 - Multi-Patcher : valeurs Sintax pour Kou Dai Yao Guai – Bai Jin Ban, Spider-Man 3 (Movie Version, E) et Jing Ling Wang III. Zhen San Guo Wu Shuang 2 et Shu Ma Bao Long – Shui Jing Ban II étaient déjà dans la table : patchés, les cinq affichent les mêmes images que mGBA.
 
 **Retiré**
-- Le code multiboot (tuiles Link et MBoot du menu) : il était désactivé dans toutes les versions depuis le début et ne pouvait plus être compilé. Prévu à nouveau après la v1.2.
+- Le code multiboot (tuiles Link et MBoot du menu) : il était désactivé dans toutes les versions depuis le début et ne pouvait plus être compilé.
 
 **Remarques**
 - ROM de test : 212/916, inchangé.
@@ -2424,7 +2424,7 @@ Una versione di manutenzione: una correzione da un test su hardware, due tipi in
 - Multi-Patcher: valori Sintax per Kou Dai Yao Guai – Bai Jin Ban, Spider-Man 3 (Movie Version, E) e Jing Ling Wang III. Zhen San Guo Wu Shuang 2 e Shu Ma Bao Long – Shui Jing Ban II erano già nella tabella: patchati, tutti e cinque mostrano le stesse immagini di mGBA.
 
 **Rimosso**
-- Il codice multiboot (riquadri Link e MBoot del menu): era disattivato in tutte le versioni fin dall'inizio e non si poteva più compilare. Previsto di nuovo dopo la v1.2.
+- Il codice multiboot (riquadri Link e MBoot del menu): era disattivato in tutte le versioni fin dall'inizio e non si poteva più compilare.
 
 **Note**
 - ROM di test: 212/916, invariato.
