@@ -15,7 +15,8 @@ A maintenance release with fixes found by testing the game collection and the te
 **Fixed**
 - Full screen:
   - NBA Jam 2001 showed no players (sprites the game writes while the picture is drawn); in the game it now also runs a little faster (62.7/63.1 → 64.3/65.1 % of full speed);
-  - the window of Game Boy games took the sprite colours instead of the background colours: Top Rank Tennis' court and crowd came out blue and white, Magnetic Soccer's POW/CATCH panel blue.
+  - the window of Game Boy games took the sprite colours instead of the background colours: Top Rank Tennis' court and crowd came out blue and white, Magnetic Soccer's POW/CATCH panel blue;
+  - The Legend of Zelda: Link's Awakening: Link came apart for two frames when he turned while walking (raising the shield, drawing the sword); the game loads its sprites at the very end of the VBlank, after Link's new tiles.
 - Timer: DIV and TIMA ran 0.65 % fast (SameSuite div_write_trigger now passes; rtc3test measures a second as 992.5 ms instead of 985.3 ms).
 - HBlank DMA: a stopped transfer now reads as stopped in FF55.
 - Super Game Boy: the screen blanking that shows colour 0 showed black (Harvest Moon GB flashed black between screens).
@@ -597,7 +598,8 @@ Eine Wartungsversion mit Fehlerbehebungen aus dem Test der Spielesammlung und de
 **Behoben**
 - Vollbild:
   - NBA Jam 2001 zeigte keine Spieler (Sprites, die das Spiel schreibt, während das Bild gezeichnet wird); im Spiel läuft es jetzt auch etwas schneller (62,7/63,1 → 64,3/65,1 % der vollen Geschwindigkeit);
-  - das Fenster von Game-Boy-Spielen bekam die Sprite-Farben statt der Hintergrundfarben: Platz und Publikum von Top Rank Tennis waren blau und weiß, das POW/CATCH-Feld von Magnetic Soccer blau.
+  - das Fenster von Game-Boy-Spielen bekam die Sprite-Farben statt der Hintergrundfarben: Platz und Publikum von Top Rank Tennis waren blau und weiß, das POW/CATCH-Feld von Magnetic Soccer blau;
+  - The Legend of Zelda: Link's Awakening: Link war zwei Bilder lang zerrissen, wenn er sich beim Laufen drehte (Schild heben, Schwert ziehen); das Spiel lädt seine Sprites erst ganz am Ende der Bildpause, nach Links neuen Bildteilen.
 - Timer: DIV und TIMA liefen 0,65 % zu schnell (SameSuite div_write_trigger besteht jetzt; rtc3test misst eine Sekunde als 992,5 ms statt 985,3 ms).
 - HBlank-DMA: Eine gestoppte Übertragung liest sich in FF55 jetzt als gestoppt.
 - Super Game Boy: Die Bildschirmausblendung, die Farbe 0 zeigt, zeigte Schwarz (Harvest Moon GB blitzte zwischen den Bildschirmen schwarz).
@@ -1179,7 +1181,8 @@ Una versión de mantenimiento con correcciones encontradas al probar la colecci�
 **Corregido**
 - Pantalla completa:
   - NBA Jam 2001 no mostraba a los jugadores (sprites que el juego escribe mientras se dibuja la imagen); en el juego ahora también va algo más rápido (62,7/63,1 → 64,3/65,1 % de la velocidad completa);
-  - la ventana de los juegos de Game Boy tomaba los colores de los sprites en lugar de los del fondo: la pista y el público de Top Rank Tennis salían azules y blancos, el panel POW/CATCH de Magnetic Soccer azul.
+  - la ventana de los juegos de Game Boy tomaba los colores de los sprites en lugar de los del fondo: la pista y el público de Top Rank Tennis salían azules y blancos, el panel POW/CATCH de Magnetic Soccer azul;
+  - The Legend of Zelda: Link's Awakening: Link se partía en dos durante dos fotogramas al girarse mientras caminaba (levantar el escudo, sacar la espada); el juego carga sus sprites al final del VBlank, después de los nuevos tiles de Link.
 - Temporizador: DIV y TIMA iban un 0,65 % demasiado rápido (SameSuite div_write_trigger ahora pasa; rtc3test mide un segundo como 992,5 ms en lugar de 985,3 ms).
 - DMA en HBlank: una transferencia detenida ahora se lee como detenida en FF55.
 - Super Game Boy: el borrado de pantalla que muestra el color 0 mostraba negro (Harvest Moon GB parpadeaba en negro entre pantallas).
@@ -1761,7 +1764,8 @@ Une version de maintenance avec des corrections trouvées en testant la collecti
 **Corrigé**
 - Plein écran :
   - NBA Jam 2001 n'affichait pas les joueurs (sprites que le jeu écrit pendant que l'image est dessinée) ; en jeu, il tourne aussi un peu plus vite (62,7/63,1 → 64,3/65,1 % de la pleine vitesse) ;
-  - la fenêtre des jeux Game Boy prenait les couleurs des sprites au lieu de celles du fond : le court et le public de Top Rank Tennis sortaient bleus et blancs, le panneau POW/CATCH de Magnetic Soccer bleu.
+  - la fenêtre des jeux Game Boy prenait les couleurs des sprites au lieu de celles du fond : le court et le public de Top Rank Tennis sortaient bleus et blancs, le panneau POW/CATCH de Magnetic Soccer bleu ;
+  - The Legend of Zelda: Link's Awakening : Link se coupait en deux pendant deux images quand il se tournait en marchant (lever le bouclier, sortir l'épée) ; le jeu charge ses sprites tout à la fin du VBlank, après les nouvelles tuiles de Link.
 - Timer : DIV et TIMA allaient 0,65 % trop vite (SameSuite div_write_trigger réussit désormais ; rtc3test mesure une seconde à 992,5 ms au lieu de 985,3 ms).
 - DMA HBlank : un transfert arrêté se lit désormais comme arrêté dans FF55.
 - Super Game Boy : l'effacement d'écran qui montre la couleur 0 montrait du noir (Harvest Moon GB clignotait en noir entre les écrans).
@@ -2343,7 +2347,8 @@ Una versione di manutenzione con correzioni trovate testando la collezione di gi
 **Corretto**
 - Schermo intero:
   - NBA Jam 2001 non mostrava i giocatori (sprite che il gioco scrive mentre l'immagine viene disegnata); in gioco ora va anche un po' più veloce (62,7/63,1 → 64,3/65,1 % della velocità piena);
-  - la finestra dei giochi Game Boy prendeva i colori degli sprite invece di quelli dello sfondo: il campo e il pubblico di Top Rank Tennis uscivano blu e bianchi, il pannello POW/CATCH di Magnetic Soccer blu.
+  - la finestra dei giochi Game Boy prendeva i colori degli sprite invece di quelli dello sfondo: il campo e il pubblico di Top Rank Tennis uscivano blu e bianchi, il pannello POW/CATCH di Magnetic Soccer blu;
+  - The Legend of Zelda: Link's Awakening: Link si spezzava in due per due fotogrammi quando si girava camminando (alzare lo scudo, estrarre la spada); il gioco carica i suoi sprite alla fine del VBlank, dopo i nuovi tile di Link.
 - Timer: DIV e TIMA andavano lo 0,65 % troppo veloci (SameSuite div_write_trigger ora passa; rtc3test misura un secondo come 992,5 ms invece di 985,3 ms).
 - DMA in HBlank: un trasferimento fermato ora si legge come fermato in FF55.
 - Super Game Boy: l'oscuramento dello schermo che mostra il colore 0 mostrava il nero (Harvest Moon GB lampeggiava in nero tra le schermate).
