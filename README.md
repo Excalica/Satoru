@@ -298,6 +298,13 @@ although Satoru runs it fine with the defaults:
 
 If a game behaves oddly, first check these settings against the defaults.
 
+### Known differences: sprite colours
+
+- **Le Mans 24 Hours** and **Chiki Chiki Machine Mou Race**: some sprites show in other colours than on a
+  Game Boy Color (in Le Mans the car is red instead of orange). Both games change the sprite palettes line by
+  line; Satoru takes them once per frame. For now this can only be changed at the cost of speed in other
+  games (measured 2–10 % more load, e.g. Keep the Balance, Vegas Games, Driver).
+
 ### Not yet tested on real hardware: feedback welcome
 
 These parts run in the emulator tests, but nobody has tried them on a GBA yet:
