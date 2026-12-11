@@ -893,15 +893,17 @@ static void drawmenu_page(int page, int pages)
 		drawtile(19, col + i, t[i], t[i] >= '0' && t[i] <= '9' && i < n / 2 ? 1 : 0);
 }
 
-//The logo small, top right: 3x5 blocks of its two blues, like the in-game menu's S. Two glyphs
-//that no name on the page uses carry the blocks (rommenu's loadfont() brings them back)
-static void menu_logo(int first, int n)
+//The logo small, top right: 3x5 blocks of its two blues, like the in-game menu's S, and a small
+//chip in front of each name, like the clock menu's (8x8: the page keeps its 14 lines). Three
+//glyphs that no name on the page uses carry them (rommenu's loadfont() brings them back): g[0]
+//and g[1] the logo's blocks, g[2] the chip, all in the font's colours 10 and 11 (the menu
+//design's blues; the highlighted font's are lighter, so the selected line's chip lights up).
+//Returns how many it found: 2 or more the logo, 3 the chips too
+static int menu_glyphs(int first, int n, char *g)
 {
 	static const char cand[] = "#$%[]_@^=<>;:?!*+/";
-	static const u8 shape[15] = { 1,1,1, 1,0,0, 1,1,1, 0,0,2, 2,2,2 };
-	char g[2];
 	int k = 0, i, j, r;
-	for (i = 0; cand[i] && k < 2; i++)
+	for (i = 0; cand[i] && k < 3; i++)
 	{
 		for (j = 0; j < n; j++)
 			if (strchr(getcartname(findrom(first + j)), cand[i]))
@@ -910,14 +912,29 @@ static void menu_logo(int first, int n)
 			g[k++] = cand[i];
 	}
 	if (k < 2)
-		return;
-	for (k = 0; k < 2; k++)
+		return k;
+	for (i = 0; i < 2; i++)
 	{
-		u32 *t = (u32*)FONT_MEM + lookup_character(g[k]) * 8;
+		u32 *t = (u32*)FONT_MEM + lookup_character(g[i]) * 8;
 		for (r = 0; r < 7; r++)
-			t[r] = k ? 0x0BBBBBBB : 0x0AAAAAAA;	//font palette colours 10 and 11
+			t[r] = i ? 0x0BBBBBBB : 0x0AAAAAAA;	//font palette colours 10 and 11
 		t[7] = 0;
 	}
+	if (k == 3)
+	{
+		static const u32 chip[8] = { 0x00AAAAA0, 0x0AAAAAAA, 0x0AAAAAAA, 0x0AAAAAAA,
+			0x0AAAAAAA, 0x0BBBBBBB, 0x00BBBBB0, 0 };	//7x7 as the text, corners cut, the
+							//lowest two rows darker (the clock menu's chips)
+		u32 *t = (u32*)FONT_MEM + lookup_character(g[2]) * 8;
+		for (r = 0; r < 8; r++)
+			t[r] = chip[r];
+	}
+	return k;
+}
+static void menu_logo(const char *g)
+{
+	static const u8 shape[15] = { 1,1,1, 1,0,0, 1,1,1, 0,0,2, 2,2,2 };
+	int i;
 	for (i = 0; i < 15; i++)
 		if (shape[i])
 			drawtile(i / 3, 26 + i % 3, g[shape[i] - 1], 0);
@@ -925,14 +942,15 @@ static void menu_logo(int first, int n)
 
 int drawmenu(int sel)
 {
-	int i, page, pages, first;
-	char title[32];
+	int i, n, page, pages, first, have;
+	char title[32], g[3], line[20];
 
 	if (roms <= 1)
 		return 0;
 	page = sel / ROMS_PAGE;
 	pages = (roms + ROMS_PAGE - 1) / ROMS_PAGE;
 	first = page * ROMS_PAGE;
+	n = roms - first < ROMS_PAGE ? roms - first : ROMS_PAGE;
 	cls(1);
 	move_ui_wait();
 	draw_menu_header();
@@ -940,11 +958,19 @@ int drawmenu(int sel)
 	strncpy(title + 1, LANG->selectrom, 29);
 	title[30] = 0;
 	drawtext(2, title, -2);
-	for (i = 0; i < ROMS_PAGE && first + i < roms; i++)
-		drawtextl(4 + i, getcartname(findrom(first + i)), first + i == sel, 16);
+	have = menu_glyphs(first, n, g);
+	for (i = 0; i < n; i++)
+	{
+		line[0] = have == 3 ? g[2] : ' ';	//the chip, a space, the name
+		line[1] = ' ';
+		strncpy(line + 2, getcartname(findrom(first + i)), 16);
+		line[18] = 0;
+		drawtextl(4 + i, line, first + i == sel, 18);
+	}
 	if (pages > 1)
 		drawmenu_page(page, pages);
-	menu_logo(first, i);
+	if (have >= 2)
+		menu_logo(g);
 	return 0;
 }
 
