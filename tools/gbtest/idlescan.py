@@ -519,6 +519,30 @@ def results(tot, heads, peak, first, block):
     return out
 
 
+# gbref's statedump (mGBA's GBSerializedState) by part
+STATE_PARTS = ((0x0C, 0x10, "clock"), (0x20, 0x48, "CPU"), (0x48, 0xB4, "sound"), (0xB4, 0x154, "video"),
+               (0x154, 0x168, "timer"), (0x168, 0x198, "mapper"), (0x198, 0x1A0, "clock"), (0x1D8, 0x260, "sound"),
+               (0x260, 0x300, "OAM"), (0x300, 0x380, "I/O registers"), (0x380, 0x400, "HRAM"), (0x400, 0x4400, "VRAM"),
+               (0x4400, 0xC400, "WRAM"), (0xC780, 0x11800, "Super Game Boy"))
+
+
+def state_diff(pa, pb):
+    """where two machines (statedump and sram of each, PATH and PATH.sram) differ: "WRAM 3 bytes, CPU 1 byte" """
+    a, b = open(pa, "rb").read(), open(pb, "rb").read()
+    n = Counter()
+    for i in range(min(len(a), len(b))):
+        if a[i] != b[i]:
+            n[next((nm for lo, hi, nm in STATE_PARTS if lo <= i < hi), "other")] += 1
+    sa, sb = open(pa + ".sram", "rb").read(), open(pb + ".sram", "rb").read()
+    k = sum(1 for i in range(min(len(sa), len(sb))) if sa[i] != sb[i]) + abs(len(sa) - len(sb))
+    if k:
+        n["cartridge RAM"] = k
+    for p in (pa, pb, pa + ".sram", pb + ".sram"):
+        os.remove(p)
+    parts = ["%s %d byte%s" % (nm, c, "" if c == 1 else "s") for nm, c in n.most_common()]
+    return ", ".join(parts[:4]) + (" and %d more parts" % (len(parts) - 4) if len(parts) > 4 else "") or "nothing"
+
+
 def verify(r, heads, path, block=600, keys=block_keys, limit=12):
     """The skip test. Each idle or counter loop (the `limit` biggest), in the block where it weighs most: the block is
     run from the machine saved at its start, once as it is and once with gbref's idleskip on that loop (the iterations
@@ -528,7 +552,9 @@ def verify(r, heads, path, block=600, keys=block_keys, limit=12):
     todo = sorted(((h, d) for h, d in heads.items() if d["cls"] != "M"), key=lambda x: -x[1]["ins_share"])[:limit]
     base = {}
 
-    def run(b, skip):
+    def run(b, skip, upto=None, dump=None):
+        """block b from its saved machine (to frame `upto`), with idleskip on the loop `skip`: the hashes every 60 frames;
+        dump: the machine at the end to that path (and path.sram)"""
         name, ev = keys(b, block)
         marks = sorted(set([f for f, _ in ev] + list(range(0, block + 1, 60))))
         kd = {}
@@ -539,22 +565,37 @@ def verify(r, heads, path, block=600, keys=block_keys, limit=12):
         r.cmd("idleskip %s" % (skip or "off"))
         hashes = []
         for f0, f1 in zip(marks, marks[1:]):
+            if upto is not None and f1 > upto:
+                break
             if f0 in kd:
                 r.cmd("keys %x" % kd[f0])
             r.cmd("idlescan %d" % (f1 - f0))
             if f1 % 60 == 0:
                 hashes.append(r.cmd("statehash")[0])
+        if dump:
+            r.cmd("statedump %s" % dump)
+            r.cmd("sram %s.sram" % dump)
         r.cmd("idleskip off")
         return hashes
+
+    def where(b, skip_a, skip_b, frame):
+        """the parts of the machine in which two runs of block b differ at `frame`"""
+        run(b, skip_a, frame, path + ".a")
+        run(b, skip_b, frame, path + ".b")
+        return state_diff(path + ".a", path + ".b")
+    replay = {}
     for h, d in todo:
         b = d["peak_block"]
         if b not in base:
             # twice: the block must replay the same from the saved machine, or nothing can be told
             base[b] = run(b, None)
-            if run(b, None) != base[b]:
+            again = run(b, None)
+            if again != base[b]:
+                k = next(i for i in range(len(again)) if again[i] != base[b][i])
+                replay[b] = dict(frame=60 * (k + 1), where=where(b, None, None, 60 * (k + 1)))
                 base[b] = None
         if base[b] is None:
-            d["verify"] = dict(block=b, skipped=0, ran=0, result="not replayable")
+            d["verify"] = dict(block=b, skipped=0, ran=0, result="not replayable", **replay[b])
             continue
         hs = run(b, h)
         r.cmd("idlereport %s" % path)
@@ -564,7 +605,7 @@ def verify(r, heads, path, block=600, keys=block_keys, limit=12):
         bad = [i for i in range(len(hs)) if hs[i] != base[b][i]]
         d["verify"] = dict(block=b, skipped=skipped, ran=ran,
                            result="differs" if bad else "same" if skipped else "nothing skipped",
-                           **({"frame": 60 * (bad[0] + 1)} if bad else {}))
+                           **({"frame": 60 * (bad[0] + 1), "where": where(b, None, h, 60 * (bad[0] + 1))} if bad else {}))
         if bad:
             # not a wait: out of the idle classes
             d["cls_scan"], d["cls"] = d["cls"], "X"
@@ -791,9 +832,11 @@ def summary(results_, out):
                 lines.append("           skip test (block %d): %s" % (v["block"], {
                     "same": "the machine comes out the same over 600 frames with %.0f %% of the loop's iterations not run" % (
                         100 * v["skipped"] / max(v["skipped"] + v["ran"], 1)),
-                    "differs": "THE MACHINE DIFFERS from frame %d on: not a wait (it computes, or has a side effect)" % v.get("frame", 0),
+                    "differs": "THE MACHINE DIFFERS from frame %d on (%s): not a wait (it computes, or has a side effect)" % (
+                        v.get("frame", 0), v.get("where", "?")),
                     "nothing skipped": "nothing to leave out (a HALT in it, or no iteration between two events of the core)",
-                    "not replayable": "not possible (the block does not replay the same from the saved machine)",
+                    "not replayable": "not possible (the block does not replay the same from the saved machine: two runs "
+                                      "differ at frame %d in %s)" % (v.get("frame", 0), v.get("where", "?")),
                 }[v["result"]]))
             if h in sat:
                 s = sat[h]
@@ -822,8 +865,9 @@ def summary(results_, out):
         lines.append("")
         lines.append("failed the skip test (class X): share of the game's instructions, where the machine first differed")
         for sh, name, h, d in xs[:100]:
-            lines.append("  %5.1f %%  %-28s %s  was %s, differs from frame %d of block %d  %s" % (
+            lines.append("  %5.1f %%  %-28s %s  was %s, differs from frame %d of block %d (%s)  %s" % (
                 100 * sh, name[:28], h, d.get("cls_scan"), d["verify"].get("frame", 0), d["verify"]["block"],
+                d["verify"].get("where", "?"),
                 d["code"] if len(d["code"]) <= 90 else d["code"][:90] + " ..."))
     lines.append("")
     lines.append("loop shapes by number of games (class, games, share summed over the games in % of one game's time, an example)")

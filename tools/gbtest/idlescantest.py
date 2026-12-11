@@ -170,6 +170,8 @@ def main():
             ok = ok and d["vec"] == 0x40
         if l == "hv":
             ok = ok and "HALT" in d["kind"]
+        if l == "cm":
+            ok = ok and "WRAM" in d["verify"].get("where", "")     # (its result, [$c030], is what differs)
         v = (d or {}).get("verify", {})
         if l in VERIFY:
             ok = ok and v.get("result") in (VERIFY[l] if isinstance(VERIFY[l], tuple) else (VERIFY[l],))
