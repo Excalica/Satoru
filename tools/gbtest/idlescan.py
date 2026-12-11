@@ -2,11 +2,13 @@
 """Idle loops of Game Boy games, found on the reference core (gbref idlescan), and whether Satoru still runs them.
 
     idlescan.py ROM_OR_DIR... --out DIR [--block 600] [--min-blocks 10] [--max-blocks 30] [--quiet 4] [--jobs N]
-                [--emu satoru.gba --elf satoru.elf [--min-share 1.0]]
+                [--pathfinder pathfinder.json] [--no-verify] [--emu satoru.gba --elf satoru.elf [--min-share 1.0]]
 
 Each game runs from power-on in blocks of --block GB frames: first the gametests start-a script (title screens
 and menus, to frame 2400), then blocks with changing input (walking with A/B taps, hammering A, no input, running
-and jumping, Start, random keys). gbref's idlescan looks at every instruction and notes the loops: loops nest,
+and jumping, Start, random keys). With --pathfinder a game of that list (by SHA-1) runs on the list's model and takes
+its way into the game instead of start-a (no input to frame 1200, the game's own key plan or Start and A in turn to
+frame 4200), so the blocks after it are play, not menus. gbref's idlescan looks at every instruction and notes the loops: loops nest,
 interrupt routines have their own. A game is done when --quiet blocks in a row brought no new loop head worth
 0.2 % of a block's time (the loop heads are saturated) after at least --min-blocks, or after --max-blocks.
 
@@ -295,17 +297,8 @@ INTRO_BLOCKS = 4        # start-a: to frame 2400
 PATTERNS = ("walk", "hammer A", "no input", "run and jump", "Start, then walk", "random keys")
 
 
-def block_keys(b, block=600):
-    """(name, [(frame in the block, keys)]) of block b: the start-a script over the first blocks, then the patterns in turn"""
-    if b < INTRO_BLOCKS:
-        ev = [(0, 0)]
-        for i in range(11):
-            f = 360 + 120 * i - b * block
-            if 0 <= f < block:
-                ev += [(f, 0x08 if i % 3 == 0 else 0x01), (f + 6, 0)]
-        return "start-a", sorted(ev)
-    j = b - INTRO_BLOCKS
-    d = [0x40, 0x10, 0x80, 0x20][(j // len(PATTERNS)) % 4 if j % len(PATTERNS) else (j // len(PATTERNS)) % 4]
+def pattern_keys(j, block=600):
+    """(name, [(frame in the block, keys)]) of the j-th block of play: the patterns in turn"""
     p = j % len(PATTERNS)
     ev = []
     if p == 0:
@@ -341,6 +334,43 @@ def block_keys(b, block=600):
                 m &= ~0x80
             ev.append((k, m))
     return PATTERNS[p], sorted(e for e in ev if e[0] < block)
+
+
+def make_keys(presses, intro_blocks, name):
+    """a game's input: keys(b, block) -> (name, [(frame in the block, keys)]). The way in (presses: [(GB frame, keys, frames
+    held)]) over the first intro_blocks blocks, then the patterns in turn. keys.intro is intro_blocks."""
+    def keys(b, block=600):
+        if b >= intro_blocks:
+            return pattern_keys(b - intro_blocks, block)
+        ev = {0: 0}
+        for f, k, n in presses:
+            if f < b * block < f + n:
+                ev[0] = k                           # (held over the block's start)
+        for f, k, n in presses:
+            # (a press that is still held when the next one starts is not let go in between)
+            if b * block <= f + n < (b + 1) * block:
+                ev.setdefault(f + n - b * block, 0)
+        for f, k, n in presses:
+            if b * block <= f < (b + 1) * block:
+                ev[f - b * block] = k
+        return name, sorted(ev.items())
+    keys.intro = intro_blocks
+    return keys
+
+
+# start-a (gametests): Start / A every 120 frames from 360, to frame 2400
+block_keys = make_keys([(360 + 120 * i, 0x08 if i % 3 == 0 else 0x01, 6) for i in range(11)], INTRO_BLOCKS, "start-a")
+PF_INTRO, PF_PLAY = 1200, 4200      # Pathfinder: the way in is pressed between these GB frames
+
+
+def pathfinder_keys(wayin, block=600):
+    """the input of a game of the Pathfinder list (the Satoru collection's ways into the games: per game a list of [GB frame,
+    keys, frames held] between frame 1200 and 4200, or none: then Start and A in turn every 30 frames, the standard way)"""
+    if wayin:
+        presses = [tuple(x) for x in wayin if PF_INTRO <= x[0] < PF_PLAY]
+    else:
+        presses = [p for f in range(PF_INTRO, PF_PLAY, 60) for p in ((f, 0x08, 5), (f + 30, 0x01, 5))]
+    return make_keys(presses, -(-PF_PLAY // block), "way in (Pathfinder)" if wayin else "way in (Pathfinder, standard)")
 
 
 def idle_of(d):
@@ -495,16 +525,24 @@ def verify(r, heads, path, block=600, keys=block_keys, limit=12):
 def scan_game(rom, out, a, tmp):
     name = os.path.splitext(os.path.basename(rom))[0]
     model = model_of(rom)
-    res = dict(file=os.path.basename(rom), model=model, blocks=[], heads={})
+    keys = block_keys
+    if a.pathfinder is not None:
+        e = a.pathfinder.get(hashlib.sha1(open(rom, "rb").read()).hexdigest())
+        if e:
+            # the model the collection runs it on, and its way into the game
+            model = e.get("model", model)
+            keys = pathfinder_keys(e.get("wayin"), a.block)
+    res = dict(file=os.path.basename(rom), model=model, blocks=[], heads={}, intro_blocks=keys.intro)
     r = None
     try:
         r = Ref(rom, model)
         path = os.path.join(tmp, "%s.txt" % hashlib.sha1(rom.encode()).hexdigest()[:10])
-        blocks, tot, heads, peak, first, sat = scan(r, path, a.max_blocks, a.block, a.min_blocks, a.quiet)
+        blocks, tot, heads, peak, first, sat = scan(r, path, max(a.max_blocks, keys.intro + 6), a.block,
+                                                    max(a.min_blocks, keys.intro + 6), a.quiet, keys)
         res.update(blocks=blocks, saturated=sat, total=tot["total"], isr=tot["isr"], halt=tot["halt"], ins=tot["ins"],
                    frames=tot["frames"], heads=results(tot, heads, peak, first, a.block), status="OK")
         if a.verify:
-            verify(r, res["heads"], path, a.block)
+            verify(r, res["heads"], path, a.block, keys)
         elif os.path.exists(path):
             os.remove(path)
     except Exception as e:
@@ -514,14 +552,14 @@ def scan_game(rom, out, a, tmp):
             r.close()
     if a.emu and res["status"] == "OK":
         try:
-            res["satoru"] = satoru_check(rom, model, res, a, tmp)
+            res["satoru"] = satoru_check(rom, model, res, a, tmp, keys)
         except Exception as e:
             res["satoru"] = dict(status="ERROR %s" % e)
     json.dump(res, open(os.path.join(out, name + ".json"), "w"), indent=1)
     return name, res
 
 
-def satoru_check(rom, model, res, a, tmp):
+def satoru_check(rom, model, res, a, tmp, keys=block_keys):
     """Does Satoru run the game's idle loops instruction by instruction? The same input up to the blocks where the loops
     weigh most (up to 4 scenes), there 60 GB frames each: instructions with their PC inside each loop, Satoru (gbtrace)
     against the reference (pclog)."""
@@ -536,7 +574,7 @@ def satoru_check(rom, model, res, a, tmp):
         w[d["peak_block"]] += d["ins_share"]
     scenes = sorted(b for b, _ in w.most_common(4))
     tag = hashlib.sha1(rom.encode()).hexdigest()[:10]
-    evs = [(bb * a.block + f, k) for bb in range(scenes[-1] + 1) for f, k in block_keys(bb, a.block)[1]]
+    evs = [(bb * a.block + f, k) for bb in range(scenes[-1] + 1) for f, k in keys(bb, a.block)[1]]
     rng = [(h, int(h[3:7], 16), d["end"]) for h, d in loops]
 
     def count(path, col_pc):
@@ -681,7 +719,8 @@ def summary(results_, out):
         if hs:
             lines.append(name)
             lines.append("  idle %% by block: %s" % " ".join(
-                ("| " if b["block"] == INTRO_BLOCKS else "") + "%.0f" % (100 * b["idle"]) for b in r["blocks"]))
+                ("| " if b["block"] == r.get("intro_blocks", INTRO_BLOCKS) else "") + "%.0f" % (100 * b["idle"])
+                for b in r["blocks"]))
         sat = (r.get("satoru") or {}).get("loops", {})
         for h, d in hs:
             lines.append("  %5.1f %% %5.1f %% ins  %s %s  %.2f x %.1f  IME %s  peak %.1f %% (block %d, %s)" % (
@@ -753,9 +792,12 @@ def main():
     ap.add_argument("--elf")
     ap.add_argument("--min-share", type=float, default=1.0)
     ap.add_argument("--no-verify", dest="verify", action="store_false", help="without the skip test")
+    ap.add_argument("--pathfinder", help="pathfinder.json: the collection's ways into the games (by SHA-1)")
     a = ap.parse_args()
     if bool(a.emu) != bool(a.elf):
         ap.error("--emu and --elf go together")
+    if a.pathfinder:
+        a.pathfinder = {v["sha1"]: v for v in json.load(open(a.pathfinder)).values()}
     roms = []
     for p in a.roms:
         if os.path.isdir(p):

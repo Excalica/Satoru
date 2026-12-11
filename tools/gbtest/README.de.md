@@ -270,7 +270,7 @@ In welchen Schleifen ein Spiel wartet, ermittelt am Referenzkern (gbref `idlesca
 angesehen), und ob Satoru sie noch ausführt:
 
     python3 tools/gbtest/idlescan.py ROM_ODER_ORDNER... --out ORDNER [--jobs N] \
-        [--emu satoru.gba --elf satoru.elf]
+        [--pathfinder pathfinder.json] [--emu satoru.gba --elf satoru.elf]
 
 Jedes Spiel läuft ab dem Einschalten in Blöcken von 600 GB-Frames: das start-a-Skript, dann wechselnde
 Eingaben (Laufen, A hämmern, keine, Rennen und Springen, Start, Zufallstasten), bis vier Blöcke in Folge
@@ -301,6 +301,12 @@ linear (geht in festen Schritten durch den Speicher: Kopieren, Füllen), Arbeit.
   `ins%`, den Satoru noch ausführt; die Liste „open“ reiht diese Schleifen über alle Spiele. Etwa 10 s
   pro Spiel zusätzlich;
 - die Schleifenformen (Befehle ohne Operanden) nach Zahl der Spiele.
+
+`--pathfinder DATEI` nimmt die Wege ins Spiel aus der Pathfinder-Liste der Sammlung (nicht im Repository;
+`{id: {name, sha1, model, wayin}}`, `wayin` eine Liste aus `[GB-Frame, Tasten, gehaltene Frames]` zwischen
+Frame 1200 und 4200): Ein dort per SHA-1 gefundenes Spiel läuft auf dem Modell der Liste, bis Frame 1200
+ohne Eingabe, dann mit seinem eigenen Tastenplan oder ohne einen mit Start und A im Wechsel; die Blöcke ab
+Frame 4200 sind Spiel.
 
 `ORDNER/<spiel>.json` enthält alle Schleifen und die Blöcke. `idlescantest.py --out ORDNER` prüft die
 Messung an einer selbst gebauten ROM mit je einer Schleife jeder Klasse (Exit-Status 1, wenn eine nicht

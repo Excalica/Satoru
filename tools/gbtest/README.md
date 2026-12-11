@@ -256,7 +256,7 @@ Which loops a game waits in, found on the reference core (gbref `idlescan`: ever
 and whether Satoru still runs them:
 
     python3 tools/gbtest/idlescan.py ROM_OR_DIR... --out DIR [--jobs N] \
-        [--emu satoru.gba --elf satoru.elf]
+        [--pathfinder pathfinder.json] [--emu satoru.gba --elf satoru.elf]
 
 Each game runs from power-on in blocks of 600 GB frames: the start-a script, then changing input (walking,
 hammering A, none, running and jumping, Start, random keys), until four blocks in a row bring no new loop
@@ -283,6 +283,11 @@ counter (one register or cell steps), linear (walks memory in fixed steps: a cop
   reference's (`pclog`). `open%` is the part of `ins%` Satoru still runs; the list "open" ranks those loops
   over all games. About 10 s a game more;
 - the loop shapes (instructions with operands blanked) by number of games.
+
+`--pathfinder FILE` takes the ways into the games from the collection's Pathfinder list (not in the
+repository; `{id: {name, sha1, model, wayin}}`, `wayin` a list of `[GB frame, keys, frames held]` between
+frame 1200 and 4200): a game found there by SHA-1 runs on the list's model, with no input to frame 1200,
+then its own key plan or, without one, Start and A in turn; the blocks from frame 4200 on are play.
 
 `DIR/<game>.json` has every loop and the blocks. `idlescantest.py --out DIR` checks the scan against a ROM
 it builds with one loop of every class (exit status 1 if one is not found as written); run it after a
