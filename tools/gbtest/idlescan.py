@@ -637,8 +637,13 @@ def scan_game(rom, out, a, tmp):
                    frames=tot["frames"], heads=results(tot, heads, peak, first, a.block), status="OK")
         top = max(res["heads"].values(), key=lambda d: d["share"], default=None)
         if top and top["share"] >= 0.9 and not top["exits"] and top["entries_per_frame"] < 0.01:
-            # in one loop from start to end: the game does not run (a mapper the reference core does not have?)
+            # in one loop from start to end: the game does not run (a mapper the reference core does not have?). What
+            # that loop reads is chance (garbage code): no class from it
             res["note"] = "stuck in one loop: does it run on the reference core?"
+            if top["cls"] not in "MX":
+                top["cls"] = "?"
+                top["kind"] = "idles (never left in the scan; the game is stuck in it)"
+                top["until"] = ""
         if a.verify:
             verify(r, res["heads"], path, a.block, keys)
         elif os.path.exists(path):
