@@ -250,6 +250,17 @@ Exact cycle profile (every ARM instruction stepped and timed):
     python3 tools/gbtest/profile.py --emu satoru.gba --elf satoru.elf \
         --rom game.gb [--skip GBFRAMES] [--frames GBAFRAMES] [--annotate SYMBOL ...]
 
+## Idle loops
+
+Which loops a game waits in, found on the reference core (gbref `idlescan`, every instruction looked at):
+
+    python3 tools/gbtest/idlescan.py ROM_OR_DIR... --out DIR [--jobs N]
+
+Each game runs the start-a script, then blocks of 600 GB frames with changing input until three blocks in
+a row find no new loop head (or 20 blocks). `DIR/summary.txt` lists per game the share of GB time in idle
+loops by class (A: LY/STAT/timer/IF, B: a cell an interrupt routine writes, C: counter, E: keys), HALT and
+interrupt routines apart, and the loop shapes by number of games; `DIR/<game>.json` the loops.
+
 ## Notes on Satoru under test
 
 - Satoru already executes GB code during the ROM-menu fade-in (`run(0)`), before `run(1)`. The runner

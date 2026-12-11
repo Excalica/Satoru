@@ -264,6 +264,19 @@ Exaktes Taktprofil (jeder ARM-Befehl einzeln ausgeführt und gemessen):
     python3 tools/gbtest/profile.py --emu satoru.gba --elf satoru.elf \
         --rom spiel.gb [--skip GBFRAMES] [--frames GBAFRAMES] [--annotate SYMBOL ...]
 
+## Warteschleifen
+
+In welchen Schleifen ein Spiel wartet, ermittelt am Referenzkern (gbref `idlescan`, jeder Befehl wird
+angesehen):
+
+    python3 tools/gbtest/idlescan.py ROM_ODER_ORDNER... --out ORDNER [--jobs N]
+
+Jedes Spiel läuft das start-a-Skript, dann Blöcke von 600 GB-Frames mit wechselnden Tasten, bis drei
+Blöcke in Folge keinen neuen Schleifenkopf finden (oder 20 Blöcke). `ORDNER/summary.txt` nennt je Spiel
+den Anteil der GB-Zeit in Warteschleifen nach Klasse (A: LY/STAT/Timer/IF, B: eine Zelle, die eine
+Interrupt-Routine schreibt, C: Zähler, E: Tasten), HALT und Interrupt-Routinen getrennt, und die
+Schleifenformen nach Zahl der Spiele; `ORDNER/<spiel>.json` die Schleifen.
+
 ## Hinweise zu Satoru im Test
 
 - Satoru führt schon während des Einblendens des ROM-Menüs (`run(0)`) GB-Code aus, vor `run(1)`. Der
