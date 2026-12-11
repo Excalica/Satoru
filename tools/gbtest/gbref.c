@@ -197,6 +197,7 @@ static int isCtx;			/* depth of interrupt routines */
 static uint16_t isCtxSp[IS_CTX], isCtxVec[IS_CTX];
 static uint64_t isDeeper[IS_CTX];	/* time spent in contexts above this one */
 static uint64_t isCredCyc[IS_CTX], isCredIns[IS_CTX], isIns[IS_CTX];
+static uint64_t isHaltCtx[IS_CTX];	/* HALT time by the context that halted */
 static uint64_t isTotal, isIsrT, isHaltT, isFrames, isInsAll;
 static uint8_t* isIsrWrote;		/* per address: an interrupt routine wrote it */
 static uint32_t* isWriter;		/* its vector << 16 | the PC of the write */
@@ -472,7 +473,7 @@ static void isLeave(void) {
 static void isStartIter(struct isAct* a, struct SM83Core* cpu) {
 	a->t = isTotal;
 	a->deeper = isDeeper[a->ctx];
-	a->halt = isHaltT;
+	a->halt = isHaltCtx[a->ctx];
 	a->credCyc = isCredCyc[a->ctx];
 	a->ins = isIns[a->ctx];
 	a->credIns = isCredIns[a->ctx];
@@ -495,6 +496,7 @@ static void isReset(void) {
 	memset(isCredCyc, 0, sizeof(isCredCyc));
 	memset(isCredIns, 0, sizeof(isCredIns));
 	memset(isIns, 0, sizeof(isIns));
+	memset(isHaltCtx, 0, sizeof(isHaltCtx));
 }
 static void idleScan(struct mCore* core, uint32_t frames) {
 	struct GB* gb = core->board;
@@ -527,6 +529,7 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 		isTotal += dt;
 		if (wasHalted) {
 			isHaltT += dt;
+			isHaltCtx[isCtx] += dt;
 		} else {
 			++isIns[isCtx];
 			++isInsAll;
@@ -549,7 +552,7 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 			isCtxSp[isCtx] = sp;
 			isCtxVec[isCtx] = npc;
 			isDeeper[isCtx] = 0;
-			isCredCyc[isCtx] = isCredIns[isCtx] = isIns[isCtx] = 0;
+			isCredCyc[isCtx] = isCredIns[isCtx] = isIns[isCtx] = isHaltCtx[isCtx] = 0;
 		} else if (isCtx && (uint16_t) (nsp - isCtxSp[isCtx]) < 0x100 &&
 		           (nsp != isCtxSp[isCtx] || op == 0xC9 || op == 0xD9 || (op & 0xE7) == 0xC0)) {
 			/* its return (or the stack is above its entry: the routine dropped its frame) */
@@ -580,8 +583,11 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 					struct isAct* a = &isStack[k];
 					struct isHead* hd = a->hd;
 					int c = a->havePrev ? isClassify(hd, &a->prev, &a->cur) : IS_WORK;
-					uint64_t hcyc = isHaltT - a->halt;
-					uint64_t cyc = isTotal - a->t - (isDeeper[a->ctx] - a->deeper) - hcyc;
+					/* (the HALT time of its own context: that of an interrupt routine is in isDeeper already. Taken
+					 * from the global count, a loop whose iteration spanned a routine that halted came out below 0) */
+					uint64_t hcyc = isHaltCtx[a->ctx] - a->halt;
+					uint64_t away = isDeeper[a->ctx] - a->deeper + hcyc;
+					uint64_t cyc = isTotal - a->t > away ? isTotal - a->t - away : 0;
 					uint64_t ins = isIns[a->ctx] - a->ins;
 					++hd->n[c];
 					hd->haltCyc += hcyc;

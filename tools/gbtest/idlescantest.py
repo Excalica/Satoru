@@ -6,7 +6,8 @@
 The ROM's main loop runs, in turn: a wait for a line (LY; it shares its head with the main loop), for the VBlank routine's flag, the same with HALT, a
 delay counter, a copy, two fills (one writes what is there already), a wait that counts a cell meanwhile, a wait for a key and for its release, a jump to itself that the VBlank routine takes it out of, a wait
 with a small delay loop inside it, a wait that resets DIV as it goes (work: that write acts whatever its value), a
-rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0. Exit
+rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0; its STAT routine halts for a line while the HALT wait runs (that time
+must not be taken twice from the wait). Also checked: no share above 1. Exit
 status 1 when a loop is not found or has another class or exit than it was written with."""
 import argparse, os, sys
 
@@ -55,7 +56,9 @@ def build():
     clr()
     a.label("vb"); flag(); a.jr(0x28, "vb")
     clr()
+    a.db(0x3E, 0x01, 0xEA, 0x02, 0xC0)                     # [$c002] = 1: the STAT routine halts for a line while hv waits
     a.label("hv"); a.db(0x76, 0x00); flag(); a.jr(0x28, "hv")
+    a.db(0xAF, 0xEA, 0x02, 0xC0)
     a.db(0x01, 0x00, 0x08)                                 # ld bc,$0800
     a.label("cn"); a.db(0x0B, 0x78, 0xB1); a.jr(0x20, "cn")
     a.db(0x21, 0x00, 0x03, 0x11, 0x00, 0xC1, 0x01, 0x00, 0x01)    # ld hl,$0300; ld de,$c100; ld bc,$0100
@@ -87,6 +90,12 @@ def build():
     a.label("wk"); a.db(0xFA, 0x20, 0xC0, 0x87); a.jr(0x30, "wk2"); a.db(0xEE, 0x1D)
     a.label("wk2"); a.db(0xA8, 0xEA, 0x20, 0xC0, 0x05); a.jr(0x20, "wk")
     a.jp(0xC3, "main")
+    # the STAT routine: with [$c002] set it halts to the next request and leaves only a VBlank request pending. Its HALT
+    # is inside hv's iterations (the return address it pushes is the same each time: they stay idle), and must not
+    # be taken from them twice
+    a.label("st"); a.db(0xF5, 0xFA, 0x02, 0xC0, 0xA7); a.jr(0x28, "st2")
+    a.db(0xAF, 0xE0, 0x0F, 0x76, 0x00, 0xF0, 0x0F, 0xE6, 0x01, 0xE0, 0x0F)
+    a.label("st2"); a.db(0xF1, 0xD9)
     a.label("isr"); a.db(0xF5)
     a.label("is"); a.db(0xF0, 0x41, 0xE6, 0x03); a.jr(0x20, "is")
     a.db(0x3E, 0x01, 0xEA, 0x00, 0xC0)
@@ -96,7 +105,7 @@ def build():
     code = a.link()
     rom = bytearray(0x8000)
     rom[0x40:0x43] = bytes([0xC3, a.lab["isr"] & 0xFF, a.lab["isr"] >> 8])
-    rom[0x48] = 0xD9                                       # STAT: reti (it wakes the HALT of hv every line)
+    rom[0x48:0x4B] = bytes([0xC3, a.lab["st"] & 0xFF, a.lab["st"] >> 8])
     rom[0x100:0x104] = bytes([0x00, 0xC3, 0x50, 0x01])
     rom[0x104:0x108] = bytes([0xCE, 0xED, 0x66, 0x66])     # (what mGBA knows a GB ROM by)
     rom[0x134:0x13C] = b"IDLETEST"
@@ -160,11 +169,17 @@ def main():
                                          (d["kind"] + (": " + d["until"] if d["until"] else "")) if d else "",
                                          "  [skip test: %s, %d of %d iterations left out]" % (
                                              v["result"], v["skipped"], v["skipped"] + v["ran"]) if v else ""))
+    # the shares are shares: none above 1, nor their sum (cycles are credited once)
+    tot_share = sum(d["share"] for d in res.values())
+    worst = max(d["share"] for d in res.values())
+    ok = worst <= 1 and tot_share <= 1.0001
+    bad += not ok
+    print("%-4s shares: the biggest %.3f, their sum %.3f" % ("ok" if ok else "FAIL", worst, tot_share))
     idle = sum(d["share"] for d in res.values() if d["cls"] not in "MX")
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))
-    print("%d of %d as written" % (len(WANT) - bad, len(WANT)))
+    print("%d of %d as written" % (len(WANT) + 1 - bad, len(WANT) + 1))
     sys.exit(1 if bad else 0)
 
 
