@@ -272,6 +272,12 @@ counter (one register or cell steps), linear (walks memory in fixed steps: a cop
   loop, ?: never left; M: linear loops, listed apart), HALT and interrupt routines, the highest block;
 - every loop worth 1 %: its code, what ends it (`LY 8b>8c`, or the cell with the interrupt routine and
   instruction that writes it), where it runs, entries a frame, iterations an entry, IME, its heaviest block;
+- the skip test (off with `--no-verify`): each loop's heaviest block is run from a saved machine once as
+  it is and once with gbref's `idleskip` on that loop (its repeating iterations are not run up to the core's
+  next event; a counter is stepped), and the hash of the whole machine is compared every 60 frames. The same:
+  safe to skip (`safe%` per game). Different: class X, out of the idle loops (a shift or multiply loop that
+  looked like a counter). "Nothing left out": not proven (a HALT in it, or an iteration longer than the gaps
+  between events);
 - with `--emu`/`--elf`: Satoru runs the same input to the blocks where the loops weigh most (up to 4), and
   over 60 GB frames the instructions it dispatches inside each loop (`gbtrace`) are set against the
   reference's (`pclog`). `open%` is the part of `ins%` Satoru still runs; the list "open" ranks those loops

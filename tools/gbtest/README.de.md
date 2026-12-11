@@ -288,6 +288,13 @@ linear (geht in festen Schritten durch den Speicher: Kopieren, Füllen), Arbeit.
 - jede Schleife ab 1 %: ihr Code, was sie beendet (`LY 8b>8c` oder die Zelle samt Interrupt-Routine und
   Befehl, der sie schreibt), wo sie läuft, Eintritte pro Frame, Durchläufe pro Eintritt, IME, ihr
   schwerster Block;
+- die Sicherheitsprüfung (aus mit `--no-verify`): der schwerste Block jeder Schleife läuft ab einem
+  gespeicherten Maschinenzustand einmal unverändert und einmal mit gbrefs `idleskip` auf dieser Schleife (ihre
+  sich wiederholenden Durchläufe werden bis zum nächsten Ereignis des Kerns nicht ausgeführt; ein Zähler wird
+  nachgerechnet), und der Hash der ganzen Maschine wird alle 60 Frames verglichen. Gleich: sicher
+  überspringbar (`safe%` je Spiel). Verschieden: Klasse X, keine Warteschleife (eine Schiebe- oder
+  Multiplizierschleife, die wie ein Zähler aussah). „Nothing left out“: nicht bewiesen (ein HALT darin, oder
+  ein Durchlauf ist länger als die Abstände zwischen den Ereignissen);
 - mit `--emu`/`--elf`: Satoru spielt dieselben Eingaben bis zu den Blöcken, in denen die Schleifen am
   schwersten wiegen (bis zu 4), und über 60 GB-Frames werden die Befehle, die Satoru in jeder Schleife
   ausführt (`gbtrace`), denen des Referenzkerns (`pclog`) gegenübergestellt. `open%` ist der Teil von

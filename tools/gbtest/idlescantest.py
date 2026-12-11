@@ -5,7 +5,8 @@
 
 The ROM's main loop runs, in turn: a wait for a line (LY; it shares its head with the main loop), for the VBlank routine's flag, the same with HALT, a
 delay counter, a copy, two fills (one writes what is there already), a wait that counts a cell meanwhile, a wait for a key and for its release, a jump to itself that the VBlank routine takes it out of, a wait
-with a small delay loop inside it, and a loop that does work. Its VBlank routine waits for LCD mode 0. Exit
+with a small delay loop inside it, a wait that resets DIV as it goes (work: that write acts whatever its value), a
+rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0. Exit
 status 1 when a loop is not found or has another class or exit than it was written with."""
 import argparse, os, sys
 
@@ -75,6 +76,13 @@ def build():
     a.label("no"); a.db(0x06, 0x10)
     a.label("ni"); a.db(0x05); a.jr(0x20, "ni")
     flag(); a.jr(0x28, "no")
+    # looks like a wait for the VBlank routine, but resets DIV every time round (the write of 0 changes no value)
+    clr()
+    a.label("us"); a.db(0xAF, 0xE0, 0x04); flag(); a.jr(0x28, "us")
+    # looks like a counter (B steps), but A is rotated every time round
+    a.db(0x3E, 0x35, 0x06, 0x00)
+    a.label("cm"); a.db(0x07, 0x05); a.jr(0x20, "cm")
+    a.db(0xEA, 0x30, 0xC0)                                 # (its result is kept: [$c030])
     a.db(0x06, 200)
     a.label("wk"); a.db(0xFA, 0x20, 0xC0, 0x87); a.jr(0x30, "wk2"); a.db(0xEE, 0x1D)
     a.label("wk2"); a.db(0xA8, 0xEA, 0x20, 0xC0, 0x05); a.jr(0x20, "wk")
@@ -105,6 +113,13 @@ WANT = dict(ly=("A", 0xFF44), vb=("B", 0xC000), hv=("B", 0xC000), cn=("C", None)
             dd=("D", 0xC000), ky=("E", 0xFF00), kr=("E", 0xFF00), no=("B", 0xC000), ni=("C", None), wk=(None, None))
 WANT["is"] = ("A", 0xFF41)
 WANT["sj"] = ("I", None)
+WANT["us"] = (None, None)       # (a write to DIV acts whatever its value: work)
+WANT["cm"] = ("X", None)        # (the skip test takes it out)
+# the skip test's result per loop (hv: the wait is its HALT)
+# (no: with the STAT interrupt on every line no iteration of it runs between two events)
+VERIFY = dict(ly="same", vb="same", hv="nothing skipped", cn="same", dd="same", ky="same", kr="same",
+              no="nothing skipped", ni="same", sj="same", cm="differs")
+VERIFY["is"] = "same"
 
 
 def keys(b, block):
@@ -122,9 +137,10 @@ def main():
     r = idlescan.Ref(path, "DMG")
     try:
         blocks, tot, heads, peak, first, sat = idlescan.scan(r, os.path.join(a.out, "idletest.txt"), 2, 600, 2, 2, keys)
+        res = idlescan.results(tot, heads, peak, first, 600)
+        idlescan.verify(r, res, os.path.join(a.out, "idletest.txt"), 600, keys, limit=99)
     finally:
         r.close()
-    res = idlescan.results(tot, heads, peak, first, 600)
     bad = 0
     for l, (cls, addr) in WANT.items():
         # (ly shares its head with the main loop: the loop with the nearest jump)
@@ -136,10 +152,15 @@ def main():
             ok = ok and d["vec"] == 0x40
         if l == "hv":
             ok = ok and "HALT" in d["kind"]
+        v = (d or {}).get("verify", {})
+        if l in VERIFY:
+            ok = ok and v.get("result") == VERIFY[l]
         bad += not ok
-        print("%-4s %s %-4s %s  %s" % ("ok" if ok else "FAIL", h, l, "class %s" % got if d else "not an idle loop",
-                                       (d["kind"] + (": " + d["until"] if d["until"] else "")) if d else ""))
-    idle = sum(d["share"] for d in res.values() if d["cls"] != "M")
+        print("%-4s %s %-4s %s  %s%s" % ("ok" if ok else "FAIL", h, l, "class %s" % got if d else "not an idle loop",
+                                         (d["kind"] + (": " + d["until"] if d["until"] else "")) if d else "",
+                                         "  [skip test: %s, %d of %d iterations left out]" % (
+                                             v["result"], v["skipped"], v["skipped"] + v["ran"]) if v else ""))
+    idle = sum(d["share"] for d in res.values() if d["cls"] not in "MX")
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))

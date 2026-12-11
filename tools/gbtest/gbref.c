@@ -31,6 +31,17 @@
  *                       (ADDR:TIMES:FROM>TO:VECTOR:PC, the reads that changed when the loop was left; VECTOR:PC: the
  *                       interrupt routine and its instruction that wrote the cell, 00:0000 none), the loop's bytes
  *   idlereset           forget what idlescan found
+ *   idleskip off|all|BANK:HEAD-END  from now on idlescan does not run the iterations of that loop (of every loop)
+ *                       that would repeat the one before up to the core's next event: the time passes, a counter is
+ *                       stepped. The machine must come out as without it (statehash): the test of whether a loop can be
+ *                       skipped. idlereport's "skipped" counts the iterations left out
+ *   ssave SLOT / sload SLOT  save / restore the whole machine (state and cartridge RAM) in memory slot 0-63
+ *   statehash           print a hash of the whole machine state (CPU, timing, memory, video, sound, cartridge RAM)
+ *   statedump PATH      write the serialized machine state to PATH
+ *   rtc SECONDS         the cartridge clock starts at this time (Unix seconds) and runs with the GB's frames instead of
+ *                       with the host's clock, and the
+ *                       machine is reset (the mapper notes the time at power-on): two runs of a game with a clock are
+ *                       then the same. Give it first
  *   quit
  */
 #include <mgba/core/core.h>
@@ -125,7 +136,8 @@ static int ioTarget(struct mCore* core, struct SM83Core* cpu, uint8_t* value, un
  * jumps to one head are two loops, the shorter inside the longer.) Loops nest (a stack of active loops), and the code of each interrupt routine has its own loops: a loop does
  * not see what interrupt routines taken meanwhile read and write, nor their time. An iteration runs from one arrival
  * at the head by a backward jump to the next. Compared with the iteration before it is
- *   idle     the registers at the head are the same, nothing was written (or only the value already there) and every
+ *   idle     the registers at the head are the same, nothing was written (or only the value already there, and not to
+ *            a register that acts on any write: DIV, SC, DMA, HDMA5, a cartridge clock's latch) and every
  *            address read gave the value it gave then, the clocks excepted (P1, the serial port, DIV, TIMA, IF, NR52,
  *            STAT, LY, HDMA5, IE);
  *   counter  as idle, but one of BC, DE, HL, SP stepped (A may follow it), or A alone, or one written cell, by the same
@@ -159,8 +171,12 @@ struct isHead {
 	uint16_t caller;		/* the return address on the stack at the last entry (0: none there) */
 	uint8_t ime, ie, depth;		/* IME seen at entries (bit 0: off, bit 1: on), IE at the last, deepest nesting */
 	struct { uint16_t addr; uint8_t from, to; uint32_t n; } exits[4];	/* reads that changed when it was left */
-	int16_t delta[5];		/* counter: the step of r[] or [4] of the cell; linear: of bc de hl sp */
+	int16_t delta[5];		/* counter: the step of A, bc, de, hl, [4] of the cell or sp; linear: of bc de hl sp */
 	uint8_t deltaKind;
+	uint16_t cell;			/* counter: the cell that steps (0: a register does) */
+	uint16_t exitVal[2];		/* counter: the register's value at the head when the loop was left, the last two times */
+	uint32_t nExit;
+	uint64_t skipped;		/* idleskip: iterations not run */
 	int16_t rd[IS_MAXACC], wd[IS_MAXACC];
 };
 struct isAct {				/* a loop being run */
@@ -168,6 +184,7 @@ struct isAct {				/* a loop being run */
 	int ctx;			/* 0: the program, n: the n-th nested interrupt routine */
 	int havePrev;
 	int irq;			/* an interrupt was taken in this iteration */
+	uint32_t master;		/* the core's event clock at the start of the iteration: it moves when an event is run */
 	uint16_t entrySp;
 	uint64_t t, deeper, halt, credCyc, ins, credIns;	/* at the start of the iteration */
 	struct isIter prev, cur;
@@ -184,6 +201,8 @@ static uint64_t isTotal, isIsrT, isHaltT, isFrames, isInsAll;
 static uint8_t* isIsrWrote;		/* per address: an interrupt routine wrote it */
 static uint32_t* isWriter;		/* its vector << 16 | the PC of the write */
 static uint16_t isPc, isLastPc, isLastSp;
+static int isSkip;			/* idleskip: 0 off, 1 the loop isSkipKey, 2 every loop */
+static uint64_t isSkipKey, isSkipIters, isSkipChunks;
 static int isStarted;
 static struct mCore* isCore;
 static void (*isStore8)(struct SM83Core*, uint16_t, int8_t);
@@ -291,10 +310,21 @@ static int isEvent(const struct isIter* prev, const struct isIter* it) {
 	}
 	return best;
 }
+/* a write that does something whatever the value: DIV (reset), SC (starts a transfer), DMA, HDMA5 (start a copy),
+ * $6000-$7FFF (latches a cartridge clock) */
+static int isActionWrite(uint16_t a) {
+	return a == 0xFF04 || a == 0xFF02 || a == 0xFF46 || a == 0xFF55 || (a >= 0x6000 && a < 0x8000);
+}
 static int isClassify(struct isHead* hd, const struct isIter* p, const struct isIter* it) {
 	if (it->overflow || p->overflow) {
 		hd->deltaKind = 0;
 		return IS_WORK;
+	}
+	for (int j = 0; j < it->nwrites; ++j) {
+		if (isActionWrite(it->writes[j].addr)) {
+			hd->deltaKind = 0;
+			return IS_WORK;
+		}
 	}
 	/* idle or counter: the same reads */
 	int same = 1;
@@ -314,10 +344,12 @@ static int isClassify(struct isHead* hd, const struct isIter* p, const struct is
 	if (same) {
 		int da = (it->r[0] >> 8) - (p->r[0] >> 8);
 		int16_t cell = 0;
+		uint16_t cellAddr = 0;
 		for (int j = 0; j < it->nwrites; ++j) {
 			if (it->writes[j].val != it->writes[j].old) {
 				++effWrites;
 				cell = (int16_t) (it->writes[j].val - it->writes[j].old);
+				cellAddr = it->writes[j].addr;
 			}
 		}
 		if (!nd && !da && !effWrites && it->r[0] == p->r[0]) {
@@ -335,6 +367,7 @@ static int isClassify(struct isHead* hd, const struct isIter* p, const struct is
 			int again = hd->deltaKind == IS_COUNT && !memcmp(c, hd->delta, sizeof(c));
 			memcpy(hd->delta, c, sizeof(c));
 			hd->deltaKind = IS_COUNT;
+			hd->cell = effWrites ? cellAddr : 0;
 			return again ? IS_COUNT : IS_WORK;
 		}
 	}
@@ -369,6 +402,18 @@ static int isClassify(struct isHead* hd, const struct isIter* p, const struct is
 	hd->deltaKind = IS_LINEAR;
 	return again ? IS_LINEAR : IS_WORK;
 }
+/* the register a counter loop steps: 0 A, 1-3 bc de hl; -1: a cell, sp or none */
+static int isCountReg(const struct isHead* hd) {
+	if (hd->deltaKind != IS_COUNT || hd->cell || hd->delta[4]) {
+		return -1;
+	}
+	for (int i = 0; i < 4; ++i) {
+		if (hd->delta[i]) {
+			return i;
+		}
+	}
+	return -1;
+}
 static int isBackJump(uint8_t op) {
 	return op == 0x18 || op == 0x20 || op == 0x28 || op == 0x30 || op == 0x38 || op == 0xC3 || op == 0xC2 || op == 0xCA ||
 	       op == 0xD2 || op == 0xDA || op == 0xE9;
@@ -386,6 +431,12 @@ static void isLeave(void) {
 	struct isAct* a = &isStack[--isDepth];
 	struct isHead* hd = a->hd;
 	const struct isIter* it = &a->cur;
+	int cr = isCountReg(hd);
+	if (cr >= 0 && a->havePrev) {
+		hd->exitVal[1] = hd->exitVal[0];
+		hd->exitVal[0] = cr ? it->r[cr] : it->r[0] >> 8;
+		++hd->nExit;
+	}
 	if (!a->havePrev || !(hd->n[IS_IDLE] || hd->n[IS_COUNT])) {
 		return;
 	}
@@ -426,6 +477,7 @@ static void isStartIter(struct isAct* a, struct SM83Core* cpu) {
 	a->ins = isIns[a->ctx];
 	a->credIns = isCredIns[a->ctx];
 	a->irq = 0;
+	a->master = ((struct GB*) isCore->board)->timing.masterCycles;
 	isSnap(cpu, &a->cur);
 }
 static void isReset(void) {
@@ -438,6 +490,7 @@ static void isReset(void) {
 	memset(isIsrWrote, 0, 65536);
 	isDepth = isCtx = isStarted = 0;
 	isTotal = isIsrT = isHaltT = isFrames = isInsAll = 0;
+	isSkipIters = isSkipChunks = 0;
 	memset(isDeeper, 0, sizeof(isDeeper));
 	memset(isCredCyc, 0, sizeof(isCredCyc));
 	memset(isCredIns, 0, sizeof(isCredIns));
@@ -543,6 +596,71 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 					hd->ins[c] += ins;
 					a->prev = a->cur;
 					a->havePrev = 1;
+					/* idleskip: this iteration repeated the one before (idle), or stepped a counter as that one did, and no
+					 * event of the core (a line or mode change, a timer tick, an interrupt request) was run during it:
+					 * the machine is as at its start, but for the time and the counter. Until the next event no clock
+					 * changes and no interrupt is taken, so the iterations that end before it would repeat it again:
+					 * they are not run, the time passes. A counter takes its steps; a register that ends the loop at a known
+					 * value (the same the last two times it was left) is not stepped past the iteration before that. */
+					uint64_t len = isTotal - a->t;
+					if (isSkip && (c == IS_IDLE || c == IS_COUNT) && (isSkip == 2 || hd->key == isSkipKey) && !hcyc && !a->irq &&
+					    isDeeper[a->ctx] == a->deeper && len > 0 && cpu->nextEvent > cpu->cycles &&
+					    a->master == gb->timing.masterCycles &&
+					    !cpu->irqPending &&			/* (an interrupt requested in its last instruction is taken now) */
+					    core->frameCounter(core) < end) {	/* (not past where the scan stops) */
+						uint64_t n = (uint64_t) (cpu->nextEvent - cpu->cycles - 1) / len;
+						int cr = isCountReg(hd);
+						if (c == IS_COUNT) {
+							if (cr >= 0) {
+								int d = hd->delta[cr];
+								unsigned mask = cr ? 0xFFFF : 0xFF;
+								unsigned curv = cr ? a->cur.r[cr] : a->cur.r[0] >> 8;
+								/* (the head value of the iteration starting now: one step on) */
+								curv = (curv + d) & mask;
+								if (hd->nExit < 2) {
+									n = 0;
+								} else if (hd->exitVal[0] == hd->exitVal[1]) {
+									unsigned togo = d > 0 ? (hd->exitVal[0] - curv) & mask : (curv - hd->exitVal[0]) & mask;
+									unsigned ad = d > 0 ? d : -d;
+									uint64_t steps = togo % ad ? 0 : togo / ad;
+									n = steps > 1 && n > steps - 1 ? steps - 1 : steps > 1 ? n : 0;
+								}
+							} else if (!hd->cell || hd->cell >= 0xFF00 || hd->cell < 0x8000) {
+								n = 0;		/* (sp, a hardware register) */
+							}
+						}
+						if (c == IS_COUNT && n) {
+							/* (a counter's A and flags are those of the last iteration run: the last one before the event
+							 * is run, so they are right again before an interrupt can see them) */
+							--n;
+						}
+						if (n) {
+							if (c == IS_COUNT && cr == 0) {
+								cpu->a += n * hd->delta[0];
+							} else if (c == IS_COUNT && cr == 1) {
+								cpu->bc += n * hd->delta[1];
+							} else if (c == IS_COUNT && cr == 2) {
+								cpu->de += n * hd->delta[2];
+							} else if (c == IS_COUNT && cr == 3) {
+								cpu->hl += n * hd->delta[3];
+							} else if (c == IS_COUNT) {
+								core->rawWrite8(core, hd->cell, -1, (uint8_t) (core->rawRead8(core, hd->cell, -1) + n * hd->delta[4]));
+							}
+							if (c == IS_COUNT && cr > 0) {
+								a->prev.r[cr] += n * hd->delta[cr];
+							} else if (c == IS_COUNT && cr == 0) {
+								a->prev.r[0] += (n * hd->delta[0]) << 8;
+							}
+							cpu->cycles += n * len;
+							isTotal += n * len;
+							t += n * len;
+							hd->cyc[c] += n * len;
+							isCredCyc[a->ctx] += n * len;
+							hd->skipped += n;
+							isSkipIters += n;
+							++isSkipChunks;
+						}
+					}
 					isStartIter(a, cpu);
 				} else if (isDepth < IS_DEPTH) {
 					struct isAct* a = &isStack[isDepth++];
@@ -607,9 +725,9 @@ static void idleReport(struct mCore* core, const char* path) {
 	for (int i = 0; i < n; ++i) {
 		struct isHead* e = list[i];
 		uint16_t a = e->key >> 16 & 0xFFFF;
-		fprintf(f, "%02x:%04x end %04x vec %02x entries %llu irqs %llu halt %llu ime %u ie %02x depth %u caller %04x",
+		fprintf(f, "%02x:%04x end %04x vec %02x entries %llu irqs %llu halt %llu ime %u ie %02x depth %u caller %04x skipped %llu",
 		        (unsigned) (e->key >> 32), a, e->end, e->vec, (unsigned long long) e->entries, (unsigned long long) e->irqs,
-		        (unsigned long long) e->haltCyc, e->ime, e->ie, e->depth, e->caller);
+		        (unsigned long long) e->haltCyc, e->ime, e->ie, e->depth, e->caller, (unsigned long long) e->skipped);
 		const char* kn[] = { "work", "idle", "count", "linear" };
 		for (int k = 0; k < IS_KINDS; ++k) {
 			fprintf(f, " %s %llu %llu %llu", kn[k], (unsigned long long) e->n[k], (unsigned long long) e->cyc[k],
@@ -817,6 +935,80 @@ int main(int argc, char** argv) {
 			idleReport(core, arg);
 		} else if (!strcmp(cmd, "idlereset")) {
 			isReset();
+		} else if (!strcmp(cmd, "idleskip") && n >= 2) {
+			unsigned bank = 0, head = 0, end = 0;
+			if (!strcmp(arg, "off")) {
+				isSkip = 0;
+			} else if (!strcmp(arg, "all")) {
+				isSkip = 2;
+			} else if (sscanf(arg, "%x:%x-%x", &bank, &head, &end) == 3) {
+				isSkip = 1;
+				isSkipKey = (uint64_t) bank << 32 | (uint32_t) head << 16 | end;
+			} else {
+				printf("error idleskip off|all|BANK:HEAD-END\n");
+			}
+		} else if (!strcmp(cmd, "statehash")) {
+			/* the whole machine: the serialized state (CPU, timing, memory, video, sound) and the cartridge RAM */
+			size_t size = core->stateSize(core);
+			uint8_t* buf = calloc(1, size);
+			uint64_t h = 1469598103934665603ULL;
+			core->saveState(core, buf);
+			for (size_t i = 0; i < size; ++i) {
+				h = (h ^ buf[i]) * 1099511628211ULL;
+			}
+			free(buf);
+			struct GB* gb = core->board;
+			for (size_t i = 0; gb->memory.sram && i < gb->sramSize; ++i) {
+				h = (h ^ gb->memory.sram[i]) * 1099511628211ULL;
+			}
+			printf("%016llx\n", (unsigned long long) h);
+		} else if ((!strcmp(cmd, "ssave") || !strcmp(cmd, "sload")) && n >= 2) {
+			/* the machine (serialized state and cartridge RAM) to or from a slot in memory */
+			static struct { void* state; uint8_t* sram; size_t sramSize; } slots[64];
+			struct GB* gb = core->board;
+			unsigned i = strtoul(arg, NULL, 10);
+			if (i >= 64) {
+				printf("error slot 0-63\n");
+			} else if (cmd[1] == 's') {
+				free(slots[i].state);
+				free(slots[i].sram);
+				slots[i].state = calloc(1, core->stateSize(core));
+				core->saveState(core, slots[i].state);
+				/* (the cartridge RAM as the mapper holds it: the state does not carry it) */
+				slots[i].sramSize = gb->memory.sram ? gb->sramSize : 0;
+				slots[i].sram = malloc(slots[i].sramSize + 1);
+				memcpy(slots[i].sram, gb->memory.sram, slots[i].sramSize);
+			} else if (!slots[i].state) {
+				printf("error empty slot\n");
+			} else if ((gb->memory.sram ? gb->sramSize : 0) != slots[i].sramSize) {
+				printf("error the cartridge RAM changed its size since the save\n");
+			} else {
+				/* (a reset first: what the state does not carry, such as the noise channel's own clock, is then the
+				 * same whatever ran before) */
+				core->reset(core);
+				gb = core->board;
+				if ((gb->memory.sram ? gb->sramSize : 0) == slots[i].sramSize) {
+					memcpy(gb->memory.sram, slots[i].sram, slots[i].sramSize);
+				}
+				core->loadState(core, slots[i].state);
+				isDepth = isCtx = isStarted = 0;	/* (idlescan: no loop is being run) */
+			}
+		} else if (!strcmp(cmd, "statedump") && n >= 2) {
+			size_t size = core->stateSize(core);
+			uint8_t* buf = calloc(1, size);
+			core->saveState(core, buf);
+			FILE* f = fopen(arg, "wb");
+			if (!f || fwrite(buf, 1, size, f) != size) {
+				printf("error cannot write %s\n", arg);
+			}
+			if (f) {
+				fclose(f);
+			}
+			free(buf);
+		} else if (!strcmp(cmd, "rtc") && n >= 2) {
+			core->rtc.override = RTC_FAKE_EPOCH;	/* (the time runs with the frames, not with the host) */
+			core->rtc.value = strtoll(arg, NULL, 10) * 1000;
+			core->reset(core);	/* (the mapper notes the time at power-on) */
 		} else if (!strcmp(cmd, "quit")) {
 			break;
 		} else if (cmd[0]) {

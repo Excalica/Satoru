@@ -17,6 +17,7 @@ HDMA5, IE):
   D  a wait (A, B or E) that steps a cell or register meanwhile (a random number, a time-out)
   I  idle until an interrupt routine takes it out of the loop (jr to itself with the interrupts on)
   ?  idle, never left in the scan                  M  linear: walks memory in fixed steps (copy, fill, sum)
+  X  looked idle or like a counter, but failed the skip test (below): work
 "idle" below is A-E, I and ?; M is listed apart (work that could be done natively, not a wait). Shares are of the GB's
 time, or of the instructions it runs ("ins": what an emulator pays for; HALT costs none). Cycles and instructions
 of nested loops are counted once.
@@ -24,6 +25,12 @@ of nested loops are counted once.
 Each loop is named: its code, what ends it (the read that changed when it was left, with the interrupt routine and
 instruction that wrote the cell), where it runs (program or interrupt routine), how often it is entered a frame,
 how long it turns, whether interrupts are on, the scene (block) where it weighs most.
+
+The skip test (off with --no-verify) proves the classes on the reference core: each loop's heaviest block is run
+once as it is and once with the loop's repeating iterations left out up to the core's next event (a counter is
+stepped), and the whole machine is compared every 60 frames. A loop whose machine comes out the same is safe to
+skip; one that differs becomes class X (a shift or multiply loop that looked like a counter, a write with a side
+effect).
 
 With --emu/--elf: for each game whose idle loops take --min-share % of its instructions, Satoru runs the same
 input to the block where they weigh most; over 60 GB frames the instructions Satoru dispatches inside each loop
@@ -222,6 +229,7 @@ class Ref:
     def __init__(self, rom, model):
         self.p = subprocess.Popen([GBREF, rom, model], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL, text=True, bufsize=1)
+        self.cmd("rtc 946684800")       # a cartridge clock runs with the frames from 1.1.2000: every run is the same
 
     def cmd(self, line):
         self.p.stdin.write(line + "\n")
@@ -260,8 +268,8 @@ def parse(path):
             continue
         q = l.split()
         d = dict(end=int(q[2], 16), vec=int(q[4], 16), entries=int(q[6]), irqs=int(q[8]), halt=int(q[10]),
-                 ime=int(q[12]), ie=int(q[14], 16), depth=int(q[16]), caller=q[18], exits=[])
-        i = 19
+                 ime=int(q[12]), ie=int(q[14], 16), depth=int(q[16]), caller=q[18], skipped=int(q[20]), exits=[])
+        i = 21
         for k in KINDS:
             assert q[i] == k
             d[k] = (int(q[i + 1]), int(q[i + 2]), int(q[i + 3]))       # iterations, cycles, instructions
@@ -368,6 +376,7 @@ def scan(r, path, max_blocks, block=600, min_blocks=10, quiet=4, keys=block_keys
     for b in range(max_blocks):
         name, ev = keys(b, block)
         ev = ev + [(block, None)]
+        r.cmd("ssave %d" % b)           # (for verify)
         if ev[0][0] > 0:
             r.cmd("idlescan %d" % ev[0][0])
         for (f0, k), (f1, _) in zip(ev, ev[1:]):
@@ -429,6 +438,60 @@ def results(tot, heads, peak, first, block):
     return out
 
 
+def verify(r, heads, path, block=600, keys=block_keys, limit=12):
+    """The skip test. Each idle or counter loop (the `limit` biggest), in the block where it weighs most: the block is
+    run from the machine saved at its start, once as it is and once with gbref's idleskip on that loop (the iterations
+    that would repeat the one before up to the core's next event are not run; a counter is stepped). The hash of the
+    whole machine is taken every 60 frames. The same hashes: skipping the loop is safe. Others: it is not a wait (it
+    computes, or an instruction in it has a side effect). Sets the loops' "verify"."""
+    todo = sorted(((h, d) for h, d in heads.items() if d["cls"] != "M"), key=lambda x: -x[1]["ins_share"])[:limit]
+    base = {}
+
+    def run(b, skip):
+        name, ev = keys(b, block)
+        marks = sorted(set([f for f, _ in ev] + list(range(0, block + 1, 60))))
+        kd = {}
+        for f, k in ev:
+            kd[f] = k
+        r.cmd("sload %d" % b)
+        r.cmd("idlereset")
+        r.cmd("idleskip %s" % (skip or "off"))
+        hashes = []
+        for f0, f1 in zip(marks, marks[1:]):
+            if f0 in kd:
+                r.cmd("keys %x" % kd[f0])
+            r.cmd("idlescan %d" % (f1 - f0))
+            if f1 % 60 == 0:
+                hashes.append(r.cmd("statehash")[0])
+        r.cmd("idleskip off")
+        return hashes
+    for h, d in todo:
+        b = d["peak_block"]
+        if b not in base:
+            # twice: the block must replay the same from the saved machine, or nothing can be told
+            base[b] = run(b, None)
+            if run(b, None) != base[b]:
+                base[b] = None
+        if base[b] is None:
+            d["verify"] = dict(block=b, skipped=0, ran=0, result="not replayable")
+            continue
+        hs = run(b, h)
+        r.cmd("idlereport %s" % path)
+        me = parse(path)[1].get(h)
+        ran = sum(me[k][0] for k in KINDS) if me else 0
+        skipped = me["skipped"] if me else 0
+        bad = [i for i in range(len(hs)) if hs[i] != base[b][i]]
+        d["verify"] = dict(block=b, skipped=skipped, ran=ran,
+                           result="differs" if bad else "same" if skipped else "nothing skipped",
+                           **({"frame": 60 * (bad[0] + 1)} if bad else {}))
+        if bad:
+            # not a wait: out of the idle classes
+            d["cls_scan"], d["cls"] = d["cls"], "X"
+            d["kind"] = "looked like this: " + d["kind"]
+    if os.path.exists(path):
+        os.remove(path)
+
+
 def scan_game(rom, out, a, tmp):
     name = os.path.splitext(os.path.basename(rom))[0]
     model = model_of(rom)
@@ -438,9 +501,12 @@ def scan_game(rom, out, a, tmp):
         r = Ref(rom, model)
         path = os.path.join(tmp, "%s.txt" % hashlib.sha1(rom.encode()).hexdigest()[:10])
         blocks, tot, heads, peak, first, sat = scan(r, path, a.max_blocks, a.block, a.min_blocks, a.quiet)
-        os.remove(path)
         res.update(blocks=blocks, saturated=sat, total=tot["total"], isr=tot["isr"], halt=tot["halt"], ins=tot["ins"],
                    frames=tot["frames"], heads=results(tot, heads, peak, first, a.block), status="OK")
+        if a.verify:
+            verify(r, res["heads"], path, a.block)
+        elif os.path.exists(path):
+            os.remove(path)
     except Exception as e:
         res["status"] = "ERROR %s" % e
     finally:
@@ -459,7 +525,7 @@ def satoru_check(rom, model, res, a, tmp):
     """Does Satoru run the game's idle loops instruction by instruction? The same input up to the blocks where the loops
     weigh most (up to 4 scenes), there 60 GB frames each: instructions with their PC inside each loop, Satoru (gbtrace)
     against the reference (pclog)."""
-    loops = sorted(((h, d) for h, d in res["heads"].items() if d["cls"] != "M"), key=lambda x: -x[1]["ins_share"])[:8]
+    loops = sorted(((h, d) for h, d in res["heads"].items() if d["cls"] not in "MX"), key=lambda x: -x[1]["ins_share"])[:8]
     if not loops or sum(d["ins_share"] for _, d in loops) < a.min_share / 100:
         return dict(status="skipped (idle loops below --min-share)")
     sys.path.insert(0, HERE)
@@ -558,7 +624,7 @@ def satoru_check(rom, model, res, a, tmp):
     # (not among the 8 biggest, or not run in the scenes) in full
     open_ = 0
     for hd, d in res["heads"].items():
-        if d["cls"] != "M":
+        if d["cls"] not in "MX":
             ratio = (out["loops"].get(hd) or {}).get("ratio")
             d["open_ins_share"] = round(d["ins_share"] * (1 if ratio is None else min(ratio, 1)), 5)
             d["satoru_ratio"] = ratio
@@ -572,34 +638,38 @@ def verdict(ratio):
 
 
 def summary(results_, out):
-    lines = ["%-34s %5s %6s %6s %6s %5s %5s %5s %5s %5s %5s %5s %5s %6s %6s %6s %4s %s" % (
-        "game", "model", "idle%", "ins%", "open%", "A", "B", "C", "D", "E", "I", "?", "M", "halt%", "isr%", "peak%", "blk", "status")]
+    lines = ["%-34s %5s %6s %6s %6s %6s %5s %5s %5s %5s %5s %5s %5s %5s %6s %6s %6s %4s %s" % (
+        "game", "model", "idle%", "ins%", "safe%", "open%", "A", "B", "C", "D", "E", "I", "?", "M", "halt%", "isr%", "peak%", "blk", "status")]
     shapes = defaultdict(lambda: [set(), 0.0, ""])
     for name, r in sorted(results_, key=lambda x: x[0].lower()):
         if not r.get("total"):
             lines.append("%-34s %5s %s" % (name[:34], r.get("model", ""), r.get("status")))
             continue
         c = Counter()
-        ins = 0
+        ins = safe = 0
         for h, d in r["heads"].items():
             c[d["cls"]] += d["share"]
-            if d["cls"] != "M":
+            if d["cls"] not in "MX":
                 ins += d["ins_share"]
+                if (d.get("verify") or {}).get("result") == "same":
+                    safe += d["ins_share"]
             if d["shape"] and d["share"] >= 0.001:
                 s = shapes[(d["cls"], d["shape"])]
                 s[0].add(name)
                 s[1] += d["share"]
                 s[2] = d["code"]
-        idle = sum(v for k, v in c.items() if k != "M")
+        idle = sum(v for k, v in c.items() if k not in "MX")
         st = r.get("satoru") or {}
         op = "%6.1f" % (100 * st["open_ins_share"]) if "open_ins_share" in st else "%6s" % ("-" if st else "")
-        lines.append("%-34s %5s %6.1f %6.1f %s %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %6.1f %6.1f %6.1f %4d %s%s" % (
-            name[:34], r["model"], 100 * idle, 100 * ins, op, 100 * c["A"], 100 * c["B"], 100 * c["C"], 100 * c["D"],
+        lines.append("%-34s %5s %6.1f %6.1f %6.1f %s %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %6.1f %6.1f %6.1f %4d %s%s" % (
+            name[:34], r["model"], 100 * idle, 100 * ins, 100 * safe, op, 100 * c["A"], 100 * c["B"], 100 * c["C"], 100 * c["D"],
             100 * c["E"], 100 * c["I"], 100 * c["?"], 100 * c["M"], 100 * r["halt"] / r["total"], 100 * r["isr"] / r["total"],
             100 * max(b["idle"] for b in r["blocks"]), len(r["blocks"]), r["status"],
             "" if r.get("saturated") else " (not saturated)"))
     lines.append("")
     lines.append("idle%: share of the GB's time in idle loops (A-E, I, ?); ins%: their share of the instructions run; M: linear loops;")
+    lines.append("safe%: the part of ins% in loops that passed the skip test (the machine comes out the same without their")
+    lines.append("repeating iterations);")
     lines.append("peak%: idle% of the block where it is highest; open%: the part of ins% Satoru still runs (--emu; -: not measured,")
     lines.append("the loops are below --min-share)")
     lines.append("")
@@ -622,6 +692,15 @@ def summary(results_, out):
             lines.append("           %s%s" % (code or "(longer than 256 bytes)",
                                              "   (its routine was called from before $%s)" % d["caller"]
                                              if d["caller"] not in ("", "0000") else ""))
+            v = d.get("verify")
+            if v:
+                lines.append("           skip test (block %d): %s" % (v["block"], {
+                    "same": "the machine comes out the same over 600 frames with %.0f %% of the loop's iterations not run" % (
+                        100 * v["skipped"] / max(v["skipped"] + v["ran"], 1)),
+                    "differs": "THE MACHINE DIFFERS from frame %d on: not a wait (it computes, or has a side effect)" % v.get("frame", 0),
+                    "nothing skipped": "nothing to leave out (a HALT in it, or no iteration between two events of the core)",
+                    "not replayable": "not possible (the block does not replay the same from the saved machine)",
+                }[v["result"]]))
             if h in sat:
                 s = sat[h]
                 lines.append("           Satoru: " + ("not run in the scenes compared" if s["ratio"] is None else
@@ -636,9 +715,22 @@ def summary(results_, out):
         lines.append("")
         lines.append("open: idle loops Satoru still runs, by the share of the game's instructions it runs in them")
         for sh, name, h, d in opn[:200]:
-            lines.append("  %5.1f %% of %5.1f %%  %-28s %s %s  %s%s" % (
-                100 * sh, 100 * d["ins_share"], name[:28], d["cls"], h, d["kind"], (": " + d["until"]) if d["until"] else ""))
+            v = (d.get("verify") or {}).get("result")
+            lines.append("  %5.1f %% of %5.1f %%  %-28s %s %s  %s  %s%s" % (
+                100 * sh, 100 * d["ins_share"], name[:28], d["cls"], h,
+                {"same": "[safe to skip]", "nothing skipped": "[skip test: nothing left out]", None: "[not tested]",
+                 "not replayable": "[not tested]"}[v],
+                d["kind"], (": " + d["until"]) if d["until"] else ""))
             lines.append("           %s" % (d["code"] if len(d["code"]) <= 150 else d["code"][:150] + " ..."))
+    xs = sorted(((d["ins_share"], name, h, d) for name, r in results_ for h, d in r.get("heads", {}).items()
+                 if d["cls"] == "X"), key=lambda x: -x[0])
+    if xs:
+        lines.append("")
+        lines.append("failed the skip test (class X): share of the game's instructions, where the machine first differed")
+        for sh, name, h, d in xs[:100]:
+            lines.append("  %5.1f %%  %-28s %s  was %s, differs from frame %d of block %d  %s" % (
+                100 * sh, name[:28], h, d.get("cls_scan"), d["verify"].get("frame", 0), d["verify"]["block"],
+                d["code"] if len(d["code"]) <= 90 else d["code"][:90] + " ..."))
     lines.append("")
     lines.append("loop shapes by number of games (class, games, share summed over the games in % of one game's time, an example)")
     for (cls, s), (g, sh, code) in sorted(shapes.items(), key=lambda x: (-len(x[1][0]), -x[1][1]))[:80]:
@@ -660,6 +752,7 @@ def main():
     ap.add_argument("--emu")
     ap.add_argument("--elf")
     ap.add_argument("--min-share", type=float, default=1.0)
+    ap.add_argument("--no-verify", dest="verify", action="store_false", help="without the skip test")
     a = ap.parse_args()
     if bool(a.emu) != bool(a.elf):
         ap.error("--emu and --elf go together")
