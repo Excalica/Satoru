@@ -3000,7 +3000,19 @@ FF46_W_wait_done:
 	movge r0,#0
 	cmp r0,#0
 	bne_long ob_dma			@during the lines: sprite bands, or uploaded early
-	ldr r2,=oband_state		@in VBlank (or with the LCD off): the OAM the next frame's
+	ldr r2,=oaml0_on		@at line 0 with oaml0_hold on (Lucky Luke): note it
+	ldrb r12,[r2]
+	cmp r12,#0
+	beq 4f
+	tst cycles,#CYC_LCD_ENABLED
+	beq 4f
+	ldrb_ r12,scanline
+	cmp r12,#0
+	ldrb r12,[r2,#1]
+	andeq r12,r12,#0xC0		@(bits 7, 6: tiles held, an OAM DMA at line 143 since)
+	orreq r12,r12,#OAML0_FRAMES
+	streqb r12,[r2,#1]
+4:	ldr r2,=oband_state		@in VBlank (or with the LCD off): the OAM the next frame's
 	mov r12,#1			@lines show until its first DMA during the lines (ob_dma)
 	strb r12,[r2,#OB_VBL]
 2:
@@ -3050,6 +3062,8 @@ mode3_count:	.word 0		@sprites of the band mode3_sprites is set for (0 after upd
 mode3_bands:	.skip 20	@sprites on each 8-line band (lines 0-143: 18), at the last OAM DMA
 mode3_banded:	.byte 0		@1: the bands differ, mode3_band_hook follows them line by line
 mode3_band_on:	.byte 0		@1: count the bands at each OAM DMA (set per game in gamespecific.s)
+oaml0_on:	.byte 0		@1: oaml0_hold (set per game in gamespecific.s); the next byte: frames
+	.byte 0			@left since a sprite DMA at line 0, bit 7 = tiles held
 	.align 2
 mode3_band_hook:	@from the line handlers (timeout.s mode3_hook_a/b, Pocket Love 2), r1 = the line (kept):
 	cmp r1,#1		@at line 1 (band 0) and lines 8, 16, ... 136 the band changes
@@ -3064,6 +3078,80 @@ mode3_bands_go:
 	ldr pc,=mode3_count_bands
 
 .pushsection .text
+ OAML0_FRAMES = 8		@oaml0_hold stays on this many frames after a sprite DMA at line 0
+oaml0_hold:	@newframe_vblank at line 144 (normal screen), r0 = vblank_happened (kept): returns if it is
+	@nonzero, else goes on at dirty_ok_and_wait, as before. Lucky Luke writes its hero's tiles at
+	@lines 127-140 and copies the OAM for them at line 0 of the next frame (at line 143 when it
+	@keeps up, which upload_sprites_early takes): with the OAM of line 144 the new tiles tore the
+	@hero apart for a frame. While it does so (a DMA at line 0 in the last OAML0_FRAMES frames)
+	@the dirty tiles wait: oaml0_vbl stores them as recent tiles at the vblank, and the vblank
+	@after the next line 144 shows them with the OAM copied for them. Then on at after_wait or
+	@reenable_vblank. On for the game in gamespecific.s (oaml0_on).
+	ldr r2,=oaml0_on
+	ldrb r1,[r2]
+	cmp r1,#0
+	beq 8f
+	ldrb r1,[r2,#1]
+	tst r1,#0x3F			@(on:) the ones let go at the last line 144 still wait, no
+	beq 1f				@vblank came between (the GBA frame for that OAM is skipped):
+	ldrb_ r3,consume_buffer		@to the screen now
+	cmp r3,#1
+	bne 1f
+	stmfd sp!,{r0,r2,lr}
+	bl_long flush_recent_tiles
+	ldmfd sp!,{r0,r2,lr}
+	ldrb r1,[r2,#1]
+1:	ldrb_ r3,consume_buffer
+	tst r1,#0x80			@recent tiles held since the vblank (or stored at a DMA at line
+	movne r3,#2			@143, upload_sprites_early): to the screen at the next vblank,
+	cmp r3,#2			@with the OAM of this line 144
+	moveq r3,#1
+	streqb_ r3,consume_buffer
+	tst r1,#0x40			@an OAM DMA at line 143 (upload_sprites_early) with tiles held:
+	movne r12,#1			@this frame's dirty tiles go with them, after them
+	moveq r12,#0
+	bic r1,r1,#0xC0
+	tst cycles,#CYC_LCD_ENABLED	@(the LCD off: nothing waits)
+	moveq r1,#0
+	subs r1,r1,#1
+	movmi r1,#0
+	strb r1,[r2,#1]
+	bmi 8f				@no DMA at line 0 lately: as before
+	ldrb_ r3,dmamode		@(Shantae's DMA packets: as before)
+	cmp r3,#2
+	beq 8f
+	strb_ r12,consume_dirty		@else this frame's dirty tiles wait for oaml0_vbl
+	cmp r0,#0			@the vblank came already: on after it, else wait for it
+	ldreq pc,=reenable_vblank
+	mov r0,#0
+	strb_ r0,vblank_happened
+	ldr pc,=after_wait
+8:	movs r0,r0
+	ldreq pc,=dirty_ok_and_wait
+	bx lr
+
+oaml0_vbl:	@vbl_display (normal screen), after consume_recent_tiles: while oaml0_hold is on, the dirty
+	@tiles go to the recent tiles, held until the next line 144 (when none are held or waiting).
+	ldr r2,=oaml0_on
+	ldrb r1,[r2]
+	cmp r1,#0
+	bxeq lr
+	ldrb r1,[r2,#1]
+	tst r1,#0x3F			@(frames left)
+	bxeq lr
+	tst r1,#0x80
+	bxne lr
+	ldrb_ r0,consume_buffer
+	cmp r0,#0
+	bxne lr
+	stmfd sp!,{r2,lr}
+	bl_long store_recent_tiles
+	ldmfd sp!,{r2,lr}
+	ldrb r1,[r2,#1]
+	orr r1,r1,#0x80
+	strb r1,[r2,#1]
+	bx lr
+
 ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = source
 	@Moorhuhn 2 loads OAM three times a frame (lines 14, 82, 127: field, crosshair, status
 	@bar and shells). The sprites of the OAM before such a DMA that are on the lines since
@@ -3146,11 +3234,17 @@ upload_sprites_early:
 	str_ r0,gb_oam_buffer_writing
 	
 	stmfd sp!,{r0,r1,r12,lr}
+	ldr r0,=oaml0_on+1		@recent tiles held (oaml0_hold): they and this OAM's dirty tiles
+	ldrb r1,[r0]			@go to the screen together at the vblank after line 144, not now
+	tst r1,#0x80			@(that would change them under the picture on screen)
+	orrne r1,r1,#0x40
+	strneb r1,[r0]
+	bne 1f
 	bl flush_recent_tiles   @preserves registers
 	bl_long store_recent_tiles
 	mov r0,#2
 	strb_ r0,consume_buffer
-	ldmfd sp!,{r0,r1,r12,lr}
+1:	ldmfd sp!,{r0,r1,r12,lr}
 	b_long after_upload_sprites_early
 .popsection
 
@@ -3906,8 +4000,8 @@ gb_oam_is_clean:
 	sub r0,r0,#1			@(one of the vblanks this frame and the ones before took)
 	strb_ r0,vblank_happened
 	b after_wait
-0:	movs r0,r0
-	beq dirty_ok_and_wait
+0:	bl_long oaml0_hold		@r0 = 0: on at dirty_ok_and_wait, else back here (Lucky Luke's
+					@tiles held: on at after_wait or reenable_vblank)
 	
 	@dma mode 2 (SHANTAE): store dma tiles as recent tiles
 	ldrb_ r0,dmamode

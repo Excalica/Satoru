@@ -818,6 +818,9 @@ game_specific_hacks_reset:
 	strb r0,[r1]
 	ldr r1,=mode3_banded
 	strb r0,[r1]
+	ldr r1,=oaml0_on		@no tiles held for a sprite DMA at line 0 (lcd.s oaml0_hold)
+	strb r0,[r1]
+	strb r0,[r1,#1]
 	ldr r1,=mode3_hook_a		@the line handlers: no mode3_band_hook
 	ldr r2,=0xE1A00000		@mov r0,r0
 	str r2,[r1]
@@ -913,6 +916,7 @@ hack_table:
 	.word hack_ntnew		@digimon 4 (unl)
 	.word hack_chongwu		@chong wu xiao jing ling (unl)
 	.word hack_nodelay		@shengui diguo zhi emo cheng (unl)
+	.word hack_oaml0		@lucky luke (gb, gbc e/u)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -966,6 +970,7 @@ hack_game_names:
 	.asciz "DIGIMON 4     "
 	.asciz "DIGIMON"		@Chong Wu Xiao Jing Ling: its mapper check at the start (hack_chongwu)
 	.asciz "EMO  -by WS    "	@Shengui Diguo Zhi Emo Cheng: sums bank 0, so no delay loop patch (hack_nodelay)
+	.asciz "LUCKY LUKE"		@hero's tiles at lines 127-140, its OAM at line 0 of the next frame (hack_oaml0)
 	.byte 0
 	.align 2
 	
@@ -1845,6 +1850,13 @@ hack_mode3_bands:	@mode3_sprites per 8-line band (lcd.s mode3_count_bands; Pocke
 	orr r2,r2,#0xEB000000
 	str r2,[r1]
 	bx lr
+
+hack_oaml0:	@Lucky Luke: the tiles written in a frame wait for the sprite DMA at line 0 of the next
+	@(lcd.s oaml0_hold)
+	ldr r1,=oaml0_on
+	mov r0,#1
+	strb r0,[r1]
+	b hack_done
 
 hack_halt_flag:	@only the HALT flag counts as halted in checkIRQDelayed (Star Wars Episode I)
 	ldr r1,=halt_at_pc_cmp
