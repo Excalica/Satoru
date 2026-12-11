@@ -49,6 +49,12 @@ Pixelgenaue Darstellung ist kein Ziel. Satoru baut auf Goomba, Goomba Color, Jag
    `copy /b satoru.gba + game.gbc game.gba` (Windows) oder `cat satoru.gba game.gbc > game.gba`.
 3. **Spiele.** Select+L öffnet das Menü (zuerst L halten, dann sieht das Spiel kein Select).
 
+<p align="center">
+  <img src="docs/multipatcher_build_de.png" alt="Satoru-Multi-Patcher: ROM erstellen" width="260">
+  <img src="docs/multipatcher_patch_de.png" alt="Satoru-Multi-Patcher: ROM patchen" width="260">
+  <img src="docs/multipatcher_saves_de.png" alt="Satoru-Multi-Patcher: Spielstände" width="260">
+</p>
+
 ## Highlights
 
 - **Vollbild** in drei Formen (240x160, 4:3, 10:9), doppelt gepuffert, nur geänderte Zeilen werden gezeichnet.
@@ -183,7 +189,7 @@ gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgesch
   B nein), nach einem Quicksave sowie bei Ruhemodus, Neustart und Beenden, nur wenn sich etwas geändert hat.
   Select+Hoch+B beim Einschalten startet ohne den Spielstand.
 - **Spielstände übertragen** zwischen Satoru und normalen Game-Boy-Spielständen (echte Module, EverDrive GB,
-  Emulatoren), samt MBC3-Uhr: der Reiter *Spielstände* des Satoru-Multi-Patchers, oder
+  Emulatoren), samt MBC3-Uhr: die Seite *Spielstände* des Satoru-Multi-Patchers, oder
 
       python3 tools/satorusave.py list   SATORU.sav [GAME.gbc ...]
       python3 tools/satorusave.py export SATORU.sav GAME.gbc GAME.sav

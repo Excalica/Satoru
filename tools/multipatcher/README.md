@@ -1,6 +1,6 @@
 # Satoru-Multi-Patcher
 
-The program that was called ROM builder, with its own version number (1.1 now).
+The program that was called ROM builder, with its own version number (1.2 now).
 
 Makes a playable GBA ROM: a Satoru build followed by one or more Game Boy ROMs, each padded or cut to
 the size its header declares, as `make game.gbc` does (see "Making a playable ROM" in the main README).
@@ -17,11 +17,26 @@ everything else, so one tool does all a game needs before it goes on the flash c
 
 ## satoru-multi-patcher.exe (Windows)
 
-A double click opens a window with the three steps, each explained in the window itself: the Satoru
-file, the game (several: Satoru then shows a selection menu; the list can be reordered), and where
-the finished ROM is saved (by default next to the game, under its name). "Create ROM" writes it. The
-buttons open the usual file dialogs; files can also be dropped on the window or on the .exe, and are
-told apart by their headers.
+A double click opens a window in the style of Satoru's menu. Three tiles at the top choose the page:
+"Create ROM", "Patch ROM" and "Saves". Each page shows its steps as cards, each explained in the
+window itself. "Create ROM" has three: the Satoru file, the game (several: Satoru then shows a
+selection menu; the list can be reordered), and where the finished ROM is saved (by default next to
+the game, under its name). The "Create ROM" button writes it. The buttons open the usual file
+dialogs; files can also be dropped on the window or on the .exe, and are told apart by their headers.
+The dialogs offer only the file types the step takes (a game: .gb, .gbc, .sgb, .cgb, .gbx), and a
+dropped file of another type is refused.
+
+The row of colours next to the title picks one of Satoru's ten menu designs; the choice is kept in
+`Satoru-Multi-Patcher/design.txt` in the user's settings folder (`%APPDATA%`).
+
+<p align="center">
+  <img src="../../docs/multipatcher_build.png" alt="Create ROM" width="260">
+  <img src="../../docs/multipatcher_patch.png" alt="Patch ROM" width="260">
+  <img src="../../docs/multipatcher_saves.png" alt="Saves" width="260">
+</p>
+<p align="center">
+  <img src="../../docs/multipatcher_designs.png" alt="The window in Satoru's ten designs" width="800">
+</p>
 
     satoru-multi-patcher.exe [satoru.gba] [game.gbc ...]            the window, with these filled in
     satoru-multi-patcher.exe satoru.gba game.gbc [more.gb ...] -o out.gba      no window
@@ -43,7 +58,7 @@ Shu Ma Bao Long - Shui Jing Ban II, Space Baby, Tai Kong Bao Bei, Xing Qiu Da Zh
 Shuang 2, Zhi Huan Wang and Zhi Zhu Xia III. Other Sintax carts are refused, as the values their code
 sets are not known.
 
-The window has three tabs. "Create ROM" is the above. The other two:
+"Create ROM" is the above. The other two pages:
 
 ### Patch ROM
 
@@ -75,8 +90,8 @@ what the format can address, or the largest medium it is used for, so that a dam
 cannot ask for all the memory there is. A patch that would make more is refused with a message
 naming the limit.
 
-"Advanced mode" at the bottom of the tab changes them: ticking it shows a warning (what the limits
-protect from) that has to be agreed to, and then adds a fourth tab, "Limits", with a field per
+"Advanced mode" at the bottom of the page changes them: ticking it shows a warning (what the limits
+protect from) that has to be agreed to, and then adds a fourth tile, "Limits", with a field per
 format in MB (1 to 4096), "Apply" and "Standard limits". Nothing is taken unless every field holds
 a limit. The changes are not saved: unticking advanced mode or closing the program brings the
 standard limits back. In the argument form `--max-size MB` replaces the limit of every format.
@@ -88,7 +103,7 @@ standard limits back. In the argument form `--max-size MB` replaces the limit of
 - "Correct the Game Boy header checksums" (on by default) puts the header checksum (0x14D, without
   which a Game Boy does not start the game) and the ROM checksum (0x14E-0x14F) right after patching.
   Files that are not Game Boy ROMs are left alone, so GBA ROMs can be patched too.
-- "Then add the patched ROM as a game" puts the result into the first tab's list.
+- "Then add the patched ROM as a game" puts the result into the game list of "Create ROM".
 
 Without a window:
 
@@ -142,7 +157,7 @@ RomPatcher.js's source; a Star Rod mod only as far as refusing another ROM. Save
 compares every import and export byte for byte with `tools/satorusave.py`, which is itself tested
 with Satoru (`tools/gbtest/satorusave_test.py`); reading a Goomba save rests on the layout being
 the same and has not been tried with a real one. The window and the dialogs are plain Win32 calls (ui_windows.go); they compile, and
-the structures passed have the sizes the API wants. They can only be tried on Windows, and the
-tabs "Patch ROM" and "Saves" have not been run there yet. Of build.sh:
+the structures passed have the sizes the API wants. All three pages have been run under
+Wine 11 (the pictures above), not yet on Windows itself. Of build.sh:
 the icon and the version details are in the .exe's resource directory, and the Linux program runs.
 The workflow job and the macOS programs have not run anywhere yet.

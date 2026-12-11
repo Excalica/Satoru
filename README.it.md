@@ -49,6 +49,12 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
    `copy /b satoru.gba + game.gbc game.gba` (Windows) o `cat satoru.gba game.gbc > game.gba`.
 3. **Gioca.** Select+L apre il menu (prima tieni premuto L, così il gioco non vede Select).
 
+<p align="center">
+  <img src="docs/multipatcher_build.png" alt="Satoru-Multi-Patcher: crea ROM" width="260">
+  <img src="docs/multipatcher_patch.png" alt="Satoru-Multi-Patcher: patch ROM" width="260">
+  <img src="docs/multipatcher_saves.png" alt="Satoru-Multi-Patcher: salvataggi" width="260">
+</p>
+
 ## In evidenza
 
 - **Schermo intero** in tre formati (240x160, 4:3, 10:9), con doppio buffer, disegnando solo le linee cambiate.
@@ -183,7 +189,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
   un salvataggio rapido e con Sospendi, Riavvia ed Esci, solo se qualcosa è cambiato. Select+Su+B all'accensione parte
   senza il salvataggio.
 - **Trasferire i salvataggi** tra Satoru e normali salvataggi Game Boy (cartucce reali, EverDrive GB, emulatori),
-  con l'orologio MBC3: la scheda *Saves* di Satoru-Multi-Patcher, oppure
+  con l'orologio MBC3: la pagina *Saves* di Satoru-Multi-Patcher, oppure
 
       python3 tools/satorusave.py list   SATORU.sav [GAME.gbc ...]
       python3 tools/satorusave.py export SATORU.sav GAME.gbc GAME.sav

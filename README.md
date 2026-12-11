@@ -49,6 +49,12 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
    `copy /b satoru.gba + game.gbc game.gba` (Windows) or `cat satoru.gba game.gbc > game.gba`.
 3. **Play.** Select+L opens the menu (hold L first, so the game doesn't see Select).
 
+<p align="center">
+  <img src="docs/multipatcher_build.png" alt="Satoru-Multi-Patcher: Create ROM" width="260">
+  <img src="docs/multipatcher_patch.png" alt="Satoru-Multi-Patcher: Patch ROM" width="260">
+  <img src="docs/multipatcher_saves.png" alt="Satoru-Multi-Patcher: Saves" width="260">
+</p>
+
 ## Highlights
 
 - **Full screen** in three shapes (240x160, 4:3, 10:9), double buffered, drawing only the lines that changed.
@@ -183,7 +189,7 @@ or accents, so they are written out (ae, oe, ue) or left off.
   quick save and on Sleep, Restart and Exit, only if something changed. Select+Up+B at power-on starts
   without the save.
 - **Moving saves** between Satoru and plain Game Boy saves (real carts, EverDrive GB, emulators), with the
-  MBC3 clock: the *Saves* tab of Satoru-Multi-Patcher, or
+  MBC3 clock: the *Saves* page of Satoru-Multi-Patcher, or
 
       python3 tools/satorusave.py list   SATORU.sav [GAME.gbc ...]
       python3 tools/satorusave.py export SATORU.sav GAME.gbc GAME.sav
