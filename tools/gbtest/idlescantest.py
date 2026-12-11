@@ -319,11 +319,12 @@ def main():
     try:
         r3 = idlescan.Ref(p3, "DMG")
         try:
+            reads = r3.cmd("mapper")[0].split()[1] == "1"   # (and gbref says that the mapper has such a handler)
             _, tot3, heads3, peak3, first3, _ = idlescan.scan(r3, os.path.join(a.out, "idletest_sachen.txt"), 2, 600, 2, 2, keys)
         finally:
             r3.close()
         d = idlescan.results(tot3, heads3, peak3, first3, 600).get("00:0154-0158")
-        ok = bool(d) and d["cls"] == "A" and d["bytes"] == "f044fe5020fa" and d["code"] == "ldh a,[LY]; cp $50; jr nz,$0154"
+        ok = reads and bool(d) and d["cls"] == "A" and d["bytes"] == "f044fe5020fa" and d["code"] == "ldh a,[LY]; cp $50; jr nz,$0154"
         what = d["code"] if d else "no loop at $0154"
     except Exception as e:
         ok, what = False, str(e)

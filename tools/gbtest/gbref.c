@@ -47,6 +47,8 @@
  *                       with the host's clock, and the
  *                       machine is reset (the mapper notes the time at power-on): two runs of a game with a clock are
  *                       then the same. Give it first
+ *   mapper              print the mapper's number in mGBA (enum GBMemoryBankControllerType) and 1 if it has a read
+ *                       handler before its ROM (Sachen, BBD, Hitek: the code that runs is not the ROM file's bytes), else 0
  *   quit
  */
 #include <mgba/core/core.h>
@@ -1151,6 +1153,9 @@ int main(int argc, char** argv) {
 				fclose(f);
 			}
 			free(buf);
+		} else if (!strcmp(cmd, "mapper")) {
+			struct GBMemory* m = &((struct GB*) core->board)->memory;
+			printf("%d %d\n", (int) m->mbcType, m->mbcRead && (m->mbcReadBank0 || m->mbcReadBank1) ? 1 : 0);
 		} else if (!strcmp(cmd, "rtc") && n >= 2) {
 			core->rtc.override = RTC_FAKE_EPOCH;	/* (the time runs with the frames, not with the host) */
 			core->rtc.value = strtoll(arg, NULL, 10) * 1000;

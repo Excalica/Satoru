@@ -706,6 +706,9 @@ def scan_game(rom, out, a, tmp):
     r = None
     try:
         r = Ref(rom, model)
+        # (the mapper as mGBA numbers it; whether it reads its ROM through a handler: Sachen, BBD, Hitek)
+        m = r.cmd("mapper")[0].split()
+        res.update(mapper=int(m[0]), mapper_reads=m[1] == "1")
         path = os.path.join(tmp, "%s.txt" % hashlib.sha1(rom.encode()).hexdigest()[:10])
         blocks, tot, heads, peak, first, sat = scan(r, path, max(a.max_blocks, keys.intro + 6), a.block,
                                                     max(a.min_blocks, keys.intro + 6), a.quiet, keys)
@@ -884,7 +887,8 @@ def summary(results_, out):
             100 * c["E"], 100 * c["I"], 100 * c["?"], 100 * c["M"], 100 * r["halt"] / r["total"], 100 * r["isr"] / r["total"],
             100 * max(b["idle"] for b in r["blocks"]), len(r["blocks"]),
             r["status"] + ("; Satoru: ERROR" if str((r.get("satoru") or {}).get("status", "")).startswith("ERROR") else ""),
-            ("" if r.get("saturated") else " (not saturated)") + (" (%s)" % r["note"] if r.get("note") else "")))
+            ("" if r.get("saturated") else " (not saturated)") + (" (%s)" % r["note"] if r.get("note") else "") +
+            (" (mapper reads its ROM through a handler)" if r.get("mapper_reads") else "")))
     lines.append("")
     lines.append("idle%: share of the GB's time in idle loops (A-E, I, ?); ins%: their share of the instructions run; M: linear loops;")
     lines.append("safe%: the part of ins% in loops that passed the skip test (the machine comes out the same without their")
