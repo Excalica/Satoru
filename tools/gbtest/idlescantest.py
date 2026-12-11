@@ -194,7 +194,8 @@ def main():
              ("B", dict(base, end=0x205, reads=[dict(addr=0xDB16, vec=0x40, pc=0x123)])),
              ("A", dict(base, end=0x204, reads=[dict(addr=0xFF44, vec=0, pc=0)])),
              ("E", dict(base, end=0x204, reads=[dict(addr=0xFF00, vec=0, pc=0)])),
-             ("?", dict(base, end=0x204, reads=[dict(addr=0xC123, vec=0, pc=0)])))
+             ("?", dict(base, end=0x204, reads=[dict(addr=0xC123, vec=0, pc=0)])),
+             ("?", dict(base, end=0x204, reads=[dict(addr=0x9800, vec=0, pc=0)])))     # (VRAM names no wait by itself)
     got = [idlescan.classify(dict(d))[0] for _, d in rules]
     ok = got == [w for w, _ in rules]
     bad += not ok

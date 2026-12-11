@@ -195,7 +195,7 @@ def describe(h, d):
     never = not ex and c not in "MC"            # (a counter's exit is its count: no read changes)
     if never:
         # never left in the scan: named by what it reads (cells of interrupt routines, clocks)
-        ex = sorted((dict(r, n=1) for r in d.get("reads") or [] if exit_kind(r) != "other"),
+        ex = sorted((dict(r, n=1) for r in d.get("reads") or [] if exit_kind(r) not in ("other", "vram")),
                     key=lambda r: EXIT_ORDER.index(exit_kind(r)))
     what = []
     for e in ex[:2]:
@@ -438,8 +438,9 @@ def classify(d):
             cls = "D"       # a wait that counts meanwhile
     elif not d["exits"] and cls == "?":
         # never left in the scan: by what it reads. A jump to itself reads nothing: the interrupt routines do the work
+        # (not by a read of VRAM or OAM: that names a wait only when it is what ended one)
         kinds = [exit_kind(r) for r in d.get("reads") or []]
-        named = [k for k in EXIT_ORDER if k in kinds and k in KIND_CLASS]
+        named = [k for k in EXIT_ORDER if k in kinds and k in KIND_CLASS and k != "vram"]
         if named:
             cls = KIND_CLASS[named[0]]
         elif not kinds and d.get("irqs") and d["end"] == int(d.get("head", "0"), 16):
