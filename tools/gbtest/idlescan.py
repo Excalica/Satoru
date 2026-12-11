@@ -192,7 +192,8 @@ def describe(h, d):
     code = "; ".join(t for _, t in disasm(bytes.fromhex(d["bytes"]), int(h[3:7], 16))) if d["bytes"] else ""
     c = d["cls"]
     ex = exits_named(d.get("exits") or [])
-    never = not ex and c not in "MC"            # (a counter's exit is its count: no read changes)
+    # (a counter's exit is its count, and a loop an interrupt routine takes out is left without a read changing)
+    never = not ex and c not in "MC" and d.get("exit") != "irq"
     if never:
         # never left in the scan: named by what it reads (cells of interrupt routines, clocks)
         ex = sorted((dict(r, n=1) for r in d.get("reads") or [] if exit_kind(r) not in ("other", "vram")),

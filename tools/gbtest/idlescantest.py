@@ -170,6 +170,8 @@ def main():
             ok = ok and d["vec"] == 0x40
         if l == "hv":
             ok = ok and "HALT" in d["kind"]
+        if l == "sj":
+            ok = ok and "taken out" in d["kind"]                   # (left, by the VBlank routine: not "never left")
         if l == "cm":
             ok = ok and "WRAM" in d["verify"].get("where", "")     # (its result, [$c030], is what differs)
         v = (d or {}).get("verify", {})
