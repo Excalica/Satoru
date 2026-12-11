@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Self-test of idlescan: a ROM made here with loops of every class, scanned and checked.
+
+    idlescantest.py --out DIR
+
+The ROM's main loop runs, in turn: a wait for a line (LY; it shares its head with the main loop), for the VBlank routine's flag, the same with HALT, a
+delay counter, a copy, two fills (one writes what is there already), a wait that counts a cell meanwhile, a wait for a key and for its release, a jump to itself that the VBlank routine takes it out of, a wait
+with a small delay loop inside it, and a loop that does work. Its VBlank routine waits for LCD mode 0. Exit
+status 1 when a loop is not found or has another class or exit than it was written with."""
+import argparse, os, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import idlescan
+
+
+class Asm:
+    def __init__(self, org):
+        self.b, self.org, self.lab, self.fix = bytearray(), org, {}, []
+
+    def label(self, n):
+        self.lab[n] = self.org + len(self.b)
+
+    def db(self, *x):
+        self.b += bytes(x)
+
+    def jr(self, op, l):
+        self.fix.append((len(self.b) + 1, l, "r"))
+        self.db(op, 0)
+
+    def jp(self, op, l):
+        self.fix.append((len(self.b) + 1, l, "a"))
+        self.db(op, 0, 0)
+
+    def link(self):
+        for at, l, k in self.fix:
+            t = self.lab[l]
+            if k == "r":
+                d = t - (self.org + at + 1)
+                assert -128 <= d < 128
+                self.b[at] = d & 0xFF
+            else:
+                self.b[at], self.b[at + 1] = t & 0xFF, t >> 8
+        return bytes(self.b)
+
+
+def build():
+    a = Asm(0x150)
+    clr = lambda: a.db(0xAF, 0xEA, 0x00, 0xC0)             # xor a; ld [$c000],a
+    flag = lambda: a.db(0xFA, 0x00, 0xC0, 0xA7)            # ld a,[$c000]; and a
+    # di; ld sp; STAT = mode 0 interrupt; IE = VBlank, STAT; IF = 0; ei
+    a.db(0xF3, 0x31, 0xF0, 0xDF, 0x3E, 0x08, 0xE0, 0x41, 0x3E, 0x03, 0xE0, 0xFF, 0xAF, 0xE0, 0x0F, 0xFB)
+    a.label("main")
+    a.label("ly"); a.db(0xF0, 0x44, 0xFE, 0x50); a.jr(0x20, "ly")
+    clr()
+    a.label("vb"); flag(); a.jr(0x28, "vb")
+    clr()
+    a.label("hv"); a.db(0x76, 0x00); flag(); a.jr(0x28, "hv")
+    a.db(0x01, 0x00, 0x08)                                 # ld bc,$0800
+    a.label("cn"); a.db(0x0B, 0x78, 0xB1); a.jr(0x20, "cn")
+    a.db(0x21, 0x00, 0x03, 0x11, 0x00, 0xC1, 0x01, 0x00, 0x01)    # ld hl,$0300; ld de,$c100; ld bc,$0100
+    a.label("cp"); a.db(0x2A, 0x12, 0x13, 0x0B, 0x78, 0xB1); a.jr(0x20, "cp")
+    a.db(0x21, 0x00, 0xC2, 0x06, 0x00, 0xAF)
+    a.label("fl"); a.db(0x22, 0x05); a.jr(0x20, "fl")
+    a.db(0x21, 0x00, 0xC3)                                 # (a fill with what is there already, A following L)
+    a.label("fs"); a.db(0xAF, 0x22, 0x7D, 0xFE, 0x40); a.jr(0x20, "fs")
+    clr(); a.db(0x21, 0x10, 0xC0)
+    a.label("dd"); a.db(0x34); flag(); a.jr(0x28, "dd")
+    a.db(0x3E, 0x10, 0xE0, 0x00)                           # the buttons
+    a.label("ky"); a.db(0xF0, 0x00, 0xE6, 0x0F, 0xFE, 0x0F); a.jr(0x28, "ky")
+    a.label("kr"); a.db(0xF0, 0x00, 0xE6, 0x0F, 0xFE, 0x0F); a.jr(0x20, "kr")
+    a.db(0x3E, 0x01, 0xEA, 0x01, 0xC0)                     # [$c001] = 1: the VBlank routine takes sj out of its loop
+    a.label("sj"); a.jr(0x18, "sj")
+    a.label("cont")
+    clr()
+    a.label("no"); a.db(0x06, 0x10)
+    a.label("ni"); a.db(0x05); a.jr(0x20, "ni")
+    flag(); a.jr(0x28, "no")
+    a.db(0x06, 200)
+    a.label("wk"); a.db(0xFA, 0x20, 0xC0, 0x87); a.jr(0x30, "wk2"); a.db(0xEE, 0x1D)
+    a.label("wk2"); a.db(0xA8, 0xEA, 0x20, 0xC0, 0x05); a.jr(0x20, "wk")
+    a.jp(0xC3, "main")
+    a.label("isr"); a.db(0xF5)
+    a.label("is"); a.db(0xF0, 0x41, 0xE6, 0x03); a.jr(0x20, "is")
+    a.db(0x3E, 0x01, 0xEA, 0x00, 0xC0)
+    a.db(0xFA, 0x01, 0xC0, 0xA7); a.jr(0x28, "done")       # [$c001] set: clear it and return to cont, not into the loop
+    a.db(0xAF, 0xEA, 0x01, 0xC0, 0xF1, 0xE8, 0x02, 0x21); a.fix.append((len(a.b), "cont", "a")); a.db(0, 0, 0xE5, 0xD9)
+    a.label("done"); a.db(0xF1, 0xD9)
+    code = a.link()
+    rom = bytearray(0x8000)
+    rom[0x40:0x43] = bytes([0xC3, a.lab["isr"] & 0xFF, a.lab["isr"] >> 8])
+    rom[0x48] = 0xD9                                       # STAT: reti (it wakes the HALT of hv every line)
+    rom[0x100:0x104] = bytes([0x00, 0xC3, 0x50, 0x01])
+    rom[0x104:0x108] = bytes([0xCE, 0xED, 0x66, 0x66])     # (what mGBA knows a GB ROM by)
+    rom[0x134:0x13C] = b"IDLETEST"
+    rom[0x150:0x150 + len(code)] = code
+    assert 0x150 + len(code) <= 0x300
+    for i in range(0x300, 0x400):                          # what cp copies
+        rom[i] = (i * 7) & 0xFF
+    return bytes(rom), a.lab
+
+
+# label: (class, what its exit must show: an address, or None)
+WANT = dict(ly=("A", 0xFF44), vb=("B", 0xC000), hv=("B", 0xC000), cn=("C", None), cp=("M", None), fl=("M", None),
+            fs=("M", None),
+            dd=("D", 0xC000), ky=("E", 0xFF00), kr=("E", 0xFF00), no=("B", 0xC000), ni=("C", None), wk=(None, None))
+WANT["is"] = ("A", 0xFF41)
+WANT["sj"] = ("I", None)
+
+
+def keys(b, block):
+    return "A on and off", [(f, 0x01 if (f // 15) % 2 else 0) for f in range(0, block, 15)]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    rom, lab = build()
+    path = os.path.join(a.out, "idletest.gb")
+    open(path, "wb").write(rom)
+    r = idlescan.Ref(path, "DMG")
+    try:
+        blocks, tot, heads, peak, first, sat = idlescan.scan(r, os.path.join(a.out, "idletest.txt"), 2, 600, 2, 2, keys)
+    finally:
+        r.close()
+    res = idlescan.results(tot, heads, peak, first, 600)
+    bad = 0
+    for l, (cls, addr) in WANT.items():
+        # (ly shares its head with the main loop: the loop with the nearest jump)
+        h = min((k for k in heads if k.startswith("00:%04x-" % lab[l])), default="00:%04x" % lab[l])
+        d = res.get(h)
+        got = d["cls"] if d else None
+        ok = got == cls and (addr is None or any(e["addr"] == addr for e in d["exits"]))
+        if l == "is":
+            ok = ok and d["vec"] == 0x40
+        if l == "hv":
+            ok = ok and "HALT" in d["kind"]
+        bad += not ok
+        print("%-4s %s %-4s %s  %s" % ("ok" if ok else "FAIL", h, l, "class %s" % got if d else "not an idle loop",
+                                       (d["kind"] + (": " + d["until"] if d["until"] else "")) if d else ""))
+    idle = sum(d["share"] for d in res.values() if d["cls"] != "M")
+    print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
+        100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
+        100 * tot["isr"] / tot["total"]))
+    print("%d of %d as written" % (len(WANT) - bad, len(WANT)))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

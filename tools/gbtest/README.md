@@ -252,17 +252,35 @@ Exact cycle profile (every ARM instruction stepped and timed):
 
 ## Idle loops
 
-Which loops a game waits in, found on the reference core (gbref `idlescan`, every instruction looked at):
+Which loops a game waits in, found on the reference core (gbref `idlescan`: every instruction looked at),
+and whether Satoru still runs them:
 
-    python3 tools/gbtest/idlescan.py ROM_OR_DIR... --out DIR [--jobs N]
+    python3 tools/gbtest/idlescan.py ROM_OR_DIR... --out DIR [--jobs N] \
+        [--emu satoru.gba --elf satoru.elf]
 
-Each game runs the start-a script, then blocks of 600 GB frames with changing input until three blocks in
-a row find no new loop head (or 20 blocks). `DIR/summary.txt` lists per game the share of GB time in idle
-loops by class (A: LY/STAT/timer/IF, B: a cell an interrupt routine writes, C: counter, D: a wait that
-counts meanwhile, E: keys), HALT and interrupt routines apart; then every loop worth 1 % with its code,
-what ends it (`LY 8b>8c`, or the cell with the interrupt routine and instruction that writes it), how
-often it is entered a frame, how long it turns and who called it; then the loop shapes by number of
-games. `DIR/<game>.json` has all loops.
+Each game runs from power-on in blocks of 600 GB frames: the start-a script, then changing input (walking,
+hammering A, none, running and jumping, Start, random keys), until four blocks in a row bring no new loop
+(at least 10 blocks, at most 30). A loop is a backward jump and its target; loops nest, interrupt routines
+have their own. Each iteration is compared with the one before: idle (nothing but the clocks changed),
+counter (one register or cell steps), linear (walks memory in fixed steps: a copy, a fill), work.
+
+`DIR/summary.txt`:
+
+- per game the share of the GB's time in idle loops (`idle%`), their share of the instructions run
+  (`ins%`: what an emulator pays for), by class (A: waits for LY/STAT/timer/IF, B: for a cell an interrupt
+  routine writes, C: counter, D: a wait that counts meanwhile, E: keys, I: until an interrupt routine takes it out of the
+  loop, ?: never left; M: linear loops, listed apart), HALT and interrupt routines, the highest block;
+- every loop worth 1 %: its code, what ends it (`LY 8b>8c`, or the cell with the interrupt routine and
+  instruction that writes it), where it runs, entries a frame, iterations an entry, IME, its heaviest block;
+- with `--emu`/`--elf`: Satoru runs the same input to the blocks where the loops weigh most (up to 4), and
+  over 60 GB frames the instructions it dispatches inside each loop (`gbtrace`) are set against the
+  reference's (`pclog`). `open%` is the part of `ins%` Satoru still runs; the list "open" ranks those loops
+  over all games. About 10 s a game more;
+- the loop shapes (instructions with operands blanked) by number of games.
+
+`DIR/<game>.json` has every loop and the blocks. `idlescantest.py --out DIR` checks the scan against a ROM
+it builds with one loop of every class (exit status 1 if one is not found as written); run it after a
+change to gbref's idlescan or to the classes.
 
 ## Notes on Satoru under test
 

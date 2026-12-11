@@ -266,19 +266,38 @@ Exaktes Taktprofil (jeder ARM-Befehl einzeln ausgeführt und gemessen):
 
 ## Warteschleifen
 
-In welchen Schleifen ein Spiel wartet, ermittelt am Referenzkern (gbref `idlescan`, jeder Befehl wird
-angesehen):
+In welchen Schleifen ein Spiel wartet, ermittelt am Referenzkern (gbref `idlescan`: jeder Befehl wird
+angesehen), und ob Satoru sie noch ausführt:
 
-    python3 tools/gbtest/idlescan.py ROM_ODER_ORDNER... --out ORDNER [--jobs N]
+    python3 tools/gbtest/idlescan.py ROM_ODER_ORDNER... --out ORDNER [--jobs N] \
+        [--emu satoru.gba --elf satoru.elf]
 
-Jedes Spiel läuft das start-a-Skript, dann Blöcke von 600 GB-Frames mit wechselnden Tasten, bis drei
-Blöcke in Folge keinen neuen Schleifenkopf finden (oder 20 Blöcke). `ORDNER/summary.txt` nennt je Spiel
-den Anteil der GB-Zeit in Warteschleifen nach Klasse (A: LY/STAT/Timer/IF, B: eine Zelle, die eine
-Interrupt-Routine schreibt, C: Zähler, D: Warten mit mitlaufendem Zähler, E: Tasten), HALT und
-Interrupt-Routinen getrennt; dann jede Schleife ab 1 % mit ihrem Code, dem, was sie beendet (`LY 8b>8c`
-oder die Zelle samt Interrupt-Routine und Befehl, der sie schreibt), Eintritten pro Frame, Durchläufen
-pro Eintritt und Aufrufer; dann die Schleifenformen nach Zahl der Spiele. `ORDNER/<spiel>.json` enthält
-alle Schleifen.
+Jedes Spiel läuft ab dem Einschalten in Blöcken von 600 GB-Frames: das start-a-Skript, dann wechselnde
+Eingaben (Laufen, A hämmern, keine, Rennen und Springen, Start, Zufallstasten), bis vier Blöcke in Folge
+keine neue Schleife bringen (mindestens 10, höchstens 30 Blöcke). Eine Schleife ist ein Rücksprung und sein
+Ziel; Schleifen sind verschachtelt, Interrupt-Routinen haben eigene. Jeder Durchlauf wird mit dem davor
+verglichen: Leerlauf (nur die Uhren haben sich geändert), Zähler (ein Register oder eine Zelle läuft),
+linear (geht in festen Schritten durch den Speicher: Kopieren, Füllen), Arbeit.
+
+`ORDNER/summary.txt`:
+
+- je Spiel der Anteil der GB-Zeit in Warteschleifen (`idle%`), ihr Anteil an den ausgeführten Befehlen
+  (`ins%`: das, was einen Emulator kostet), nach Klasse (A: wartet auf LY/STAT/Timer/IF, B: auf eine Zelle,
+  die eine Interrupt-Routine schreibt, C: Zähler, D: Warten mit mitlaufendem Zähler, E: Tasten, I: bis eine
+  Interrupt-Routine sie aus der Schleife nimmt, ?: nie verlassen; M: lineare Schleifen, getrennt geführt), HALT und Interrupt-Routinen, der höchste Block;
+- jede Schleife ab 1 %: ihr Code, was sie beendet (`LY 8b>8c` oder die Zelle samt Interrupt-Routine und
+  Befehl, der sie schreibt), wo sie läuft, Eintritte pro Frame, Durchläufe pro Eintritt, IME, ihr
+  schwerster Block;
+- mit `--emu`/`--elf`: Satoru spielt dieselben Eingaben bis zu den Blöcken, in denen die Schleifen am
+  schwersten wiegen (bis zu 4), und über 60 GB-Frames werden die Befehle, die Satoru in jeder Schleife
+  ausführt (`gbtrace`), denen des Referenzkerns (`pclog`) gegenübergestellt. `open%` ist der Teil von
+  `ins%`, den Satoru noch ausführt; die Liste „open“ reiht diese Schleifen über alle Spiele. Etwa 10 s
+  pro Spiel zusätzlich;
+- die Schleifenformen (Befehle ohne Operanden) nach Zahl der Spiele.
+
+`ORDNER/<spiel>.json` enthält alle Schleifen und die Blöcke. `idlescantest.py --out ORDNER` prüft die
+Messung an einer selbst gebauten ROM mit je einer Schleife jeder Klasse (Exit-Status 1, wenn eine nicht
+wie geschrieben gefunden wird); nach jeder Änderung an gbrefs idlescan oder an den Klassen ausführen.
 
 ## Hinweise zu Satoru im Test
 

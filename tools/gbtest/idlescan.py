@@ -1,26 +1,36 @@
 #!/usr/bin/env python3
-"""Idle loops of Game Boy games, found on the reference core (gbref idlescan).
+"""Idle loops of Game Boy games, found on the reference core (gbref idlescan), and whether Satoru still runs them.
 
-    idlescan.py ROM_OR_DIR... --out DIR [--block 600] [--max-blocks 20] [--quiet 3] [--jobs N]
+    idlescan.py ROM_OR_DIR... --out DIR [--block 600] [--min-blocks 10] [--max-blocks 30] [--quiet 4] [--jobs N]
+                [--emu satoru.gba --elf satoru.elf [--min-share 1.0]]
 
-Each game runs the gametests start-a script (title screens and menus) to GB frame 2400, then blocks of
---block frames with changing input (a held direction, A and B taps, now and then Start). gbref's idlescan
-looks at every instruction of each block and reports its loops. A game is done when --quiet blocks in a
-row found no new loop head worth 0.5 % of a block's time (the loop heads are saturated), or after
---max-blocks blocks.
+Each game runs from power-on in blocks of --block GB frames: first the gametests start-a script (title screens
+and menus, to frame 2400), then blocks with changing input (walking with A/B taps, hammering A, no input, running
+and jumping, Start, random keys). gbref's idlescan looks at every instruction and notes the loops: loops nest,
+interrupt routines have their own. A game is done when --quiet blocks in a row brought no new loop head worth
+0.2 % of a block's time (the loop heads are saturated) after at least --min-blocks, or after --max-blocks.
 
-Classes (a loop's idle iterations: registers, writes and reads as the iteration before, the clocks aside):
-  A  waits for LY/STAT, DIV/TIMA or IF          B  waits for a cell an interrupt routine writes
-  E  waits for the keys                          C  counter: one register or cell steps the same each time
+Classes (an iteration is compared with the one before it; the clocks are P1, serial, DIV, TIMA, IF, NR52, STAT, LY,
+HDMA5, IE):
+  A  idle, waits for LY/STAT/HDMA, a timer or IF   B  idle, waits for a cell an interrupt routine writes
+  E  idle, waits for the keys                      C  counter: one register pair, A or one cell steps the same
   D  a wait (A, B or E) that steps a cell or register meanwhile (a random number, a time-out)
-  ?  idle, never left in the blocks              X  work (not counted as idle)
-Cycles are shares of the GB's time; HALT is counted apart (Satoru skips it already) and so are the
-interrupt routines.
+  I  idle until an interrupt routine takes it out of the loop (jr to itself with the interrupts on)
+  ?  idle, never left in the scan                  M  linear: walks memory in fixed steps (copy, fill, sum)
+"idle" below is A-E, I and ?; M is listed apart (work that could be done natively, not a wait). Shares are of the GB's
+time, or of the instructions it runs ("ins": what an emulator pays for; HALT costs none). Cycles and instructions
+of nested loops are counted once.
 
-Each loop is named: its code, what ends it (the read that changed when it was left, with the interrupt
-routine and instruction that wrote the cell), how often it is entered a frame and how long it turns.
+Each loop is named: its code, what ends it (the read that changed when it was left, with the interrupt routine and
+instruction that wrote the cell), where it runs (program or interrupt routine), how often it is entered a frame,
+how long it turns, whether interrupts are on, the scene (block) where it weighs most.
 
-Out: DIR/<game>.json per game, DIR/summary.txt (all games, their loops, and the loop shapes by number of games: a
+With --emu/--elf: for each game whose idle loops take --min-share % of its instructions, Satoru runs the same
+input to the block where they weigh most; over 60 GB frames the instructions Satoru dispatches inside each loop
+(gbaharness gbtrace) are set against the reference's (gbref pclog): about 100 % means Satoru runs the loop
+instruction by instruction, near 0 that it skips it. open% is what Satoru still runs of the game's idle instructions.
+
+Out: DIR/<game>.json per game, DIR/summary.txt: all games, their loops, the loop shapes by number of games (a
 shape is the loop's instructions with their operands blanked)."""
 import argparse, json, os, subprocess, sys, hashlib, concurrent.futures
 from collections import Counter, defaultdict
@@ -63,7 +73,8 @@ CC = ["nz", "z", "nc", "c"]
 ALU = ["add a,", "adc a,", "sub ", "sbc a,", "and ", "xor ", "or ", "cp "]
 IO = {0x00: "P1", 0x01: "SB", 0x02: "SC", 0x04: "DIV", 0x05: "TIMA", 0x06: "TMA", 0x07: "TAC", 0x0F: "IF", 0x40: "LCDC",
       0x41: "STAT", 0x42: "SCY", 0x43: "SCX", 0x44: "LY", 0x45: "LYC", 0x46: "DMA", 0x4D: "KEY1", 0x4F: "VBK",
-      0x55: "HDMA5", 0x70: "SVBK", 0xFF: "IE"}
+      0x55: "HDMA5", 0x70: "SVBK", 0x26: "NR52", 0xFF: "IE"}
+VEC = {0x40: "VBlank", 0x48: "STAT", 0x50: "Timer", 0x58: "Serial", 0x60: "Joypad"}
 
 
 def ioname(a):
@@ -132,38 +143,78 @@ def disasm(b, org):
     return out
 
 
-VEC = {0x40: "VBlank", 0x48: "STAT", 0x50: "Timer", 0x58: "Serial", 0x60: "Joypad"}
+CLOCKS = {0xFF41: "ly", 0xFF44: "ly", 0xFF55: "ly", 0xFF04: "timer", 0xFF05: "timer", 0xFF0F: "if", 0xFF26: "timer",
+          0xFF00: "keys"}
+EXIT_ORDER = ("isr", "ly", "timer", "if", "keys", "other")
+
+
+def exit_kind(e):
+    """what a read that changed at a loop's exit is: a clock, a cell an interrupt routine writes, or something else
+    (P1 written by an interrupt routine: the routine reads the keys and switches P1's lines, not a key by itself)"""
+    if e["addr"] == 0xFF00 and e["vec"]:
+        return "isr"
+    return CLOCKS.get(e["addr"]) or ("isr" if e["vec"] else "other")
+
+
+def exits_named(exits):
+    """the exits that name the wait first: of those seen often (30 % of the most frequent), cells of interrupt routines,
+    then the display, timers, IF, the keys"""
+    if not exits:
+        return []
+    top = max(e["n"] for e in exits)
+    return sorted(exits, key=lambda e: (e["n"] < 0.3 * top, EXIT_ORDER.index(exit_kind(e)), -e["n"]))
 
 
 def describe(h, d):
     """a loop in words: what it is and what ends it"""
-    code = "; ".join(t for _, t in disasm(bytes.fromhex(d["bytes"]), int(h.split(":")[1], 16))) if d["bytes"] else ""
-    ex = sorted(d.get("exits") or [], key=lambda e: (not (e["vec"] or e["addr"] >= 0xFF00), -e["n"]))
+    code = "; ".join(t for _, t in disasm(bytes.fromhex(d["bytes"]), int(h[3:7], 16))) if d["bytes"] else ""
+    ex = exits_named(d.get("exits") or [])
     what = []
     for e in ex[:2]:
         a = e["addr"]
-        if a in (0xFF44, 0xFF41):
+        if a == 0xFF00 and e["vec"]:
+            what.append("P1 %02x>%02x (the %s routine reads the keys)" % (e["from"], e["to"], VEC.get(e["vec"], "$%02x" % e["vec"])))
+        elif a in CLOCKS:
             what.append("%s %02x>%02x" % (ioname(a), e["from"], e["to"]))
         elif e["vec"]:
             what.append("[%s] %02x>%02x, written by the %s routine at $%04x" % (ioname(a), e["from"], e["to"],
                                                                               VEC.get(e["vec"], "$%02x" % e["vec"]), e["pc"]))
         else:
             what.append("[%s] %02x>%02x" % (ioname(a), e["from"], e["to"]))
+    c = d["cls"]
     kind = {"A": "waits for the display or a timer", "B": "waits for an interrupt routine", "E": "waits for a key",
-            "C": "counts", "D": "waits and counts meanwhile", "?": "idles (never left in the scan)"}[d["cls"]]
-    if d["cls"] == "A" and ex and ex[0]["addr"] == 0xFF44:
+            "C": "counts", "D": "waits and counts meanwhile", "?": "idles (never left in the scan)",
+            "I": "waits to be taken out by an interrupt routine",
+            "M": "walks memory in fixed steps"}[c]
+    k0 = exit_kind(ex[0]) if ex else None
+    if c in "AD" and ex and ex[0]["addr"] == 0xFF44:
         kind = "waits for line LY=$%02x" % ex[0]["to"]
-    elif d["cls"] == "A" and ex and ex[0]["addr"] == 0xFF41:
+    elif c in "AD" and ex and ex[0]["addr"] == 0xFF41:
         kind = "waits for LCD mode %d" % (ex[0]["to"] & 3)
-    elif d["cls"] in "BD" and ex and ex[0]["vec"]:
-        kind = "waits for the %s interrupt routine" % VEC.get(ex[0]["vec"], "$%02x" % ex[0]["vec"]) + \
-               (", counting meanwhile" if d["cls"] == "D" else "")
-    elif d["cls"] == "C" and h.split(":")[1] >= "ff80" and "dec a" in code:
+    elif c in "AD" and ex and ex[0]["addr"] == 0xFF55:
+        kind = "waits for the HBlank copy (HDMA) to end"
+    elif c in "AD" and ex and ex[0]["addr"] == 0xFF26:
+        kind = "waits for a sound channel to end"
+    elif c in "AD" and k0 == "timer":
+        kind = "waits for the timer"
+    elif c in "AD" and k0 == "if":
+        kind = "waits for an interrupt request (IF)"
+    elif c in "BD" and k0 == "isr":
+        kind = "waits for the %s interrupt routine" % VEC.get(ex[0]["vec"], "$%02x" % ex[0]["vec"])
+    elif c in "ED" and k0 == "keys":
+        kind = "waits for a key"
+    elif c == "C" and h[3:7] >= "ff80" and "dec a" in code:
         kind = "counts (sprite DMA wait in HRAM)"
-    elif d["cls"] == "C" and ("[hl+]" in code or "[de]" in code):
-        kind = "counts (copies or fills memory)"
+    elif c == "M":
+        rd = any(x in code for x in ("ld a,[hl+]", "ld a,[hl-]", "ld a,[de]", "ld a,[bc]", ",[hl]"))
+        wr = any(x in code for x in ("ld [hl+],a", "ld [hl-],a", "ld [de],a", "ld [bc],a", "ld [hl],"))
+        kind = "copies memory" if rd and wr else "fills memory" if wr else "reads memory (sum, compare, search)" if rd else kind
+    if c == "D":
+        kind += ", counting meanwhile"
     if "halt" in code:
         kind += ", with HALT"
+    if d.get("vec"):
+        kind += ", inside the %s routine" % VEC.get(d["vec"], "$%02x" % d["vec"])
     return kind, "; ".join(what), code
 
 
@@ -195,24 +246,35 @@ class Ref:
         self.p.kill()
 
 
+KINDS = ("work", "idle", "count", "linear")
+
+
 def parse(path):
+    """gbref idlereport -> (totals, {head: fields})"""
     lines = open(path).read().split("\n")
     q = lines[0].split()
-    tot = dict(total=int(q[1]), isr=int(q[3]), halt=int(q[5]))
+    tot = {q[i]: int(q[i + 1]) for i in range(0, len(q), 2)}
     heads = {}
     for l in lines[1:]:
         if not l:
             continue
         q = l.split()
-        d = dict(end=q[2], iters=int(q[4]), idle=int(q[6]), count=int(q[8]), idlecyc=int(q[10]),
-                 countcyc=int(q[12]), workcyc=int(q[14]), haltcyc=int(q[16]), ev=[int(x) for x in q[18:25]],
-                 entries=int(q[26]), caller=q[28], exits=[], bytes=q[32] if len(q) > 32 else "")
-        if q[30] != "-":
-            for x in q[30].split(","):
-                a, n, ft, vec, pc = x.split(":")
+        d = dict(end=int(q[2], 16), vec=int(q[4], 16), entries=int(q[6]), irqs=int(q[8]), halt=int(q[10]),
+                 ime=int(q[12]), ie=int(q[14], 16), depth=int(q[16]), caller=q[18], exits=[])
+        i = 19
+        for k in KINDS:
+            assert q[i] == k
+            d[k] = (int(q[i + 1]), int(q[i + 2]), int(q[i + 3]))       # iterations, cycles, instructions
+            i += 4
+        d["ev"] = [int(x) for x in q[i + 1:i + 9]]
+        x = q[i + 10]
+        if x != "-":
+            for e in x.split(","):
+                a, n, ft, vec, pc = e.split(":")
                 d["exits"].append(dict(addr=int(a, 16), n=int(n), **{"from": int(ft[:2], 16)}, to=int(ft[3:], 16),
                                        vec=int(vec, 16), pc=int(pc, 16)))
-        heads[q[0]] = d
+        d["bytes"] = "" if q[i + 12] == "-" else q[i + 12]
+        heads["%s-%s" % (q[0], q[2])] = d
     return tot, heads
 
 
@@ -221,152 +283,369 @@ def model_of(rom):
     return "CGB" if h[0x143] in (0x80, 0xC0) else "DMG"
 
 
-def block_keys(i):
-    """input of block i (start-a is over): a held direction, taps of A and B, Start every 7th block"""
-    d = [0x40, 0x10, 0x80, 0x20][i % 4]
-    ev = [(0, d)]
-    for k in range(0, 600, 50):
-        ev.append((k + 20, d | (0x01 if (k // 50) % 2 == 0 else 0x02)))
-        ev.append((k + 26, d))
-    if i % 7 == 6:
-        ev.append((300, 0x08))
-        ev.append((306, d))
-    return ev
+INTRO_BLOCKS = 4        # start-a: to frame 2400
+PATTERNS = ("walk", "hammer A", "no input", "run and jump", "Start, then walk", "random keys")
 
 
-def scan_game(rom, out, block, max_blocks, quiet, tmp):
+def block_keys(b, block=600):
+    """(name, [(frame in the block, keys)]) of block b: the start-a script over the first blocks, then the patterns in turn"""
+    if b < INTRO_BLOCKS:
+        ev = [(0, 0)]
+        for i in range(11):
+            f = 360 + 120 * i - b * block
+            if 0 <= f < block:
+                ev += [(f, 0x08 if i % 3 == 0 else 0x01), (f + 6, 0)]
+        return "start-a", sorted(ev)
+    j = b - INTRO_BLOCKS
+    d = [0x40, 0x10, 0x80, 0x20][(j // len(PATTERNS)) % 4 if j % len(PATTERNS) else (j // len(PATTERNS)) % 4]
+    p = j % len(PATTERNS)
+    ev = []
+    if p == 0:
+        d = [0x40, 0x10, 0x80, 0x20][(j // len(PATTERNS) + 1) % 4]
+        ev = [(0, d)]
+        for k in range(0, block, 50):
+            ev += [(k + 20, d | (0x01 if (k // 50) % 2 == 0 else 0x02)), (k + 26, d)]
+    elif p == 1:
+        for k in range(0, block, 16):
+            ev += [(k, 0x01), (k + 8, 0)]
+    elif p == 2:
+        ev = [(0, 0)]
+    elif p == 3:
+        d = 0x10 if (j // len(PATTERNS)) % 2 == 0 else 0x20
+        ev = [(0, d)]
+        for k in range(0, block, 30):
+            ev += [(k + 10, d | 0x01), (k + 20, d)]
+    elif p == 4:
+        d = [0x80, 0x20, 0x40, 0x10][(j // len(PATTERNS)) % 4]
+        ev = [(0, 0x08), (6, 0), (60, d)]
+        for k in range(100, block, 40):
+            ev += [(k, d | 0x01), (k + 6, d)]
+    else:
+        x = 12345 + j * 7919
+        for k in range(0, block, 12):
+            x = (x * 1103515245 + 12345) & 0x7FFFFFFF
+            m = (x >> 8) & 0xF3                      # no Select; Start now and then
+            if (x >> 20) % 16 == 0:
+                m |= 0x08
+            if m & 0x30 == 0x30:
+                m &= ~0x20
+            if m & 0xC0 == 0xC0:
+                m &= ~0x80
+            ev.append((k, m))
+    return PATTERNS[p], sorted(e for e in ev if e[0] < block)
+
+
+def idle_of(d):
+    return d["idle"][1] + d["count"][1]
+
+
+def classify(d):
+    """class of a loop from its totals and exits"""
+    idle, count, lin = d["idle"][1], d["count"][1], d["linear"][1]
+    if lin > idle + count:
+        return "M", "none"
+    ev = d["ev"]
+    evn = ("ly", "timer", "if", "keys", "isr", "other", "none", "irq")
+    exit_ = max(range(8), key=lambda j: (ev[j], -j)) if sum(ev) else 6
+    cls = "C" if count > idle else {0: "A", 1: "A", 2: "A", 3: "E", 4: "B", 7: "I"}.get(exit_, "?")
+    if d["exits"] and cls != "I":
+        # what ended it: an interrupt routine's cell, a clock or the keys (not the cell it counts itself)
+        k = exit_kind(exits_named(d["exits"])[0])
+        w = {"isr": "B", "ly": "A", "timer": "A", "if": "A", "keys": "E"}.get(k)
+        if w and cls != "C":
+            cls = w
+        elif cls == "C" and w:
+            cls = "D"       # a wait that counts meanwhile
+    return cls, evn[exit_]
+
+
+def scan(r, path, max_blocks, block=600, min_blocks=10, quiet=4, keys=block_keys):
+    """run the blocks on the reference `r`; -> (blocks, totals, heads of the last report, per head: peak block share)"""
+    blocks, prev_tot, prev_heads, still = [], Counter(), {}, 0
+    peak, lpeak = {}, {}
+    first = {}
+    r.cmd("idlereset")
+    for b in range(max_blocks):
+        name, ev = keys(b, block)
+        ev = ev + [(block, None)]
+        if ev[0][0] > 0:
+            r.cmd("idlescan %d" % ev[0][0])
+        for (f0, k), (f1, _) in zip(ev, ev[1:]):
+            r.cmd("keys %x" % k)
+            if f1 > f0:
+                r.cmd("idlescan %d" % (f1 - f0))
+        r.cmd("idlereport %s" % path)
+        tot, heads = parse(path)
+        bt = {k: tot[k] - prev_tot[k] for k in ("total", "isr", "halt", "ins")}
+        new, bidle, bins = 0, 0, 0
+        for h, d in heads.items():
+            p = prev_heads.get(h)
+            ic = idle_of(d) - (idle_of(p) if p else 0)
+            lc = (d["linear"][1] - (p["linear"][1] if p else 0)) / bt["total"]
+            if lc > lpeak.get(h, (0, 0))[0]:
+                lpeak[h] = (lc, b)
+            bins += d["idle"][2] + d["count"][2] - ((p["idle"][2] + p["count"][2]) if p else 0)
+            bidle += ic
+            sh = ic / bt["total"]
+            if sh > peak.get(h, (0, 0))[0]:
+                peak[h] = (sh, b)
+            if sh >= 0.002 and h not in first:
+                first[h] = b
+                new += 1
+        blocks.append(dict(block=b, keys=name, new=new, idle=round(bidle / bt["total"], 4),
+                           idle_ins=round(bins / max(bt["ins"], 1), 4), halt=round(bt["halt"] / bt["total"], 4),
+                           isr=round(bt["isr"] / bt["total"], 4)))
+        prev_tot, prev_heads = Counter(tot), heads
+        still = still + 1 if new == 0 else 0
+        if b + 1 >= min_blocks and still >= quiet:
+            break
+    for h, d in heads.items():
+        if d["linear"][1] > idle_of(d):
+            peak[h] = lpeak.get(h, (0, 0))
+    return blocks, tot, heads, peak, first, still >= quiet
+
+
+def results(tot, heads, peak, first, block):
+    """the loops with idle, counter or linear iterations, worded"""
+    out = {}
+    frames = tot["frames"]
+    for h, d in heads.items():
+        if idle_of(d) + d["linear"][1] == 0:
+            continue
+        cls, exit_ = classify(d)
+        mine = d["linear"] if cls == "M" else (0, idle_of(d), d["idle"][2] + d["count"][2])
+        iters = sum(d[k][0] for k in KINDS)
+        e = dict(cls=cls, exit=exit_, share=mine[1] / tot["total"], ins_share=mine[2] / max(tot["ins"], 1),
+                 ins_per_frame=round(mine[2] / frames, 1), cycles_per_entry=round(mine[1] / max(d["entries"], 1)),
+                 entries_per_frame=round(d["entries"] / frames, 3), iters_per_entry=round(iters / max(d["entries"], 1), 1),
+                 iters=dict((k, d[k][0]) for k in KINDS), halt_share=d["halt"] / tot["total"],
+                 vec=d["vec"], ime={1: "off", 2: "on", 3: "on and off"}.get(d["ime"], "?"), ie=d["ie"],
+                 irqs_per_entry=round(d["irqs"] / max(d["entries"], 1), 2), depth=d["depth"], caller=d["caller"],
+                 exits=sorted(d["exits"], key=lambda x: -x["n"]), end=d["end"], bytes=d["bytes"],
+                 shape=shape(d["bytes"]) if d["bytes"] else "", peak=round(peak.get(h, (0, 0))[0], 4),
+                 peak_block=peak.get(h, (0, 0))[1], first_block=first.get(h))
+        e["kind"], e["until"], e["code"] = describe(h, e)
+        out[h] = e
+    return out
+
+
+def scan_game(rom, out, a, tmp):
     name = os.path.splitext(os.path.basename(rom))[0]
     model = model_of(rom)
-    r = Ref(rom, model)
     res = dict(file=os.path.basename(rom), model=model, blocks=[], heads={})
+    r = None
     try:
-        # start-a (gametests): Start / A every 120 frames from 360
-        for i in range(11):
-            f = 360 + 120 * i
-            r.cmd("frames %d" % (f - int(r.cmd("frame")[0])))
-            r.cmd("keys %x" % (0x08 if i % 3 == 0 else 0x01))
-            r.cmd("frames 6")
-            r.cmd("keys 0")
-        r.cmd("frames %d" % (2400 - int(r.cmd("frame")[0])))
-        agg = defaultdict(lambda: dict(iters=0, idle=0, count=0, idlecyc=0, countcyc=0, workcyc=0, haltcyc=0,
-                                       ev=[0] * 7, bytes="", end="", blocks=0, entries=0, caller="", exits={}))
-        T = Counter()
-        still = 0
-        for b in range(max_blocks):
-            path = os.path.join(tmp, "%s.%d.txt" % (hashlib.sha1(rom.encode()).hexdigest()[:10], b))
-            # the block's input in pieces between key changes, each scanned
-            ev = block_keys(b) + [(block, None)]
-            new = 0
-            bt = Counter()
-            for (f0, k), (f1, _) in zip(ev, ev[1:]):
-                if k is not None:
-                    r.cmd("keys %x" % k)
-                if f1 > f0:
-                    r.cmd("idlescan %d %s" % (f1 - f0, path))
-                    tot, heads = parse(path)
-                    bt.update(tot)
-                    for h, d in heads.items():
-                        a = agg[h]
-                        first = a["blocks"] == 0 and (d["idlecyc"] + d["countcyc"]) > 0
-                        for x in d["exits"]:
-                            e = a["exits"].setdefault(x["addr"], dict(x, n=0))
-                            e.update(x, n=e["n"] + x["n"])
-                        a["caller"] = d["caller"]
-                        for k2 in ("iters", "idle", "count", "idlecyc", "countcyc", "workcyc", "haltcyc", "entries"):
-                            a[k2] += d[k2]
-                        a["ev"] = [x + y for x, y in zip(a["ev"], d["ev"])]
-                        a["bytes"], a["end"] = d["bytes"], d["end"]
-                        if d["idlecyc"] + d["countcyc"] > 0:
-                            a["blocks"] += 1
-                        a.setdefault("found", b)
-                        if first:
-                            a["_new"] = b
-            os.remove(path)
-            # new heads worth 0.5 % of the block
-            new = sum(1 for h, a in agg.items() if a.get("_new") == b and a["idlecyc"] + a["countcyc"] > 0.005 * bt["total"])
-            T.update(bt)
-            res["blocks"].append(dict(block=b, new=new, **{k: bt[k] for k in ("total", "isr", "halt")}))
-            still = still + 1 if new == 0 else 0
-            if still >= quiet:
-                break
-        res["saturated"] = still >= quiet
-        res["total"] = T["total"]
-        res["isr"] = T["isr"]
-        res["halt"] = T["halt"]
-        for h, a in agg.items():
-            a.pop("_new", None)
-            if a["idlecyc"] + a["countcyc"] == 0:
-                continue
-            ev = a["ev"]
-            evn = ("ly", "timer", "if", "keys", "isr", "other", "none")
-            exit_ = max(range(7), key=lambda j: (ev[j], -j)) if sum(ev) else 6
-            cls = "C" if a["countcyc"] > a["idlecyc"] else {0: "A", 1: "A", 2: "A", 3: "E", 4: "B"}.get(exit_, "?")
-            if a["exits"]:
-                # what ended it: an interrupt routine's cell, a clock or the keys (not the cell it counts itself)
-                w = None
-                for top in sorted(a["exits"].values(), key=lambda e: -e["n"]):
-                    w = "B" if top["vec"] else "E" if top["addr"] == 0xFF00 else \
-                        "A" if top["addr"] in (0xFF41, 0xFF44, 0xFF04, 0xFF05, 0xFF0F) else None
-                    if w:
-                        break
-                if cls == "?" and w:
-                    cls = w
-                elif cls == "C" and w:
-                    cls = "D"       # a wait that counts meanwhile
-            frames = len(res["blocks"]) * block
-            d = dict(cls=cls, exit=evn[exit_], share=(a["idlecyc"] + a["countcyc"]) / T["total"],
-                     idle=a["idlecyc"], count=a["countcyc"], work=a["workcyc"], halt=a["haltcyc"],
-                     iters=a["iters"], entries=a["entries"], entries_per_frame=round(a["entries"] / frames, 2),
-                     iters_per_entry=round(a["iters"] / max(a["entries"], 1), 1), caller=a["caller"],
-                     exits=sorted(a["exits"].values(), key=lambda e: -e["n"]),
-                     bytes=a["bytes"], shape=shape(a["bytes"]) if a["bytes"] else "", found=a["found"])
-            d["kind"], d["until"], d["code"] = describe(h, d)
-            res["heads"][h] = d
-        res["status"] = "OK"
+        r = Ref(rom, model)
+        path = os.path.join(tmp, "%s.txt" % hashlib.sha1(rom.encode()).hexdigest()[:10])
+        blocks, tot, heads, peak, first, sat = scan(r, path, a.max_blocks, a.block, a.min_blocks, a.quiet)
+        os.remove(path)
+        res.update(blocks=blocks, saturated=sat, total=tot["total"], isr=tot["isr"], halt=tot["halt"], ins=tot["ins"],
+                   frames=tot["frames"], heads=results(tot, heads, peak, first, a.block), status="OK")
     except Exception as e:
         res["status"] = "ERROR %s" % e
     finally:
-        r.close()
+        if r:
+            r.close()
+    if a.emu and res["status"] == "OK":
+        try:
+            res["satoru"] = satoru_check(rom, model, res, a, tmp)
+        except Exception as e:
+            res["satoru"] = dict(status="ERROR %s" % e)
     json.dump(res, open(os.path.join(out, name + ".json"), "w"), indent=1)
     return name, res
 
 
-def summary(results, out):
-    lines = ["%-40s %5s %6s %6s %6s %6s %6s %6s %6s %6s %4s %s" % ("game", "model", "idle%", "A", "B", "C", "D", "E", "?", "halt%",
-                                                                "blk", "status")]
-    shapes = defaultdict(lambda: [set(), 0.0])
-    for name, r in sorted(results, key=lambda x: x[0].lower()):
+def satoru_check(rom, model, res, a, tmp):
+    """Does Satoru run the game's idle loops instruction by instruction? The same input up to the blocks where the loops
+    weigh most (up to 4 scenes), there 60 GB frames each: instructions with their PC inside each loop, Satoru (gbtrace)
+    against the reference (pclog)."""
+    loops = sorted(((h, d) for h, d in res["heads"].items() if d["cls"] != "M"), key=lambda x: -x[1]["ins_share"])[:8]
+    if not loops or sum(d["ins_share"] for _, d in loops) < a.min_share / 100:
+        return dict(status="skipped (idle loops below --min-share)")
+    sys.path.insert(0, HERE)
+    from harness import Harness, Satoru, symbols
+    win = 60
+    w = Counter()
+    for h, d in loops:
+        w[d["peak_block"]] += d["ins_share"]
+    scenes = sorted(b for b, _ in w.most_common(4))
+    tag = hashlib.sha1(rom.encode()).hexdigest()[:10]
+    evs = [(bb * a.block + f, k) for bb in range(scenes[-1] + 1) for f, k in block_keys(bb, a.block)[1]]
+    rng = [(h, int(h[3:7], 16), d["end"]) for h, d in loops]
+
+    def count(path, col_pc):
+        c = Counter()
+        n = 0
+        with open(path) as f:
+            for l in f:
+                pc = int(l.split()[col_pc], 16)
+                n += 1
+                for h, lo, hi in rng:
+                    if lo <= pc <= hi:
+                        c[h] += 1
+        os.remove(path)
+        return n, c
+
+    def play(goto, keys, trace):
+        """the input up to each scene (a key change falling into a scene's 60 frames waits for their end), then the scene"""
+        out, i, cur = [], 0, 0
+        for b in scenes:
+            start = b * a.block + 60
+            while i < len(evs) and evs[i][0] <= start:
+                cur = max(cur, evs[i][0])
+                goto(cur)
+                keys(evs[i][1])
+                i += 1
+            goto(start)
+            out.append(trace())
+            cur = start + win
+        return out
+    # reference
+    r = Ref(rom, model)
+    try:
+        p = os.path.join(tmp, tag + ".ref.log")
+        pos = [0]
+
+        def rgoto(f):
+            if f > pos[0]:
+                r.cmd("frames %d" % (f - pos[0]))
+                pos[0] = f
+
+        def rtrace():
+            if os.path.exists(p):
+                os.remove(p)
+            r.cmd("pclog %d %s 0 ffff" % (win, p))
+            pos[0] += win
+            return count(p, 2) + (win,)
+        ref = play(rgoto, lambda k: r.cmd("keys %x" % k), rtrace)
+    finally:
+        r.close()
+    # Satoru
+    gba = os.path.join(tmp, tag + ".gba")
+    open(gba, "wb").write(open(a.emu, "rb").read() + open(rom, "rb").read())
+    h = Harness(gba)
+    try:
+        syms = symbols(a.elf)
+        g = Satoru(h, syms)
+        g.boot()
+        p = os.path.join(tmp, tag + ".sat.log")
+
+        def sgoto(f):
+            if g.gb_frame() < f and not g.run_gb_frames(f, max_gba_frames=(f - g.gb_frame()) * 4 + 600, absolute=True):
+                raise RuntimeError("Satoru did not reach GB frame %d" % f)
+
+        def strace():
+            if os.path.exists(p):
+                os.remove(p)
+            f0, gf0 = g.gb_frame(), h.frame()
+            while g.gb_frame() - f0 < win and h.frame() - gf0 < win * 6:
+                h.cmd("gbtrace 5 %s %x" % (p, syms["GLOBAL_PTR_BASE"]))
+            return count(p, 0) + (max(g.gb_frame() - f0, 1),)
+        sat = play(sgoto, lambda k: h.cmd("keys %x" % k), strace)
+    finally:
+        h.close()
+        os.remove(gba)
+    out = dict(status="OK", blocks=scenes, loops={},
+               ref_ins_per_frame=round(sum(x[0] for x in ref) / (win * len(ref))),
+               satoru_ins_per_frame=round(sum(x[0] for x in sat) / sum(x[2] for x in sat)))
+    for hd, lo, hi in rng:
+        # per frame, over the scenes in which the reference runs the loop
+        on = [i for i in range(len(scenes)) if ref[i][1][hd]]
+        rf = sum(ref[i][1][hd] for i in on) / (win * max(len(on), 1))
+        sf = sum(sat[i][1][hd] for i in on) / max(sum(sat[i][2] for i in on), 1)
+        out["loops"][hd] = dict(ref=round(rf, 1), satoru=round(sf, 1), ratio=round(sf / rf, 2) if rf else None)
+    # what Satoru still runs of the idle loops' instructions: a loop measured counts by its ratio, one not measured
+    # (not among the 8 biggest, or not run in the scenes) in full
+    open_ = 0
+    for hd, d in res["heads"].items():
+        if d["cls"] != "M":
+            ratio = (out["loops"].get(hd) or {}).get("ratio")
+            d["open_ins_share"] = round(d["ins_share"] * (1 if ratio is None else min(ratio, 1)), 5)
+            d["satoru_ratio"] = ratio
+            open_ += d["open_ins_share"]
+    out["open_ins_share"] = round(open_, 4)
+    return out
+
+
+def verdict(ratio):
+    return "runs it instruction by instruction" if ratio > 0.7 else "skips it" if ratio < 0.2 else "skips part of it"
+
+
+def summary(results_, out):
+    lines = ["%-34s %5s %6s %6s %6s %5s %5s %5s %5s %5s %5s %5s %5s %6s %6s %6s %4s %s" % (
+        "game", "model", "idle%", "ins%", "open%", "A", "B", "C", "D", "E", "I", "?", "M", "halt%", "isr%", "peak%", "blk", "status")]
+    shapes = defaultdict(lambda: [set(), 0.0, ""])
+    for name, r in sorted(results_, key=lambda x: x[0].lower()):
         if not r.get("total"):
-            lines.append("%-40s %5s %s" % (name[:40], r.get("model", ""), r.get("status")))
+            lines.append("%-34s %5s %s" % (name[:34], r.get("model", ""), r.get("status")))
             continue
         c = Counter()
+        ins = 0
         for h, d in r["heads"].items():
             c[d["cls"]] += d["share"]
-            if d["shape"]:
-                shapes[d["shape"]][0].add(name)
-                shapes[d["shape"]][1] += d["share"]
-        lines.append("%-40s %5s %6.1f %6.1f %6.1f %6.1f %6.1f %6.1f %6.1f %6.1f %4d %s%s" % (
-            name[:40], r["model"], 100 * sum(c.values()), 100 * c["A"], 100 * c["B"], 100 * c["C"], 100 * c["D"], 100 * c["E"],
-            100 * c["?"], 100 * r["halt"] / r["total"], len(r["blocks"]), r["status"],
+            if d["cls"] != "M":
+                ins += d["ins_share"]
+            if d["shape"] and d["share"] >= 0.001:
+                s = shapes[(d["cls"], d["shape"])]
+                s[0].add(name)
+                s[1] += d["share"]
+                s[2] = d["code"]
+        idle = sum(v for k, v in c.items() if k != "M")
+        st = r.get("satoru") or {}
+        op = "%6.1f" % (100 * st["open_ins_share"]) if "open_ins_share" in st else "%6s" % ("-" if st else "")
+        lines.append("%-34s %5s %6.1f %6.1f %s %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %6.1f %6.1f %6.1f %4d %s%s" % (
+            name[:34], r["model"], 100 * idle, 100 * ins, op, 100 * c["A"], 100 * c["B"], 100 * c["C"], 100 * c["D"],
+            100 * c["E"], 100 * c["I"], 100 * c["?"], 100 * c["M"], 100 * r["halt"] / r["total"], 100 * r["isr"] / r["total"],
+            100 * max(b["idle"] for b in r["blocks"]), len(r["blocks"]), r["status"],
             "" if r.get("saturated") else " (not saturated)"))
     lines.append("")
-    lines.append("the loops, 1 % of a game's time or more (share, class, bank:address, entries a frame x iterations an entry)")
-    for name, r in sorted(results, key=lambda x: x[0].lower()):
-        hs = sorted(((h, d) for h, d in r.get("heads", {}).items() if d["share"] >= 0.01), key=lambda x: -x[1]["share"])
+    lines.append("idle%: share of the GB's time in idle loops (A-E, I, ?); ins%: their share of the instructions run; M: linear loops;")
+    lines.append("peak%: idle% of the block where it is highest; open%: the part of ins% Satoru still runs (--emu; -: not measured,")
+    lines.append("the loops are below --min-share)")
+    lines.append("")
+    lines.append("the loops, 1 % of a game's time or more: share of time, of instructions, class, bank:head-jump, entries a frame x")
+    lines.append("iterations an entry, interrupts on/off at entry, peak share (in block, its input)")
+    for name, r in sorted(results_, key=lambda x: x[0].lower()):
+        hs = sorted(((h, d) for h, d in r.get("heads", {}).items() if d["share"] >= 0.01 or d["peak"] >= 0.05),
+                    key=lambda x: -x[1]["share"])
         if hs:
             lines.append(name)
+            lines.append("  idle %% by block: %s" % " ".join(
+                ("| " if b["block"] == INTRO_BLOCKS else "") + "%.0f" % (100 * b["idle"]) for b in r["blocks"]))
+        sat = (r.get("satoru") or {}).get("loops", {})
         for h, d in hs:
-            lines.append("  %5.1f %% %s %s  %.2f x %.1f  %s%s" % (100 * d["share"], d["cls"], h, d["entries_per_frame"],
-                                                              d["iters_per_entry"], d["kind"],
-                                                              (": " + d["until"]) if d["until"] else ""))
+            lines.append("  %5.1f %% %5.1f %% ins  %s %s  %.2f x %.1f  IME %s  peak %.1f %% (block %d, %s)" % (
+                100 * d["share"], 100 * d["ins_share"], d["cls"], h, d["entries_per_frame"], d["iters_per_entry"],
+                d["ime"], 100 * d["peak"], d["peak_block"], r["blocks"][d["peak_block"]]["keys"]))
+            lines.append("           %s%s" % (d["kind"], (": " + d["until"]) if d["until"] else ""))
             code = d["code"] if len(d["code"]) <= 150 else d["code"][:150] + " ..."
-            lines.append("           %s%s" % (code or "(longer than 256 bytes)", "   (called from $%s)" % d["caller"] if d["caller"] not in ("", "0000") else ""))
+            lines.append("           %s%s" % (code or "(longer than 256 bytes)",
+                                             "   (its routine was called from before $%s)" % d["caller"]
+                                             if d["caller"] not in ("", "0000") else ""))
+            if h in sat:
+                s = sat[h]
+                lines.append("           Satoru: " + ("not run in the scenes compared" if s["ratio"] is None else
+                             "%.0f instructions a frame in the loop, reference %.0f (%.0f %%: %s)" % (
+                                 s["satoru"], s["ref"], 100 * s["ratio"], verdict(s["ratio"]))))
+        st = r.get("satoru")
+        if hs and st and st.get("status") != "OK":
+            lines.append("           Satoru: %s" % st.get("status"))
+    opn = sorted(((d["open_ins_share"], name, h, d) for name, r in results_ for h, d in r.get("heads", {}).items()
+                  if d.get("open_ins_share", 0) >= 0.005 and d.get("satoru_ratio") is not None), key=lambda x: -x[0])
+    if opn:
+        lines.append("")
+        lines.append("open: idle loops Satoru still runs, by the share of the game's instructions it runs in them")
+        for sh, name, h, d in opn[:200]:
+            lines.append("  %5.1f %% of %5.1f %%  %-28s %s %s  %s%s" % (
+                100 * sh, 100 * d["ins_share"], name[:28], d["cls"], h, d["kind"], (": " + d["until"]) if d["until"] else ""))
+            lines.append("           %s" % (d["code"] if len(d["code"]) <= 150 else d["code"][:150] + " ..."))
     lines.append("")
-    lines.append("loop shapes by number of games (share: summed over the games, % of one game's time)")
-    for s, (g, sh) in sorted(shapes.items(), key=lambda x: (-len(x[1][0]), -x[1][1]))[:60]:
-        lines.append("%4d %7.1f  %s" % (len(g), 100 * sh, s))
+    lines.append("loop shapes by number of games (class, games, share summed over the games in % of one game's time, an example)")
+    for (cls, s), (g, sh, code) in sorted(shapes.items(), key=lambda x: (-len(x[1][0]), -x[1][1]))[:80]:
+        lines.append("%s %4d %7.1f  %s" % (cls, len(g), 100 * sh, s if len(s) <= 110 else s[:110] + " ..."))
+        lines.append("                %s" % (code if len(code) <= 130 else code[:130] + " ..."))
     open(os.path.join(out, "summary.txt"), "w").write("\n".join(lines) + "\n")
-    print("\n".join(lines))
+    return lines
 
 
 def main():
@@ -374,10 +653,16 @@ def main():
     ap.add_argument("roms", nargs="+")
     ap.add_argument("--out", required=True)
     ap.add_argument("--block", type=int, default=600)
-    ap.add_argument("--max-blocks", type=int, default=20)
-    ap.add_argument("--quiet", type=int, default=3)
+    ap.add_argument("--min-blocks", type=int, default=10)
+    ap.add_argument("--max-blocks", type=int, default=30)
+    ap.add_argument("--quiet", type=int, default=4)
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    ap.add_argument("--emu")
+    ap.add_argument("--elf")
+    ap.add_argument("--min-share", type=float, default=1.0)
     a = ap.parse_args()
+    if bool(a.emu) != bool(a.elf):
+        ap.error("--emu and --elf go together")
     roms = []
     for p in a.roms:
         if os.path.isdir(p):
@@ -389,8 +674,10 @@ def main():
     tmp = os.path.join(a.out, "tmp")
     os.makedirs(tmp, exist_ok=True)
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex:
-        results = list(ex.map(lambda r: scan_game(r, a.out, a.block, a.max_blocks, a.quiet, tmp), roms))
-    summary(results, a.out)
+        res = list(ex.map(lambda r: scan_game(r, a.out, a, tmp), roms))
+    lines = summary(res, a.out)
+    print("\n".join(lines[:len(res) + 1]))
+    print("-> %s" % os.path.join(a.out, "summary.txt"))
 
 
 if __name__ == "__main__":
