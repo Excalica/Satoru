@@ -41,7 +41,7 @@ instruction by instruction, near 0 that it skips it. open% is what Satoru still 
 
 Out: DIR/<game>.json per game, DIR/summary.txt: all games, their loops, the loop shapes by number of games (a
 shape is the loop's instructions with their operands blanked)."""
-import argparse, json, os, subprocess, sys, hashlib, concurrent.futures
+import argparse, json, os, subprocess, sys, hashlib, concurrent.futures, threading
 from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -230,8 +230,15 @@ def describe(h, d):
 class Ref:
     def __init__(self, rom, model):
         self.p = subprocess.Popen([GBREF, rom, model], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL, text=True, bufsize=1)
-        self.cmd("rtc 946684800")       # a cartridge clock runs with the frames from 1.1.2000: every run is the same
+                                  stderr=subprocess.PIPE, text=True, bufsize=1)
+        try:
+            self.cmd("rtc 946684800")   # a cartridge clock runs with the frames from 1.1.2000: every run is the same
+        except (RuntimeError, OSError):
+            # gbref did not start: say why (its message), not "broken pipe"
+            err = (self.p.stderr.read() or "").strip().split("\n")[-1][:200]
+            self.p.kill()
+            raise RuntimeError("gbref cannot run this ROM: %s" % (err or "no message"))
+        threading.Thread(target=lambda: self.p.stderr.read(), daemon=True).start()     # (nothing piles up in the pipe)
 
     def cmd(self, line):
         self.p.stdin.write(line + "\n")

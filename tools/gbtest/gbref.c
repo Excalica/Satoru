@@ -47,6 +47,7 @@
 #include <mgba/core/core.h>
 #include <mgba/core/config.h>
 #include <mgba/core/log.h>
+#include <mgba/gb/core.h>
 #include <mgba/internal/gb/gb.h>
 #include <mgba/internal/gb/io.h>
 #include <mgba/internal/sm83/sm83.h>
@@ -775,6 +776,10 @@ int main(int argc, char** argv) {
 	}
 	mLogSetDefaultLogger(&logger);
 	struct mCore* core = mCoreFind(argv[1]);
+	if (!core) {
+		/* (mGBA knows a GB ROM by its logo: an unlicensed cartridge with another one is a GB ROM all the same) */
+		core = GBCoreCreate();
+	}
 	if (!core || !core->init(core)) {
 		fprintf(stderr, "cannot create core\n");
 		return 1;
@@ -789,8 +794,12 @@ int main(int argc, char** argv) {
 	mCoreConfigSetIntValue(&core->config, "skipBios", 1);
 	core->setVideoBuffer(core, video, 256);
 	if (!mCoreLoadFile(core, argv[1])) {
-		fprintf(stderr, "cannot load %s\n", argv[1]);
-		return 1;
+		/* (refused for its logo: loaded as it is, if it has the size of a ROM) */
+		struct VFile* rom = VFileOpen(argv[1], O_RDONLY);
+		if (!rom || rom->size(rom) < 0x8000 || !core->loadROM(core, rom)) {
+			fprintf(stderr, "cannot load %s\n", argv[1]);
+			return 1;
+		}
 	}
 	mCoreLoadConfig(core);
 	if (argc > 3) {

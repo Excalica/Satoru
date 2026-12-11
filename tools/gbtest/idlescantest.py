@@ -7,7 +7,8 @@ The ROM's main loop runs, in turn: a wait for a line (LY; it shares its head wit
 delay counter, a copy, two fills (one writes what is there already), a wait that counts a cell meanwhile, a wait for a key and for its release, a jump to itself that the VBlank routine takes it out of, a wait
 with a small delay loop inside it, a wait that resets DIV as it goes (work: that write acts whatever its value), a
 rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0; its STAT routine halts for a line while the HALT wait runs (that time
-must not be taken twice from the wait). Also checked: no share above 1. Exit
+must not be taken twice from the wait). Also checked: no share above 1, and a copy of the ROM without
+the Nintendo logo runs. Exit
 status 1 when a loop is not found or has another class or exit than it was written with."""
 import argparse, os, sys
 
@@ -175,11 +176,25 @@ def main():
     ok = worst <= 1 and tot_share <= 1.0001
     bad += not ok
     print("%-4s shares: the biggest %.3f, their sum %.3f" % ("ok" if ok else "FAIL", worst, tot_share))
+    # a ROM without the Nintendo logo (an unlicensed cartridge) is loaded all the same
+    nologo = bytearray(rom)
+    nologo[0x104:0x108] = bytes(4)
+    p2 = os.path.join(a.out, "idletest_nologo.gb")
+    open(p2, "wb").write(nologo)
+    try:
+        r2 = idlescan.Ref(p2, "DMG")
+        r2.cmd("frames 5")
+        ok = r2.cmd("frame")[0] == "5"
+        r2.close()
+    except Exception as e:
+        ok = False
+    bad += not ok
+    print("%-4s a ROM without the logo runs" % ("ok" if ok else "FAIL"))
     idle = sum(d["share"] for d in res.values() if d["cls"] not in "MX")
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))
-    print("%d of %d as written" % (len(WANT) + 1 - bad, len(WANT) + 1))
+    print("%d of %d as written" % (len(WANT) + 2 - bad, len(WANT) + 2))
     sys.exit(1 if bad else 0)
 
 
