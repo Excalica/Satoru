@@ -175,7 +175,7 @@ func strings0(buf []uint16) []string {
 }
 
 func pickEmu(dir string) string {
-	buf := dialog(false, t.pickEmu, filterString("Satoru (*.gba)", "*.gba", "*.*", "*.*"), dir, "", "", ofnFileMustExist)
+	buf := dialog(false, t.pickEmu, filterString("Satoru (*.gba)", "*.gba"), dir, "", "", ofnFileMustExist)
 	if buf == nil {
 		return ""
 	}
@@ -183,7 +183,7 @@ func pickEmu(dir string) string {
 }
 
 func pickGames(dir string) []string {
-	buf := dialog(false, t.pickGames, filterString("Game Boy (*.gb;*.gbc;*.sgb;*.cgb)", "*.gb;*.gbc;*.sgb;*.cgb", "*.*", "*.*"),
+	buf := dialog(false, t.pickGames, filterString(gameFilter...),
 		dir, "", "", ofnFileMustExist|ofnAllowMulti)
 	if buf == nil {
 		return nil
@@ -229,12 +229,45 @@ func pickSave(title string, filter *uint16, def, ext string) string {
 	return syscall.UTF16ToString(buf)
 }
 
+// The file types each place opens, and no others: the dialogs offer only these (no "*.*"), and a
+// file of another type dropped on the window or named on its command line is refused (badExt).
 var (
-	romFilter   = []string{"Game Boy, GBA (*.gb;*.gbc;*.sgb;*.cgb;*.gba)", "*.gb;*.gbc;*.sgb;*.cgb;*.gba", "*.*", "*.*"}
-	patchFilter = []string{"Patch (*.ips;*.bps;*.ups;*.xdelta;...)", "*.ips;*.ebp;*.bps;*.ups;*.xdelta;*.vcdiff;*.bdf;*.bsdiff;*.aps;*.rup;*.ppf;*.mod", "*.*", "*.*"}
-	gameFilter  = []string{"Game Boy (*.gb;*.gbc;*.sgb;*.cgb)", "*.gb;*.gbc;*.sgb;*.cgb", "*.*", "*.*"}
-	saveFilter  = []string{"Save (*.sav;*.srm;*.ram;*.sa1)", "*.sav;*.srm;*.ram;*.sa1", "*.*", "*.*"}
+	emuExts   = []string{".gba"}
+	gameExts  = []string{".gb", ".gbc", ".sgb", ".cgb", ".gbx"} // .gbx: Sintax dumps (sintax.go)
+	romExts   = []string{".gb", ".gbc", ".sgb", ".cgb", ".gbx", ".gba", ".z64", ".n64", ".v64", ".bin", ".iso"}
+	patchExts = []string{".ips", ".ebp", ".bps", ".ups", ".xdelta", ".vcdiff", ".bdf", ".bsdiff", ".aps", ".rup", ".ppf", ".mod"}
+	saveExts  = []string{".sav", ".srm", ".ram", ".sa1"}
+
+	romFilter   = []string{"ROM (" + patterns(romExts) + ")", patterns(romExts)}
+	patchFilter = []string{"Patch (*.ips;*.bps;*.ups;*.xdelta;...)", patterns(patchExts)}
+	gameFilter  = []string{"Game Boy (" + patterns(gameExts) + ")", patterns(gameExts)}
+	saveFilter  = []string{"Save (" + patterns(saveExts) + ")", patterns(saveExts)}
 )
+
+// patterns: "*.gb;*.gbc;..." for a dialog's file type list.
+func patterns(exts ...[]string) string {
+	var p []string
+	for _, l := range exts {
+		for _, e := range l {
+			p = append(p, "*"+e)
+		}
+	}
+	return strings.Join(p, ";")
+}
+
+// badExt: whether path has none of the endings (then says so).
+func badExt(path string, exts ...[]string) bool {
+	e := strings.ToLower(filepath.Ext(path))
+	for _, l := range exts {
+		for _, x := range l {
+			if e == x {
+				return false
+			}
+		}
+	}
+	fail(fmt.Sprintf(t.badExt, path, strings.ReplaceAll(strings.ReplaceAll(patterns(exts...), "*", ""), ";", ", ")))
+	return true
+}
 
 // --- the window
 
@@ -342,7 +375,7 @@ var (
 	pages    [4][]uintptr
 )
 
-const tabsHeight = 40 // the strip and the space under it: what a tab's controls are moved down by
+const tabsHeight = headerHeight // what a page's controls are moved down by (ui_theme_windows.go)
 
 // themed: the visual styles of the system (comctl32 version 6) for this thread's controls, from a
 // manifest written to a temporary file. If that fails the controls just look as they did in
@@ -383,9 +416,38 @@ func control(class, text string, style, exStyle uintptr, x, y, w, h int, id uint
 	if building >= 0 {
 		y += tabsHeight + lower
 	}
+	// the theme's look (ui_theme_windows.go): no sunken frames (it draws its own), owner-drawn
+	// buttons, check boxes, radio buttons and list lines
+	role := roleHint
+	exStyle &^= wsExClientEdge
+	switch class {
+	case "STATIC":
+		if f == bold {
+			role = roleHeading
+		}
+	case "EDIT":
+		role = roleField
+	case "LISTBOX":
+		role = roleField
+		style |= lbsOwnerDrawFixed | lbsHasStrings
+	case "BUTTON":
+		switch style & 0xF {
+		case bsAutoCheckBox:
+			role = roleCheck
+		case bsAutoRadioButton:
+			role = roleRadio
+		default:
+			role = roleButton
+			if f == bold {
+				role = rolePrimary
+			}
+		}
+		style = style&^0xF | bsOwnerDraw
+	}
 	hwnd, _, _ := createWindow.Call(exStyle, uintptr(unsafe.Pointer(u16(class))), uintptr(unsafe.Pointer(u16(text))),
 		wsChild|wsVisible|style, uintptr(x), uintptr(y), uintptr(w), uintptr(h), mainWnd, id, instance, 0)
 	sendMessage.Call(hwnd, wmSetFont, f, 1)
+	styled(hwnd, role)
 	if building >= 0 {
 		pages[building] = append(pages[building], hwnd)
 	}
@@ -400,17 +462,11 @@ func checkbox(text string, x, y, w int, on bool) uintptr {
 	setCheck(h, on)
 	return h
 }
-func setCheck(hwnd uintptr, on bool) {
-	var v uintptr
-	if on {
-		v = 1
-	}
-	sendMessage.Call(hwnd, bmSetCheck, v, 0)
+func setCheck(hwnd uintptr, on bool) { // (owner-drawn: the state is the theme's)
+	checks[hwnd] = on
+	invalidateRect.Call(hwnd, 0, 1)
 }
-func checked(hwnd uintptr) bool {
-	r, _, _ := sendMessage.Call(hwnd, bmGetCheck, 0, 0)
-	return r == 1
-}
+func checked(hwnd uintptr) bool { return checks[hwnd] }
 
 // show: the controls of tab n, and no others.
 func show(n int) {
@@ -424,7 +480,7 @@ func show(n int) {
 			showWindow.Call(h, cmd)
 		}
 	}
-	sendMessage.Call(tab, tcmSetCurSel, uintptr(n), 0)
+	invalidateRect.Call(mainWnd, 0, 1) // the tiles and the page's cards
 }
 
 func label(text string, x, y, w, h int, f uintptr) uintptr {
@@ -529,6 +585,16 @@ func refresh(sel int) {
 // take: a file the user chose or dropped: the emulator or a game, by its header. asEmu/asGame say
 // what it was chosen as (a dropped file may be either).
 func take(path string, asEmu, asGame bool) {
+	var allowed [][]string
+	if asEmu {
+		allowed = append(allowed, emuExts)
+	}
+	if asGame {
+		allowed = append(allowed, gameExts)
+	}
+	if badExt(path, allowed...) {
+		return
+	}
 	d, err := os.ReadFile(path)
 	switch {
 	case err != nil:
@@ -671,16 +737,26 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 	switch msg {
 	case wmCommand:
 		if wParam>>16 == 0 && lParam != 0 { // BN_CLICKED of a control
+			clicked(lParam)
 			command(int(wParam & 0xFFFF))
 			return 0
 		}
-	case wmNotify:
-		if wParam == idTab { // whatever it tells: show the tab that is chosen now
-			if r, _, _ := sendMessage.Call(tab, tcmGetCurSel, 0, 0); int(int32(r)) >= 0 && int(r) != shown {
-				show(int(r))
-			}
-			return 0
-		}
+	case wmPaint:
+		paint(hwnd)
+		return 0
+	case wmEraseBkgnd:
+		return 1 // (paint draws all of it)
+	case wmLButtonDown:
+		click(lParam)
+		return 0
+	case wmDrawItem:
+		drawItem(lParam)
+		return 1
+	case wmMeasureItem:
+		measureItem(lParam)
+		return 1
+	case wmCtlColorStatic, wmCtlColorEdit, wmCtlColorListBox, wmCtlColorBtn:
+		return ctlColor(wParam, lParam)
 	case wmDropFiles:
 		dropped(wParam)
 		return 0
@@ -696,6 +772,7 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 // dropped on the .exe).
 func window(args []string) int {
 	runtime.LockOSThread() // windows and their messages belong to the thread that made them
+	loadDesign()
 	themed()
 	commonControls()
 	instance, _, _ = moduleHandle.Call(0)
@@ -703,7 +780,8 @@ func window(args []string) int {
 		f, _, _ := createFont.Call(height, 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(u16("Segoe UI"))))
 		return f
 	}
-	font, bold = newFont(^uintptr(14), 400), newFont(^uintptr(15), 700) // -15, -16 pixels
+	font, bold = newFont(^uintptr(14), 400), newFont(^uintptr(15), 700)           // -15, -16 pixels
+	titleFont, smallBold = newFont(^uintptr(21), 700), newFont(^uintptr(12), 600) // -22, -13
 
 	className := u16("SatoruMultiPatcher")
 	cursor, _, _ := loadCursor.Call(0, 32512) // IDC_ARROW
@@ -714,14 +792,14 @@ func window(args []string) int {
 		icon, _, _ = loadIcon.Call(0, 32512) // IDI_APPLICATION
 	}
 	wc := wndClassEx{wndProc: syscall.NewCallback(wndProc), instance: instance, icon: icon, cursor: cursor,
-		background: 16, className: className} // COLOR_BTNFACE + 1
+		className: className} // no background: paint draws it
 	wc.size = uint32(unsafe.Sizeof(wc))
 	if a, _, _ := registerClass.Call(uintptr(unsafe.Pointer(&wc))); a == 0 {
 		return 1
 	}
 	const cw, ch = 640, 576 + tabsHeight // the client area
 	r := rect{0, 0, cw, ch}
-	adjustRect.Call(uintptr(unsafe.Pointer(&r)), wsMain, 0, wsExAcceptFiles)
+	adjustRect.Call(uintptr(unsafe.Pointer(&r)), wsMain|wsClipChildren, 0, wsExAcceptFiles)
 	w, h := int(r.right-r.left), int(r.bottom-r.top)
 	sw, _, _ := systemMetrics.Call(0) // SM_CXSCREEN
 	sh, _, _ := systemMetrics.Call(1) // SM_CYSCREEN
@@ -730,19 +808,12 @@ func window(args []string) int {
 		x, y = 0, 0
 	}
 	mainWnd, _, _ = createWindow.Call(wsExAcceptFiles, uintptr(unsafe.Pointer(className)), uintptr(unsafe.Pointer(u16(t.title+" "+version))),
-		wsMain, uintptr(x), uintptr(y), uintptr(w), uintptr(h), 0, 0, instance, 0)
+		wsMain|wsClipChildren, uintptr(x), uintptr(y), uintptr(w), uintptr(h), 0, 0, instance, 0)
 	if mainWnd == 0 {
 		return 1
 	}
-
-	// The tabs are a strip of their own above the controls, which are the window's and not the
-	// strip's: their messages come to the window, and nothing lies on top of anything.
-	tab = control("SysTabControl32", "", wsTabStop|wsClipSiblings, 0, 8, 8, cw-16, 26, idTab, font)
-	for i, name := range []string{tt.tabBuild, tt.tabPatch, tt.tabSave} {
-		item := tcItem{mask: 1, text: u16(name)} // TCIF_TEXT
-		sendMessage.Call(tab, tcmInsertItem, uintptr(i), uintptr(unsafe.Pointer(&item)))
-	}
-	setWindowPos.Call(tab, 1, 0, 0, 0, 0, 0x13) // HWND_BOTTOM; SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+	darkTitle(mainWnd)
+	// The pages are chosen with the tiles at the top (ui_theme_windows.go: paint, click).
 
 	// The texts get room for a second line: a hint cut off in the middle is not read either.
 	building = 0
@@ -773,6 +844,9 @@ func window(args []string) int {
 
 	createBtn = control("BUTTON", t.create, wsTabStop|bsDefPushButton, 0, m, 472, cw-2*m, 38, idCreate, bold)
 	status = label("", m, 518, cw-2*m, 36, font)
+	setRole(emuNote, roleNote)
+	setRole(gamesNote, roleNote)
+	setRole(status, roleStatus)
 
 	building = 1
 	patchControls(cw, m, bw)
@@ -858,6 +932,7 @@ func patchControls(cw, m, bw int) {
 	pUseBox = checkbox(tt.pUse, m, 402, cw-2*m, false)
 	pGoBtn = control("BUTTON", tt.pGo, wsTabStop, 0, m, 436, cw-2*m, 38, idPatchGo, bold)
 	pStatus = label("", m, 482, cw-2*m, 44, font)
+	setRole(pStatus, roleStatus)
 	advBox = button(tt.advanced, m, 532, cw-2*m, 22, idAdvanced, bsAutoCheckBox)
 }
 
@@ -887,6 +962,9 @@ func patchRefresh() {
 
 // patchSet: a chosen file as patch n, if it is a patch.
 func patchSet(n int, path string) {
+	if badExt(path, patchExts) {
+		return
+	}
 	d, err := os.ReadFile(path)
 	switch {
 	case err != nil:
@@ -900,6 +978,9 @@ func patchSet(n int, path string) {
 
 // patchTake: a dropped file: a patch (the first, then the second) or the ROM.
 func patchTake(path string) {
+	if badExt(path, romExts, patchExts) {
+		return
+	}
 	d, err := os.ReadFile(path)
 	switch {
 	case err != nil:
@@ -925,7 +1006,7 @@ func patchDir() string {
 func patchCommand(id int) {
 	switch id {
 	case idPatchROM:
-		if p := pickFile(tt.pickROM, filterString(romFilter...), patchDir(), false, ""); p != "" {
+		if p := pickFile(tt.pickROM, filterString(romFilter...), patchDir(), false, ""); p != "" && !badExt(p, romExts) {
 			if d, err := os.ReadFile(p); err == nil && patchKind(d) != "" {
 				fail(fmt.Sprintf(tt.pIsPatch, p))
 			} else {
@@ -944,7 +1025,7 @@ func patchCommand(id int) {
 			def = filepath.Join(patchDir(), "patched.gbc")
 		}
 		ext := strings.TrimPrefix(filepath.Ext(def), ".")
-		if p := pickSave(tt.pickPatched, filterString("ROM (*."+ext+")", "*."+ext, "*.*", "*.*"), def, ext); p != "" {
+		if p := pickSave(tt.pickPatched, filterString("ROM (*."+ext+")", "*."+ext), def, ext); p != "" {
 			pOut, pOutChosen = p, true
 		}
 	case idPatchGo:
@@ -1022,6 +1103,9 @@ func saveControls(cw, m, bw int) {
 	sStatesBox = checkbox(tt.sStates, m, 434, cw-2*m, false)
 	sGoBtn = control("BUTTON", tt.sGo, wsTabStop, 0, m, 464, cw-2*m, 38, idSaveGo, bold)
 	sStatus = label("", m, 508, cw-2*m, 48, font)
+	setRole(sStatus, roleStatus)
+	setRole(sROMNote, roleNote)
+	setRole(sSavNote, roleNote)
 }
 
 func saveRefresh() {
@@ -1073,6 +1157,9 @@ func saveSetROM(path string, d []byte) {
 
 // saveTake: a dropped file: the game, Satoru's save, or the other save.
 func saveTake(path string) {
+	if badExt(path, gameExts, saveExts) {
+		return
+	}
 	d, err := os.ReadFile(path)
 	switch {
 	case err != nil:
@@ -1102,7 +1189,7 @@ func saveCommand(id int) {
 			sIn, sOther, sOtherChosen = in, "", false
 		}
 	case idSaveROM:
-		if p := pickFile(tt.pickGame, filterString(gameFilter...), saveDir(), false, ""); p != "" {
+		if p := pickFile(tt.pickGame, filterString(gameFilter...), saveDir(), false, ""); p != "" && !badExt(p, gameExts) {
 			if d, err := os.ReadFile(p); err != nil {
 				fail(fmt.Sprintf(t.readErr, p, err))
 			} else {
@@ -1110,12 +1197,12 @@ func saveCommand(id int) {
 			}
 		}
 	case idSaveSav:
-		if p := pickFile(tt.pickSatoruSave, filterString(saveFilter...), saveDir(), sIn, "sav"); p != "" {
+		if p := pickFile(tt.pickSatoruSave, filterString(saveFilter...), saveDir(), sIn, "sav"); p != "" && !badExt(p, saveExts) {
 			sSav = p
 		}
 	case idSaveOther:
 		if sIn {
-			if p := pickFile(tt.pickPlainIn, filterString(saveFilter...), saveDir(), false, ""); p != "" {
+			if p := pickFile(tt.pickPlainIn, filterString(saveFilter...), saveDir(), false, ""); p != "" && !badExt(p, saveExts) {
 				sOther, sOtherChosen = p, true
 			}
 		} else {
@@ -1179,6 +1266,7 @@ func limitsControls(cw, m int) {
 	control("BUTTON", tt.lApply, wsTabStop, 0, m, y, 200, 34, idLimitsApply, bold)
 	button(tt.lReset, m+216, y, 200, 34, idLimitsReset, 0)
 	lStatus = label("", m, y+46, cw-2*m, 72, font)
+	setRole(lStatus, roleStatus)
 }
 
 // limitsFill: the fields show the limits in use.
@@ -1217,13 +1305,14 @@ func setAdvanced(on bool) {
 			setCheck(advBox, false)
 			return
 		}
-		item := tcItem{mask: 1, text: u16(tt.tabLimits)} // TCIF_TEXT
-		sendMessage.Call(tab, tcmInsertItem, 3, uintptr(unsafe.Pointer(&item)))
+		advanced = true // the tile "Limits"
 		limitsFill()
+		invalidateRect.Call(mainWnd, 0, 1)
 		return
 	}
 	resetLimits()
-	sendMessage.Call(tab, tcmDeleteItem, 3, 0)
+	advanced = false
+	invalidateRect.Call(mainWnd, 0, 1)
 	if shown == 3 {
 		show(1)
 	}

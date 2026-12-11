@@ -30,6 +30,7 @@ type texts struct {
 	noEmu, noGame, sizeCode, tooBig, holds, done, doneN, usage   string
 	sintax                                                       string
 	readErr, writeErr, noEmuArg, noGameArg, twoEmu, exists, what string
+	badExt                                                       string
 	// the window
 	intro, h1, hint1, choose, emuOK, emuNone                   string
 	h2, hint2, add, remove, up, down, gamesNone, gamesN, total string
@@ -57,6 +58,7 @@ var en = texts{
 	twoEmu:    "Two of the files are Satoru builds:\n\n%s\n%s\n\nGive one.",
 	exists:    "%s\n\nexists already. Replace it?",
 	what:      "%s\n\nis neither a Satoru build nor a Game Boy ROM.",
+	badExt:    "%s\n\nis not a file type this program opens here. It takes: %s.",
 	usage:     "usage: satoru-multi-patcher satoru.gba game.gbc [more.gb ...] [-o out.gba]\n",
 
 	intro:     "Makes a playable GBA ROM from Satoru and your Game Boy game. Choose the two files below, then press \"Create ROM\". You can also drop the files on this window.",
@@ -107,6 +109,7 @@ var de = texts{
 	twoEmu:    "Zwei der Dateien sind Satoru-Builds:\n\n%s\n%s\n\nGib nur einen an.",
 	exists:    "%s\n\ngibt es schon. Ersetzen?",
 	what:      "%s\n\nist weder ein Satoru-Build noch eine Game-Boy-ROM.",
+	badExt:    "%s\n\nist kein Dateityp, den das Programm hier öffnet. Erlaubt sind: %s.",
 	usage:     "Aufruf: satoru-multi-patcher satoru.gba spiel.gbc [mehr.gb ...] [-o aus.gba]\n",
 
 	intro:     "Erstellt aus Satoru und deinem Game-Boy-Spiel eine spielbare GBA-ROM. Wähle unten die beiden Dateien und drücke dann \"ROM erstellen\". Du kannst die Dateien auch auf dieses Fenster ziehen.",
