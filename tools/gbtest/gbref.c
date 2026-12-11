@@ -30,7 +30,8 @@
  *                       cycles instructions, ev (exits by ly timer if keys isr other none irq), exits
  *                       (ADDR:TIMES:FROM>TO:VECTOR:PC, the reads that changed when the loop was left; VECTOR:PC: the
  *                       interrupt routine and its instruction that wrote the cell, 00:0000 none), the loop's bytes, reads
- *                       (ADDR:VECTOR:PC, the first addresses read in its last idle or counter iteration)
+ *                       (ADDR:VECTOR:PC, the first addresses read in its last idle or counter iteration), path
+ *                       (BANK:PC of the instructions that iteration ran, in order, calls included; "+": and more)
  *   idlereset           forget what idlescan found
  *   idleskip off|all|BANK:HEAD-END  from now on idlescan does not run the iterations of that loop (of every loop)
  *                       that would repeat the one before up to the core's next event: the time passes, a counter is
@@ -155,6 +156,7 @@ static int ioTarget(struct mCore* core, struct SM83Core* cpu, uint8_t* value, un
 #define IS_MAXACC 48
 #define IS_DEPTH 8
 #define IS_CTX 9
+#define IS_PATH 40
 struct isAcc { uint16_t addr; uint8_t val; uint8_t old; };
 struct isIter {
 	uint16_t r[5];			/* af bc de hl sp */
@@ -181,6 +183,8 @@ struct isHead {
 	uint64_t skipped;		/* idleskip: iterations not run */
 	uint16_t rd8[8];		/* the first addresses read in the last idle or counter iteration */
 	uint8_t nrd8;
+	uint32_t path[IS_PATH];		/* the instructions it ran, in order (bank << 16 | pc), and whether there were more */
+	uint8_t npath, pathMore;
 	int16_t rd[IS_MAXACC], wd[IS_MAXACC];
 };
 struct isAct {				/* a loop being run */
@@ -188,6 +192,8 @@ struct isAct {				/* a loop being run */
 	int ctx;			/* 0: the program, n: the n-th nested interrupt routine */
 	int havePrev;
 	int irq;			/* an interrupt was taken in this iteration */
+	uint32_t path[IS_PATH];		/* the instructions of this iteration so far */
+	uint8_t npath, pathMore;
 	uint32_t master;		/* the core's event clock at the start of the iteration: it moves when an event is run */
 	uint16_t entrySp;
 	uint64_t t, deeper, halt, credCyc, ins, credIns;	/* at the start of the iteration */
@@ -491,6 +497,7 @@ static void isStartIter(struct isAct* a, struct SM83Core* cpu) {
 	a->ins = isIns[a->ctx];
 	a->credIns = isCredIns[a->ctx];
 	a->irq = 0;
+	a->npath = a->pathMore = 0;
 	a->master = ((struct GB*) isCore->board)->timing.masterCycles;
 	isSnap(cpu, &a->cur);
 }
@@ -534,6 +541,18 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 	isFrames += frames;
 	while (core->frameCounter(core) < end) {
 		isPc = pc;
+		if (!cpu->halted) {
+			/* the instruction about to run, for the loops of this context: the way an iteration takes */
+			uint32_t at = (pc >= 0x4000 && pc < 0x8000 ? (uint32_t) gb->memory.currentBank << 16 : 0) | pc;
+			for (int d = isDepth - 1; d >= 0 && isStack[d].ctx == isCtx; --d) {
+				struct isAct* a = &isStack[d];
+				if (a->npath < IS_PATH) {
+					a->path[a->npath++] = at;
+				} else {
+					a->pathMore = 1;
+				}
+			}
+		}
 		int wasHalted = cpu->halted || op == 0x76;	/* (a HALT may sleep within its own step) */
 		core->step(core);
 		uint64_t nt = mTimingGlobalTime(&gb->timing);
@@ -614,6 +633,9 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 					hd->cyc[c] += cyc;
 					hd->ins[c] += ins;
 					if (c == IS_IDLE || c == IS_COUNT) {
+						memcpy(hd->path, a->path, sizeof(uint32_t) * a->npath);
+						hd->npath = a->npath;
+						hd->pathMore = a->pathMore;
 						hd->nrd8 = 0;
 						for (int q = 0; q < a->cur.nreads && hd->nrd8 < 8; ++q) {
 							/* (not what it pops: the stack just above where the loop was entered) */
@@ -789,7 +811,11 @@ static void idleReport(struct mCore* core, const char* path) {
 			uint32_t w = isIsrWrote[e->rd8[j]] ? isWriter[e->rd8[j]] : 0;
 			fprintf(f, "%s%04x:%02x:%04x", j ? "," : " ", e->rd8[j], w >> 16, w & 0xFFFF);
 		}
-		fprintf(f, "%s\n", e->nrd8 ? "" : " -");
+		fprintf(f, "%s path", e->nrd8 ? "" : " -");
+		for (int j = 0; j < e->npath; ++j) {
+			fprintf(f, "%s%02x:%04x", j ? "," : " ", e->path[j] >> 16, e->path[j] & 0xFFFF);
+		}
+		fprintf(f, "%s\n", !e->npath ? " -" : e->pathMore ? ",+" : "");
 	}
 	free(list);
 	fclose(f);

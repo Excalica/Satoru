@@ -287,7 +287,8 @@ linear (geht in festen Schritten durch den Speicher: Kopieren, Füllen), Arbeit.
   mit mitlaufendem Zähler, E: Tasten, I: bis eine Interrupt-Routine sie aus der Schleife nimmt, ?: nie
   verlassen und liest nichts, was sie benennt; M: lineare Schleifen, getrennt geführt), HALT und
   Interrupt-Routinen, der höchste Block;
-- jede Schleife ab 1 %: ihr Code, was sie beendet (`LY 8b>8c` oder die Zelle samt Interrupt-Routine und
+- jede Schleife ab 1 %: ihr Code (die Befehle eines Durchlaufs, ein aufgerufenes Unterprogramm in
+  Klammern), was sie beendet (`LY 8b>8c` oder die Zelle samt Interrupt-Routine und
   Befehl, der sie schreibt), wo sie läuft, Eintritte pro Frame, Durchläufe pro Eintritt, IME, ihr
   schwerster Block;
 - die Sicherheitsprüfung (aus mit `--no-verify`): der schwerste Block jeder Schleife läuft ab einem

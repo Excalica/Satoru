@@ -30,7 +30,7 @@ A loop never left in the scan takes its class from what it reads (a cell an inte
 time, or of the instructions it runs ("ins": what an emulator pays for; HALT costs none). Cycles and instructions
 of nested loops are counted once.
 
-Each loop is named: its code, what ends it (the read that changed when it was left, with the interrupt routine and
+Each loop is named: its code (the instructions an iteration runs, a called routine in braces), what ends it (the read that changed when it was left, with the interrupt routine and
 instruction that wrote the cell), where it runs (program or interrupt routine), how often it is entered a frame,
 how long it turns, whether interrupts are on, the scene (block) where it weighs most.
 
@@ -187,9 +187,37 @@ def exits_named(exits):
     return sorted(exits, key=lambda e: (e["n"] < 0.3 * top, EXIT_ORDER.index(exit_kind(e)), -e["n"]))
 
 
+def trace(rom, path, more):
+    """The instructions an iteration ran, in order, read from the ROM: "call $14bf { ld a,[$c239]; and a; ret }; jr nz,$14d4".
+    A call's routine stands in braces. None if the way leaves the ROM (code in RAM)."""
+    out, depth = [], 0
+    for n, (bank, pc) in enumerate(path):
+        if pc >= 0x8000:
+            return None
+        off = pc if pc < 0x4000 else bank * 0x4000 + pc - 0x4000
+        ins = disasm(rom[off:off + 3], pc)
+        if not ins:
+            return None
+        t = ins[0][1]
+        nxt = path[n + 1][1] if n + 1 < len(path) else None
+        op = rom[off]
+        length = LEN[op]
+        if (op == 0xCD or (op & 0xE7) == 0xC4 or (op & 0xC7) == 0xC7) and nxt is not None and nxt != pc + length:
+            out.append(t + " {")            # a call that was taken: its routine follows
+            depth += 1
+        elif (op in (0xC9, 0xD9) or (op & 0xE7) == 0xC0) and depth and nxt is not None and nxt != pc + length:
+            out.append(t + " }")
+            depth -= 1
+        else:
+            out.append(t)
+    text = "; ".join(out).replace("{;", "{").replace("; }", " }")
+    return text + (" ..." if more else "") + (" }" * depth if not more else "")
+
+
 def describe(h, d):
     """a loop in words: what it is and what ends it"""
-    code = "; ".join(t for _, t in disasm(bytes.fromhex(d["bytes"]), int(h[3:7], 16))) if d["bytes"] else ""
+    # the way an iteration ran if it is known (it follows calls); else the bytes from the head to the jump
+    code = d.get("trace") or ("; ".join(t for _, t in disasm(bytes.fromhex(d["bytes"]), int(h[3:7], 16))) if d["bytes"] else "")
     c = d["cls"]
     ex = exits_named(d.get("exits") or [])
     # (a counter's exit is its count, and a loop an interrupt routine takes out is left without a read changing)
@@ -327,6 +355,13 @@ def parse(path):
             for e in q[i + 14].split(","):
                 ra, vec, pc = e.split(":")
                 d["reads"].append(dict(addr=int(ra, 16), vec=int(vec, 16), pc=int(pc, 16)))
+        d["path"], d["path_more"] = [], False
+        if len(q) > i + 16 and q[i + 15] == "path" and q[i + 16] != "-":
+            for e in q[i + 16].split(","):
+                if e == "+":
+                    d["path_more"] = True
+                else:
+                    d["path"].append((int(e[:2], 16), int(e[3:], 16)))
         heads["%s-%s" % (q[0], q[2])] = d
     return tot, heads
 
@@ -496,8 +531,8 @@ def scan(r, path, max_blocks, block=600, min_blocks=10, quiet=4, keys=block_keys
     return blocks, tot, heads, peak, first, still >= quiet
 
 
-def results(tot, heads, peak, first, block):
-    """the loops with idle, counter or linear iterations, worded"""
+def results(tot, heads, peak, first, block, rom=None):
+    """the loops with idle, counter or linear iterations, worded (rom: the ROM's bytes, for the way an iteration runs)"""
     out = {}
     frames = tot["frames"]
     for h, d in heads.items():
@@ -514,6 +549,7 @@ def results(tot, heads, peak, first, block):
                  vec=d["vec"], ime={1: "off", 2: "on", 3: "on and off"}.get(d["ime"], "?"), ie=d["ie"],
                  irqs_per_entry=round(d["irqs"] / max(d["entries"], 1), 2), depth=d["depth"], caller=d["caller"],
                  exits=sorted(d["exits"], key=lambda x: -x["n"]), reads=d.get("reads", []), end=d["end"], bytes=d["bytes"],
+                 trace=trace(rom, d["path"], d["path_more"]) if rom and d.get("path") and cls != "M" else None,
                  shape=shape(d["bytes"]) if d["bytes"] else "", peak=round(peak.get(h, (0, 0))[0], 4),
                  peak_block=peak.get(h, (0, 0))[1], first_block=first.get(h))
         e["kind"], e["until"], e["code"] = describe(h, e)
@@ -634,7 +670,8 @@ def scan_game(rom, out, a, tmp):
         blocks, tot, heads, peak, first, sat = scan(r, path, max(a.max_blocks, keys.intro + 6), a.block,
                                                     max(a.min_blocks, keys.intro + 6), a.quiet, keys)
         res.update(blocks=blocks, saturated=sat, total=tot["total"], isr=tot["isr"], halt=tot["halt"], ins=tot["ins"],
-                   frames=tot["frames"], heads=results(tot, heads, peak, first, a.block), status="OK")
+                   frames=tot["frames"], heads=results(tot, heads, peak, first, a.block, open(rom, "rb").read()),
+                   status="OK")
         top = max(res["heads"].values(), key=lambda d: d["share"], default=None)
         if top and top["share"] >= 0.9 and not top["exits"] and top["entries_per_frame"] < 0.01:
             # in one loop from start to end: the game does not run (a mapper the reference core does not have?). What
@@ -830,7 +867,7 @@ def summary(results_, out):
                 100 * d["share"], 100 * d["ins_share"], d["cls"], h, d["entries_per_frame"], d["iters_per_entry"],
                 d["ime"], 100 * d["peak"], d["peak_block"], r["blocks"][d["peak_block"]]["keys"]))
             lines.append("           %s%s" % (d["kind"], (": " + d["until"]) if d["until"] else ""))
-            code = d["code"] if len(d["code"]) <= 150 else d["code"][:150] + " ..."
+            code = d["code"] if len(d["code"]) <= 230 else d["code"][:230] + " ..."
             lines.append("           %s%s" % (code or "(longer than 256 bytes)",
                                              "   (its routine was called from before $%s)" % d["caller"]
                                              if d["caller"] not in ("", "0000") else ""))

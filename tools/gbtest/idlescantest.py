@@ -5,7 +5,7 @@
 
 The ROM's main loop runs, in turn: a wait for a line (LY; it shares its head with the main loop), for the VBlank routine's flag, the same with HALT, a
 delay counter, a copy, two fills (one writes what is there already), a wait that counts a cell meanwhile, a wait for a key and for its release, a jump to itself that the VBlank routine takes it out of, a wait
-with a small delay loop inside it, a wait for LCD mode 3 and a write to VRAM repeated until it reads back, a wait that resets DIV as it goes (work: that write acts whatever its value), a
+with a small delay loop inside it, a wait through a subroutine, a wait for LCD mode 3 and a write to VRAM repeated until it reads back, a wait that resets DIV as it goes (work: that write acts whatever its value), a
 rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0; its STAT routine halts for a line while the HALT wait runs (that time
 must not be taken twice from the wait). Also checked: no share above 1, and a copy of the ROM without
 the Nintendo logo runs. Exit
@@ -84,6 +84,9 @@ def build():
     a.label("m3"); a.db(0xF0, 0x41, 0xE6, 0x03, 0xFE, 0x03); a.jr(0x20, "m3")
     a.db(0x21, 0x00, 0x98, 0x3E, 0x5A)
     a.label("wv"); a.db(0x77, 0xBE); a.jr(0x20, "wv")
+    # a wait through a subroutine: the loop is "call; jr z", what it waits for is in the routine
+    clr()
+    a.label("cl"); a.db(0xCD); a.fix.append((len(a.b), "sub", "a")); a.db(0, 0); a.jr(0x28, "cl")
     # looks like a wait for the VBlank routine, but resets DIV every time round (the write of 0 changes no value)
     clr()
     a.label("us"); a.db(0xAF, 0xE0, 0x04); flag(); a.jr(0x28, "us")
@@ -98,6 +101,7 @@ def build():
     # the STAT routine: with [$c002] set it halts to the next request and leaves only a VBlank request pending. Its HALT
     # is inside hv's iterations (the return address it pushes is the same each time: they stay idle), and must not
     # be taken from them twice
+    a.label("sub"); flag(); a.db(0xC9)
     a.label("st"); a.db(0xF5, 0xFA, 0x02, 0xC0, 0xA7); a.jr(0x28, "st2")
     a.db(0xAF, 0xE0, 0x0F, 0x76, 0x00, 0xF0, 0x0F, 0xE6, 0x01, 0xE0, 0x0F)
     a.label("st2"); a.db(0xF1, 0xD9)
@@ -129,6 +133,7 @@ WANT["is"] = ("A", 0xFF41)
 WANT["sj"] = ("I", None)
 WANT["m3"] = ("A", 0xFF41)
 WANT["wv"] = ("A", 0x9800)      # (a write the hardware does not take changes nothing: idle until VRAM reads back)
+WANT["cl"] = ("B", 0xC000)
 WANT["us"] = (None, None)       # (a write to DIV acts whatever its value: work)
 WANT["cm"] = ("X", None)        # (the skip test takes it out)
 # the skip test's result per loop (hv: the wait is its HALT)
@@ -155,7 +160,7 @@ def main():
     r = idlescan.Ref(path, "DMG")
     try:
         blocks, tot, heads, peak, first, sat = idlescan.scan(r, os.path.join(a.out, "idletest.txt"), 2, 600, 2, 2, keys)
-        res = idlescan.results(tot, heads, peak, first, 600)
+        res = idlescan.results(tot, heads, peak, first, 600, rom)
         idlescan.verify(r, res, os.path.join(a.out, "idletest.txt"), 600, keys, limit=99)
     finally:
         r.close()
@@ -170,6 +175,9 @@ def main():
             ok = ok and d["vec"] == 0x40
         if l == "hv":
             ok = ok and "HALT" in d["kind"]
+        if l == "cl":
+            # (the way an iteration runs, through the call)
+            ok = ok and d["code"] == "call $%04x { ld a,[$c000]; and a; ret }; jr z,$%04x" % (lab["sub"], lab["cl"])
         if l == "sj":
             ok = ok and "taken out" in d["kind"]                   # (left, by the VBlank routine: not "never left")
         if l == "cm":
