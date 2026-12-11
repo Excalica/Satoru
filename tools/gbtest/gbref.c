@@ -138,7 +138,7 @@ static int ioTarget(struct mCore* core, struct SM83Core* cpu, uint8_t* value, un
  * jumps to one head are two loops, the shorter inside the longer.) Loops nest (a stack of active loops), and the code of each interrupt routine has its own loops: a loop does
  * not see what interrupt routines taken meanwhile read and write, nor their time. An iteration runs from one arrival
  * at the head by a backward jump to the next. Compared with the iteration before it is
- *   idle     the registers at the head are the same, nothing was written (or only the value already there, and not to
+ *   idle     the registers at the head are the same, nothing was written (or memory was left as it was, and not to
  *            a register that acts on any write: DIV, SC, DMA, HDMA5, a cartridge clock's latch) and every
  *            address read gave the value it gave then, the clocks excepted (P1, the serial port, DIV, TIMA, IF, NR52,
  *            STAT, LY, HDMA5, IE);
@@ -245,6 +245,11 @@ static void isStoreHook(struct SM83Core* cpu, uint16_t a, int8_t v) {
 		isWriter[a] = (uint32_t) isCtxVec[isCtx] << 16 | isPc;
 	}
 	uint8_t old = isCore->rawRead8(isCore, a, -1);
+	isStore8(cpu, a, v);
+	/* what the write left there. Memory (VRAM, cartridge RAM, WRAM, OAM, HRAM) is read back: a write the hardware
+	 * did not take (VRAM while the LCD draws, cartridge RAM that is off) has changed nothing. Hardware registers and
+	 * the mapper's ($0000-$7FFF) do not read back what they were given: there the value written counts */
+	uint8_t now = (a >= 0x8000 && a < 0xFF00) || (a >= 0xFF80 && a != 0xFFFF) ? isCore->rawRead8(isCore, a, -1) : (uint8_t) v;
 	for (int d = isDepth - 1; d >= 0 && isStack[d].ctx == isCtx; --d) {
 		struct isIter* it = &isStack[d].cur;
 		int i;
@@ -261,9 +266,8 @@ static void isStoreHook(struct SM83Core* cpu, uint16_t a, int8_t v) {
 			it->writes[i].old = old;
 			++it->nwrites;
 		}
-		it->writes[i].val = v;
+		it->writes[i].val = now;
 	}
-	isStore8(cpu, a, v);
 }
 static struct isHead* isFind(uint64_t key) {
 	uint32_t h = (uint32_t) ((key ^ key >> 29) * 2654435761u) >> 16;
@@ -446,15 +450,14 @@ static void isLeave(void) {
 		return;
 	}
 	int e = isEvent(&a->prev, it);
-	/* no read changed, but an interrupt was taken and the loop did not go on after it: its routine left the loop
-	 * (jr to itself with the interrupts on, waiting to be taken out) */
-	++hd->ev[e == 6 && a->irq ? 7 : e];
+	int changed = 0;
 	for (int i = 0; i < it->nreads; ++i) {
 		uint8_t v;
 		uint16_t ad = it->reads[i].addr;
 		if (!isReadVal(&a->prev, ad, &v) || v == it->reads[i].val) {
 			continue;
 		}
+		changed = 1;
 		int j, least = 0;
 		for (j = 0; j < 4 && !(hd->exits[j].n && hd->exits[j].addr == ad); ++j) {
 			if (hd->exits[j].n < hd->exits[least].n) {
@@ -473,6 +476,9 @@ static void isLeave(void) {
 		hd->exits[j].from = v;
 		hd->exits[j].to = it->reads[i].val;
 	}
+	/* no read changed at all (a cell the loop writes itself included), but an interrupt was taken and the loop did
+	 * not go on after it: its routine left the loop (jr to itself with the interrupts on, waiting to be taken out) */
+	++hd->ev[e == 6 && a->irq && !changed ? 7 : e];
 }
 static void isStartIter(struct isAct* a, struct SM83Core* cpu) {
 	a->t = isTotal;

@@ -5,7 +5,7 @@
 
 The ROM's main loop runs, in turn: a wait for a line (LY; it shares its head with the main loop), for the VBlank routine's flag, the same with HALT, a
 delay counter, a copy, two fills (one writes what is there already), a wait that counts a cell meanwhile, a wait for a key and for its release, a jump to itself that the VBlank routine takes it out of, a wait
-with a small delay loop inside it, a wait that resets DIV as it goes (work: that write acts whatever its value), a
+with a small delay loop inside it, a wait for LCD mode 3 and a write to VRAM repeated until it reads back, a wait that resets DIV as it goes (work: that write acts whatever its value), a
 rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0; its STAT routine halts for a line while the HALT wait runs (that time
 must not be taken twice from the wait). Also checked: no share above 1, and a copy of the ROM without
 the Nintendo logo runs. Exit
@@ -80,6 +80,10 @@ def build():
     a.label("no"); a.db(0x06, 0x10)
     a.label("ni"); a.db(0x05); a.jr(0x20, "ni")
     flag(); a.jr(0x28, "no")
+    # a wait for LCD mode 3, then a write to VRAM repeated until it reads back: neither takes while the LCD draws
+    a.label("m3"); a.db(0xF0, 0x41, 0xE6, 0x03, 0xFE, 0x03); a.jr(0x20, "m3")
+    a.db(0x21, 0x00, 0x98, 0x3E, 0x5A)
+    a.label("wv"); a.db(0x77, 0xBE); a.jr(0x20, "wv")
     # looks like a wait for the VBlank routine, but resets DIV every time round (the write of 0 changes no value)
     clr()
     a.label("us"); a.db(0xAF, 0xE0, 0x04); flag(); a.jr(0x28, "us")
@@ -123,12 +127,16 @@ WANT = dict(ly=("A", 0xFF44), vb=("B", 0xC000), hv=("B", 0xC000), cn=("C", None)
             dd=("D", 0xC000), ky=("E", 0xFF00), kr=("E", 0xFF00), no=("B", 0xC000), ni=("C", None), wk=(None, None))
 WANT["is"] = ("A", 0xFF41)
 WANT["sj"] = ("I", None)
+WANT["m3"] = ("A", 0xFF41)
+WANT["wv"] = ("A", 0x9800)      # (a write the hardware does not take changes nothing: idle until VRAM reads back)
 WANT["us"] = (None, None)       # (a write to DIV acts whatever its value: work)
 WANT["cm"] = ("X", None)        # (the skip test takes it out)
 # the skip test's result per loop (hv: the wait is its HALT)
 # (no: with the STAT interrupt on every line no iteration of it runs between two events)
 VERIFY = dict(ly="same", vb="same", hv="nothing skipped", cn="same", dd="same", ky="same", kr="same",
               no="nothing skipped", ni="same", sj="same", cm="differs")
+# (short loops, a few iterations an entry: skipped or not, but never different)
+VERIFY["m3"] = VERIFY["wv"] = ("same", "nothing skipped")
 VERIFY["is"] = "same"
 
 

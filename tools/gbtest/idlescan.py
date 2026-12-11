@@ -15,7 +15,7 @@ interrupt routines have their own. A game is done when --quiet blocks in a row b
 
 Classes (an iteration is compared with the one before it; the clocks are P1, serial, DIV, TIMA, IF, NR52, STAT, LY,
 HDMA5, IE):
-  A  idle, waits for LY/STAT/HDMA, a timer or IF
+  A  idle, waits for LY/STAT/HDMA, a timer or IF, or for VRAM/OAM to be accessible (also writing until it takes)
   B  idle, waits for a cell an interrupt routine writes
   E  idle, waits for the keys
   C  counter: one register pair, A or one cell steps the same
@@ -160,8 +160,12 @@ def disasm(b, org):
 
 CLOCKS = {0xFF41: "ly", 0xFF44: "ly", 0xFF55: "ly", 0xFF04: "timer", 0xFF05: "timer", 0xFF0F: "if", 0xFF26: "timer",
           0xFF00: "keys"}
-EXIT_ORDER = ("isr", "ly", "timer", "if", "keys", "other")
-KIND_CLASS = {"isr": "B", "ly": "A", "timer": "A", "if": "A", "keys": "E"}
+EXIT_ORDER = ("isr", "vram", "ly", "timer", "if", "keys", "other")
+KIND_CLASS = {"isr": "B", "vram": "A", "ly": "A", "timer": "A", "if": "A", "keys": "E"}
+
+
+def is_video_memory(a):
+    return 0x8000 <= a < 0xA000 or 0xFE00 <= a < 0xFEA0
 
 
 def exit_kind(e):
@@ -169,6 +173,8 @@ def exit_kind(e):
     (P1 written by an interrupt routine: the routine reads the keys and switches P1's lines, not a key by itself)"""
     if e["addr"] == 0xFF00 and e["vec"]:
         return "isr"
+    if is_video_memory(e["addr"]) and not e["vec"]:
+        return "vram"       # (it reads $FF while the LCD has it, or the loop's own write was not taken)
     return CLOCKS.get(e["addr"]) or ("isr" if e["vec"] else "other")
 
 
@@ -212,7 +218,11 @@ def describe(h, d):
             "I": "waits to be taken out by an interrupt routine",
             "M": "walks memory in fixed steps"}[c]
     k0 = exit_kind(ex[0]) if ex else None
-    if c in "AD" and ex and ex[0]["addr"] == 0xFF44:
+    if c in "AD" and k0 == "vram":
+        kind = "waits until %s can be accessed (the LCD has it)" % ("OAM" if ex[0]["addr"] >= 0xFE00 else "VRAM")
+        if any(x in code for x in ("ld [hl],a", "ld [de],a", "ld [bc],a", "ld [hl+],a", "ld [hl-],a")):
+            kind = "writes until %s takes the value (waits for the LCD to let go of it)" % ("OAM" if ex[0]["addr"] >= 0xFE00 else "VRAM")
+    elif c in "AD" and ex and ex[0]["addr"] == 0xFF44:
         kind = "waits for line LY=$%02x" % ex[0]["to"] if "to" in ex[0] else "waits for a line (LY)"
     elif c in "AD" and ex and ex[0]["addr"] == 0xFF41:
         kind = "waits for LCD mode %d" % (ex[0]["to"] & 3) if "to" in ex[0] else "waits for an LCD mode (STAT)"
