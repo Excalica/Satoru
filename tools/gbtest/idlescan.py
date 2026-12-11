@@ -187,30 +187,28 @@ def exits_named(exits):
     return sorted(exits, key=lambda e: (e["n"] < 0.3 * top, EXIT_ORDER.index(exit_kind(e)), -e["n"]))
 
 
-def trace(rom, path, more):
-    """The instructions an iteration ran, in order, read from the ROM: "call $14bf { ld a,[$c239]; and a; ret }; jr nz,$14d4".
-    A call's routine stands in braces. None if the way leaves the ROM (code in RAM)."""
+def trace(path, more):
+    """The instructions an iteration ran, in order: "call $14bf { ld a,[$c239]; and a; ret }; jr nz,$14d4". A call's
+    routine stands in braces. path: (bank, pc, the instruction's bytes as the machine had them mapped), so code in
+    RAM and in a multicart's ROM reads right. None without bytes."""
     out, depth = [], 0
-    for n, (bank, pc) in enumerate(path):
-        if pc >= 0x8000:
-            return None
-        off = pc if pc < 0x4000 else bank * 0x4000 + pc - 0x4000
-        ins = disasm(rom[off:off + 3], pc)
+    for n, (bank, pc, code) in enumerate(path):
+        ins = disasm(code, pc) if code else None
         if not ins:
             return None
         t = ins[0][1]
         nxt = path[n + 1][1] if n + 1 < len(path) else None
-        op = rom[off]
+        op = code[0]
         length = LEN[op]
         if (op == 0xCD or (op & 0xE7) == 0xC4 or (op & 0xC7) == 0xC7) and nxt is not None and nxt != pc + length:
-            out.append(t + " {")            # a call that was taken: its routine follows
+            out.append((bank, pc, t + " {", 1))     # a call that was taken: its routine follows
             depth += 1
         elif (op in (0xC9, 0xD9) or (op & 0xE7) == 0xC0) and depth and nxt is not None and nxt != pc + length:
-            out.append(t + " }")
+            out.append((bank, pc, t + " }", -1))
             depth -= 1
         else:
-            out.append(t)
-    text = "; ".join(out).replace("{;", "{").replace("; }", " }")
+            out.append((bank, pc, t, 0))
+    text = "; ".join(x[2] for x in out).replace("{;", "{").replace("; }", " }")
     return text + (" ..." if more else "") + (" }" * depth if not more else "")
 
 
@@ -361,7 +359,8 @@ def parse(path):
                 if e == "+":
                     d["path_more"] = True
                 else:
-                    d["path"].append((int(e[:2], 16), int(e[3:], 16)))
+                    # (bank:pc:bytes)
+                    d["path"].append((int(e[:2], 16), int(e[3:7], 16), bytes.fromhex(e[8:])))
         heads["%s-%s" % (q[0], q[2])] = d
     return tot, heads
 
@@ -531,8 +530,8 @@ def scan(r, path, max_blocks, block=600, min_blocks=10, quiet=4, keys=block_keys
     return blocks, tot, heads, peak, first, still >= quiet
 
 
-def results(tot, heads, peak, first, block, rom=None):
-    """the loops with idle, counter or linear iterations, worded (rom: the ROM's bytes, for the way an iteration runs)"""
+def results(tot, heads, peak, first, block):
+    """the loops with idle, counter or linear iterations, worded"""
     out = {}
     frames = tot["frames"]
     for h, d in heads.items():
@@ -549,7 +548,7 @@ def results(tot, heads, peak, first, block, rom=None):
                  vec=d["vec"], ime={1: "off", 2: "on", 3: "on and off"}.get(d["ime"], "?"), ie=d["ie"],
                  irqs_per_entry=round(d["irqs"] / max(d["entries"], 1), 2), depth=d["depth"], caller=d["caller"],
                  exits=sorted(d["exits"], key=lambda x: -x["n"]), reads=d.get("reads", []), end=d["end"], bytes=d["bytes"],
-                 trace=trace(rom, d["path"], d["path_more"]) if rom and d.get("path") and cls != "M" else None,
+                 trace=trace(d["path"], d["path_more"]) if d.get("path") and cls != "M" else None,
                  shape=shape(d["bytes"]) if d["bytes"] else "", peak=round(peak.get(h, (0, 0))[0], 4),
                  peak_block=peak.get(h, (0, 0))[1], first_block=first.get(h))
         e["kind"], e["until"], e["code"] = describe(h, e)
@@ -675,7 +674,7 @@ def scan_game(rom, out, a, tmp):
         blocks, tot, heads, peak, first, sat = scan(r, path, max(a.max_blocks, keys.intro + 6), a.block,
                                                     max(a.min_blocks, keys.intro + 6), a.quiet, keys)
         res.update(blocks=blocks, saturated=sat, total=tot["total"], isr=tot["isr"], halt=tot["halt"], ins=tot["ins"],
-                   frames=tot["frames"], heads=results(tot, heads, peak, first, a.block, open(rom, "rb").read()),
+                   frames=tot["frames"], heads=results(tot, heads, peak, first, a.block),
                    status="OK")
         top = max(res["heads"].values(), key=lambda d: d["share"], default=None)
         if top and top["share"] >= 0.9 and not top["exits"] and top["entries_per_frame"] < 0.01:

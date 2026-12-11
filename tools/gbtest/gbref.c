@@ -31,7 +31,8 @@
  *                       (ADDR:TIMES:FROM>TO:VECTOR:PC, the reads that changed when the loop was left; VECTOR:PC: the
  *                       interrupt routine and its instruction that wrote the cell, 00:0000 none), the loop's bytes, reads
  *                       (ADDR:VECTOR:PC, the first addresses read in its last idle or counter iteration), path
- *                       (BANK:PC of the instructions that iteration ran, in order, calls included; "+": and more)
+ *                       (BANK:PC:BYTES of the instructions that iteration ran, in order, calls included, each with
+ *                       three bytes from its address as the machine had them mapped; "+": and more)
  *   idlereset           forget what idlescan found
  *   idleskip off|all|BANK:HEAD-END  from now on idlescan does not run the iterations of that loop (of every loop)
  *                       that would repeat the one before up to the core's next event: the time passes, a counter is
@@ -186,6 +187,7 @@ struct isHead {
 	uint16_t rd8[8];		/* the first addresses read in the last idle or counter iteration */
 	uint8_t nrd8;
 	uint32_t path[IS_PATH];		/* the instructions it ran, in order (bank << 16 | pc), and whether there were more */
+	uint8_t pathOp[IS_PATH][3];	/* and their bytes, as the machine had them mapped */
 	uint8_t npath, pathMore;
 	int16_t rd[IS_MAXACC], wd[IS_MAXACC];
 };
@@ -195,6 +197,7 @@ struct isAct {				/* a loop being run */
 	int havePrev;
 	int irq;			/* an interrupt was taken in this iteration */
 	uint32_t path[IS_PATH];		/* the instructions of this iteration so far */
+	uint8_t pathOp[IS_PATH][3];
 	uint8_t npath, pathMore;
 	uint32_t master;		/* the core's event clock at the start of the iteration: it moves when an event is run */
 	uint16_t entrySp;
@@ -543,13 +546,26 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 	isFrames += frames;
 	while (core->frameCounter(core) < end) {
 		isPc = pc;
+		unsigned noted = 0;	/* the loops (by depth) whose way took this instruction */
 		if (!cpu->halted) {
 			/* the instruction about to run, for the loops of this context: the way an iteration takes */
 			uint32_t at = (pc >= 0x4000 && pc < 0x8000 ? (uint32_t) gb->memory.currentBank << 16 : 0) | pc;
+			int have = 0;
+			uint8_t b1 = 0, b2 = 0;
 			for (int d = isDepth - 1; d >= 0 && isStack[d].ctx == isCtx; --d) {
 				struct isAct* a = &isStack[d];
 				if (a->npath < IS_PATH) {
+					if (!have) {
+						/* (its bytes from the machine: a multicart maps its ROM as it likes, and code runs in RAM) */
+						b1 = core->rawRead8(core, (uint16_t) (pc + 1), -1);
+						b2 = core->rawRead8(core, (uint16_t) (pc + 2), -1);
+						have = 1;
+					}
+					a->pathOp[a->npath][0] = op;
+					a->pathOp[a->npath][1] = b1;
+					a->pathOp[a->npath][2] = b2;
 					a->path[a->npath++] = at;
+					noted |= 1u << d;
 				} else {
 					a->pathMore = 1;
 				}
@@ -578,6 +594,17 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 		/* an interrupt was taken: at a vector, 2 bytes pushed, not by call or rst */
 		int isCall = (op & 0xC7) == 0xC4 || op == 0xCD || (op & 0xC7) == 0xC7;
 		if (npc >= 0x40 && npc <= 0x60 && !(npc & 7) && nsp == (uint16_t) (sp - 2) && !isCall && isCtx < IS_CTX - 1) {
+			if ((core->rawRead8(core, nsp, -1) | core->rawRead8(core, (uint16_t) (nsp + 1), -1) << 8) == pc && !wasHalted) {
+				/* the core took the interrupt in place of the instruction: it runs after the routine, and is
+				 * noted then */
+				for (int d = 0; d < isDepth; ++d) {
+					if (noted & 1u << d) {
+						--isStack[d].npath;
+					}
+				}
+				--isIns[isCtx];
+				--isInsAll;
+			}
 			if (isDepth && isStack[isDepth - 1].ctx == isCtx) {
 				++isStack[isDepth - 1].hd->irqs;
 				isStack[isDepth - 1].irq = 1;
@@ -636,6 +663,7 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 					hd->ins[c] += ins;
 					if (c == IS_IDLE || c == IS_COUNT) {
 						memcpy(hd->path, a->path, sizeof(uint32_t) * a->npath);
+						memcpy(hd->pathOp, a->pathOp, 3 * a->npath);
 						hd->npath = a->npath;
 						hd->pathMore = a->pathMore;
 						hd->nrd8 = 0;
@@ -815,7 +843,8 @@ static void idleReport(struct mCore* core, const char* path) {
 		}
 		fprintf(f, "%s path", e->nrd8 ? "" : " -");
 		for (int j = 0; j < e->npath; ++j) {
-			fprintf(f, "%s%02x:%04x", j ? "," : " ", e->path[j] >> 16, e->path[j] & 0xFFFF);
+			fprintf(f, "%s%02x:%04x:%02x%02x%02x", j ? "," : " ", e->path[j] >> 16, e->path[j] & 0xFFFF,
+				e->pathOp[j][0], e->pathOp[j][1], e->pathOp[j][2]);
 		}
 		fprintf(f, "%s\n", !e->npath ? " -" : e->pathMore ? ",+" : "");
 	}
