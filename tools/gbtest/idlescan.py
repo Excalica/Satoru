@@ -44,6 +44,8 @@ With --emu/--elf: for each game whose idle loops take --min-share % of its instr
 input to the block where they weigh most; over 60 GB frames the instructions Satoru dispatches inside each loop
 (gbaharness gbtrace) are set against the reference's (gbref pclog): about 100 % means Satoru runs the loop
 instruction by instruction, near 0 that it skips it. open% is what Satoru still runs of the game's idle instructions.
+What the comparison needs (the files, build/gbaharness, DEVKITARM's nm) is checked before the scan. A comparison that
+fails shows as "Satoru: ERROR" in the game's status; the exit status is then 1, as for a game that did not run.
 
 Out: DIR/<game>.json per game, DIR/summary.txt: all games, their loops, the loop shapes by number of games (a
 shape is the loop's instructions with their operands blanked)."""
@@ -880,7 +882,8 @@ def summary(results_, out):
         lines.append("%-34s %5s %6.1f %6.1f %6.1f %s %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %6.1f %6.1f %6.1f %4d %s%s" % (
             name[:34], r["model"], 100 * idle, 100 * ins, 100 * safe, op, 100 * c["A"], 100 * c["B"], 100 * c["C"], 100 * c["D"],
             100 * c["E"], 100 * c["I"], 100 * c["?"], 100 * c["M"], 100 * r["halt"] / r["total"], 100 * r["isr"] / r["total"],
-            100 * max(b["idle"] for b in r["blocks"]), len(r["blocks"]), r["status"],
+            100 * max(b["idle"] for b in r["blocks"]), len(r["blocks"]),
+            r["status"] + ("; Satoru: ERROR" if str((r.get("satoru") or {}).get("status", "")).startswith("ERROR") else ""),
             ("" if r.get("saturated") else " (not saturated)") + (" (%s)" % r["note"] if r.get("note") else "")))
     lines.append("")
     lines.append("idle%: share of the GB's time in idle loops (A-E, I, ?); ins%: their share of the instructions run; M: linear loops;")
@@ -979,6 +982,13 @@ def main():
         ap.error("--emu and --elf go together")
     if a.pathfinder:
         a.pathfinder = {v["sha1"]: v for v in json.load(open(a.pathfinder)).values()}
+    if a.emu and a.roms:
+        # what the Satoru comparison needs, before hours of scanning: it would fail game by game at the end
+        sys.path.insert(0, HERE)
+        import harness
+        for f in (a.emu, a.elf, os.path.join(HERE, "build", "gbaharness"), harness.NM):
+            if not os.path.exists(f):
+                ap.error("--emu: %s is not there%s" % (f, " (set DEVKITARM)" if f == harness.NM else ""))
     if not a.roms:
         # the games were run one call each: the summary over all of them
         res = []
@@ -1010,6 +1020,14 @@ def main():
     lines = summary(res, a.out)
     print("\n".join(lines[:len(res) + 1]))
     print("-> %s" % os.path.join(a.out, "summary.txt"))
+    # a game that did not run, or a Satoru comparison that failed, is said and is the exit status
+    bad = [n for n, r in res if r.get("status") != "OK"]
+    sbad = [n for n, r in res if str((r.get("satoru") or {}).get("status", "")).startswith("ERROR")]
+    if bad or sbad:
+        print("%d game%s not OK%s; %d Satoru comparison%s failed%s" % (
+            len(bad), "" if len(bad) == 1 else "s", (": " + ", ".join(bad[:5])) if bad else "",
+            len(sbad), "" if len(sbad) == 1 else "s", (": " + str(res[[n for n, _ in res].index(sbad[0])][1]["satoru"]["status"])[:120]) if sbad else ""))
+        sys.exit(1)
 
 
 if __name__ == "__main__":

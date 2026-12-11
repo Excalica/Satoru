@@ -302,7 +302,9 @@ linear (geht in festen Schritten durch den Speicher: Kopieren, Füllen), Arbeit.
   schwersten wiegen (bis zu 4), und über 60 GB-Frames werden die Befehle, die Satoru in jeder Schleife
   ausführt (`gbtrace`), denen des Referenzkerns (`pclog`) gegenübergestellt. `open%` ist der Teil von
   `ins%`, den Satoru noch ausführt; die Liste „open“ reiht diese Schleifen über alle Spiele. Etwa 10 s
-  pro Spiel zusätzlich;
+  pro Spiel zusätzlich. Nötig sind `DEVKITARM` (für `arm-none-eabi-nm`) und `build/gbaharness`: idlescan
+  prüft das vor dem Scannen. Ein Abgleich, der scheitert, steht als „Satoru: ERROR“ im Status des Spiels,
+  und der Exit-Status ist dann 1 (wie bei einem Spiel, das nicht lief);
 - die Schleifenformen (Befehle ohne Operanden) nach Zahl der Spiele.
 
 `--pathfinder DATEI` nimmt die Wege ins Spiel aus der Pathfinder-Liste der Sammlung (nicht im Repository;

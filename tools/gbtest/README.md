@@ -283,7 +283,9 @@ counter (one register or cell steps), linear (walks memory in fixed steps: a cop
 - with `--emu`/`--elf`: Satoru runs the same input to the blocks where the loops weigh most (up to 4), and
   over 60 GB frames the instructions it dispatches inside each loop (`gbtrace`) are set against the
   reference's (`pclog`). `open%` is the part of `ins%` Satoru still runs; the list "open" ranks those loops
-  over all games. About 10 s a game more;
+  over all games. About 10 s a game more. It needs `DEVKITARM` (for `arm-none-eabi-nm`) and
+  `build/gbaharness`: idlescan checks that before it scans. A comparison that fails shows as
+  "Satoru: ERROR" in the game's status, and the exit status is then 1 (as for a game that did not run);
 - the loop shapes (instructions with operands blanked) by number of games.
 
 `--pathfinder FILE` takes the ways into the games from the collection's Pathfinder list (not in the
