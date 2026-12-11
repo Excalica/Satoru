@@ -7,7 +7,8 @@ The ROM's main loop runs, in turn: a wait for a line (LY; it shares its head wit
 delay counter, a copy, two fills (one writes what is there already), a wait that counts a cell meanwhile, a wait for a key and for its release, a jump to itself that the VBlank routine takes it out of, a wait
 with a small delay loop inside it, a wait through a subroutine, a wait for LCD mode 3 and a write to VRAM repeated until it reads back, a wait that resets DIV as it goes (work: that write acts whatever its value), a
 rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0; its STAT routine halts for a line while the HALT wait runs (that time
-must not be taken twice from the wait). Also checked: no share above 1, and a copy of the ROM without
+must not be taken twice from the wait). The ROM is an MBC3 cartridge without a clock in its header and
+latches the clock every time round all the same. Also checked: the blocks replay the same from the saved machine, no share above 1, and a copy of the ROM without
 the Nintendo logo runs. Exit
 status 1 when a loop is not found or has another class or exit than it was written with."""
 import argparse, os, sys
@@ -97,6 +98,10 @@ def build():
     a.db(0x06, 200)
     a.label("wk"); a.db(0xFA, 0x20, 0xC0, 0x87); a.jr(0x30, "wk2"); a.db(0xEE, 0x1D)
     a.label("wk2"); a.db(0xA8, 0xEA, 0x20, 0xC0, 0x05); a.jr(0x20, "wk")
+    # the cartridge clock (MBC3): RAM on, the seconds register, latch, its value to [$c040]. A block replayed from a
+    # saved machine must read the clock the scan read
+    a.db(0x3E, 0x0A, 0xEA, 0x00, 0x00, 0x3E, 0x08, 0xEA, 0x00, 0x40, 0xAF, 0xEA, 0x00, 0x60, 0x3C, 0xEA, 0x00, 0x60,
+         0xFA, 0x00, 0xA0, 0xEA, 0x40, 0xC0)
     a.jp(0xC3, "main")
     # the STAT routine: with [$c002] set it halts to the next request and leaves only a VBlank request pending. Its HALT
     # is inside hv's iterations (the return address it pushes is the same each time: they stay idle), and must not
@@ -118,6 +123,9 @@ def build():
     rom[0x100:0x104] = bytes([0x00, 0xC3, 0x50, 0x01])
     rom[0x104:0x108] = bytes([0xCE, 0xED, 0x66, 0x66])     # (what mGBA knows a GB ROM by)
     rom[0x134:0x13C] = b"IDLETEST"
+    # MBC3 with RAM and battery, 8 KB of RAM, and no clock in the header: the mapper latches one all the same, and the
+    # core's saved state then does not carry when (Bokujou Monogatari GB is such a cartridge)
+    rom[0x147], rom[0x149] = 0x13, 0x02
     rom[0x150:0x150 + len(code)] = code
     assert 0x150 + len(code) <= 0x300
     for i in range(0x300, 0x400):                          # what cp copies
@@ -191,6 +199,10 @@ def main():
                                          (d["kind"] + (": " + d["until"] if d["until"] else "")) if d else "",
                                          "  [skip test: %s, %d of %d iterations left out]" % (
                                              v["result"], v["skipped"], v["skipped"] + v["ran"]) if v else ""))
+    # every block replays the same from its saved machine (the cartridge clock included)
+    ok = not any((d.get("verify") or {}).get("result") == "not replayable" for d in res.values())
+    bad += not ok
+    print("%-4s the blocks replay the same from the saved machine" % ("ok" if ok else "FAIL"))
     # the shares are shares: none above 1, nor their sum (cycles are credited once)
     tot_share = sum(d["share"] for d in res.values())
     worst = max(d["share"] for d in res.values())
@@ -229,7 +241,7 @@ def main():
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))
-    print("%d of %d as written" % (len(WANT) + 3 - bad, len(WANT) + 3))
+    print("%d of %d as written" % (len(WANT) + 4 - bad, len(WANT) + 4))
     sys.exit(1 if bad else 0)
 
 

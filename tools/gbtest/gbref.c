@@ -37,8 +37,10 @@
  *                       that would repeat the one before up to the core's next event: the time passes, a counter is
  *                       stepped. The machine must come out as without it (statehash): the test of whether a loop can be
  *                       skipped. idlereport's "skipped" counts the iterations left out
- *   ssave SLOT / sload SLOT  save / restore the whole machine (state and cartridge RAM) in memory slot 0-63
- *   statehash           print a hash of the whole machine state (CPU, timing, memory, video, sound, cartridge RAM)
+ *   ssave SLOT / sload SLOT  save / restore the whole machine (state, cartridge RAM and the cartridge clock's last
+ *                       latch) in memory slot 0-63
+ *   statehash           print a hash of the whole machine state (CPU, timing, memory, video, sound, cartridge RAM,
+ *                       the cartridge clock's last latch)
  *   statedump PATH      write the serialized machine state to PATH
  *   rtc SECONDS         the cartridge clock starts at this time (Unix seconds) and runs with the GB's frames instead of
  *                       with the host's clock, and the
@@ -1028,10 +1030,15 @@ int main(int argc, char** argv) {
 			for (size_t i = 0; gb->memory.sram && i < gb->sramSize; ++i) {
 				h = (h ^ gb->memory.sram[i]) * 1099511628211ULL;
 			}
+			/* (and when the cartridge clock was last latched: the registers move on from there) */
+			uint64_t latch = gb->memory.rtcLastLatch;
+			for (int i = 0; i < 8; ++i) {
+				h = (h ^ (uint8_t) (latch >> (i * 8))) * 1099511628211ULL;
+			}
 			printf("%016llx\n", (unsigned long long) h);
 		} else if ((!strcmp(cmd, "ssave") || !strcmp(cmd, "sload")) && n >= 2) {
 			/* the machine (serialized state and cartridge RAM) to or from a slot in memory */
-			static struct { void* state; uint8_t* sram; size_t sramSize; } slots[64];
+			static struct { void* state; uint8_t* sram; size_t sramSize; time_t rtcLastLatch; } slots[64];
 			struct GB* gb = core->board;
 			unsigned i = strtoul(arg, NULL, 10);
 			if (i >= 64) {
@@ -1045,6 +1052,10 @@ int main(int argc, char** argv) {
 				slots[i].sramSize = gb->memory.sram ? gb->sramSize : 0;
 				slots[i].sram = malloc(slots[i].sramSize + 1);
 				memcpy(slots[i].sram, gb->memory.sram, slots[i].sramSize);
+				/* (nor, for an MBC3 whose header names no clock, when its clock was last latched: the mapper latches
+				 * one all the same. Left to the reset, the clock of such a game jumped by the time the run before
+				 * had taken) */
+				slots[i].rtcLastLatch = gb->memory.rtcLastLatch;
 			} else if (!slots[i].state) {
 				printf("error empty slot\n");
 			} else if ((gb->memory.sram ? gb->sramSize : 0) != slots[i].sramSize) {
@@ -1058,6 +1069,7 @@ int main(int argc, char** argv) {
 					memcpy(gb->memory.sram, slots[i].sram, slots[i].sramSize);
 				}
 				core->loadState(core, slots[i].state);
+				((struct GB*) core->board)->memory.rtcLastLatch = slots[i].rtcLastLatch;
 				isDepth = isCtx = isStarted = 0;	/* (idlescan: no loop is being run) */
 			}
 		} else if (!strcmp(cmd, "statedump") && n >= 2) {
