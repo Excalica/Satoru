@@ -5,7 +5,7 @@
 
 The ROM's main loop runs, in turn: a wait for a line (LY; it shares its head with the main loop), for the VBlank routine's flag, the same with HALT, a
 delay counter, a copy, two fills (one writes what is there already), a wait that counts a cell meanwhile, a wait for a key and for its release, a jump to itself that the VBlank routine takes it out of, a wait
-with a small delay loop inside it, a wait through a subroutine, a wait for LCD mode 3 and a write to VRAM repeated until it reads back, a wait that resets DIV as it goes (work: that write acts whatever its value), a
+with a small delay loop inside it (shown once, with its times), a wait through a subroutine, a wait for LCD mode 3 and a write to VRAM repeated until it reads back, a wait that resets DIV as it goes (work: that write acts whatever its value), a
 delay routine in HRAM (its code is read from the machine, not from the ROM file), a
 rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0; its STAT routine halts for a line while the HALT wait runs (that time
 must not be taken twice from the wait). The ROM is an MBC3 cartridge without a clock in its header and
@@ -193,8 +193,9 @@ def main():
             # (the way an iteration runs, through the call)
             ok = ok and d["code"] == "call $%04x { ld a,[$c000]; and a; ret }; jr z,$%04x" % (lab["sub"], lab["cl"])
         if l == "no":
-            # (every instruction once, also the one an interrupt was taken in place of)
-            ok = ok and d["code"] == "ld b,$10; " + "dec b; jr nz,$%04x; " % lab["ni"] * 16 + "ld a,[$c000]; and a; jr z,$%04x" % lab["no"]
+            # (the delay loop inside it stands once, with its times)
+            ok = ok and d["code"] == "ld b,$10; [dec b; jr nz,$%04x] x16; ld a,[$c000]; and a; jr z,$%04x" % (
+                lab["ni"], lab["no"])
         if l == "hr":
             # (the way is read from the machine, not from the ROM file)
             ok = ok and d["trace"] == "dec a; jr nz,$ff90"

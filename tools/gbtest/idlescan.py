@@ -189,8 +189,9 @@ def exits_named(exits):
 
 def trace(path, more):
     """The instructions an iteration ran, in order: "call $14bf { ld a,[$c239]; and a; ret }; jr nz,$14d4". A call's
-    routine stands in braces. path: (bank, pc, the instruction's bytes as the machine had them mapped), so code in
-    RAM and in a multicart's ROM reads right. None without bytes."""
+    routine stands in braces; what the way runs several times in a row (a loop inside the loop) stands once, in
+    brackets with the times: "ld b,$10; [dec b; jr nz,$01e1] x16; ...". path: (bank, pc, the instruction's bytes as
+    the machine had them mapped), so code in RAM and in a multicart's ROM reads right. None without bytes."""
     out, depth = [], 0
     for n, (bank, pc, code) in enumerate(path):
         ins = disasm(code, pc) if code else None
@@ -208,8 +209,25 @@ def trace(path, more):
             depth -= 1
         else:
             out.append((bank, pc, t, 0))
-    text = "; ".join(x[2] for x in out).replace("{;", "{").replace("; }", " }")
-    return text + (" ..." if more else "") + (" }" * depth if not more else "")
+    # a part run again right after itself, from the same addresses and with its calls closed: once, with the times
+    parts, i = [], 0
+    while i < len(out):
+        for p in range(1, (len(out) - i) // 2 + 1):
+            blk = out[i:i + p]
+            level = [sum(x[3] for x in blk[:k + 1]) for k in range(p)]
+            if out[i + p:i + 2 * p] != blk or len(set(x[:2] for x in blk)) != p or min(level) < 0 or level[-1]:
+                continue
+            k = 2
+            while out[i + k * p:i + (k + 1) * p] == blk:
+                k += 1
+            parts.append("[%s] x%d" % ("; ".join(x[2] for x in blk), k))
+            i += k * p
+            break
+        else:
+            parts.append(out[i][2])
+            i += 1
+    text = "; ".join(parts).replace("{;", "{").replace("; }", " }")
+    return text + ("; ..." if more else "") + (" }" * depth if not more else "")
 
 
 def describe(h, d):
