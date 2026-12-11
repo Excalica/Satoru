@@ -308,7 +308,8 @@ Frame 1200 und 4200): Ein dort per SHA-1 gefundenes Spiel läuft auf dem Modell 
 ohne Eingabe, dann mit seinem eigenen Tastenplan oder ohne einen mit Start und A im Wechsel; die Blöcke ab
 Frame 4200 sind Spiel.
 
-`ORDNER/<spiel>.json` enthält alle Schleifen und die Blöcke. `idlescantest.py --out ORDNER` prüft die
+`ORDNER/<spiel>.json` enthält alle Schleifen und die Blöcke. Ohne ROM schreibt `idlescan.py --out ORDNER`
+`summary.txt` neu über alle `<spiel>.json` im Ordner (nach Läufen mit je einem Spiel). `idlescantest.py --out ORDNER` prüft die
 Messung an einer selbst gebauten ROM mit je einer Schleife jeder Klasse (Exit-Status 1, wenn eine nicht
 wie geschrieben gefunden wird); nach jeder Änderung an gbrefs idlescan oder an den Klassen ausführen.
 

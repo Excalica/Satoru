@@ -3,6 +3,7 @@
 
     idlescan.py ROM_OR_DIR... --out DIR [--block 600] [--min-blocks 10] [--max-blocks 30] [--quiet 4] [--jobs N]
                 [--pathfinder pathfinder.json] [--no-verify] [--emu satoru.gba --elf satoru.elf [--min-share 1.0]]
+    idlescan.py --out DIR           (no ROM: summary.txt again, over every <game>.json in DIR: after runs of one game each)
 
 Each game runs from power-on in blocks of --block GB frames: first the gametests start-a script (title screens
 and menus, to frame 2400), then blocks with changing input (walking with A/B taps, hammering A, no input, running
@@ -788,7 +789,7 @@ def summary(results_, out):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("roms", nargs="+")
+    ap.add_argument("roms", nargs="*", help="none: only write summary.txt again from the <game>.json already in --out")
     ap.add_argument("--out", required=True)
     ap.add_argument("--block", type=int, default=600)
     ap.add_argument("--min-blocks", type=int, default=10)
@@ -805,6 +806,22 @@ def main():
         ap.error("--emu and --elf go together")
     if a.pathfinder:
         a.pathfinder = {v["sha1"]: v for v in json.load(open(a.pathfinder)).values()}
+    if not a.roms:
+        # the games were run one call each: the summary over all of them
+        res = []
+        for f in sorted(os.listdir(a.out)):
+            if f.endswith(".json"):
+                try:
+                    d = json.load(open(os.path.join(a.out, f)))
+                except ValueError:
+                    continue
+                if isinstance(d, dict) and "status" in d and "heads" in d:
+                    res.append((f[:-5], d))
+        if not res:
+            ap.error("no ROM given and no <game>.json in --out")
+        summary(res, a.out)
+        print("%d games -> %s" % (len(res), os.path.join(a.out, "summary.txt")))
+        return
     roms = []
     for p in a.roms:
         if os.path.isdir(p):

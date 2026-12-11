@@ -289,7 +289,8 @@ repository; `{id: {name, sha1, model, wayin}}`, `wayin` a list of `[GB frame, ke
 frame 1200 and 4200): a game found there by SHA-1 runs on the list's model, with no input to frame 1200,
 then its own key plan or, without one, Start and A in turn; the blocks from frame 4200 on are play.
 
-`DIR/<game>.json` has every loop and the blocks. `idlescantest.py --out DIR` checks the scan against a ROM
+`DIR/<game>.json` has every loop and the blocks. Without a ROM, `idlescan.py --out DIR` writes
+`summary.txt` again over every `<game>.json` in `DIR` (after runs of one game each). `idlescantest.py --out DIR` checks the scan against a ROM
 it builds with one loop of every class (exit status 1 if one is not found as written); run it after a
 change to gbref's idlescan or to the classes.
 
