@@ -129,8 +129,10 @@ static int li_cheng(const u8 *p)
 	return p[0x147]==0x01 && !memcmp(p+0x184,li_cheng_logo,0x30);
 }
 
-//cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 3 Rocket Games (MBC1, RAM and battery as its
-//header says), 4 Li Cheng (MBC5 with a gap), 0 any other (also Sachen: sachen_kind)
+//cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 3 Rocket Games and a "ROM only" header on
+//more than 32KB (MBC1, RAM and battery as its header says), 4 Li Cheng (MBC5 with a gap), 0 any
+//other (also Sachen: sachen_kind). Final Robot (Unl) says ROM only and 256KB and switches banks at
+//$2000 (a cart taken out of a multicart): without a mapper it waits for bank 6 forever
 int odd_cart(const u8 *p)
 {
 	if (sachen_header(p))
@@ -139,6 +141,8 @@ int odd_cart(const u8 *p)
 		return 3;
 	if (wisdom_tree(p))
 		return 1;
+	if (p[0x147]==0 && p[0x148]!=0)
+		return 3;
 	if (li_cheng(p))
 		return 4;
 	return known_cart_type(p[0x147]) ? 0 : 2;
