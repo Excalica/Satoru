@@ -189,10 +189,12 @@ def exits_named(exits):
 
 def trace(path, more):
     """The instructions an iteration ran, in order: "call $14bf { ld a,[$c239]; and a; ret }; jr nz,$14d4". A call's
-    routine stands in braces; what the way runs several times in a row (a loop inside the loop) stands once, in
-    brackets with the times: "ld b,$10; [dec b; jr nz,$01e1] x16; ...". path: (bank, pc, the instruction's bytes as
-    the machine had them mapped), so code in RAM and in a multicart's ROM reads right. None without bytes."""
-    out, depth = [], 0
+    routine stands in braces. A conditional jump forward that was taken says so; a return that does not close a call
+    of the way (and jp hl) says where to: "ret z (to $4414)". What the way runs several times in a row (a loop inside
+    the loop) stands once, in brackets with the times: "ld b,$10; [dec b; jr nz,$01e1] x16; ...". path: (bank, pc,
+    the instruction's bytes as the machine had them mapped), so code in RAM and in a multicart's ROM reads right.
+    None without bytes."""
+    out, calls = [], []                             # (calls: where each open call returns to)
     for n, (bank, pc, code) in enumerate(path):
         ins = disasm(code, pc) if code else None
         if not ins:
@@ -201,14 +203,28 @@ def trace(path, more):
         nxt = path[n + 1][1] if n + 1 < len(path) else None
         op = code[0]
         length = LEN[op]
-        if (op == 0xCD or (op & 0xE7) == 0xC4 or (op & 0xC7) == 0xC7) and nxt is not None and nxt != pc + length:
+        went = nxt is not None and nxt != pc + length       # (not on to the next instruction)
+        if (op == 0xCD or (op & 0xE7) == 0xC4 or (op & 0xC7) == 0xC7) and went:
             out.append((bank, pc, t + " {", 1))     # a call that was taken: its routine follows
-            depth += 1
-        elif (op in (0xC9, 0xD9) or (op & 0xE7) == 0xC0) and depth and nxt is not None and nxt != pc + length:
-            out.append((bank, pc, t + " }", -1))
-            depth -= 1
+            calls.append(pc + length)
+        elif (op in (0xC9, 0xD9) or (op & 0xE7) == 0xC0) and went and nxt in calls:
+            # a return to an open call (the nearest; one further out if the routine dropped its frame)
+            k = calls[::-1].index(nxt) + 1
+            out.append((bank, pc, t + " }" * k, -k))
+            del calls[-k:]
+        elif (op in (0xC9, 0xD9) or (op & 0xE7) == 0xC0) and went and calls and 0 < nxt - calls[-1] <= 8:
+            # a return past what follows the call (the routine took its arguments from there)
+            out.append((bank, pc, t + " } (to $%04x)" % nxt, -1))
+            calls.pop()
+        elif (op in (0xC9, 0xD9, 0xE9) or (op & 0xE7) == 0xC0) and went:
+            # a return to somewhere else: out of the way's own level (the loop was entered with a return address on
+            # the stack) or to an address the code pushed; and jp hl
+            out.append((bank, pc, t + " (to $%04x)" % nxt, 0))
+        elif ((op & 0xE7) == 0x20 or (op & 0xE7) == 0xC2) and nxt is not None and nxt > pc + length:
+            out.append((bank, pc, t + " (taken)", 0))   # a conditional jump forward that was taken
         else:
             out.append((bank, pc, t, 0))
+    depth = len(calls)
     # a part run again right after itself, from the same addresses and with its calls closed: once, with the times
     parts, i = [], 0
     while i < len(out):

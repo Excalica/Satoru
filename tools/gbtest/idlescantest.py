@@ -5,7 +5,7 @@
 
 The ROM's main loop runs, in turn: a wait for a line (LY; it shares its head with the main loop), for the VBlank routine's flag, the same with HALT, a
 delay counter, a copy, two fills (one writes what is there already), a wait that counts a cell meanwhile, a wait for a key and for its release, a jump to itself that the VBlank routine takes it out of, a wait
-with a small delay loop inside it (shown once, with its times), a wait through a subroutine, a wait for LCD mode 3 and a write to VRAM repeated until it reads back, a wait that resets DIV as it goes (work: that write acts whatever its value), a
+with a small delay loop inside it (shown once, with its times), a wait through a subroutine, a wait that goes round by returning from where it was jumped to, a wait for LCD mode 3 and a write to VRAM repeated until it reads back, a wait that resets DIV as it goes (work: that write acts whatever its value), a
 delay routine in HRAM (its code is read from the machine, not from the ROM file), a
 rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0; its STAT routine halts for a line while the HALT wait runs (that time
 must not be taken twice from the wait). The ROM is an MBC3 cartridge without a clock in its header and
@@ -92,6 +92,16 @@ def build():
     # a wait through a subroutine: the loop is "call; jr z", what it waits for is in the routine
     clr()
     a.label("cl"); a.db(0xCD); a.fix.append((len(a.b), "sub", "a")); a.db(0, 0); a.jr(0x28, "cl")
+    # a wait whose jump back is in a routine it calls, and which goes round by returning from where it was jumped to
+    # (4-in-1 Funpak waits so): call rs; jr rc / rs: and a; jr z,rj; nop; rj: jr rt / rt: flag; ret z
+    clr()
+    a.jr(0x18, "rc")
+    a.label("rt"); flag(); a.db(0xC8, 0xE1); a.jr(0x18, "rte")    # ret z; (the flag is set:) pop hl; leave
+    a.label("rc"); a.db(0xCD); a.fix.append((len(a.b), "rs", "a")); a.db(0, 0)
+    a.label("rc3"); a.jr(0x18, "rc")
+    a.label("rs"); a.db(0xA7); a.jr(0x28, "rj"); a.db(0x00)
+    a.label("rj"); a.jr(0x18, "rt")
+    a.label("rte")
     # looks like a wait for the VBlank routine, but resets DIV every time round (the write of 0 changes no value)
     clr()
     a.label("us"); a.db(0xAF, 0xE0, 0x04); flag(); a.jr(0x28, "us")
@@ -150,6 +160,7 @@ WANT["cl"] = ("B", 0xC000)
 WANT["us"] = (None, None)       # (a write to DIV acts whatever its value: work)
 WANT["cm"] = ("X", None)        # (the skip test takes it out)
 WANT["hr"] = ("C", None)        # (code in RAM)
+WANT["rt"] = ("B", 0xC000)
 # the skip test's result per loop (hv: the wait is its HALT)
 # (no: with the STAT interrupt on every line no iteration of it runs between two events)
 VERIFY = dict(ly="same", vb="same", hv="nothing skipped", cn="same", dd="same", ky="same", kr="same",
@@ -157,6 +168,7 @@ VERIFY = dict(ly="same", vb="same", hv="nothing skipped", cn="same", dd="same", 
 # (short loops, a few iterations an entry: skipped or not, but never different)
 VERIFY["m3"] = VERIFY["wv"] = ("same", "nothing skipped")
 VERIFY["is"] = "same"
+VERIFY["rt"] = ("same", "nothing skipped")      # (a long way round: seldom a whole one between two events)
 
 
 def keys(b, block):
@@ -196,6 +208,10 @@ def main():
             # (the delay loop inside it stands once, with its times)
             ok = ok and d["code"] == "ld b,$10; [dec b; jr nz,$%04x] x16; ld a,[$c000]; and a; jr z,$%04x" % (
                 lab["ni"], lab["no"])
+        if l == "rt":
+            # (the way says where the return goes, and that the jump forward was taken)
+            ok = ok and d["code"] == "ld a,[$c000]; and a; ret z (to $%04x); jr $%04x; call $%04x { and a; jr z,$%04x (taken); jr $%04x }" % (
+                lab["rc3"], lab["rc"], lab["rs"], lab["rj"], lab["rt"])
         if l == "hr":
             # (the way is read from the machine, not from the ROM file)
             ok = ok and d["trace"] == "dec a; jr nz,$ff90"
@@ -216,6 +232,17 @@ def main():
     ok = not any((d.get("verify") or {}).get("result") == "not replayable" for d in res.values())
     bad += not ok
     print("%-4s the blocks replay the same from the saved machine" % ("ok" if ok else "FAIL"))
+    # the way of an iteration, worded: a return to an address the code pushed is no end of the call
+    way = idlescan.trace([(0, 0x100, bytes([0xCD, 0x00, 0x02])), (0, 0x200, bytes([0xD5, 0, 0])),
+                          (0, 0x201, bytes([0xC9, 0, 0])), (0, 0x300, bytes([0xC9, 0, 0])),
+                          (0, 0x103, bytes([0x18, 0xFB, 0]))], False)
+    ok = way == "call $0200 { push de; ret (to $0300); ret }; jr $0100"
+    # (and a return past the bytes that follow the call ends it)
+    way2 = idlescan.trace([(0, 0x100, bytes([0xCD, 0x00, 0x02])), (0, 0x200, bytes([0xC9, 0, 0])),
+                           (0, 0x105, bytes([0x18, 0xF9, 0]))], False)
+    ok = ok and way2 == "call $0200 { ret } (to $0105); jr $0100"
+    bad += not ok
+    print("%-4s a return to a pushed address: %s" % ("ok" if ok else "FAIL", way))
     # the shares are shares: none above 1, nor their sum (cycles are credited once)
     tot_share = sum(d["share"] for d in res.values())
     worst = max(d["share"] for d in res.values())
@@ -254,7 +281,7 @@ def main():
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))
-    print("%d of %d as written" % (len(WANT) + 4 - bad, len(WANT) + 4))
+    print("%d of %d as written" % (len(WANT) + 5 - bad, len(WANT) + 5))
     sys.exit(1 if bad else 0)
 
 
