@@ -32,7 +32,8 @@
  *                       interrupt routine and its instruction that wrote the cell, 00:0000 none), the loop's bytes, reads
  *                       (ADDR:VECTOR:PC, the first addresses read in its last idle or counter iteration), path
  *                       (BANK:PC:BYTES of the instructions that iteration ran, in order, calls included, each with
- *                       three bytes from its address as the machine had them mapped; "+": and more)
+ *                       three bytes from its address as the CPU fetches them; "*P*N" after one: the P instructions
+ *                       that end with it ran N more times right after, and stand once; "+": and more)
  *   idlereset           forget what idlescan found
  *   idleskip off|all|BANK:HEAD-END  from now on idlescan does not run the iterations of that loop (of every loop)
  *                       that would repeat the one before up to the core's next event: the time passes, a counter is
@@ -176,6 +177,7 @@ static int ioTarget(struct mCore* core, struct SM83Core* cpu, uint8_t* value, un
 #define IS_DEPTH 8
 #define IS_CTX 9
 #define IS_PATH 40
+#define IS_FOLD 16			/* the longest part of a way that is folded when it repeats */
 struct isAcc { uint16_t addr; uint8_t val; uint8_t old; };
 struct isIter {
 	uint16_t r[5];			/* af bc de hl sp */
@@ -204,6 +206,8 @@ struct isHead {
 	uint8_t nrd8;
 	uint32_t path[IS_PATH];		/* the instructions it ran, in order (bank << 16 | pc), and whether there were more */
 	uint8_t pathOp[IS_PATH][3];	/* and their bytes, as the machine had them mapped */
+	uint8_t pathPer[IS_PATH];	/* n: the n instructions that end here were run again right after ... */
+	uint16_t pathRep[IS_PATH];	/* ... this many more times (a loop inside the loop: kept once) */
 	uint8_t* code;			/* its bytes from the head to the end of its jump, as mapped when it was first run */
 	uint16_t codeLen;
 	uint8_t npath, pathMore;
@@ -216,6 +220,10 @@ struct isAct {				/* a loop being run */
 	int irq;			/* an interrupt was taken in this iteration */
 	uint32_t path[IS_PATH];		/* the instructions of this iteration so far */
 	uint8_t pathOp[IS_PATH][3];
+	uint8_t pathPer[IS_PATH];
+	uint16_t pathRep[IS_PATH];
+	uint32_t foldAt;		/* where the way's last jump back went, and where that instruction stands in it */
+	uint8_t foldIdx;
 	uint8_t npath, pathMore;
 	uint32_t master;		/* the core's event clock at the start of the iteration: it moves when an event is run */
 	uint16_t entrySp;
@@ -521,8 +529,42 @@ static void isStartIter(struct isAct* a, struct SM83Core* cpu) {
 	a->credIns = isCredIns[a->ctx];
 	a->irq = 0;
 	a->npath = a->pathMore = 0;
+	a->foldAt = ~0u;
 	a->master = ((struct GB*) isCore->board)->timing.masterCycles;
 	isSnap(cpu, &a->cur);
+}
+/* the way's last instructions repeat the ones before them (a loop inside the loop went round again): they are
+ * taken out and counted at the end of the part that stays. So the way of a loop does not end in its inner loop */
+static int isFoldP(struct isAct* a, int p) {
+	int n = a->npath;
+	if (p < 1 || p > IS_FOLD || 2 * p > n) {
+		return 0;
+	}
+	uint8_t lp = a->pathPer[n - p - 1];
+	if (a->path[n - 1] != a->path[n - p - 1] || a->pathPer[n - 1] || (lp && lp != p)) {
+		return 0;
+	}
+	for (int j = 0; j < p; ++j) {
+		if (a->path[n - 2 * p + j] != a->path[n - p + j] ||
+		    (j != p - 1 && (a->pathPer[n - 2 * p + j] != a->pathPer[n - p + j] ||
+		                    a->pathRep[n - 2 * p + j] != a->pathRep[n - p + j]))) {
+			return 0;
+		}
+	}
+	a->npath = n - p;
+	a->pathPer[n - p - 1] = p;
+	if (a->pathRep[n - p - 1] < 0xFFFF) {
+		++a->pathRep[n - p - 1];
+	}
+	return 1;
+}
+static int isFold(struct isAct* a) {
+	for (int p = 1; p <= IS_FOLD && 2 * p <= a->npath; ++p) {
+		if (isFoldP(a, p)) {
+			return 1;
+		}
+	}
+	return 0;
 }
 static void isReset(void) {
 	if (!isTab) {
@@ -578,6 +620,17 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 			uint8_t b1 = 0, b2 = 0;
 			for (int d = isDepth - 1; d >= 0 && isStack[d].ctx == isCtx; --d) {
 				struct isAct* a = &isStack[d];
+				if (a->npath && at <= a->path[a->npath - 1]) {
+					/* a jump back. To where the last one went: what ran since is that part again, if it is
+					 * the same (only this is looked at: it is done for every instruction. A part with a loop
+					 * of its own inside, and the last time round, which ends without a jump back, are left
+					 * to the end of the iteration and to idlescan.py) */
+					if (a->foldAt == at && a->foldIdx < a->npath) {
+						isFoldP(a, a->npath - a->foldIdx);
+					}
+					a->foldAt = at;
+					a->foldIdx = a->npath;
+				}
 				if (a->npath < IS_PATH) {
 					if (!have) {
 						/* (its bytes from the machine: a multicart maps its ROM as it likes, and code runs in RAM) */
@@ -588,6 +641,8 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 					a->pathOp[a->npath][0] = op;
 					a->pathOp[a->npath][1] = b1;
 					a->pathOp[a->npath][2] = b2;
+					a->pathPer[a->npath] = 0;
+					a->pathRep[a->npath] = 0;
 					a->path[a->npath++] = at;
 					noted |= 1u << d;
 				} else {
@@ -693,8 +748,12 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 					hd->cyc[c] += cyc;
 					hd->ins[c] += ins;
 					if (c == IS_IDLE || c == IS_COUNT) {
+						while (isFold(a)) {
+						}
 						memcpy(hd->path, a->path, sizeof(uint32_t) * a->npath);
 						memcpy(hd->pathOp, a->pathOp, 3 * a->npath);
+						memcpy(hd->pathPer, a->pathPer, a->npath);
+						memcpy(hd->pathRep, a->pathRep, sizeof(uint16_t) * a->npath);
 						hd->npath = a->npath;
 						hd->pathMore = a->pathMore;
 						hd->nrd8 = 0;
@@ -885,6 +944,9 @@ static void idleReport(struct mCore* core, const char* path) {
 		for (int j = 0; j < e->npath; ++j) {
 			fprintf(f, "%s%02x:%04x:%02x%02x%02x", j ? "," : " ", e->path[j] >> 16, e->path[j] & 0xFFFF,
 				e->pathOp[j][0], e->pathOp[j][1], e->pathOp[j][2]);
+			if (e->pathPer[j]) {
+				fprintf(f, "*%u*%u", e->pathPer[j], e->pathRep[j]);
+			}
 		}
 		fprintf(f, "%s\n", !e->npath ? " -" : e->pathMore ? ",+" : "");
 	}

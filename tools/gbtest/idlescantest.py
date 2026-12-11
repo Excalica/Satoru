@@ -88,7 +88,7 @@ def build():
     a.label("sj"); a.jr(0x18, "sj")
     a.label("cont")
     clr()
-    a.label("no"); a.db(0x06, 0x10)
+    a.label("no"); a.db(0x06, 0x20)
     a.label("ni"); a.db(0x05); a.jr(0x20, "ni")
     flag(); a.jr(0x28, "no")
     # a wait for LCD mode 3, then a write to VRAM repeated until it reads back: neither takes while the LCD draws
@@ -234,8 +234,9 @@ def main():
             # (the way an iteration runs, through the call)
             ok = ok and d["code"] == "call $%04x { ld a,[$c000]; and a; ret }; jr z,$%04x" % (lab["sub"], lab["cl"])
         if l == "no":
-            # (the delay loop inside it stands once, with its times)
-            ok = ok and d["code"] == "ld b,$10; [dec b; jr nz,$%04x] x16; ld a,[$c000]; and a; jr z,$%04x" % (
+            # (the delay loop inside it stands once, with its times: 65 instructions on a way that keeps 40, so
+            # gbref folded it as it went, and the way's end is there)
+            ok = ok and d["code"] == "ld b,$20; [dec b; jr nz,$%04x] x32; ld a,[$c000]; and a; jr z,$%04x" % (
                 lab["ni"], lab["no"])
         if l == "rt":
             # (the way says where the return goes, and that the jump forward was taken)
@@ -269,13 +270,13 @@ def main():
     bad += not ok
     print("%-4s the blocks replay the same from the saved machine" % ("ok" if ok else "FAIL"))
     # the way of an iteration, worded: a return to an address the code pushed is no end of the call
-    way = idlescan.trace([(0, 0x100, bytes([0xCD, 0x00, 0x02])), (0, 0x200, bytes([0xD5, 0, 0])),
-                          (0, 0x201, bytes([0xC9, 0, 0])), (0, 0x300, bytes([0xC9, 0, 0])),
-                          (0, 0x103, bytes([0x18, 0xFB, 0]))], False)
+    way = idlescan.trace([(0, 0x100, bytes([0xCD, 0x00, 0x02]), 0, 0), (0, 0x200, bytes([0xD5, 0, 0]), 0, 0),
+                          (0, 0x201, bytes([0xC9, 0, 0]), 0, 0), (0, 0x300, bytes([0xC9, 0, 0]), 0, 0),
+                          (0, 0x103, bytes([0x18, 0xFB, 0]), 0, 0)], False)
     ok = way == "call $0200 { push de; ret (to $0300); ret }; jr $0100"
     # (and a return past the bytes that follow the call ends it)
-    way2 = idlescan.trace([(0, 0x100, bytes([0xCD, 0x00, 0x02])), (0, 0x200, bytes([0xC9, 0, 0])),
-                           (0, 0x105, bytes([0x18, 0xF9, 0]))], False)
+    way2 = idlescan.trace([(0, 0x100, bytes([0xCD, 0x00, 0x02]), 0, 0), (0, 0x200, bytes([0xC9, 0, 0]), 0, 0),
+                           (0, 0x105, bytes([0x18, 0xF9, 0]), 0, 0)], False)
     ok = ok and way2 == "call $0200 { ret } (to $0105); jr $0100"
     bad += not ok
     print("%-4s a return to a pushed address: %s" % ("ok" if ok else "FAIL", way))

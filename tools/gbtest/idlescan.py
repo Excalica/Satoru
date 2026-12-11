@@ -193,11 +193,12 @@ def trace(path, more):
     """The instructions an iteration ran, in order: "call $14bf { ld a,[$c239]; and a; ret }; jr nz,$14d4". A call's
     routine stands in braces. A conditional jump forward that was taken says so; a return that does not close a call
     of the way (and jp hl) says where to: "ret z (to $4414)". What the way runs several times in a row (a loop inside
-    the loop) stands once, in brackets with the times: "ld b,$10; [dec b; jr nz,$01e1] x16; ...". path: (bank, pc,
-    the instruction's bytes as the machine had them mapped), so code in RAM and in a multicart's ROM reads right.
-    None without bytes."""
+    the loop) stands once, in brackets with the times: "ld b,$10; [dec b; jr nz,$01e1] x16; ..." (gbref folds such a
+    part as it records, so the way does not end in it; what it left is folded here). path: (bank, pc, the
+    instruction's bytes as the CPU fetches them, the length of a folded part that ends there and its further
+    times), so code in RAM and in a multicart's ROM reads right. None without bytes."""
     out, calls = [], []                             # (calls: where each open call returns to)
-    for n, (bank, pc, code) in enumerate(path):
+    for n, (bank, pc, code, per, more_times) in enumerate(path):
         ins = disasm(code, pc) if code else None
         if not ins:
             return None
@@ -226,6 +227,21 @@ def trace(path, more):
             out.append((bank, pc, t + " (taken)", 0))   # a conditional jump forward that was taken
         else:
             out.append((bank, pc, t, 0))
+        if per and per <= len(out):
+            # gbref kept this part once: it ran more_times + 1 times in a row
+            blk = out[-per:]
+            del out[-per:]
+            out.append((blk[0][0], blk[0][1], None, sum(x[3] for x in blk), blk, more_times + 1))
+    # (gbref folds at a jump back: the last time round, which ends without one, still follows its part)
+    i = 0
+    while i < len(out):
+        if len(out[i]) > 4:
+            bank, pc, _, level, blk, times = out[i]
+            while out[i + 1:i + 1 + len(blk)] == blk:
+                del out[i + 1:i + 1 + len(blk)]
+                times += 1
+            out[i] = (bank, pc, "[%s] x%d" % ("; ".join(x[2] for x in blk), times), level)
+        i += 1
     depth = len(calls)
     # a part run again right after itself, from the same addresses and with its calls closed: once, with the times
     parts, i = [], 0
@@ -395,8 +411,10 @@ def parse(path):
                 if e == "+":
                     d["path_more"] = True
                 else:
-                    # (bank:pc:bytes)
-                    d["path"].append((int(e[:2], 16), int(e[3:7], 16), bytes.fromhex(e[8:])))
+                    # (bank:pc:bytes, and *P*N if the P instructions ending here ran N more times right after)
+                    e, _, fold = e.partition("*")
+                    per, _, more = fold.partition("*")
+                    d["path"].append((int(e[:2], 16), int(e[3:7], 16), bytes.fromhex(e[8:]), int(per or 0), int(more or 0)))
         heads["%s-%s" % (q[0], q[2])] = d
     return tot, heads
 
