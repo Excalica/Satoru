@@ -11,7 +11,8 @@ after it ran (its bytes are kept from when it ran), a
 rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0; its STAT routine halts for a line while the HALT wait runs (that time
 must not be taken twice from the wait). The ROM is an MBC3 cartridge without a clock in its header and
 latches the clock every time round all the same. Also checked: the blocks replay the same from the saved machine, no share above 1, and a copy of the ROM without
-the Nintendo logo runs. Exit
+the Nintendo logo runs. A second ROM is a Sachen cartridge, whose mapper moves the addresses of $0100-$01ff on every
+read: its wait in that page must be found, with the bytes the CPU runs. Exit
 status 1 when a loop is not found or has another class or exit than it was written with."""
 import argparse, os, sys
 
@@ -157,6 +158,23 @@ def build():
     return bytes(rom), a.lab
 
 
+def build_sachen():
+    """A ROM as a Sachen cartridge has it: the mapper moves the addresses of $0100-$01ff (bits 0 and 6, 1 and 4 change
+    places) on every read, so the bytes the CPU runs there are not where the file has them. Its program, all in that
+    page: wait for line $50, wait for line $90, again."""
+    def moved(a):
+        return (a & 0xFFAC) | (a & 0x40) >> 6 | (a & 0x10) >> 3 | (a & 0x02) << 3 | (a & 0x01) << 6
+    seen = bytearray(0x8000)                                # (as the CPU reads it)
+    seen[0x100:0x107] = bytes([0x00, 0xC3, 0x50, 0x01, 0xCE, 0xED, 0x66])   # (the logo's start: what mGBA knows the mapper by)
+    code = bytes([0xF3, 0x31, 0xF0, 0xDF, 0xF0, 0x44, 0xFE, 0x50, 0x20, 0xFA, 0xF0, 0x44, 0xFE, 0x90, 0x20, 0xFA,
+                  0xC3, 0x54, 0x01])
+    seen[0x150:0x150 + len(code)] = code
+    rom = bytearray(seen)
+    for a in range(0x100, 0x200):
+        rom[moved(a)] = seen[a]
+    return bytes(rom)
+
+
 # label: (class, what its exit must show: an address, or None)
 WANT = dict(ly=("A", 0xFF44), vb=("B", 0xC000), hv=("B", 0xC000), cn=("C", None), cp=("M", None), fl=("M", None),
             fs=("M", None),
@@ -295,11 +313,27 @@ def main():
         ok = False
     bad += not ok
     print("%-4s a ROM without the logo runs" % ("ok" if ok else "FAIL"))
+    # a mapper with a read handler before its ROM (Sachen): the loops are found from the bytes the CPU runs
+    p3 = os.path.join(a.out, "idletest_sachen.gb")
+    open(p3, "wb").write(build_sachen())
+    try:
+        r3 = idlescan.Ref(p3, "DMG")
+        try:
+            _, tot3, heads3, peak3, first3, _ = idlescan.scan(r3, os.path.join(a.out, "idletest_sachen.txt"), 2, 600, 2, 2, keys)
+        finally:
+            r3.close()
+        d = idlescan.results(tot3, heads3, peak3, first3, 600).get("00:0154-0158")
+        ok = bool(d) and d["cls"] == "A" and d["bytes"] == "f044fe5020fa" and d["code"] == "ldh a,[LY]; cp $50; jr nz,$0154"
+        what = d["code"] if d else "no loop at $0154"
+    except Exception as e:
+        ok, what = False, str(e)
+    bad += not ok
+    print("%-4s a Sachen cartridge's loop in $0100-$01ff: %s" % ("ok" if ok else "FAIL", what))
     idle = sum(d["share"] for d in res.values() if d["cls"] not in "MX")
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))
-    print("%d of %d as written" % (len(WANT) + 5 - bad, len(WANT) + 5))
+    print("%d of %d as written" % (len(WANT) + 6 - bad, len(WANT) + 6))
     sys.exit(1 if bad else 0)
 
 

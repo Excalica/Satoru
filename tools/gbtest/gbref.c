@@ -77,17 +77,31 @@ static struct mLogger logger = { .log = quietLog };
 #define H 144
 static color_t video[256 * 224];
 
+/* a byte of code as the CPU fetches it. Some mappers (Sachen, BBD, Hitek) have a read handler before their ROM that
+ * moves addresses or swaps data bits, and rawRead8 does not go through it: what it gives there is not what runs.
+ * The handler's own state (Sachen counts its reads) is put back */
+static uint8_t code8(struct mCore* core, uint16_t a) {
+	struct GBMemory* m = &((struct GB*) core->board)->memory;
+	if (m->mbcRead && a < 0x8000 && a < m->romSize && (a < 0x4000 ? m->mbcReadBank0 : m->mbcReadBank1)) {
+		union GBMBCState st = m->mbcState;
+		uint8_t v = m->mbcRead(m, a);
+		m->mbcState = st;
+		return v;
+	}
+	return core->rawRead8(core, a, -1);
+}
+
 /* address a video register write by the instruction at PC goes to, or -1 */
 static int ioTarget(struct mCore* core, struct SM83Core* cpu, uint8_t* value, unsigned lo, unsigned hi) {
-	uint8_t op = core->rawRead8(core, cpu->pc, -1);
+	uint8_t op = code8(core, cpu->pc);
 	int addr = -1;
 	*value = cpu->a;
 	if (op == 0xE0) {
-		addr = 0xFF00 | core->rawRead8(core, cpu->pc + 1, -1);
+		addr = 0xFF00 | code8(core, cpu->pc + 1);
 	} else if (op == 0xE2) {
 		addr = 0xFF00 | cpu->c;
 	} else if (op == 0xEA) {
-		addr = core->rawRead8(core, cpu->pc + 1, -1) | core->rawRead8(core, cpu->pc + 2, -1) << 8;
+		addr = code8(core, cpu->pc + 1) | code8(core, cpu->pc + 2) << 8;
 	} else if (op == 0x02) {
 		addr = cpu->bc;
 	} else if (op == 0x12) {
@@ -96,7 +110,7 @@ static int ioTarget(struct mCore* core, struct SM83Core* cpu, uint8_t* value, un
 		addr = cpu->hl;
 	} else if (op == 0x36) {
 		addr = cpu->hl;
-		*value = core->rawRead8(core, cpu->pc + 1, -1);
+		*value = code8(core, cpu->pc + 1);
 	} else if ((op & 0xCF) == 0xC5) {
 		const uint8_t r[] = { cpu->b, cpu->d, cpu->h, cpu->a };
 		addr = (cpu->sp - 1) & 0xFFFF;	/* the high byte; the low byte goes below it */
@@ -109,7 +123,7 @@ static int ioTarget(struct mCore* core, struct SM83Core* cpu, uint8_t* value, un
 		addr = cpu->hl;
 		*value = core->rawRead8(core, addr, -1) + (op == 0x34 ? 1 : -1);
 	} else if (op == 0xCB) {		/* rotates, shifts, res and set on (hl); bit writes nothing */
-		uint8_t cb = core->rawRead8(core, cpu->pc + 1, -1);
+		uint8_t cb = code8(core, cpu->pc + 1);
 		if ((cb & 7) == 6 && (cb & 0xC0) != 0x40) {
 			addr = cpu->hl;
 			uint8_t m = core->rawRead8(core, addr, -1);
@@ -544,7 +558,7 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 	cpu->memory.store8 = isStoreHook;
 	uint32_t end = core->frameCounter(core) + frames;
 	uint16_t pc = cpu->pc, sp = cpu->sp;
-	uint8_t op = core->rawRead8(core, pc, -1);
+	uint8_t op = code8(core, pc);
 	if (isStarted && (pc != isLastPc || sp != isLastSp)) {
 		/* the machine ran without the scan in between: the loops being run are forgotten */
 		isDepth = isCtx = 0;
@@ -565,8 +579,8 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 				if (a->npath < IS_PATH) {
 					if (!have) {
 						/* (its bytes from the machine: a multicart maps its ROM as it likes, and code runs in RAM) */
-						b1 = core->rawRead8(core, (uint16_t) (pc + 1), -1);
-						b2 = core->rawRead8(core, (uint16_t) (pc + 2), -1);
+						b1 = code8(core, (uint16_t) (pc + 1));
+						b2 = code8(core, (uint16_t) (pc + 2));
 						have = 1;
 					}
 					a->pathOp[a->npath][0] = op;
@@ -770,16 +784,16 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 						/* its bytes now, while they are there: a multicart maps other ROM to the address later, code
 						 * in RAM is overwritten */
 						uint16_t ha = key >> 16 & 0xFFFF;
-						uint8_t eop = core->rawRead8(core, hd->end, -1);
+						uint8_t eop = code8(core, hd->end);
 						hd->codeLen = hd->end >= ha && hd->end - ha < 256 ? hd->end - ha + (eop == 0xE9 ? 1 : eop >= 0xC0 ? 3 : 2) : 0;
 						hd->code = malloc(hd->codeLen + 1);
 						for (int j = 0; j < hd->codeLen; ++j) {
-							hd->code[j] = core->rawRead8(core, (uint16_t) (ha + j), -1);
+							hd->code[j] = code8(core, (uint16_t) (ha + j));
 						}
 					}
 					/* the word on the stack, if a call or rst stands before that address */
 					uint16_t ra = core->rawRead8(core, nsp, -1) | core->rawRead8(core, (nsp + 1) & 0xFFFF, -1) << 8;
-					uint8_t c3 = core->rawRead8(core, (ra - 3) & 0xFFFF, -1), c1 = core->rawRead8(core, (ra - 1) & 0xFFFF, -1);
+					uint8_t c3 = code8(core, (ra - 3) & 0xFFFF), c1 = code8(core, (ra - 1) & 0xFFFF);
 					hd->caller = (ra < 0x8000 || (ra >= 0xC000 && ra < 0xE000) || ra >= 0xFF80) &&
 					             (c3 == 0xCD || (c3 & 0xE7) == 0xC4 || (c1 & 0xC7) == 0xC7) ? ra : 0;
 					hd->ime |= gb->memory.ime ? 2 : 1;
@@ -795,7 +809,7 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 		}
 		pc = npc;
 		sp = nsp;
-		op = core->rawRead8(core, pc, -1);
+		op = code8(core, pc);
 	}
 	isLastPc = pc;
 	isLastSp = sp;
