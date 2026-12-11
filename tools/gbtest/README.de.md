@@ -282,9 +282,11 @@ linear (geht in festen Schritten durch den Speicher: Kopieren, Füllen), Arbeit.
 `ORDNER/summary.txt`:
 
 - je Spiel der Anteil der GB-Zeit in Warteschleifen (`idle%`), ihr Anteil an den ausgeführten Befehlen
-  (`ins%`: das, was einen Emulator kostet), nach Klasse (A: wartet auf LY/STAT/Timer/IF, B: auf eine Zelle,
-  die eine Interrupt-Routine schreibt, C: Zähler, D: Warten mit mitlaufendem Zähler, E: Tasten, I: bis eine
-  Interrupt-Routine sie aus der Schleife nimmt, ?: nie verlassen; M: lineare Schleifen, getrennt geführt), HALT und Interrupt-Routinen, der höchste Block;
+  (`ins%`: das, was einen Emulator kostet), nach Klasse (A: wartet auf LY/STAT/Timer/IF oder darauf, dass
+  VRAM ein Schreiben annimmt, B: auf eine Zelle, die eine Interrupt-Routine schreibt, C: Zähler, D: Warten
+  mit mitlaufendem Zähler, E: Tasten, I: bis eine Interrupt-Routine sie aus der Schleife nimmt, ?: nie
+  verlassen und liest nichts, was sie benennt; M: lineare Schleifen, getrennt geführt), HALT und
+  Interrupt-Routinen, der höchste Block;
 - jede Schleife ab 1 %: ihr Code, was sie beendet (`LY 8b>8c` oder die Zelle samt Interrupt-Routine und
   Befehl, der sie schreibt), wo sie läuft, Eintritte pro Frame, Durchläufe pro Eintritt, IME, ihr
   schwerster Block;
