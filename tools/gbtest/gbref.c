@@ -138,10 +138,10 @@ static int ioTarget(struct mCore* core, struct SM83Core* cpu, uint8_t* value, un
  * jumps to one head are two loops, the shorter inside the longer.) Loops nest (a stack of active loops), and the code of each interrupt routine has its own loops: a loop does
  * not see what interrupt routines taken meanwhile read and write, nor their time. An iteration runs from one arrival
  * at the head by a backward jump to the next. Compared with the iteration before it is
- *   idle     the registers at the head are the same, nothing was written (or memory was left as it was, and not to
- *            a register that acts on any write: DIV, SC, DMA, HDMA5, a cartridge clock's latch) and every
- *            address read gave the value it gave then, the clocks excepted (P1, the serial port, DIV, TIMA, IF, NR52,
- *            STAT, LY, HDMA5, IE);
+ *   idle     the registers at the head are the same (A and F may differ if it reads a clock), nothing was written
+ *            (or memory was left as it was, and not to a register that acts on any write: DIV, SC, DMA, HDMA5, a
+ *            cartridge clock's latch) and every address read gave the value it gave then, the clocks excepted (P1,
+ *            the serial port, DIV, TIMA, IF, NR52, STAT, LY, HDMA5, IE);
  *   counter  as idle, but one of BC, DE, HL, SP stepped (A may follow it), or A alone, or one written cell, by the same
  *            amount as the time before;
  *   linear   BC, DE, HL and SP stepped as the time before, and every read and write is at the address of the time
@@ -336,10 +336,11 @@ static int isClassify(struct isHead* hd, const struct isIter* p, const struct is
 		}
 	}
 	/* idle or counter: the same reads */
-	int same = 1;
+	int same = 1, clock = 0;
 	for (int i = 0; i < it->nreads && same; ++i) {
 		uint8_t v;
 		uint16_t a = it->reads[i].addr;
+		clock |= isClock(a);
 		if (!isClock(a) && (!isReadVal(p, a, &v) || v != it->reads[i].val) && !isOwnWrite(it, a)) {
 			same = 0;	/* (a counter cell it writes itself is read back changed) */
 		}
@@ -361,7 +362,9 @@ static int isClassify(struct isHead* hd, const struct isIter* p, const struct is
 				cellAddr = it->writes[j].addr;
 			}
 		}
-		if (!nd && !da && !effWrites && it->r[0] == p->r[0]) {
+		/* (A and the flags may differ where the loop reads a clock: "ldh a,[STAT]; and 3; cp 3; jr nz" arrives at
+		 * its head with the mode it last read. Without a clock tick in between it would not differ) */
+		if (!nd && !effWrites && (it->r[0] == p->r[0] || clock)) {
 			hd->deltaKind = 0;
 			return IS_IDLE;
 		}
