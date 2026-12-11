@@ -591,10 +591,15 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 			isDeeper[d] += dt;
 		}
 		uint16_t npc = cpu->pc, nsp = cpu->sp;
-		/* an interrupt was taken: at a vector, 2 bytes pushed, not by call or rst */
+		/* an interrupt was taken: at a vector, 2 bytes pushed, not by call or rst. The core takes it in place of the
+		 * instruction it was about to run, and pushes that one's address: so it is told from a call when that
+		 * instruction is one (a HALT followed by a call: every interrupt it wakes for) */
 		int isCall = (op & 0xC7) == 0xC4 || op == 0xCD || (op & 0xC7) == 0xC7;
-		if (npc >= 0x40 && npc <= 0x60 && !(npc & 7) && nsp == (uint16_t) (sp - 2) && !isCall && isCtx < IS_CTX - 1) {
-			if ((core->rawRead8(core, nsp, -1) | core->rawRead8(core, (uint16_t) (nsp + 1), -1) << 8) == pc && !wasHalted) {
+		int atVector = npc >= 0x40 && npc <= 0x60 && !(npc & 7) && nsp == (uint16_t) (sp - 2);
+		int inPlace = atVector &&
+		              (core->rawRead8(core, nsp, -1) | core->rawRead8(core, (uint16_t) (nsp + 1), -1) << 8) == pc;
+		if (atVector && (!isCall || inPlace) && isCtx < IS_CTX - 1) {
+			if (inPlace) {
 				/* the core took the interrupt in place of the instruction: it runs after the routine, and is
 				 * noted then */
 				for (int d = 0; d < isDepth; ++d) {
@@ -602,8 +607,10 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 						--isStack[d].npath;
 					}
 				}
-				--isIns[isCtx];
-				--isInsAll;
+				if (!wasHalted) {
+					--isIns[isCtx];
+					--isInsAll;
+				}
 			}
 			if (isDepth && isStack[isDepth - 1].ctx == isCtx) {
 				++isStack[isDepth - 1].hd->irqs;
