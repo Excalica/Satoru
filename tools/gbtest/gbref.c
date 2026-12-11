@@ -29,7 +29,8 @@
  *                       seen at entries), ie, depth (nesting), caller, per kind (work idle count linear) iterations
  *                       cycles instructions, ev (exits by ly timer if keys isr other none irq), exits
  *                       (ADDR:TIMES:FROM>TO:VECTOR:PC, the reads that changed when the loop was left; VECTOR:PC: the
- *                       interrupt routine and its instruction that wrote the cell, 00:0000 none), the loop's bytes
+ *                       interrupt routine and its instruction that wrote the cell, 00:0000 none), the loop's bytes, reads
+ *                       (ADDR:VECTOR:PC, the first addresses read in its last idle or counter iteration)
  *   idlereset           forget what idlescan found
  *   idleskip off|all|BANK:HEAD-END  from now on idlescan does not run the iterations of that loop (of every loop)
  *                       that would repeat the one before up to the core's next event: the time passes, a counter is
@@ -178,6 +179,8 @@ struct isHead {
 	uint16_t exitVal[2];		/* counter: the register's value at the head when the loop was left, the last two times */
 	uint32_t nExit;
 	uint64_t skipped;		/* idleskip: iterations not run */
+	uint16_t rd8[8];		/* the first addresses read in the last idle or counter iteration */
+	uint8_t nrd8;
 	int16_t rd[IS_MAXACC], wd[IS_MAXACC];
 };
 struct isAct {				/* a loop being run */
@@ -601,6 +604,15 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 					}
 					hd->cyc[c] += cyc;
 					hd->ins[c] += ins;
+					if (c == IS_IDLE || c == IS_COUNT) {
+						hd->nrd8 = 0;
+						for (int q = 0; q < a->cur.nreads && hd->nrd8 < 8; ++q) {
+							/* (not what it pops: the stack just above where the loop was entered) */
+							if ((uint16_t) (a->cur.reads[q].addr - a->entrySp + 8) >= 16) {
+								hd->rd8[hd->nrd8++] = a->cur.reads[q].addr;
+							}
+						}
+					}
 					a->prev = a->cur;
 					a->havePrev = 1;
 					/* idleskip: this iteration repeated the one before (idle), or stepped a counter as that one did, and no
@@ -763,7 +775,12 @@ static void idleReport(struct mCore* core, const char* path) {
 		for (int j = 0; j < len; ++j) {
 			fprintf(f, "%02x", core->rawRead8(core, a + j, bank));
 		}
-		fprintf(f, "%s\n", len ? "" : "-");
+		fprintf(f, "%s reads", len ? "" : "-");
+		for (int j = 0; j < e->nrd8; ++j) {
+			uint32_t w = isIsrWrote[e->rd8[j]] ? isWriter[e->rd8[j]] : 0;
+			fprintf(f, "%s%04x:%02x:%04x", j ? "," : " ", e->rd8[j], w >> 16, w & 0xFFFF);
+		}
+		fprintf(f, "%s\n", e->nrd8 ? "" : " -");
 	}
 	free(list);
 	fclose(f);

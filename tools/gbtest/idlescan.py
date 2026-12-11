@@ -15,12 +15,17 @@ interrupt routines have their own. A game is done when --quiet blocks in a row b
 
 Classes (an iteration is compared with the one before it; the clocks are P1, serial, DIV, TIMA, IF, NR52, STAT, LY,
 HDMA5, IE):
-  A  idle, waits for LY/STAT/HDMA, a timer or IF   B  idle, waits for a cell an interrupt routine writes
-  E  idle, waits for the keys                      C  counter: one register pair, A or one cell steps the same
+  A  idle, waits for LY/STAT/HDMA, a timer or IF
+  B  idle, waits for a cell an interrupt routine writes
+  E  idle, waits for the keys
+  C  counter: one register pair, A or one cell steps the same
   D  a wait (A, B or E) that steps a cell or register meanwhile (a random number, a time-out)
-  I  idle until an interrupt routine takes it out of the loop (jr to itself with the interrupts on)
-  ?  idle, never left in the scan                  M  linear: walks memory in fixed steps (copy, fill, sum)
+  I  idle until an interrupt routine takes it out of the loop (jr to itself with the interrupts on), or spinning for
+     good while the interrupt routines do the work
+  ?  idle, never left in the scan and reading nothing that names it
+  M  linear: walks memory in fixed steps (copy, fill, sum)
   X  looked idle or like a counter, but failed the skip test (below): work
+A loop never left in the scan takes its class from what it reads (a cell an interrupt routine writes: B, LY: A, ...).
 "idle" below is A-E, I and ?; M is listed apart (work that could be done natively, not a wait). Shares are of the GB's
 time, or of the instructions it runs ("ins": what an emulator pays for; HALT costs none). Cycles and instructions
 of nested loops are counted once.
@@ -156,6 +161,7 @@ def disasm(b, org):
 CLOCKS = {0xFF41: "ly", 0xFF44: "ly", 0xFF55: "ly", 0xFF04: "timer", 0xFF05: "timer", 0xFF0F: "if", 0xFF26: "timer",
           0xFF00: "keys"}
 EXIT_ORDER = ("isr", "ly", "timer", "if", "keys", "other")
+KIND_CLASS = {"isr": "B", "ly": "A", "timer": "A", "if": "A", "keys": "E"}
 
 
 def exit_kind(e):
@@ -178,11 +184,21 @@ def exits_named(exits):
 def describe(h, d):
     """a loop in words: what it is and what ends it"""
     code = "; ".join(t for _, t in disasm(bytes.fromhex(d["bytes"]), int(h[3:7], 16))) if d["bytes"] else ""
+    c = d["cls"]
     ex = exits_named(d.get("exits") or [])
+    never = not ex and c not in "MC"            # (a counter's exit is its count: no read changes)
+    if never:
+        # never left in the scan: named by what it reads (cells of interrupt routines, clocks)
+        ex = sorted((dict(r, n=1) for r in d.get("reads") or [] if exit_kind(r) != "other"),
+                    key=lambda r: EXIT_ORDER.index(exit_kind(r)))
     what = []
     for e in ex[:2]:
         a = e["addr"]
-        if a == 0xFF00 and e["vec"]:
+        if "from" not in e:
+            # (never left: what it reads, no change seen)
+            what.append(("%s" % ioname(a)) if a in CLOCKS else "[%s]%s" % (ioname(a), (
+                ", written by the %s routine at $%04x" % (VEC.get(e["vec"], "$%02x" % e["vec"]), e["pc"])) if e["vec"] else ""))
+        elif a == 0xFF00 and e["vec"]:
             what.append("P1 %02x>%02x (the %s routine reads the keys)" % (e["from"], e["to"], VEC.get(e["vec"], "$%02x" % e["vec"])))
         elif a in CLOCKS:
             what.append("%s %02x>%02x" % (ioname(a), e["from"], e["to"]))
@@ -191,16 +207,15 @@ def describe(h, d):
                                                                               VEC.get(e["vec"], "$%02x" % e["vec"]), e["pc"]))
         else:
             what.append("[%s] %02x>%02x" % (ioname(a), e["from"], e["to"]))
-    c = d["cls"]
     kind = {"A": "waits for the display or a timer", "B": "waits for an interrupt routine", "E": "waits for a key",
             "C": "counts", "D": "waits and counts meanwhile", "?": "idles (never left in the scan)",
             "I": "waits to be taken out by an interrupt routine",
             "M": "walks memory in fixed steps"}[c]
     k0 = exit_kind(ex[0]) if ex else None
     if c in "AD" and ex and ex[0]["addr"] == 0xFF44:
-        kind = "waits for line LY=$%02x" % ex[0]["to"]
+        kind = "waits for line LY=$%02x" % ex[0]["to"] if "to" in ex[0] else "waits for a line (LY)"
     elif c in "AD" and ex and ex[0]["addr"] == 0xFF41:
-        kind = "waits for LCD mode %d" % (ex[0]["to"] & 3)
+        kind = "waits for LCD mode %d" % (ex[0]["to"] & 3) if "to" in ex[0] else "waits for an LCD mode (STAT)"
     elif c in "AD" and ex and ex[0]["addr"] == 0xFF55:
         kind = "waits for the HBlank copy (HDMA) to end"
     elif c in "AD" and ex and ex[0]["addr"] == 0xFF26:
@@ -219,6 +234,10 @@ def describe(h, d):
         rd = any(x in code for x in ("ld a,[hl+]", "ld a,[hl-]", "ld a,[de]", "ld a,[bc]", ",[hl]"))
         wr = any(x in code for x in ("ld [hl+],a", "ld [hl-],a", "ld [de],a", "ld [bc],a", "ld [hl],"))
         kind = "copies memory" if rd and wr else "fills memory" if wr else "reads memory (sum, compare, search)" if rd else kind
+    if c == "I" and never:
+        kind = "spins while the interrupt routines do the work"
+    if never and c != "?":
+        kind += " (never left in the scan)"
     if c == "D":
         kind += ", counting meanwhile"
     if "halt" in code:
@@ -292,6 +311,11 @@ def parse(path):
                 d["exits"].append(dict(addr=int(a, 16), n=int(n), **{"from": int(ft[:2], 16)}, to=int(ft[3:], 16),
                                        vec=int(vec, 16), pc=int(pc, 16)))
         d["bytes"] = "" if q[i + 12] == "-" else q[i + 12]
+        d["reads"] = []
+        if len(q) > i + 14 and q[i + 13] == "reads" and q[i + 14] != "-":
+            for e in q[i + 14].split(","):
+                ra, vec, pc = e.split(":")
+                d["reads"].append(dict(addr=int(ra, 16), vec=int(vec, 16), pc=int(pc, 16)))
         heads["%s-%s" % (q[0], q[2])] = d
     return tot, heads
 
@@ -397,11 +421,19 @@ def classify(d):
     if d["exits"] and cls != "I":
         # what ended it: an interrupt routine's cell, a clock or the keys (not the cell it counts itself)
         k = exit_kind(exits_named(d["exits"])[0])
-        w = {"isr": "B", "ly": "A", "timer": "A", "if": "A", "keys": "E"}.get(k)
+        w = KIND_CLASS.get(k)
         if w and cls != "C":
             cls = w
         elif cls == "C" and w:
             cls = "D"       # a wait that counts meanwhile
+    elif not d["exits"] and cls == "?":
+        # never left in the scan: by what it reads. A jump to itself reads nothing: the interrupt routines do the work
+        kinds = [exit_kind(r) for r in d.get("reads") or []]
+        named = [k for k in EXIT_ORDER if k in kinds and k in KIND_CLASS]
+        if named:
+            cls = KIND_CLASS[named[0]]
+        elif not kinds and d.get("irqs") and d["end"] == int(d.get("head", "0"), 16):
+            cls = "I"
     return cls, evn[exit_]
 
 
@@ -459,6 +491,7 @@ def results(tot, heads, peak, first, block):
     for h, d in heads.items():
         if idle_of(d) + d["linear"][1] == 0:
             continue
+        d["head"] = h[3:7]
         cls, exit_ = classify(d)
         mine = d["linear"] if cls == "M" else (0, idle_of(d), d["idle"][2] + d["count"][2])
         iters = sum(d[k][0] for k in KINDS)
@@ -468,7 +501,7 @@ def results(tot, heads, peak, first, block):
                  iters=dict((k, d[k][0]) for k in KINDS), halt_share=d["halt"] / tot["total"],
                  vec=d["vec"], ime={1: "off", 2: "on", 3: "on and off"}.get(d["ime"], "?"), ie=d["ie"],
                  irqs_per_entry=round(d["irqs"] / max(d["entries"], 1), 2), depth=d["depth"], caller=d["caller"],
-                 exits=sorted(d["exits"], key=lambda x: -x["n"]), end=d["end"], bytes=d["bytes"],
+                 exits=sorted(d["exits"], key=lambda x: -x["n"]), reads=d.get("reads", []), end=d["end"], bytes=d["bytes"],
                  shape=shape(d["bytes"]) if d["bytes"] else "", peak=round(peak.get(h, (0, 0))[0], 4),
                  peak_block=peak.get(h, (0, 0))[1], first_block=first.get(h))
         e["kind"], e["until"], e["code"] = describe(h, e)
@@ -549,6 +582,10 @@ def scan_game(rom, out, a, tmp):
                                                     max(a.min_blocks, keys.intro + 6), a.quiet, keys)
         res.update(blocks=blocks, saturated=sat, total=tot["total"], isr=tot["isr"], halt=tot["halt"], ins=tot["ins"],
                    frames=tot["frames"], heads=results(tot, heads, peak, first, a.block), status="OK")
+        top = max(res["heads"].values(), key=lambda d: d["share"], default=None)
+        if top and top["share"] >= 0.9 and not top["exits"] and top["entries_per_frame"] < 0.01:
+            # in one loop from start to end: the game does not run (a mapper the reference core does not have?)
+            res["note"] = "stuck in one loop: does it run on the reference core?"
         if a.verify:
             verify(r, res["heads"], path, a.block, keys)
         elif os.path.exists(path):
@@ -711,7 +748,7 @@ def summary(results_, out):
             name[:34], r["model"], 100 * idle, 100 * ins, 100 * safe, op, 100 * c["A"], 100 * c["B"], 100 * c["C"], 100 * c["D"],
             100 * c["E"], 100 * c["I"], 100 * c["?"], 100 * c["M"], 100 * r["halt"] / r["total"], 100 * r["isr"] / r["total"],
             100 * max(b["idle"] for b in r["blocks"]), len(r["blocks"]), r["status"],
-            "" if r.get("saturated") else " (not saturated)"))
+            ("" if r.get("saturated") else " (not saturated)") + (" (%s)" % r["note"] if r.get("note") else "")))
     lines.append("")
     lines.append("idle%: share of the GB's time in idle loops (A-E, I, ?); ins%: their share of the instructions run; M: linear loops;")
     lines.append("safe%: the part of ins% in loops that passed the skip test (the machine comes out the same without their")

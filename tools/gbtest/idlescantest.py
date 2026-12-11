@@ -164,7 +164,7 @@ def main():
             ok = ok and "HALT" in d["kind"]
         v = (d or {}).get("verify", {})
         if l in VERIFY:
-            ok = ok and v.get("result") == VERIFY[l]
+            ok = ok and v.get("result") in (VERIFY[l] if isinstance(VERIFY[l], tuple) else (VERIFY[l],))
         bad += not ok
         print("%-4s %s %-4s %s  %s%s" % ("ok" if ok else "FAIL", h, l, "class %s" % got if d else "not an idle loop",
                                          (d["kind"] + (": " + d["until"] if d["until"] else "")) if d else "",
@@ -176,6 +176,19 @@ def main():
     ok = worst <= 1 and tot_share <= 1.0001
     bad += not ok
     print("%-4s shares: the biggest %.3f, their sum %.3f" % ("ok" if ok else "FAIL", worst, tot_share))
+    # loops never left in a scan are classed by what they read; a jump to itself that interrupts return into is I
+    base = dict(idle=(100, 1000, 300), count=(0, 0, 0), linear=(0, 0, 0), work=(1, 10, 3), ev=[0] * 8, exits=[], irqs=5,
+                end=0x200, head="0200")
+    rules = (("I", dict(base, reads=[])),
+             ("?", dict(base, reads=[], irqs=0)),
+             ("B", dict(base, end=0x205, reads=[dict(addr=0xDB16, vec=0x40, pc=0x123)])),
+             ("A", dict(base, end=0x204, reads=[dict(addr=0xFF44, vec=0, pc=0)])),
+             ("E", dict(base, end=0x204, reads=[dict(addr=0xFF00, vec=0, pc=0)])),
+             ("?", dict(base, end=0x204, reads=[dict(addr=0xC123, vec=0, pc=0)])))
+    got = [idlescan.classify(dict(d))[0] for _, d in rules]
+    ok = got == [w for w, _ in rules]
+    bad += not ok
+    print("%-4s loops never left, by what they read: %s" % ("ok" if ok else "FAIL", " ".join(got)))
     # a ROM without the Nintendo logo (an unlicensed cartridge) is loaded all the same
     nologo = bytearray(rom)
     nologo[0x104:0x108] = bytes(4)
@@ -194,7 +207,7 @@ def main():
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))
-    print("%d of %d as written" % (len(WANT) + 2 - bad, len(WANT) + 2))
+    print("%d of %d as written" % (len(WANT) + 3 - bad, len(WANT) + 3))
     sys.exit(1 if bad else 0)
 
 
