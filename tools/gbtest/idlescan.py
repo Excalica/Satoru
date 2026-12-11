@@ -565,19 +565,24 @@ STATE_PARTS = ((0x0C, 0x10, "clock"), (0x20, 0x48, "CPU"), (0x48, 0xB4, "sound")
 
 
 def state_diff(pa, pb):
-    """where two machines (statedump and sram of each, PATH and PATH.sram) differ: "WRAM 3 bytes, CPU 1 byte" """
+    """where two machines (statedump and sram of each, PATH and PATH.sram) differ: "WRAM 3 bytes, CPU 1 byte". A part
+    with up to 4 bytes is given with them: "mapper 1 byte ($17c: 00>01)", the offset in the state"""
     a, b = open(pa, "rb").read(), open(pb, "rb").read()
     n = Counter()
+    at = defaultdict(list)
     for i in range(min(len(a), len(b))):
         if a[i] != b[i]:
-            n[next((nm for lo, hi, nm in STATE_PARTS if lo <= i < hi), "other")] += 1
+            nm = next((nm for lo, hi, nm in STATE_PARTS if lo <= i < hi), "other")
+            n[nm] += 1
+            at[nm].append("$%x: %02x>%02x" % (i, a[i], b[i]))
     sa, sb = open(pa + ".sram", "rb").read(), open(pb + ".sram", "rb").read()
     k = sum(1 for i in range(min(len(sa), len(sb))) if sa[i] != sb[i]) + abs(len(sa) - len(sb))
     if k:
         n["cartridge RAM"] = k
     for p in (pa, pb, pa + ".sram", pb + ".sram"):
         os.remove(p)
-    parts = ["%s %d byte%s" % (nm, c, "" if c == 1 else "s") for nm, c in n.most_common()]
+    parts = ["%s %d byte%s%s" % (nm, c, "" if c == 1 else "s", " (%s)" % ", ".join(at[nm]) if 0 < len(at[nm]) <= 4 else "")
+             for nm, c in n.most_common()]
     return ", ".join(parts[:4]) + (" and %d more parts" % (len(parts) - 4) if len(parts) > 4 else "") or "nothing"
 
 

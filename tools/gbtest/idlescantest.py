@@ -181,7 +181,8 @@ def main():
         if l == "sj":
             ok = ok and "taken out" in d["kind"]                   # (left, by the VBlank routine: not "never left")
         if l == "cm":
-            ok = ok and "WRAM" in d["verify"].get("where", "")     # (its result, [$c030], is what differs)
+            # (its result, [$c030], is what differs: offset $4400 + $30 of the state)
+            ok = ok and "WRAM 1 byte ($4430: " in d["verify"].get("where", "")
         v = (d or {}).get("verify", {})
         if l in VERIFY:
             ok = ok and v.get("result") in (VERIFY[l] if isinstance(VERIFY[l], tuple) else (VERIFY[l],))
