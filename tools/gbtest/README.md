@@ -258,8 +258,11 @@ Which loops a game waits in, found on the reference core (gbref `idlescan`, ever
 
 Each game runs the start-a script, then blocks of 600 GB frames with changing input until three blocks in
 a row find no new loop head (or 20 blocks). `DIR/summary.txt` lists per game the share of GB time in idle
-loops by class (A: LY/STAT/timer/IF, B: a cell an interrupt routine writes, C: counter, E: keys), HALT and
-interrupt routines apart, and the loop shapes by number of games; `DIR/<game>.json` the loops.
+loops by class (A: LY/STAT/timer/IF, B: a cell an interrupt routine writes, C: counter, D: a wait that
+counts meanwhile, E: keys), HALT and interrupt routines apart; then every loop worth 1 % with its code,
+what ends it (`LY 8b>8c`, or the cell with the interrupt routine and instruction that writes it), how
+often it is entered a frame, how long it turns and who called it; then the loop shapes by number of
+games. `DIR/<game>.json` has all loops.
 
 ## Notes on Satoru under test
 

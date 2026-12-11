@@ -274,8 +274,11 @@ angesehen):
 Jedes Spiel läuft das start-a-Skript, dann Blöcke von 600 GB-Frames mit wechselnden Tasten, bis drei
 Blöcke in Folge keinen neuen Schleifenkopf finden (oder 20 Blöcke). `ORDNER/summary.txt` nennt je Spiel
 den Anteil der GB-Zeit in Warteschleifen nach Klasse (A: LY/STAT/Timer/IF, B: eine Zelle, die eine
-Interrupt-Routine schreibt, C: Zähler, E: Tasten), HALT und Interrupt-Routinen getrennt, und die
-Schleifenformen nach Zahl der Spiele; `ORDNER/<spiel>.json` die Schleifen.
+Interrupt-Routine schreibt, C: Zähler, D: Warten mit mitlaufendem Zähler, E: Tasten), HALT und
+Interrupt-Routinen getrennt; dann jede Schleife ab 1 % mit ihrem Code, dem, was sie beendet (`LY 8b>8c`
+oder die Zelle samt Interrupt-Routine und Befehl, der sie schreibt), Eintritten pro Frame, Durchläufen
+pro Eintritt und Aufrufer; dann die Schleifenformen nach Zahl der Spiele. `ORDNER/<spiel>.json` enthält
+alle Schleifen.
 
 ## Hinweise zu Satoru im Test
 

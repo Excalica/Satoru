@@ -21,7 +21,8 @@
  *                       instruction executed at LO-HI (hex) to PATH
  *   idlescan N PATH     run N GB frames one instruction at a time and write the loops found to PATH (idle loops:
  *                       see the comment above idleScan). Out: "total T isr I halt H frames N" then one line per loop
- *                       head, most idle cycles first
+ *                       head, most idle cycles first. exits: ADDR:TIMES:FROM>TO:VECTOR:PC, the reads that changed when the
+ *                       loop was left (VECTOR:PC: the interrupt routine and its instruction that wrote the cell, 00:0000 none)
  *   quit
  */
 #include <mgba/core/core.h>
@@ -132,6 +133,9 @@ struct isHead {
 	uint16_t end;			/* the backward jump */
 	uint64_t iters, idleIters, countIters, idleCyc, countCyc, workCyc, haltCyc;	/* (idle and counter cycles without HALT) */
 	uint32_t ev[7];			/* exits: ly timer if keys isr other none */
+	uint64_t entries;		/* times the loop was entered */
+	uint16_t entrySp, caller;	/* at the last entry: SP, and the word on the stack (who called the loop's routine) */
+	struct { uint16_t addr; uint8_t from, to; uint32_t n; } exits[4];	/* reads that changed when it was left */
 	int havePrev, haveDelta;
 	int32_t delta[7];
 	struct isIter prev;
@@ -142,6 +146,8 @@ static int isInIsr;			/* depth of interrupt routines */
 static uint16_t isIsrSp[16];
 static struct isIter isCur;
 static uint8_t* isIsrWrote;		/* per address: an interrupt routine wrote it */
+static uint32_t* isWriter;		/* its vector << 16 | the PC of the write */
+static uint16_t isPc, isVec[16];	/* the instruction being run, the vectors of the routines running */
 static struct mCore* isCore;
 static void (*isStore8)(struct SM83Core*, uint16_t, int8_t);
 static uint8_t (*isLoad8)(struct SM83Core*, uint16_t);
@@ -169,6 +175,7 @@ static uint8_t isLoadHook(struct SM83Core* cpu, uint16_t a) {
 static void isStoreHook(struct SM83Core* cpu, uint16_t a, int8_t v) {
 	if (isInIsr) {
 		isIsrWrote[a] = 1;
+		isWriter[a] = (uint32_t) isVec[isInIsr - 1] << 16 | isPc;
 	} else if (!isCur.overflow) {
 		uint8_t old = isCore->rawRead8(isCore, a, -1);
 		int i;
@@ -292,6 +299,37 @@ static void isSnap(struct SM83Core* cpu, struct isIter* it) {
 	it->r[5] = cpu->irqh.setInterrupts ? ((struct GB*) isCore->board)->memory.ime : 0;
 	it->nreads = it->nwrites = it->overflow = 0;
 }
+/* the loop is left: what it waited for, and the reads that changed */
+static void isLeave(struct isHead* hd, const struct isIter* it) {
+	if (!hd->havePrev || !(hd->idleIters || hd->countIters)) {
+		return;
+	}
+	++hd->ev[isEvent(&hd->prev, it)];
+	for (int i = 0; i < it->nreads; ++i) {
+		uint8_t v;
+		uint16_t a = it->reads[i].addr;
+		if (!isReadVal(&hd->prev, a, &v) || v == it->reads[i].val) {
+			continue;
+		}
+		int j, least = 0;
+		for (j = 0; j < 4 && !(hd->exits[j].n && hd->exits[j].addr == a); ++j) {
+			if (hd->exits[j].n < hd->exits[least].n) {
+				least = j;
+			}
+		}
+		if (j == 4) {
+			j = least;
+			if (hd->exits[j].n > 1) {
+				continue;
+			}
+			hd->exits[j].n = 0;
+			hd->exits[j].addr = a;
+		}
+		++hd->exits[j].n;
+		hd->exits[j].from = v;
+		hd->exits[j].to = it->reads[i].val;
+	}
+}
 static int isCmp(const void* a, const void* b) {
 	const struct isHead* x = *(const struct isHead* const*) a;
 	const struct isHead* y = *(const struct isHead* const*) b;
@@ -310,6 +348,7 @@ static void idleScan(struct mCore* core, uint32_t frames, const char* path) {
 	if (!isTab) {
 		isTab = malloc(sizeof(*isTab) * IS_HASH);
 		isIsrWrote = calloc(65536, 1);
+		isWriter = calloc(65536, sizeof(*isWriter));
 	}
 	memset(isTab, 0xFF, sizeof(*isTab) * IS_HASH);
 	isLoad8 = cpu->memory.load8;
@@ -325,6 +364,7 @@ static void idleScan(struct mCore* core, uint32_t frames, const char* path) {
 	uint64_t t = t0;
 	isSnap(cpu, &isCur);
 	while (core->frameCounter(core) < end) {
+		isPc = pc;
 		int wasHalted = cpu->halted || op == 0x76;	/* (a HALT may sleep within its own step) */
 		core->step(core);
 		uint64_t nt = mTimingGlobalTime(&gb->timing);
@@ -340,6 +380,7 @@ static void idleScan(struct mCore* core, uint32_t frames, const char* path) {
 		/* an interrupt was taken: at a vector, 2 bytes pushed, not by call or rst */
 		int isCall = (op & 0xC7) == 0xC4 || op == 0xCD || (op & 0xC7) == 0xC7;
 		if (npc >= 0x40 && npc <= 0x60 && !(npc & 7) && nsp == (uint16_t) (sp - 2) && !isCall && isInIsr < 16) {
+			isVec[isInIsr] = npc;
 			isIsrSp[isInIsr++] = sp;
 		} else if (isInIsr && nsp == isIsrSp[isInIsr - 1] && (op == 0xC9 || op == 0xD9)) {
 			--isInIsr;
@@ -361,12 +402,15 @@ static void idleScan(struct mCore* core, uint32_t frames, const char* path) {
 					head->workCyc += cyc;
 				}
 			} else {
-				if (head && head->havePrev && (head->idleIters || head->countIters)) {
-					++head->ev[isEvent(&head->prev, &isCur)];
+				if (head) {
+					isLeave(head, &isCur);
 				}
 				head = isFind(key);
 				head->end = pc;
 				head->havePrev = 0;
+				++head->entries;
+				head->entrySp = nsp;
+				head->caller = core->rawRead8(core, nsp, -1) | core->rawRead8(core, (nsp + 1) & 0xFFFF, -1) << 8;
 			}
 			head->prev = isCur;
 			head->havePrev = 1;
@@ -374,6 +418,10 @@ static void idleScan(struct mCore* core, uint32_t frames, const char* path) {
 			isrAtHead = isrT;
 			haltAtHead = haltT;
 			isSnap(cpu, &isCur);
+		}
+		if (head && !isInIsr && (npc < (head->key & 0xFFFF) || npc > head->end) && nsp >= head->entrySp) {
+			isLeave(head, &isCur);
+			head = NULL;
 		}
 		pc = npc;
 		sp = nsp;
@@ -402,10 +450,22 @@ static void idleScan(struct mCore* core, uint32_t frames, const char* path) {
 		for (int j = 0; j < 7; ++j) {
 			fprintf(f, " %u", e->ev[j]);
 		}
+		fprintf(f, " entries %llu caller %04x exits", (unsigned long long) e->entries, e->caller);
+		int nx = 0;
+		for (int j = 0; j < 4; ++j) {
+			if (e->exits[j].n) {
+				uint32_t w = isIsrWrote[e->exits[j].addr] ? isWriter[e->exits[j].addr] : 0;
+				fprintf(f, "%s%04x:%u:%02x>%02x:%02x:%04x", nx++ ? "," : " ", e->exits[j].addr, e->exits[j].n, e->exits[j].from,
+				        e->exits[j].to, w >> 16, w & 0xFFFF);
+			}
+		}
+		if (!nx) {
+			fprintf(f, " -");
+		}
 		fprintf(f, " bytes ");
 		int bank = a >= 0x4000 && a < 0x8000 ? (int) (e->key >> 16) : -1;
 		uint8_t eop = core->rawRead8(core, e->end, bank);
-		int len = e->end >= a && e->end - a < 40 ? e->end - a + (eop == 0xE9 ? 1 : eop >= 0xC0 ? 3 : 2) : 0;
+		int len = e->end >= a && e->end - a < 256 ? e->end - a + (eop == 0xE9 ? 1 : eop >= 0xC0 ? 3 : 2) : 0;
 		for (int j = 0; j < len; ++j) {
 			fprintf(f, "%02x", core->rawRead8(core, a + j, bank));
 		}
