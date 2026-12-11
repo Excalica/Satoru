@@ -146,7 +146,9 @@ int odd_cart(const u8 *p)
 
 //ROM size from the header. A Sachen header doesn't say (scrambled, or 32KB on the 8-in-1): up to
 //the next ROM's header (a plain one with its checksum: the banks inside a Sachen cart have
-//scrambled headers too), else 1MB (the last ROM; batteryless saves go after it). Wisdom Tree and
+//scrambled headers too, and a game inside it a plain one), else 1MB, or 2MB/4MB while the cart's
+//scrambled banks go on (the last ROM; batteryless saves go after it). So a Sachen multicart
+//starts its own menu; Satoru's game list is for images with several ROMs. Wisdom Tree and
 //unknown cart types don't say either (Satoru-Multi-Patcher keeps them whole, in 32KB steps): up to the
 //next ROM's header, else 4MB.
 u32 gb_rom_size(const u8 *p)
@@ -168,15 +170,18 @@ u32 gb_rom_size(const u8 *p)
 	}
 	if (!sachen_header(p))
 		return 0x8000<<p[0x148];
-	for (s=0x8000; s<0x100000; s<<=1)
+	for (s=0x8000; s<0x400000; s<<=1)
 	{
 		const u8 *n=p+s;
+		if (s>=0x100000 && !sachen_header(n))	//past 1MB only while its scrambled banks go on
+			return s;			//(31-in-1: 2MB)
 		if (*(u32*)(n+0x104)!=GB_LOGO_ID && *(u32*)(n+0x304)==GB_LOGO_ID)
 			n+=512;
-		if (*(u32*)(n+0x104)==GB_LOGO_ID && header_checksum_ok(n))
-			return s;
-	}
-	return 0x100000;
+		if (*(u32*)(n+0x104)==GB_LOGO_ID && header_checksum_ok(n) &&
+			!sachen_header(n+(0x8000<<(n[0x148]&7))))	//a game inside the cart, followed by
+			return s;		//more of its scrambled banks (4B-002/4B-004/8B-002: a Tetris
+	}				//at $20000), is not a next ROM
+	return 0x400000;
 }
 
 //cart.s: the ROM bank mask of a Wisdom Tree or unknown-type cart: its size up to a power of two, less 1
