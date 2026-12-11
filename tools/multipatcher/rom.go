@@ -137,7 +137,7 @@ func biggerThanHeader(d []byte) (byte, bool) {
 // its header says (0x8000 << the code at 0x148), padded with zeros or cut. Satoru finds the next
 // game of a compilation by that size. A ROM whose header says no size (oddSize) is kept whole, and
 // so is an MBC5 or "ROM only" ROM that is larger than its header says (biggerThanHeader): its
-// header gets the size it has.
+// header gets the size it has. A multicart that splitGames knows becomes its games' images.
 func gameImage(d []byte) ([]byte, error) {
 	if !hasLogo(d, 0x104) && hasLogo(d, 0x304) {
 		d = d[512:]
@@ -145,6 +145,10 @@ func gameImage(d []byte) ([]byte, error) {
 	d, err := unSintax(d) // a Sintax cart as a plain MBC5 ROM (sintax.go)
 	if err != nil {
 		return nil, err
+	}
+	d = unGGB81(d) // a GGB-81 cart as a plain MBC5 ROM (unl.go)
+	if games := splitGames(d); games != nil {
+		return games, nil // a multicart with its own mapper as its games, one after another (unl.go)
 	}
 	if !hasLogo(d, 0x104) || len(d) < 0x150 {
 		return nil, errNoGame
