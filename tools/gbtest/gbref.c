@@ -188,6 +188,8 @@ struct isHead {
 	uint8_t nrd8;
 	uint32_t path[IS_PATH];		/* the instructions it ran, in order (bank << 16 | pc), and whether there were more */
 	uint8_t pathOp[IS_PATH][3];	/* and their bytes, as the machine had them mapped */
+	uint8_t* code;			/* its bytes from the head to the end of its jump, as mapped when it was first run */
+	uint16_t codeLen;
 	uint8_t npath, pathMore;
 	int16_t rd[IS_MAXACC], wd[IS_MAXACC];
 };
@@ -509,8 +511,14 @@ static void isStartIter(struct isAct* a, struct SM83Core* cpu) {
 static void isReset(void) {
 	if (!isTab) {
 		isTab = malloc(sizeof(*isTab) * IS_HASH);
+		memset(isTab, 0xFF, sizeof(*isTab) * IS_HASH);
 		isIsrWrote = calloc(65536, 1);
 		isWriter = calloc(65536, sizeof(*isWriter));
+	}
+	for (int i = 0; i < IS_HASH; ++i) {
+		if (isTab[i].key != ~0ULL) {
+			free(isTab[i].code);
+		}
 	}
 	memset(isTab, 0xFF, sizeof(*isTab) * IS_HASH);
 	memset(isIsrWrote, 0, 65536);
@@ -758,6 +766,17 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 					a->entrySp = nsp;
 					hd->vec = isCtx ? isCtxVec[isCtx] : 0;
 					++hd->entries;
+					if (!hd->code) {
+						/* its bytes now, while they are there: a multicart maps other ROM to the address later, code
+						 * in RAM is overwritten */
+						uint16_t ha = key >> 16 & 0xFFFF;
+						uint8_t eop = core->rawRead8(core, hd->end, -1);
+						hd->codeLen = hd->end >= ha && hd->end - ha < 256 ? hd->end - ha + (eop == 0xE9 ? 1 : eop >= 0xC0 ? 3 : 2) : 0;
+						hd->code = malloc(hd->codeLen + 1);
+						for (int j = 0; j < hd->codeLen; ++j) {
+							hd->code[j] = core->rawRead8(core, (uint16_t) (ha + j), -1);
+						}
+					}
 					/* the word on the stack, if a call or rst stands before that address */
 					uint16_t ra = core->rawRead8(core, nsp, -1) | core->rawRead8(core, (nsp + 1) & 0xFFFF, -1) << 8;
 					uint8_t c3 = core->rawRead8(core, (ra - 3) & 0xFFFF, -1), c1 = core->rawRead8(core, (ra - 1) & 0xFFFF, -1);
@@ -837,11 +856,9 @@ static void idleReport(struct mCore* core, const char* path) {
 			fprintf(f, " -");
 		}
 		fprintf(f, " bytes ");
-		int bank = a >= 0x4000 && a < 0x8000 ? (int) (e->key >> 32) : -1;
-		uint8_t eop = core->rawRead8(core, e->end, bank);
-		int len = e->end >= a && e->end - a < 256 ? e->end - a + (eop == 0xE9 ? 1 : eop >= 0xC0 ? 3 : 2) : 0;
+		int len = e->code ? e->codeLen : 0;
 		for (int j = 0; j < len; ++j) {
-			fprintf(f, "%02x", core->rawRead8(core, a + j, bank));
+			fprintf(f, "%02x", e->code[j]);
 		}
 		fprintf(f, "%s reads", len ? "" : "-");
 		for (int j = 0; j < e->nrd8; ++j) {

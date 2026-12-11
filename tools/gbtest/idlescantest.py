@@ -6,7 +6,8 @@
 The ROM's main loop runs, in turn: a wait for a line (LY; it shares its head with the main loop), for the VBlank routine's flag, the same with HALT, a
 delay counter, a copy, two fills (one writes what is there already), a wait that counts a cell meanwhile, a wait for a key and for its release, a jump to itself that the VBlank routine takes it out of, a wait
 with a small delay loop inside it (shown once, with its times), a wait through a subroutine, a wait that goes round by returning from where it was jumped to, a HALT wait with a call right after the HALT (the interrupts are taken in place of the call), a wait for LCD mode 3 and a write to VRAM repeated until it reads back, a wait that resets DIV as it goes (work: that write acts whatever its value), a
-delay routine in HRAM (its code is read from the machine, not from the ROM file), a
+delay routine in HRAM (its code is read from the machine, not from the ROM file), the same routine once more, wiped
+after it ran (its bytes are kept from when it ran), a
 rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0; its STAT routine halts for a line while the HALT wait runs (that time
 must not be taken twice from the wait). The ROM is an MBC3 cartridge without a clock in its header and
 latches the clock every time round all the same. Also checked: the blocks replay the same from the saved machine, no share above 1, and a copy of the ROM without
@@ -58,6 +59,10 @@ def build():
     a.db(0x21, 0x90, 0xFF, 0x3E, 0x3D, 0x22, 0x3E, 0x20, 0x22, 0x3E, 0xFD, 0x22, 0x3E, 0xC9, 0x77)
     a.label("main")
     a.db(0x3E, 0x28, 0xCD, 0x90, 0xFF)                     # ld a,$28; call $ff90
+    # the same routine put at $ff98, run and wiped again: its bytes are gone when the report is written
+    a.db(0x21, 0x98, 0xFF, 0x3E, 0x3D, 0x22, 0x3E, 0x20, 0x22, 0x3E, 0xFD, 0x22, 0x3E, 0xC9, 0x77)
+    a.db(0x3E, 0x28, 0xCD, 0x98, 0xFF)
+    a.db(0x21, 0x98, 0xFF, 0xAF, 0x22, 0x22, 0x22, 0x77)
     a.label("ly"); a.db(0xF0, 0x44, 0xFE, 0x50); a.jr(0x20, "ly")
     clr()
     a.label("vb"); flag(); a.jr(0x28, "vb")
@@ -135,6 +140,7 @@ def build():
     a.label("done"); a.db(0xF1, 0xD9)
     code = a.link()
     a.lab["hr"] = 0xFF90
+    a.lab["hw"] = 0xFF98
     rom = bytearray(0x8000)
     rom[0x40:0x43] = bytes([0xC3, a.lab["isr"] & 0xFF, a.lab["isr"] >> 8])
     rom[0x48:0x4B] = bytes([0xC3, a.lab["st"] & 0xFF, a.lab["st"] >> 8])
@@ -163,6 +169,7 @@ WANT["cl"] = ("B", 0xC000)
 WANT["us"] = (None, None)       # (a write to DIV acts whatever its value: work)
 WANT["cm"] = ("X", None)        # (the skip test takes it out)
 WANT["hr"] = ("C", None)        # (code in RAM)
+WANT["hw"] = ("C", None)        # (code in RAM, wiped after it ran)
 WANT["rt"] = ("B", 0xC000)
 WANT["hc"] = ("B", 0xC000)
 # the skip test's result per loop (hv: the wait is its HALT)
@@ -220,6 +227,9 @@ def main():
             # (no instruction of an interrupt routine in it: the interrupts taken in place of the call are seen)
             ok = ok and "HALT" in d["kind"] and d["code"] == "halt; call $%04x { ld a,[$c000]; and a; ret }; jr z,$%04x" % (
                 lab["sub"], lab["hc"])
+        if l == "hw":
+            # (the loop's bytes are those it ran with, not what is at its address when the report is written)
+            ok = ok and d["bytes"] == "3d20fd" and d["code"] == "dec a; jr nz,$ff98"
         if l == "hr":
             # (the way is read from the machine, not from the ROM file)
             ok = ok and d["trace"] == "dec a; jr nz,$ff90"
