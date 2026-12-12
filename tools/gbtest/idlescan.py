@@ -315,6 +315,12 @@ def describe(h, d):
                                                                               VEC.get(e["vec"], "$%02x" % e["vec"]), e["pc"]))
         else:
             what.append("[%s] %02x>%02x" % (ioname(a), e["from"], e["to"]))
+    if never and c == "?" and not what:
+        # no class: what it reads all the same, so that the reader sees what it would wait for (Pia Carrot 2.2 turns
+        # for two thirds of its scan on a cell that the VBlank routine of its sister games writes, and here nothing)
+        cells = [r["addr"] for r in d.get("reads") or [] if exit_kind(r) == "other"][:2]
+        if cells:
+            what.append("reads %s, which no interrupt routine wrote in the scan" % ", ".join("[%s]" % ioname(x) for x in cells))
     kind = {"A": "waits for the display or a timer", "B": "waits for an interrupt routine", "E": "waits for a key",
             "C": "counts", "D": "waits and counts meanwhile", "?": "idles (never left in the scan)",
             "I": "waits to be taken out by an interrupt routine",
