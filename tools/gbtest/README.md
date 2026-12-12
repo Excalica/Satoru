@@ -267,7 +267,7 @@ counter (one register or cell steps), linear (walks memory in fixed steps: a cop
 `DIR/summary.txt`:
 
 - per game the share of the GB's time in idle loops (`idle%`), their share of the instructions run
-  (`ins%`: what an emulator pays for), by class (A: waits for LY/STAT/timer/IF or for VRAM to take a
+  (`ins%`: what an emulator pays for), by class (A: waits for LY/STAT/timer/serial/IF or for VRAM to take a
   write, B: for a cell an interrupt routine writes, C: counter, D: a wait that counts meanwhile, E: keys,
   I: until an interrupt routine takes it out of the loop, ?: never left and reading nothing that names it;
   M: linear loops, listed apart), HALT and interrupt routines, the highest block;

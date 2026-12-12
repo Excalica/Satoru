@@ -5,7 +5,7 @@
 
 The ROM's main loop runs, in turn: a wait for a line (LY; it shares its head with the main loop), for the VBlank routine's flag, the same with HALT, a
 delay counter, a copy, two fills (one writes what is there already), a wait that counts a cell meanwhile, a wait for a key and for its release, a jump to itself that the VBlank routine takes it out of, a wait
-with a small delay loop inside it (shown once, with its times), a wait through a subroutine, a wait that goes round by returning from where it was jumped to, a HALT wait with a call right after the HALT (the interrupts are taken in place of the call), a wait for LCD mode 3 and a write to VRAM repeated until it reads back, a wait that resets DIV as it goes (work: that write acts whatever its value), a
+with a small delay loop inside it (shown once, with its times), a wait through a subroutine, a wait that goes round by returning from where it was jumped to, a HALT wait with a call right after the HALT (the interrupts are taken in place of the call), a wait for the serial transfer to end, a wait for LCD mode 3 and a write to VRAM repeated until it reads back, a wait that resets DIV as it goes (work: that write acts whatever its value), a
 delay routine in HRAM (its code is read from the machine, not from the ROM file), the same routine once more, wiped
 after it ran (its bytes are kept from when it ran), a
 rotate loop that looks like a counter (the skip test must take it out: class X), and a loop that does work. Its VBlank routine waits for LCD mode 0; its STAT routine halts for a line while the HALT wait runs (that time
@@ -112,6 +112,9 @@ def build():
     # a HALT wait with a call right after the HALT: every interrupt is taken in place of that call
     clr()
     a.label("hc"); a.db(0x76, 0xCD); a.fix.append((len(a.b), "sub", "a")); a.db(0, 0); a.jr(0x28, "hc")
+    # a wait for the serial transfer to end: a byte is sent on the cartridge's own clock, SC's bit 7 falls when it is out
+    a.db(0x3E, 0x81, 0xE0, 0x02)
+    a.label("sc"); a.db(0xF0, 0x02, 0xCB, 0x7F); a.jr(0x20, "sc")
     # looks like a wait for the VBlank routine, but resets DIV every time round (the write of 0 changes no value)
     clr()
     a.label("us"); a.db(0xAF, 0xE0, 0x04); flag(); a.jr(0x28, "us")
@@ -202,6 +205,7 @@ WANT["hr"] = ("C", None)        # (code in RAM)
 WANT["hw"] = ("C", None)        # (code in RAM, wiped after it ran)
 WANT["rt"] = ("B", 0xC000)
 WANT["hc"] = ("B", 0xC000)
+WANT["sc"] = ("A", 0xFF02)
 # the skip test's result per loop (hv: the wait is its HALT)
 # (no: with the STAT interrupt on every line no iteration of it runs between two events)
 VERIFY = dict(ly="same", vb="same", hv="nothing skipped", cn="same", dd="same", ky="same", kr="same",
@@ -254,6 +258,8 @@ def main():
             # (the way says where the return goes, and that the jump forward was taken)
             ok = ok and d["code"] == "ld a,[$c000]; and a; ret z (to $%04x); jr $%04x; call $%04x { and a; jr z,$%04x (taken); jr $%04x }" % (
                 lab["rc3"], lab["rc"], lab["rs"], lab["rj"], lab["rt"])
+        if l == "sc":
+            ok = ok and "serial" in d["kind"]
         if l == "hc":
             # (no instruction of an interrupt routine in it: the interrupts taken in place of the call are seen)
             ok = ok and "HALT" in d["kind"] and d["code"] == "halt; call $%04x { ld a,[$c000]; and a; ret }; jr z,$%04x" % (

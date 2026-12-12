@@ -15,7 +15,8 @@ interrupt routines have their own. A game is done when --quiet blocks in a row b
 
 Classes (an iteration is compared with the one before it; the clocks are P1, serial, DIV, TIMA, IF, NR52, STAT, LY,
 HDMA5, IE):
-  A  idle, waits for LY/STAT/HDMA, a timer or IF, or for VRAM/OAM to be accessible (also writing until it takes)
+  A  idle, waits for LY/STAT/HDMA, a timer, the serial transfer or IF, or for VRAM/OAM to be accessible (also
+     writing until it takes)
   B  idle, waits for a cell an interrupt routine writes
   E  idle, waits for the keys
   C  counter: one register pair, A or one cell steps the same
@@ -161,6 +162,7 @@ def disasm(b, org):
 
 
 CLOCKS = {0xFF41: "ly", 0xFF44: "ly", 0xFF55: "ly", 0xFF04: "timer", 0xFF05: "timer", 0xFF0F: "if", 0xFF26: "timer",
+          0xFF02: "timer",      # (SC: its bit 7 falls when the serial clock has shifted the byte out)
           0xFF00: "keys"}
 EXIT_ORDER = ("isr", "vram", "ly", "timer", "if", "keys", "other")
 KIND_CLASS = {"isr": "B", "vram": "A", "ly": "A", "timer": "A", "if": "A", "keys": "E"}
@@ -326,6 +328,8 @@ def describe(h, d):
         kind = "waits for the HBlank copy (HDMA) to end"
     elif c in "AD" and ex and ex[0]["addr"] == 0xFF26:
         kind = "waits for a sound channel to end"
+    elif c in "AD" and ex and ex[0]["addr"] == 0xFF02:
+        kind = "waits for the serial transfer to end"
     elif c in "AD" and k0 == "timer":
         kind = "waits for the timer"
     elif c in "AD" and k0 == "if":
