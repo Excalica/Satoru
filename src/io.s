@@ -1761,17 +1761,15 @@ FF55_R:	@HDMA5. In IWRAM as far as a polling loop runs it (Donkey Kong Country 2
 	sub r0,r0,#1
 	tst r0,#0x80
 	bxne lr				@no HDMA running
-	mvn r12,#0x80000000		@r12: where this line's HBlank starts, for FF55_skip (LCD off or
-	tst cycles,#CYC_LCD_ENABLED	@VBlank: all of the line counts as such). It is the address read,
-					@which "inc (hl)" and the like write to next: $FF55 again at the end
+	tst cycles,#CYC_LCD_ENABLED
 	beq FF55_poll
 	ldrb_ r1,scanline
 	cmp r1,#144
 	bhs FF55_poll
 	ldr_ r2,scanline_oam_position
-	mov r12,r2
 	cmp cycles,r2
 	ldrlt pc,=FF55_hblank
+	orr r0,r0,#0x100		@a visible line before its HBlank: bit 8, for FF55_skip
 FF55_poll:	@HDMA moves on only at line starts (tick_hdma), so a loop polling for its end reads the
 	@same value until the next line: end this line now. The loops: "bit 7,a / jr z" back to
 	@this read (LEGO Racers), "and $7F / jr nz" back to it (Rugrats: Typisch Angelica),
@@ -1798,20 +1796,20 @@ FF55_poll:	@HDMA moves on only at line starts (tick_hdma), so a loop polling for
 	movne r1,r1,lsl#8
 	ldrne r2,=0xFB300700
 	cmpne r1,r2
-	ldrne pc,=FF55_hblank		@(two more loops, in ROM: FF55_more. r2 tells it this is not HBlank)
+	ldrne pc,=FF55_more		@(two more loops, in ROM; r1 = the three bytes behind the read << 8)
 FF55_skip:
-	@a visible line before its HBlank (r12, from FF55_R; FF55_hblank and FF55_more keep it): on
-	@to the HBlank (the next read moves the block)
-	cmp cycles,r12
-	blt 6f
-	sub r2,r12,#CYCLE
+	@a visible line before its HBlank (bit 8 of r0, from FF55_R; FF55_more keeps it): on to the
+	@HBlank (the next read moves the block)
+	tst r0,#0x100
+	beq 6f
+	ldr_ r2,scanline_oam_position
+	sub r2,r2,#CYCLE
 	bic r2,r2,#CYC_MASK
 	and r1,cycles,#CYC_MASK
 	orr cycles,r2,r1
 	b 9f
 6:	and cycles,cycles,#CYC_MASK
-9:	mov r12,#0xFF00
-	orr r12,r12,#0x55
+9:	and r0,r0,#0xFF
 	bx lr
 ff55_no:	.word 0		@gb_pc of the read that FF55_more found to be in no loop it knows
 	.ltorg
@@ -1822,8 +1820,6 @@ FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 =
 	@runs one block a line and waits for each: done a line late, the handler ended after the
 	@next line's mode 2 STAT interrupt was raised, which ran its status bar palette handler
 	@at the top (green sky, blue bricks)
-	cmp r2,#0x01000000		@(from FF55_poll, none of its loops: r2 = $FB300700, r1 = the three
-	bhs FF55_more			@bytes behind the read << 8)
 	add r1,r1,#1
 	ldr r2,=hdma_early
 	ldrb r2,[r2]
@@ -1837,7 +1833,7 @@ FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 =
 	strb r0,[r1]
 	subne r0,r0,#1
 	andne r0,r0,#0x7F
-	bne ff55_ret
+	bxne lr
 	stmfd sp!,{r0-r12,lr}
 	ldrb_ r0,dma_blocks_total
 	mov r0,r0,lsl#4
@@ -1847,9 +1843,6 @@ FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 =
 	ldr r1,=_dma_blocks_total
 	strb r0,[r1]
 	mov r0,#0xFF
-ff55_ret:
-	mov r12,#0xFF00			@(r12 was FF55_R's HBlank start: the address read again)
-	orr r12,r12,#0x55
 	bx lr
 FF55_more:	@FF55_poll's other loops, here in ROM (IWRAM is full): "rla / jr nc" back to the read
 	@(Alfred's Adventure), and the read by "bit 7,(hl) / jr z" back to it (Toki Tori: push hl /
@@ -1869,7 +1862,8 @@ FF55_more:	@FF55_poll's other loops, here in ROM (IWRAM is full): "rla / jr nc" 
 	ldreq pc,=FF55_skip
 	ldr r1,=ff55_no			@none of the loops: FF55_poll leaves this read alone from now on
 	str gb_pc,[r1]
-	b ff55_ret
+	and r0,r0,#0xFF			@(without FF55_R's bit 8)
+	bx lr
 	.ltorg
 
 DoDma_hdma:	@DoDma (r0 = bytes) for an HBlank DMA. Its blocks are copied all at once, at its end or
