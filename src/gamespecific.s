@@ -1985,13 +1985,40 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 	beq 2f
 	cmp r1,#0xFA			@ld a,(nn): hack_addwait or hack_cntwait, below
 	beq 8f
-	cmp r1,#0x34			@inc (hl) / ld a,(nn) (hack_incwait, below)
-	ldreqb r0,[r4]
-	cmpeq r0,#0xFA
-	beq 6f
+	cmp r1,#0x34			@inc (hl): hack_incwait or hack_incloop, below
+	beq 9f
 1:	cmp r4,r5
 	blo 0b
 	b hack_done
+9:	ldrb r0,[r4]
+	cmp r0,#0xFA			@inc (hl) / ld a,(nn)
+	beq 6f
+	@hack_incloop: the loop without an end "L: inc (hl) / jr L", which counts in a byte of RAM while
+	@the game's interrupt routines do the work: Tokimeki Memorial Pocket (both) and Xin Tiao Hui Yi
+	@spend 56 % of their intro's time there. Its jr becomes $DB (_DB_incloop), which does the passes
+	@of a line at once, unless a game's own hack has taken $DB. Not in a game that sums its bank 0
+	@(hack_nodelay). The search goes on
+	cmp r0,#0x18
+	ldreqb r0,[r4,#1]
+	cmpeq r0,#0xFD
+	bne 1b
+	ldr r0,[r10,#0xF4*4]
+	ldr r1,=_F4_nodelay
+	cmp r0,r1
+	beq 1b
+	ldr r0,[r10,#0xDB*4]
+	ldr r1,=_lockup
+	cmp r0,r1
+	ldrne r1,=_DB_incloop
+	cmpne r0,r1
+	bne 1b
+	ldr_ r2,memmap_tbl+0
+	sub r1,r4,r2
+	mov r0,#0xDB
+	bl _pokevram
+	ldr r1,=_DB_incloop
+	str r1,[r10,#0xDB*4]
+	b 1b
 8:	ldrb r0,[r4,#2]
 	cmp r0,#0xC6			@ld a,(nn) / add a,n
 	beq 5f
@@ -2660,6 +2687,37 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	ldr r1,=_E3_addloop
 	str r1,[r10,#0xE3*4]
 	b 1b
+	.ltorg
+_DB_incloop:	@the jr of "L: inc (hl) / jr L" (hack_countwait's hack_incloop). The loop's next passes that end
+	@within the line are done at once where HL is in work RAM: (HL) counts up by their number, the flags
+	@are those of the last inc, 20 cycles each are gone (as they are counted here: inc (hl) 12, jr 8).
+	@The pass across the line's end is run as it is, so interrupts come at the same instruction
+	mov r0,cycles,asr#CYC_SHIFT
+	subs r0,r0,#8			@cycles left in the line after this jr
+	ble 1f
+	ldr r1,=3276			@whole passes in them (one less at times)
+	mul r0,r1,r0
+	movs lr,r0,lsr#16
+	beq 1f
+	mov addy,gb_hl,lsr#16
+	sub r1,addy,#0xC000
+	cmp r1,#0x2000
+	bhs 1f
+	cmp r1,#0x1000
+	addlo r2,globalptr,#xgb_ram	@$C000-$CFFF is always xgb_ram, $D000-$DFFF the bank (as _FA)
+	addlo r2,r2,r1
+	ldrhs r2,[globalptr,#memmap_tbl+52]
+	addhs r2,r2,addy
+	ldrb r0,[r2]
+	add r0,r0,lr
+	sub r0,r0,#1			@what the last of the passes counts up
+	opINC8b
+	strb r0,[r2]
+	add r0,lr,lr,lsl#2
+	sub cycles,cycles,r0,lsl#(CYC_SHIFT+2)
+1:	ldrsb r0,[gb_pc],#1
+	add gb_pc,gb_pc,r0
+	fetch 8
 	.ltorg
 _E3_addloop:	@the jr of "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (hack_delayloops): a loop without
 	@an end, which stirs a byte of RAM while the game's interrupt routines do the work (Pocket Mahjong and
