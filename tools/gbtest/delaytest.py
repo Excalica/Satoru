@@ -65,10 +65,13 @@ def build(nodelay=False, stray=0xFC):
     # ld r,n / [nop ...] dec r / jr nz for every register; the carry must stay as it was
     for i, (ld, dec) in enumerate([(0x06, 0x05), (0x0E, 0x0D), (0x16, 0x15), (0x1E, 0x1D), (0x26, 0x25), (0x2E, 0x2D), (0x3E, 0x3D)]):
         a.db(0x37 if i & 1 else 0xA7)                      # scf / and a
-        a.db(ld, [0xF0, 0x00, 0x81, 0x33, 0x30, 0x18, 0x29][i])
+        a.db(ld, [0xF0, 0x00, 0x81, 0x33, 0x30, 0x18, 0x29][i])    # (L: 24 passes with two nops, the fewest taken)
         loop([0x00] * (i % 3) + [dec]); rec()
-    # counts loaded in front of the loop that are too small to be worth a handler: 23 (8 bit), 15 (16 bit) stay
-    a.db(0x06, 0x17); loop([0x05], None); rec()
+    # counts loaded in front of the loop that are too small to be worth a handler: 31 (dec r / jr nz alone), 23
+    # (with nops, or with jp nz) and 15 (16 bit) stay
+    a.db(0x06, 0x1F); loop([0x05], None); rec()                                              # 31: stays
+    a.db(0x06, 0x20); loop([0x05]); rec()                                                    # 32: taken
+    a.db(0x0E, 0x17); loop([0x00, 0x0D], None); rec()                                        # 23 with a nop: stays
     a.db(0x11, 0x0F, 0x00); loop([0x1B, 0x7A, 0xB3], None); rec()
     a.db(0x11, 0x10, 0x00); loop([0x1B, 0x7A, 0xB3]); rec()
     a.db(0x01, 0x0E, 0x01); loop([0x0B, 0x78, 0xB7], None); rec()                           # the high byte alone: 15 passes
