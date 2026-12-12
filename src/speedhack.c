@@ -201,7 +201,7 @@ call_quickhackfinder:
 	ldmfd sp!,{r3,pc}
 */
 
-static const int LOOKBACK = 18;
+static const int LOOKBACK = 32;
 
 
 	//01 = zp
