@@ -2409,13 +2409,15 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	@  L: [nop ...] dec r / jr nz,L		after "ld r,n" or before "ret" (so that data is not taken for one)
 	@  L: [nop ...] dec rr / ld a,r / or r / jr nz,L	(or "ld a,high / or a": the high byte alone)
 	@  L: [jr +0 ...] dec r / jp nz,L
+	@and the loop without an end "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (its jr becomes $E3,
+	@_E3_addloop).
 	@Games wait so between Super Game Boy packets (nop x 3 / dec de ...: Mario's Picross 2 spends 55 % of
 	@its instructions there while it sends), in sound and serial routines, and where they have no timer
 	@to wait on (To-Heart Columns: 65 % in the jp nz form). The jr nz becomes $FC (_FC_delay), the jp nz
 	@$EC (_EC_delay), each unless a game's own hack has taken the opcode; those do the passes of a line at
 	@once. hack_delay's loops ($F4 at their head) are not met here: their dec bc is gone.
-	@Searched 4 bytes at a time for a $20 or a $C2. r4 = bank 0's copy, r6 = the word after the one looked
-	@at, r5 = end, r9 = the byte after the one looked at, r8 = bit 0: $FC is taken, bit 1: $EC
+	@Searched 4 bytes at a time for a $20, a $C2 or a $86. r4 = bank 0's copy, r6 = the word after the one
+	@looked at, r5 = end, r9 = the byte after the one looked at, r8 = bit 0: $FC is taken, bit 1: $EC, bit 2: $E3
 	ldr_ r4,memmap_tbl+0
 	add r5,r4,#0x4000
 	sub r5,r5,#4			@(up to 2 bytes behind the branch are read
@@ -2428,8 +2430,12 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	orrne r8,r8,#1
 	cmp r1,r7
 	orrne r8,r8,#2
+	ldr r0,[r10,#0xE3*4]
+	cmp r0,r7
+	orrne r8,r8,#4
 	ldr r7,=0xC2C2C2C2
 	ldr r11,=0x01010101
+	ldr r12,=0x86868686
 0:	ldr r0,[r6],#4
 	eor r1,r0,r11,lsl#5		@any $20 among them?
 	sub r2,r1,r11
@@ -2437,6 +2443,11 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	tst r2,r11,lsl#7
 	bne 10f
 	eor r1,r0,r7			@any $C2?
+	sub r2,r1,r11
+	bic r2,r2,r1
+	tst r2,r11,lsl#7
+	bne 10f
+	eor r1,r0,r12			@any $86?
 	sub r2,r1,r11
 	bic r2,r2,r1
 	tst r2,r11,lsl#7
@@ -2450,8 +2461,11 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	beq 2f
 	cmp r0,#0xC2
 	beq 5f
+	cmp r0,#0x86
+	beq 14f
 1:	cmp r9,r6
 	blo 12b
+	ldr r12,=0x86868686		@(the checks use r12)
 	b 11b
 2:	tst r8,#1			@jr nz: r3 = its place, r0 = the loop's length with it, lr = the loop's head
 	bne 1b
@@ -2571,6 +2585,69 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	ldr r1,=_EC_delay
 	str r1,[r10,#0xEC*4]
 	b 1b
+14:	tst r8,#4			@add a,(hl): L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L, nn in $C000-$DFFF
+	bne 1b
+	sub r3,r9,#1
+	ldrb r0,[r3,#-5]
+	ldrb r1,[r3,#-3]
+	cmp r0,#0x3E
+	cmpeq r1,#0x21
+	ldreqb r0,[r3,#1]
+	cmpeq r0,#0x77
+	ldreqb r0,[r3,#2]
+	cmpeq r0,#0x18
+	ldreqb r0,[r3,#3]
+	cmpeq r0,#0xF7
+	bne 1b
+	ldrb r0,[r3,#-1]
+	and r0,r0,#0xE0
+	cmp r0,#0xC0
+	bne 1b
+	mov r0,#0xE3
+	sub r1,r3,r4
+	add r1,r1,#2
+	bl _pokevram
+	ldr r1,=_E3_addloop
+	str r1,[r10,#0xE3*4]
+	b 1b
+	.ltorg
+_E3_addloop:	@the jr of "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (hack_delayloops): a loop without
+	@an end, which stirs a byte of RAM while the game's interrupt routines do the work (Pocket Mahjong and
+	@nine more games of its maker: half of their instructions and more). The loop's next passes that end
+	@within the line are done at once: (nn) gets n times their number, A and the flags are those of the
+	@last add, 48 cycles each are gone (as they are counted here: ld a,n 8, ld hl,nn 16, add 8, ld 8, jr
+	@8). The pass across the line's end is run as it is
+	mov r0,cycles,asr#CYC_SHIFT
+	subs r0,r0,#8			@cycles left in the line after this jr
+	ble 1f
+	ldr r1,=1365			@whole passes in them (one less at times)
+	mul r0,r1,r0
+	movs lr,r0,lsr#16
+	beq 1f
+	ldrb addy,[gb_pc,#-5]
+	ldrb r0,[gb_pc,#-4]
+	orr addy,addy,r0,lsl#8		@nn
+	sub r1,addy,#0xC000
+	cmp r1,#0x2000
+	bhs 1f
+	cmp r1,#0x1000
+	addlo r2,globalptr,#xgb_ram	@$C000-$CFFF is always xgb_ram, $D000-$DFFF the bank (as _FA)
+	addlo r2,r2,r1
+	ldrhs r2,[globalptr,#memmap_tbl+52]
+	addhs r2,r2,addy
+	ldrb r0,[gb_pc,#-7]		@n
+	ldrb r1,[r2]
+	sub r12,lr,#1
+	mla r1,r12,r0,r1		@what the last of the passes adds to
+	mov gb_a,r1,lsl#24
+	opADD r0,24
+	mov r0,gb_a,lsr#24
+	strb r0,[r2]
+	add r0,lr,lr,lsl#1
+	sub cycles,cycles,r0,lsl#(CYC_SHIFT+4)
+1:	ldrsb r0,[gb_pc],#1
+	add gb_pc,gb_pc,r0
+	fetch 8
 	.ltorg
 _FC_delay:	@the jr nz at the end of a delay loop (hack_delayloops). Taken, the loop's next passes that end
 	@within the line are done at once: the register counted down by their number (A and the flags as
