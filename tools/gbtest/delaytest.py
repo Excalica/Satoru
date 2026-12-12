@@ -410,7 +410,7 @@ def main():
         for nz in (0, 1):
             wait, delay, _ = run_wait(a.emu, a.elf, build_wait(nz), a.out)
             what = "a delay loop in the other bank and a wait loop with %s" % ("its kind of branch" if nz else "another branch")
-            if wait >= 780 and (nz or delay >= 400):
+            if wait >= 780 and delay >= (100 if nz else 400):
                 print("ok    %s: the wait loop keeps its hack (%d of 800 frames; the delay loop has one in %d)" % (what, wait, delay))
             else:
                 bad += 1

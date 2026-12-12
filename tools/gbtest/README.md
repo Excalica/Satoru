@@ -264,7 +264,8 @@ find_delay), and forms it must leave alone, with the VBlank and timer interrupts
 that AF, BC, DE, HL, both interrupt counts, LY, DIV and TIMA after every loop are the same as on the
 other build: the hacks may save GBA time only. Two more ROMs have a wait loop in bank 0 and, every 32nd
 frame, eight frames of a delay loop in bank 1: the wait loop must keep its quickhackfinder hack throughout,
-and the delay loop get the other one unless its branch is of the wait loop's kind; a third has two wait loops
+and the delay loop get the other one (with a branch of the wait loop's kind: while the game is in the
+delay, at least 100 of 800 frames); a third has two wait loops
 21 bytes apart, which must have a hack each. Run it after any change
 to those hacks, to quickhackfinder's slots, to the cost of an instruction they contain (nop, dec, inc,
 ld a,r, ld a,(nn), ld (nn),a, ldh a,(n), and, or, jr, jp) or to `fetch`. Exit status 1 on a failure.
