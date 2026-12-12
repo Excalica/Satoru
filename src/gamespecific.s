@@ -2413,8 +2413,9 @@ _F4_delay:	@the dec bc at the head of "L: dec bc / ld a,b / or c / jr nz,L" (hac
 hack_delayloops:	@every game (from hack_mul16, when its pass is through): the loops in bank 0 that only count a
 	@register down to pass time,
 	@  L: [nop ...] dec r / jr nz,L		after "ld r,n" or before "ret" (so that data is not taken for one)
-	@Where the count is loaded right in front of the loop and is small (fewer than 24 passes, 16 with dec
-	@rr), the loop stays: the handlers run in ROM and take as long as some 12 to 20 passes.
+	@Where the count is loaded right in front of the loop and is small (fewer than 32 passes of dec r /
+	@jr nz alone, 24 with nops or with jp nz, 16 with dec rr), the loop stays: the handlers run in ROM
+	@and take as long as a good number of passes.
 	@  L: [nop ...] dec rr / ld a,r / or r / jr nz,L	(or "ld a,high / or a": the high byte alone)
 	@  L: [jr +0 ...] dec r / jp nz,L
 	@and the loop without an end "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (its jr becomes $E3,
@@ -2502,12 +2503,15 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	ldrneb r2,[r3,#2]
 	cmpne r2,#0xC9
 	bne 1b
-	ldrb r2,[lr,#-2]		@a count known from the ld r,n: fewer than 24 passes are done sooner
-	cmp r2,r12			@as they are (_FC_delay takes as long as some 20 of them)
-	bne 15f
+	ldrb r2,[lr,#-2]		@a count known from the ld r,n: fewer than 32 passes of dec r / jr nz alone, or
+	cmp r2,r12			@24 with nops, are done sooner as they are (with HBlank interrupts on, when
+	bne 15f				@_FC_delay runs twice as often)
 	ldrb r2,[lr,#-1]
 	sub r2,r2,#1
-	cmp r2,#23
+	cmp r0,#3
+	moveq r12,#31
+	movne r12,#23
+	cmp r2,r12
 	blo 1b
 15:	@not the sprite DMA wait "write to $FF46 / ld a,n / dec a / jr nz,-3 / ret": FF46_W runs it at once
 	@(FF46_dma_wait) wherever the game has copied it, and its template stays as the cartridge has it
