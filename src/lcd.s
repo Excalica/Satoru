@@ -6058,8 +6058,12 @@ FF47_W_:
 	moveq \ptr,#0			@was done at once in the last two frames here; else in every
 	cmp \ptr,#0			@8th frame (pr_age): the check costs every other
 	beq 2f				@LD (C),A (3D Pocket Pool, whose run is for another screen:
-	ldrb_ r2,pr_age			@+0.2 % with _E2h in every frame). From 64 on, where pr_in
-	add r2,r2,#1			@puts it when they did not pay: out, until it wraps
+	ldr_ r2,pr_credit		@+0.2 % with _E2h in every frame). From 64 on, where pr_in
+	cmp r2,#1020			@puts it when they did not pay (pr_credit, kept to 1020
+	movgt r2,#1020			@here): out, until it wraps
+	strgt_ r2,pr_credit
+	ldrb_ r2,pr_age
+	add r2,r2,#1
 	cmp r2,#64
 	moveq r2,#8
 	strb_ r2,pr_age
@@ -8066,6 +8070,9 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	ldr r2,=io_write_tbl+0x69*4
 	mov lr,pc
 	ldr pc,[r2]
+	ldrb r0,[gb_pc,#2]		@one unit behind and no more (a loop of two): not worth the
+	cmp r0,#0x2A			@way, see 8
+	bne 7f
 	ldrb_ r1,BCPS_index
 	@r12: cycles left, from this write on, in the part of the line it is in (FF69_W_write's)
 	ldr_ r2,scanline_oam_position
@@ -8140,11 +8147,12 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	rsbne lr,r2,#64
 	cmpne r12,lr
 	movhi r12,lr
-	cmp r12,#4			@fewer than four: the way through here costs more than they do
-	blo 8f
-	mov r0,#0			@(a run done at once: d1h_put keeps the handlers in)
+	mov r0,#0			@(one unit or more done at once: d1h_put keeps the handlers in)
 	strb_ r0,pr_age
-	strb_ r0,pr_miss
+	ldr_ r0,pr_credit		@credit: its units, less the six that the way here costs
+	add r0,r0,r12
+	sub r0,r0,#6
+	str_ r0,pr_credit
 	ldr r0,=gbc_palette
 	add r0,r0,r2
 	tst r1,#0x80
@@ -8172,13 +8180,25 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	mov lr,pc
 	ldr pc,=bytecopy
 9:	fetch 8
-8:	@nothing, or too little, to do at once. 16 such writes in a row: the handlers do not pay here,
-	@they go out for a second (d1h_put, pr_age from 193 on)
-	ldrb_ r0,pr_miss
-	add r0,r0,#1
-	strb_ r0,pr_miss
-	cmp r0,#16
-	blo 9b
+8:	@nothing to do at once. The way through here is ROM code, some 590 cycles: what six units
+	@cost the usual way (94 each; measured: runs of 32 behind a STAT wait come in pieces of 4, 1,
+	@4, 10, 12, 10, 4, 10 units and gain 220 cycles each). pr_credit keeps the account: units
+	@done at once put themselves up, less those six; a write that comes here for nothing takes
+	@three, and one with a single unit behind it two (7: it and the unit's own write, which looks
+	@for a unit behind it as well). Puzzle Bobble Millennium has a counted loop of two units, 32
+	@passes in every VBlank, and its runs of 32 in the picture: the handlers stay. The Lion King
+	@- Simba's Mighty Adventure has only loops of two, from RAM (+31 % with every one "at once"):
+	@no credit left, the handlers do not pay, they go out for a second (d1h_put, pr_age from 193
+	@on) and come back with credit for 128. d1h_put keeps no more than 1020 from one frame to the
+	@next: a few frames that do not pay (the selftest's, with a line's 16 units in pieces of 6
+	@and 8) do not put them out
+	ldr_ r0,pr_credit
+	subs r0,r0,#3
+	b 0f
+7:	ldr_ r0,pr_credit
+	subs r0,r0,#2
+0:	str_ r0,pr_credit
+	bpl 9b
 	ldr r0,=_02
 	str r0,[globalptr,#0x02*4]
 	ldr r0,=_12
@@ -8187,8 +8207,8 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	str r0,[globalptr,#0xE2*4]
 	mov r0,#193
 	strb_ r0,pr_age
-	mov r0,#0
-	strb_ r0,pr_miss
+	mov r0,#128
+	str_ r0,pr_credit
 	b 9b
 5:	@gb_pc: behind a write to BCPD that a unit follows, in no run known. -> lr = the run's end; the
 	@run is kept as the first of the four, from its first unit on, if this is ROM (the cart, or
@@ -8701,11 +8721,9 @@ _FF44_handler_2:
 g_pr_flags:
 	.byte 0				@pr_flags
 	.byte 0				@pr_age
-	.byte 0				@pr_miss
-	.byte 0
+	.byte 0,0
 	.word delay_apply1,delay_apply2	@hack_vec1, hack_vec2
-globals_gap:	@4 bytes (equates.h), free
-	.skip 4
+	.word 128			@pr_credit
 
 
 
