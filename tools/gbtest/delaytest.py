@@ -5,7 +5,7 @@
 
 A ROM made here runs every form of counted delay loop that Satoru takes in bank 0, and some it must
 leave alone, three times round with the VBlank and timer interrupts on: dec r / jr nz for every register
-(after ld r,n, with and without nops, and before ret), dec rr / ld a,r / or r / jr nz for the three pairs
+(after ld r,n, with and without nops, and before ret; with a small count loaded in front they stay), dec rr / ld a,r / or r / jr nz for the three pairs
 (both byte orders, with nops, and "ld a,b / or a"), jr +0 x 5 / dec r / jp nz, dec r / jp nz to itself, the
 loop below $0100 (rst $28), hack_delay's dec bc loop, hack_cntwait's wait that counts its passes in RAM until
 the VBlank routine sets a byte of HRAM (and the same with or a, which stays: one such loop a game), the loop
@@ -63,8 +63,14 @@ def build(nodelay=False):
     # ld r,n / [nop ...] dec r / jr nz for every register; the carry must stay as it was
     for i, (ld, dec) in enumerate([(0x06, 0x05), (0x0E, 0x0D), (0x16, 0x15), (0x1E, 0x1D), (0x26, 0x25), (0x2E, 0x2D), (0x3E, 0x3D)]):
         a.db(0x37 if i & 1 else 0xA7)                      # scf / and a
-        a.db(ld, [0xF0, 0x00, 0x81, 0x33, 0x10, 0x01, 0x02][i])
+        a.db(ld, [0xF0, 0x00, 0x81, 0x33, 0x30, 0x18, 0x29][i])
         loop([0x00] * (i % 3) + [dec]); rec()
+    # counts loaded in front of the loop that are too small to be worth a handler: 23 (8 bit), 15 (16 bit) stay
+    a.db(0x06, 0x17); loop([0x05], None); rec()
+    a.db(0x11, 0x0F, 0x00); loop([0x1B, 0x7A, 0xB3], None); rec()
+    a.db(0x11, 0x10, 0x00); loop([0x1B, 0x7A, 0xB3]); rec()
+    a.db(0x01, 0x0E, 0x01); loop([0x0B, 0x78, 0xB7], None); rec()                           # the high byte alone: 15 passes
+    a.db(0x06, 0x17); a.label("short"); a.db(0x18, 0x00, 0x05); a.jp(0xC2, "short"); rec()
     a.db(0x0E, 0x80, 0xCD); a.fix.append((len(a.b), "sub3", "a")); a.db(0, 0); rec()      # dec c / jr nz / ret
     a.db(0x11, 0x00, 0x0C); loop([0, 0, 0, 0x1B, 0x7A, 0xB3]); rec()                        # nop x 3 / dec de / ld a,d / or e
     a.db(0x01, 0x56, 0x04); loop([0x0B, 0x78, 0xB7]); rec()                                 # dec bc / ld a,b / or a
