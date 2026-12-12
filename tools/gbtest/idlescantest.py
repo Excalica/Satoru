@@ -180,14 +180,17 @@ def build_sachen():
     return bytes(rom)
 
 
-def build_sleeper():
+def build_sleeper(halt=True):
     """A ROM that waits three frames, takes every interrupt source out of IE (IE = $80) and halts: nothing ends that
-    HALT. Super Sonik II (Unl) does so in its fifth frame."""
+    HALT. Super Sonik II (Unl) does so in its fifth frame. Without the HALT it runs on into a jump to itself that no
+    interrupt leaves: a game that stops itself."""
     rom = bytearray(0x8000)
     rom[0x100:0x108] = bytes([0x00, 0xC3, 0x50, 0x01, 0xCE, 0xED, 0x66, 0x66])
     code = bytes([0x31, 0xF0, 0xDF, 0x06, 0x03, 0xF0, 0x44, 0xFE, 0x90, 0x20, 0xFA, 0xF0, 0x44, 0xFE, 0x91, 0x20, 0xFA,
                   0x05, 0x20, 0xF1, 0x3E, 0x80, 0xE0, 0xFF, 0xFB, 0x76, 0x00, 0x18, 0xFE])
     rom[0x150:0x150 + len(code)] = code
+    if not halt:
+        rom[0x150 + code.index(0x76)] = 0x00
     return bytes(rom)
 
 
@@ -374,6 +377,22 @@ def main():
         ok, what = False, str(e)
     bad += not ok
     print("%-4s a HALT that nothing ends: %s" % ("ok" if ok else "FAIL", what))
+    # a game that stops itself in a jump to itself with no interrupt: no class, and said so (Magi Nation ends there)
+    p6 = os.path.join(a.out, "idletest_stopper.gb")
+    open(p6, "wb").write(build_sleeper(halt=False))
+    try:
+        r6 = idlescan.Ref(p6, "DMG")
+        try:
+            _, tot6, heads6, peak6, first6, _ = idlescan.scan(r6, os.path.join(a.out, "idletest_stopper.txt"), 2, 600, 2, 2, keys)
+        finally:
+            r6.close()
+        d = idlescan.results(tot6, heads6, peak6, first6, 600).get("00:016b-016b")
+        ok = bool(d) and d["cls"] == "?" and d["kind"].startswith("the game stops here") and d["share"] > 0.9
+        what = "%s, %.0f %%" % (d["kind"], 100 * d["share"]) if d else "no loop at $016b"
+    except Exception as e:
+        ok, what = False, str(e)
+    bad += not ok
+    print("%-4s a jump to itself that nothing leaves: %s" % ("ok" if ok else "FAIL", what))
     # the watchdog: a command that gets the machine no frame further ends gbref with a line that says so
     try:
         r5 = subprocess.run([idlescan.GBREF, p4, "DMG"], input="frames 5\nspin\nquit\n", capture_output=True, text=True,
@@ -389,7 +408,7 @@ def main():
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))
-    print("%d of %d as written" % (len(WANT) + 9 - bad, len(WANT) + 9))
+    print("%d of %d as written" % (len(WANT) + 10 - bad, len(WANT) + 10))
     sys.exit(1 if bad else 0)
 
 

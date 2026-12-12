@@ -350,6 +350,9 @@ def describe(h, d):
         kind = "copies memory" if rd and wr else "fills memory" if wr else "reads memory (sum, compare, search)" if rd else kind
     if c == "I" and never:
         kind = "spins while the interrupt routines do the work"
+    if c == "?" and never and not d.get("irqs_per_entry") and d.get("end") == int(h[3:7], 16):
+        # a jump to itself that nothing leaves and no interrupt is taken in: the game has stopped itself
+        kind = "the game stops here: a jump to itself, no interrupt taken (never left in the scan)"
     if never and c != "?":
         kind += " (never left in the scan)"
     if c == "D":
