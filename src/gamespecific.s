@@ -2476,7 +2476,29 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	ldrneb r2,[r3,#2]
 	cmpne r2,#0xC9
 	bne 1b
-	sub r2,r3,#1			@(the nops end here)
+	@not the sprite DMA wait "write to $FF46 / ld a,n / dec a / jr nz,-3 / ret": FF46_W runs it at once
+	@(FF46_dma_wait) wherever the game has copied it, and its template stays as the cartridge has it
+	cmp r1,#0x3D
+	cmpeq r0,#3
+	ldreqb r2,[r3,#-3]
+	cmpeq r2,#0x3E
+	ldreqb r2,[r3,#2]
+	cmpeq r2,#0xC9
+	bne 13f
+	ldrb r2,[r3,#-4]
+	cmp r2,#0xE2			@ldh (c),a
+	beq 1b
+	ldrb r12,[r3,#-5]
+	cmp r2,#0x46			@ldh ($46),a
+	cmpeq r12,#0xE0
+	beq 1b
+	ldrb r2,[r3,#-6]
+	cmp r2,#0xEA			@ld ($FF46),a
+	cmpeq r12,#0x46
+	ldreqb r2,[r3,#-4]
+	cmpeq r2,#0xFF
+	beq 1b
+13:	sub r2,r3,#1			@(the nops end here)
 	b 4f
 3:	cmp r0,#5			@dec rr / ld a,r / or r
 	blt 1b
