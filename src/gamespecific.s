@@ -2704,11 +2704,11 @@ _FC_delay:	@the jr nz at the end of a delay loop (hack_delayloops). Taken, the l
 	mov r2,#0
 	and r12,r1,#0xC7
 	cmp r12,#0x05
-	addne r0,r0,#1
-	b delay_go
-0:	fetch 8
-delay_go:	@r0 = M-cycles a pass, r1 = the dec r (the or r of dec rr / ld a,r / or r), lr = cycles left after
-	@the branch, r2 = 0: the branch is a jr (gb_pc behind it), else a jp (gb_pc at its address)
+	beq delay_go
+	sub r1,r1,#0xB0			@or b ... or a: 0-7. Anything else in front of it: this $FC is no loop's (a game
+	cmp r1,#7			@that runs into data), and it hangs as an instruction that is none does
+	bhi delay_lock
+	add r0,r0,#1
 	cmp lr,r0,lsl#2
 	blt delay_out
 	adr r12,delay_recip
@@ -2718,23 +2718,30 @@ delay_go:	@r0 = M-cycles a pass, r1 = the dec r (the or r of dec rr / ld a,r / o
 	mul lr,r12,lr
 	movs lr,lr,lsr#16		@whole passes in what is left (one less at times)
 	beq delay_out
-	and r12,r1,#0xC7
-	cmp r12,#0x05
-	bne 0f
+	adr r12,delay16_regs
+	ldr pc,[r12,r1,lsl#2]
+0:	fetch 8
+delay_lock:	@gb_pc behind the jr: _lockup wants it behind the opcode
+	sub gb_pc,gb_pc,#1
+	ldr pc,=_lockup
+delay16_regs:	@or b, c: bc; or d, e: de; or h, l: hl; or (hl): none; or a: the pair's high byte alone
+	.word 11f,11f,12f,12f,13f,13f,delay_lock,14f
+delay_go:	@r0 = M-cycles a pass, r1 = the dec r, lr = cycles left after the branch, r2 = 0: the branch is a jr
+	@(gb_pc behind it), else a jp (gb_pc at its address)
+	cmp lr,r0,lsl#2
+	blt delay_out
+	adr r12,delay_recip
+	add r12,r12,r0,lsl#1
+	ldrh r12,[r12]
+	mov lr,lr,lsr#2
+	mul lr,r12,lr
+	movs lr,lr,lsr#16		@whole passes in what is left (one less at times)
+	beq delay_out
 	and r1,r1,#0x38
 	adr r12,delay8_regs
 	ldr pc,[r12,r1,lsr#1]
-0:	cmp r1,#0xB7			@or a: the pair's high byte alone ends the loop, $100 the last value in it
-	ldreqb r1,[gb_pc,#-4]		@(the pair then from the ld a,r: 78, 7A, 7C)
-	moveq r12,#0x100
-	movne r12,#1
-	and r1,r1,#0x06
-	add r1,r1,#16
-	adr r2,delay8_regs		@(r2 = 0 again below: this is a jr)
-	ldr pc,[r2,r1,lsl#1]
 delay8_regs:
 	.word 1f,2f,3f,4f,5f,6f,delay_out,7f
-	.word 11f,12f,13f,delay_out
 	.macro delay8r reg,shift
 	mov r1,\reg,lsr#\shift
 	and r1,r1,#0xFF
@@ -2749,7 +2756,6 @@ delay8_regs:
 	b delay8_h
 	.endm
 	.macro delay16 reg
-	mov r2,#0
 	mov r1,\reg,lsr#16
 	subs r1,r1,r12			@passes that can be left out
 	ble delay_out
@@ -2766,9 +2772,19 @@ delay8_regs:
 5:	delay8r gb_hl,24
 6:	delay8r gb_hl,16
 7:	delay8r gb_a,24
-11:	delay16 gb_bc
-12:	delay16 gb_de
-13:	delay16 gb_hl
+11:	mov r12,#1			@(the last value in the loop)
+21:	delay16 gb_bc
+12:	mov r12,#1
+22:	delay16 gb_de
+13:	mov r12,#1
+23:	delay16 gb_hl
+14:	ldrb r1,[gb_pc,#-4]		@or a: the pair from the ld a,r (78, 7A, 7C); $100 is the last value in the loop
+	mov r12,#0x100
+	cmp r1,#0x78
+	beq 21b
+	cmp r1,#0x7A
+	beq 22b
+	b 23b
 delay8_h:	@h as the last dec left out gives it (n is set, Z clear, C stays: as they are)
 	and r1,r1,#0x0F
 	cmp r1,#0x0F
@@ -2798,8 +2814,7 @@ delay_recip:	@65536 / M-cycles, rounded down
 	.align 2
 _EC_delay:	@the jp nz at the end of a delay loop "L: [jr +0 ...] dec r / jp nz,L" (hack_delayloops), as
 	@_FC_delay. A pass with j jr takes 2j + 5 M-cycles as they are counted here (_18 takes 2 for a jr,
-	@the jp nz 4). Met anywhere else (the code copied to RAM, another bank mapped at $0000) it is a
-	@plain jp nz
+	@the jp nz 4). In a copy of the loop in RAM it is a plain jp nz (to the ROM's loop)
 	tst gb_flg,#PSR_Z
 	addne gb_pc,gb_pc,#2
 	bne 0f
@@ -2812,18 +2827,23 @@ _EC_delay:	@the jp nz at the end of a delay loop "L: [jr +0 ...] dec r / jp nz,L
 	sub r1,r1,#1			@this jp's address
 	sub r0,r1,r0			@2j + 1 bytes back
 	cmp r0,#17
-	bhi delay_out
+	bhi 2f
 	tst r0,#1
-	beq delay_out
+	beq 2f
 	ldrb r1,[gb_pc,#-2]
 	and r12,r1,#0xC7
 	cmp r12,#0x05
-	bne delay_out
+	bne 2f
 	add r0,r0,#4
 	mov lr,cycles,asr#CYC_SHIFT
 	sub lr,lr,#16			@cycles left in the line after this jp
 	b delay_go
 0:	fetch 12
+2:	ldr_ r1,lastbank		@no such loop in front of it. In RAM this is the copy of one, whose jp goes to the
+	sub r1,gb_pc,r1			@loop in ROM; in ROM nothing has put it there, and it hangs (_lockup)
+	cmp r1,#0x8000
+	bhs delay_out
+	ldr pc,=_lockup
 	.ltorg
 hack_vramchk:	@every game (from hack_mul16, the four bytes before r4): a VRAM write in HBlank checked by
 	@"ld a,(nn) / cp b / jr z|nc,ok / ldh a,($41) / and 3 / cp 2 / jr nz,-8" (b = LY or LY-1, (nn) =
