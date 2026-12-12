@@ -9,14 +9,15 @@ leave alone, three times round with the VBlank and timer interrupts on: dec r / 
 (both byte orders, with nops, and "ld a,b / or a"), jr +0 x 5 / dec r / jp nz, dec r / jp nz to itself, the
 loop below $0100 (rst $28), hack_delay's dec bc loop, hack_cntwait's wait that counts its passes in RAM until
 the VBlank routine sets a byte of HRAM (and the same with or a, which stays: one such loop a game), the loop
-without an end that adds a constant to a byte of RAM (the VBlank routine takes the ROM out of it), the
+without an end that adds a constant to a byte of RAM (the VBlank routine takes the ROM out of it), the one
+that counts a byte up (inc (hl) / jr, HL in RAM and in HRAM), the
 same routines copied to HRAM and to RAM, the usual sprite DMA routine in HRAM (its wait stays: FF46_W runs it at
 once), a
 dec r / jr nz with neither ld r,n nor ret, a loop that does work, and data that looks like a loop. After
 each loop it records AF, BC, DE, HL, the two interrupt counts, LY, DIV and TIMA.
 
 Checked: the jr nz / jp nz of exactly the expected loops became $FC / $EC in bank 0's copy (and $F4 at
-hack_delay's dec bc), nothing else in bank 0 changed, and the ROM ran to its end. The same ROM with the title
+hack_delay's dec bc, $E4, $E3 and $DB at the other loops), nothing else in bank 0 changed, and the ROM ran to its end. The same ROM with the title
 of a game that sums its bank 0 (hack_nodelay) must keep bank 0 as it is. A $FC and a $EC that stand at no loop
 must hang, as they do without the hacks. With --base-emu (a build
 without the hacks, or any other build): every record is the same in both, i.e. the hacks change neither a
@@ -89,6 +90,19 @@ def build(nodelay=False, stray=0xFC):
     a.db(0x01, 0x34, 0x02); want[here()] = 0xF4; loop([0x0B, 0x78, 0xB1], None); rec()      # hack_delay's
     a.db(0x3E, 0x55, 0x47); loop([0x05], None); a.db(0x00); rec()                           # no ld r,n, no ret: stays
     a.db(0x06, 0x20, 0xAF); loop([0x3C, 0x05], None); rec()                                 # does work: stays
+    # the loop without an end inc (hl) / jr: the VBlank routine takes the ROM out of it, as below. The carry must
+    # stay; HL once in $C000-$CFFF, once in $D000-$DFFF, and once in HRAM (taken, but run pass by pass); the byte
+    # counted goes into B for a second record
+    for i, nn in enumerate((0xC0EA, 0xD0EA, 0xFFA8)):
+        n = "il%d" % i
+        a.db(0x3E); a.fix.append((len(a.b), n + "c", "l")); a.db(0, 0xEA, 0xF6, 0xC0)
+        a.db(0x3E); a.fix.append((len(a.b), n + "c", "h")); a.db(0, 0xEA, 0xF7, 0xC0)
+        a.db(0x3E, 0x01, 0xEA, 0xF4, 0xC0)
+        a.db(0x21, nn & 0xFF, nn >> 8, 0x37 if i & 1 else 0xA7)
+        a.label(n); a.db(0x34)
+        want[here()] = 0xDB; a.jr(0x18, n)
+        a.label(n + "c"); rec()
+        a.db(0x7E, 0x47); rec()
     # hack_cntwait: ld a,(nn) / inc a / ld (nn),a / ldh a,(m) / and a / jr z, until the VBlank routine sets (m);
     # the count goes into B for the record. The same with or a is not taken (one such loop a game)
     for i, test in enumerate((0xA7, 0xB7)):
@@ -153,7 +167,7 @@ def build(nodelay=False, stray=0xFC):
                                      "bbbb67636e0eecccdddc999fbbb9333e")
     rom[0x134:0x13D] = b"DELAYTEST"
     rom[0x150:0x150 + len(code)] = code
-    assert 0x150 + len(code) < 0x400, len(code)
+    assert 0x150 + len(code) < 0x800, len(code)
     rom[0x1000:0x1004] = bytes([0x99, 0x3D, 0x20, 0xFD])   # data: dec a / jr nz without ld a,n or ret
     rom[0x1010:0x1016] = bytes([0x99, 0x05, 0xC2, 0x10, 0x10, 0x99])   # data: dec b / jp nz to another place
     if nodelay:
@@ -206,10 +220,10 @@ def main():
     print("ok    the ROM ran to its end: %d records" % (n // REC))
     got = {i: new["bank0"][i] for i in range(0x4000) if new["bank0"][i] != rom[i]}
     if got == want:
-        print("ok    bank 0: %d loops taken ($FC %d, $EC %d, $F4 %d, $E4 %d, $E3 %d), nothing else changed" %
+        print("ok    bank 0: %d loops taken ($FC %d, $EC %d, $F4 %d, $E4 %d, $E3 %d, $DB %d), nothing else changed" %
               (len(got), sum(v == 0xFC for v in got.values()), sum(v == 0xEC for v in got.values()),
                sum(v == 0xF4 for v in got.values()), sum(v == 0xE4 for v in got.values()),
-               sum(v == 0xE3 for v in got.values())))
+               sum(v == 0xE3 for v in got.values()), sum(v == 0xDB for v in got.values())))
     else:
         bad += 1
         print("FAIL  bank 0: expected " + ", ".join("%04x:%02x" % kv for kv in sorted(want.items())))
