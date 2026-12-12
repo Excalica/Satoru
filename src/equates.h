@@ -579,11 +579,13 @@ RECENT_TILENUM_SIZE = 128
  _m_ FF44_handler,4
  _m_ FF44_PC_2,4
  _m_ FF44_handler_2,4
- _m_ pr_from,4		@lcd.s _02h: the run of palette writes met last, behind its first write,
- _m_ pr_to,4		@and its end (ROM addresses only; 0 = none)
+ _m_ pr_from,4		@lcd.s _02h: the runs of palette writes met last, four of them: from its first ld a,(hl+)
+ _m_ pr_to,4		@to its end (ROM addresses only; 0 = none)
+ _m_ pr_more,24		@(the other three)
  _m_ pr_flags,1		@bank 0 has such a run of a line's colours with bit 0: ld (de),a, bit 1: ld (c),a, bit 2: ld (bc),a (gamespecific.s hack_palruns)
  _m_ pr_age,1		@frames (d1h_put's) since _02h did a run at once
- _m_ ,38 @free (lcd.s globals_gap): keeps xgb_ram/xgb_hram's offsets valid immediates
+ _m_ pr_miss,1		@writes of a run in a row with nothing to do at once
+ _m_ ,13 @free (lcd.s globals_gap): keeps xgb_ram/xgb_hram's offsets valid immediates
 
 			@gbz80.s (wram_globals7)
 	_m_ xgb_ram,0x2000

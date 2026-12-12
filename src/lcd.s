@@ -6115,8 +6115,11 @@ FF47_W_:
 bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM where this
 	@state lives: per-line palettes off. r0-r2=?
 	mov r0,#0			@no run of palette writes known (_02h)
-	str_ r0,pr_from
-	str_ r0,pr_to
+	adrl_ r1,pr_from
+	mov r2,#8
+0:	str r0,[r1],#4
+	subs r2,r2,#1
+	bne 0b
 	mov r0,#REG_BASE
 	ldrb r1,[r0,#REG_IE]
 	bic r1,r1,#2
@@ -8089,7 +8092,7 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	addeq r12,r12,r0,lsr#3
 	addeq r12,r12,r0,lsr#4
 1:	movs r12,r12,asr#8		@a unit's write comes 16 cycles after the one before
-	ble 9f
+	ble 8f
 	ldr r2,=io_write_tbl+0x69*4	@FF69's handler lets the rest of a line's writes through to
 	ldr r2,[r2]			@FF69_W_write (not fs_ff69b: it looks at every write)
 	ldr lr,=FF69_W_write
@@ -8098,12 +8101,21 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	cmpne r2,lr
 	ldrne lr,=fs_ff69
 	cmpne r2,lr
-	bne 9f
-	ldr_ r0,pr_from			@the run this write is in: pr_from to pr_to
-	ldr_ lr,pr_to
+	bne 8f
+	ldr_ r0,pr_from			@the run this write is in: one of the four known (a game has
+	ldr_ lr,pr_to			@a run for each of its screens, and may write a line with two)
 	cmp gb_pc,r0
 	cmphs lr,gb_pc
-	blo 5f				@another one: counted
+	bhs 3f
+	adrl_ r2,pr_from
+	.rept 3
+	ldr r0,[r2,#8]!
+	ldr lr,[r2,#4]
+	cmp gb_pc,r0
+	cmphs lr,gb_pc
+	bhs 3f
+	.endr
+	b 5f				@another one: counted
 3:	sub r0,lr,gb_pc
 	mov r0,r0,lsr#1			@units left in it
 	cmp r12,r0
@@ -8117,16 +8129,17 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	cmp r0,#8
 	subhs r0,r0,#0x0C
 	cmphs r0,#2
-	bhs 9f
+	bhs 8f
 	and r2,r1,#0x3F
 	tst r1,#0x80			@BCPS counts: up to the last colour (it wraps there)
 	rsbne lr,r2,#64
 	cmpne r12,lr
 	movhi r12,lr
 	cmp r12,#0
-	beq 9f
+	beq 8f
 	mov r0,#0			@(a run done at once: d1h_put keeps the handlers in)
 	strb_ r0,pr_age
+	strb_ r0,pr_miss
 	ldr r0,=gbc_palette
 	add r0,r0,r2
 	tst r1,#0x80
@@ -8154,8 +8167,27 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	mov lr,pc
 	ldr pc,=bytecopy
 9:	fetch 8
-5:	@gb_pc: behind a write to BCPD that a unit follows, in no run known. -> lr = the end of the run
-	@from here on; kept if this is ROM (the cart, or bank 0's copy in VRAM: RAM code can change)
+8:	@nothing to do at once. 16 such writes in a row: the handlers do not pay here (The Lion King -
+	@Simba's Mighty Adventure: 9,400 a frame, +31 %), they go out until d1h_put tries again
+	ldrb_ r0,pr_miss
+	add r0,r0,#1
+	strb_ r0,pr_miss
+	cmp r0,#16
+	blo 9b
+	ldr r0,=_02
+	str r0,[globalptr,#0x02*4]
+	ldr r0,=_12
+	str r0,[globalptr,#0x12*4]
+	ldr r0,=_E2
+	str r0,[globalptr,#0xE2*4]
+	mov r0,#3			@(not one of d1h_put's first frames: its next is the 8th)
+	strb_ r0,pr_age
+	mov r0,#0
+	strb_ r0,pr_miss
+	b 9b
+5:	@gb_pc: behind a write to BCPD that a unit follows, in no run known. -> lr = the run's end; the
+	@run is kept as the first of the four, from its first unit on, if this is ROM (the cart, or
+	@bank 0's copy in VRAM: RAM code can change)
 	ldrb r2,[gb_pc,#-1]
 	mov lr,gb_pc
 0:	ldrb r0,[lr]
@@ -8166,8 +8198,26 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	beq 0b
 	cmp gb_pc,#0x06000000
 	blo 3b
-	str_ gb_pc,pr_from
-	str_ lr,pr_to
+	stmfd sp!,{r1,r3}
+	mov r3,gb_pc
+0:	ldrb r0,[r3,#-2]
+	ldrb r1,[r3,#-1]
+	cmp r0,#0x2A
+	cmpeq r1,r2
+	subeq r3,r3,#2
+	beq 0b
+	adrl_ r2,pr_from
+	ldmia r2,{r0,r1}
+	stmia r2!,{r3,lr}
+	.rept 3
+	ldmia r2,{r3}
+	str r0,[r2],#4
+	ldr r0,[r2]
+	str r1,[r2],#4
+	mov r1,r0
+	mov r0,r3
+	.endr
+	ldmfd sp!,{r1,r3}
 	b 3b
 	.ltorg
 	.popsection
@@ -8638,11 +8688,13 @@ _FF44_PC_2:
 _FF44_handler_2:
 	.word 0
 	.word 0,0			@pr_from, pr_to
+	.space 24			@pr_more
 g_pr_flags:
 	.byte 0				@pr_flags
 	.byte 0				@pr_age
-globals_gap:	@38 bytes (equates.h), free
-	.skip 38
+	.byte 0				@pr_miss
+globals_gap:	@13 bytes (equates.h), free
+	.skip 13
 
 
 
