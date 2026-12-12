@@ -2693,157 +2693,213 @@ _FC_delay:	@the jr nz at the end of a delay loop (hack_delayloops). Taken, the l
 	@within the line are done at once: the register counted down by their number (A and the flags as
 	@the last of them leaves them), their cycles gone. What is left is the jr itself, so the pass
 	@across the line's end is run as it is and interrupts come at the same instruction as without this.
-	@A pass takes len + 1 M-cycles with dec r (len: the loop's bytes with the jr), len + 2 with dec rr
+	@A pass takes len + 1 M-cycles with dec r (len: the loop's bytes with the jr), len + 2 with dec rr.
+	@This runs in ROM, where an instruction takes three times as long as in IWRAM, and it runs once or
+	@twice a line (twice more where HBlank interrupts split the line): the byte in front of the jr picks
+	@a piece of code of its own for each register, with nothing in it that the register does not need
 	tst gb_flg,#PSR_Z
 	ldrsb r0,[gb_pc],#1
 	bne 0f
 	ldrb r1,[gb_pc,#-3]		@dec r, or the or r behind dec rr / ld a,r
-	rsb r0,r0,#1
-	mov lr,cycles,asr#CYC_SHIFT
-	sub lr,lr,#12			@cycles left in the line after this jr
-	mov r2,#0
-	and r12,r1,#0xC7
-	cmp r12,#0x05
-	beq delay_go
-	sub r1,r1,#0xB0			@or b ... or a: 0-7. Anything else in front of it: this $FC is no loop's (a game
-	cmp r1,#7			@that runs into data), and it hangs as an instruction that is none does
-	bhi delay_lock
-	add r0,r0,#1
-	cmp lr,r0,lsl#2
-	blt delay_out
-	adr r12,delay_recip
-	add r12,r12,r0,lsl#1
-	ldrh r12,[r12]
-	mov lr,lr,lsr#2
-	mul lr,r12,lr
-	movs lr,lr,lsr#16		@whole passes in what is left (one less at times)
-	beq delay_out
-	adr r12,delay16_regs
+	adr r12,fc_kind
 	ldr pc,[r12,r1,lsl#2]
 0:	fetch 8
-delay_lock:	@gb_pc behind the jr: _lockup wants it behind the opcode
-	sub gb_pc,gb_pc,#1
-	ldr pc,=_lockup
-delay16_regs:	@or b, c: bc; or d, e: de; or h, l: hl; or (hl): none; or a: the pair's high byte alone
-	.word 11f,11f,12f,12f,13f,13f,delay_lock,14f
-delay_go:	@r0 = M-cycles a pass, r1 = the dec r, lr = cycles left after the branch, r2 = 0: the branch is a jr
-	@(gb_pc behind it), else a jp (gb_pc at its address)
-	cmp lr,r0,lsl#2
-	blt delay_out
-	adr r12,delay_recip
-	add r12,r12,r0,lsl#1
-	ldrh r12,[r12]
-	mov lr,lr,lsr#2
-	mul lr,r12,lr
-	movs lr,lr,lsr#16		@whole passes in what is left (one less at times)
-	beq delay_out
-	and r1,r1,#0x38
-	adr r12,delay8_regs
-	ldr pc,[r12,r1,lsr#1]
-delay8_regs:
-	.word 1f,2f,3f,4f,5f,6f,delay_out,7f
-	.macro delay8r reg,shift
-	mov r1,\reg,lsr#\shift
-	and r1,r1,#0xFF
-	sub r12,r1,#1
-	and r12,r12,#0xFF		@passes that can be left out
-	cmp lr,r12
-	movhi lr,r12
-	sub r1,r1,lr
-	and r1,r1,#0xFF
-	bic \reg,\reg,#(0xFF<<\shift)
-	orr \reg,\reg,r1,lsl#\shift
-	b delay8_h
-	.endm
-	.macro delay16 reg
-	mov r1,\reg,lsr#16
-	subs r1,r1,r12			@passes that can be left out
-	ble delay_out
-	cmp lr,r1
-	movhi lr,r1
-	sub \reg,\reg,lr,lsl#16
-	mov r1,\reg,lsr#16
-	b delay16_a
-	.endm
-1:	delay8r gb_bc,24
-2:	delay8r gb_bc,16
-3:	delay8r gb_de,24
-4:	delay8r gb_de,16
-5:	delay8r gb_hl,24
-6:	delay8r gb_hl,16
-7:	delay8r gb_a,24
-11:	mov r12,#1			@(the last value in the loop)
-21:	delay16 gb_bc
-12:	mov r12,#1
-22:	delay16 gb_de
-13:	mov r12,#1
-23:	delay16 gb_hl
-14:	ldrb r1,[gb_pc,#-4]		@or a: the pair from the ld a,r (78, 7A, 7C); $100 is the last value in the loop
-	mov r12,#0x100
-	cmp r1,#0x78
-	beq 21b
-	cmp r1,#0x7A
-	beq 22b
-	b 23b
-delay8_h:	@h as the last dec left out gives it (n is set, Z clear, C stays: as they are)
-	and r1,r1,#0x0F
-	cmp r1,#0x0F
-	bic gb_flg,gb_flg,#PSR_h
-	orreq gb_flg,gb_flg,#PSR_h
-	b delay_charge
-delay16_a:	@A as ld a,r / or r leaves it (the flags are those of an or that gave no zero already)
-	cmp r12,#1
-	orreq r1,r1,r1,lsl#8
-	mov r1,r1,lsr#8
-	and r1,r1,#0xFF
-	mov gb_a,r1,lsl#24
-delay_charge:	@lr passes of r0 M-cycles
-	mul r1,lr,r0
-	sub cycles,cycles,r1,lsl#(CYC_SHIFT+2)
-delay_out:	@the branch itself
-	cmp r2,#0
-	ldrne pc,=_C3
-	ldrsb r0,[gb_pc,#-1]
-	add gb_pc,gb_pc,r0
-	fetch 12
-delay_recip:	@65536 / M-cycles, rounded down
+fc_kind:	@by the byte in front of the jr. Anything but dec r and or r: this $FC is no loop's (a game that
+	@runs into data), and it hangs as an instruction that is none does
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_b,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_c,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_d,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_e,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_h,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_l,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc8r_a,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc16_bc,fc16_bc,fc16_de,fc16_de,fc16_hl,fc16_hl,fc_lock,fc16_high
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+	.word fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock,fc_lock
+delay_recip:	@65536 / M-cycles, rounded down (right behind fc_kind: fc_passes)
 	.hword 0,0,0,0
 	.irp m,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
 	.hword 65536/\m
 	.endr
-	.align 2
+fc_lock:	@gb_pc behind the jr: _lockup wants it behind the opcode
+	sub gb_pc,gb_pc,#1
+	ldr pc,=_lockup
+fc_jr:	@the jr itself
+	ldrsb r0,[gb_pc,#-1]
+	add gb_pc,gb_pc,r0
+	fetch 12
+	.macro fc_passes branch=12,out=fc_jr	@r0 = M-cycles a pass, r12 = fc_kind -> lr = whole passes in the cycles left
+	mov lr,cycles,asr#CYC_SHIFT	@behind this branch (one less at times); to \out if none. r12 = ?
+	sub lr,lr,#\branch
+	cmp lr,r0,lsl#2
+	blt \out
+	add r12,r12,#delay_recip-fc_kind
+	add r12,r12,r0,lsl#1
+	ldrh r12,[r12]
+	mov lr,lr,lsr#2
+	mul lr,r12,lr
+	movs lr,lr,lsr#16
+	beq \out
+	.endm
+	.macro fc8 reg,shift,jp=0	@dec r: the register's byte at bit 24 or 16. jp: for _EC_delay (r0 = 2j there)
+	.if \jp
+	add r0,r0,#5
+	fc_passes 16,ec_jp
+	.else
+	rsb r0,r0,#1
+	fc_passes
+	.endif
+	.if \shift == 24
+	mov r1,\reg,lsr#24
+	sub r1,r1,#1
+	and r1,r1,#0xFF			@passes that can be left out (0 counts as 256)
+	cmp lr,r1
+	movhi lr,r1
+	sub \reg,\reg,lr,lsl#24
+	mov r1,\reg,lsr#24
+	.else
+	mov r1,\reg,lsr#16
+	and r1,r1,#0xFF
+	sub r12,r1,#1
+	and r12,r12,#0xFF
+	cmp lr,r12
+	movhi lr,r12
+	sub r1,r1,lr
+	and r1,r1,#0xFF
+	bic \reg,\reg,#0x00FF0000
+	orr \reg,\reg,r1,lsl#16
+	.endif
+	.if \jp
+	b ec8_h
+	.else
+	b fc8_h
+	.endif
+	.endm
+	.macro fc16 reg,high	@dec rr / ld a,r / or r; high: or a, the pair's high byte alone ends the loop
+	rsb r0,r0,#2
+	fc_passes
+	mov r1,\reg,lsr#16
+	.if \high
+	subs r1,r1,#0x100		@passes that can be left out: $100 is the last value in the loop
+	.else
+	subs r1,r1,#1
+	.endif
+	ble fc_jr
+	cmp lr,r1
+	movhi lr,r1
+	sub \reg,\reg,lr,lsl#16
+	.if \high
+	mov r1,\reg,lsr#24		@A as ld a,r / or r leaves it (the flags are those of an or that gave no
+	mov gb_a,r1,lsl#24		@zero already)
+	.else
+	mov r1,\reg,lsr#16
+	orr r1,r1,r1,lsl#8
+	and r1,r1,#0xFF00
+	mov gb_a,r1,lsl#16
+	.endif
+	b fc_charge
+	.endm
+fc8r_b:	fc8 gb_bc,24
+fc8r_c:	fc8 gb_bc,16
+fc8r_d:	fc8 gb_de,24
+fc8r_e:	fc8 gb_de,16
+fc8r_h:	fc8 gb_hl,24
+fc8r_l:	fc8 gb_hl,16
+fc8r_a:	fc8 gb_a,24
+fc16_bc:	fc16 gb_bc,0
+fc16_de:	fc16 gb_de,0
+fc16_hl:	fc16 gb_hl,0
+fc16_high:	@the pair from the ld a,r in front of the or a (78, 7A, 7C)
+	ldrb r1,[gb_pc,#-4]
+	cmp r1,#0x78
+	beq 1f
+	cmp r1,#0x7A
+	beq 2f
+	cmp r1,#0x7C
+	bne fc_lock
+	fc16 gb_hl,1
+1:	fc16 gb_bc,1
+2:	fc16 gb_de,1
+fc8_h:	@h as the last dec left out gives it (n is set, Z clear, C stays: as they are). r1 = the new value
+	and r1,r1,#0x0F
+	cmp r1,#0x0F
+	bic gb_flg,gb_flg,#PSR_h
+	orreq gb_flg,gb_flg,#PSR_h
+fc_charge:	@lr passes of r0 M-cycles, then the jr
+	mul r1,lr,r0
+	sub cycles,cycles,r1,lsl#(CYC_SHIFT+2)
+	ldrsb r0,[gb_pc,#-1]
+	add gb_pc,gb_pc,r0
+	fetch 12
+	.ltorg
 _EC_delay:	@the jp nz at the end of a delay loop "L: [jr +0 ...] dec r / jp nz,L" (hack_delayloops), as
 	@_FC_delay. A pass with j jr takes 2j + 5 M-cycles as they are counted here (_18 takes 2 for a jr,
 	@the jp nz 4). In a copy of the loop in RAM it is a plain jp nz (to the ROM's loop)
 	tst gb_flg,#PSR_Z
 	addne gb_pc,gb_pc,#2
 	bne 0f
-	mov r2,#1
 	ldrb r0,[gb_pc]
 	ldrb r1,[gb_pc,#1]
 	orr r0,r0,r1,lsl#8
 	ldr_ r1,lastbank
-	sub r1,gb_pc,r1
-	sub r1,r1,#1			@this jp's address
-	sub r0,r1,r0			@2j + 1 bytes back
-	cmp r0,#17
+	sub r1,gb_pc,r1			@this jp's address + 1
+	sub r0,r1,r0
+	sub r0,r0,#2			@2j: the bytes from the loop's head to the dec r
+	cmp r0,#16
 	bhi 2f
 	tst r0,#1
-	beq 2f
-	ldrb r1,[gb_pc,#-2]
-	and r12,r1,#0xC7
-	cmp r12,#0x05
 	bne 2f
-	add r0,r0,#4
-	mov lr,cycles,asr#CYC_SHIFT
-	sub lr,lr,#16			@cycles left in the line after this jp
-	b delay_go
+	ldrb r1,[gb_pc,#-2]		@the dec r picks the code for its register (ec_kind)
+	ldr r12,=fc_kind		@(fc_passes finds delay_recip by it)
+	sub r1,r1,#5
+	tst r1,#0xC7
+	bne 2f
+	adr lr,ec_kind
+	ldr pc,[lr,r1,lsr#1]
 0:	fetch 12
 2:	ldr_ r1,lastbank		@no such loop in front of it. In RAM this is the copy of one, whose jp goes to the
 	sub r1,gb_pc,r1			@loop in ROM; in ROM nothing has put it there, and it hangs (_lockup)
 	cmp r1,#0x8000
-	bhs delay_out
-	ldr pc,=_lockup
+	ldrlo pc,=_lockup
+ec_jp:	ldr pc,=_C3			@the jp itself
+ec_kind:
+	.word ec8r_b,ec8r_c,ec8r_d,ec8r_e,ec8r_h,ec8r_l,2b,ec8r_a
+ec8r_b:	fc8 gb_bc,24,1
+ec8r_c:	fc8 gb_bc,16,1
+ec8r_d:	fc8 gb_de,24,1
+ec8r_e:	fc8 gb_de,16,1
+ec8r_h:	fc8 gb_hl,24,1
+ec8r_l:	fc8 gb_hl,16,1
+ec8r_a:	fc8 gb_a,24,1
+ec8_h:	and r1,r1,#0x0F
+	cmp r1,#0x0F
+	bic gb_flg,gb_flg,#PSR_h
+	orreq gb_flg,gb_flg,#PSR_h
+	mul r1,lr,r0
+	sub cycles,cycles,r1,lsl#(CYC_SHIFT+2)
+	ldr pc,=_C3
 	.ltorg
 hack_vramchk:	@every game (from hack_mul16, the four bytes before r4): a VRAM write in HBlank checked by
 	@"ld a,(nn) / cp b / jr z|nc,ok / ldh a,($41) / and 3 / cp 2 / jr nz,-8" (b = LY or LY-1, (nn) =
