@@ -318,6 +318,9 @@ Frame 4200 sind Spiel.
 Messung an einer selbst gebauten ROM mit je einer Schleife jeder Klasse (Exit-Status 1, wenn eine nicht
 wie geschrieben gefunden wird); nach jeder Änderung an gbrefs idlescan oder an den Klassen ausführen.
 
+Was ein Lauf über eine Sammlung von 3.268 ROMs gefunden hat, steht in
+[idlescan-results.de.md](idlescan-results.de.md).
+
 ## Hinweise zu Satoru im Test
 
 - Satoru führt schon während des Einblendens des ROM-Menüs (`run(0)`) GB-Code aus, vor `run(1)`. Der

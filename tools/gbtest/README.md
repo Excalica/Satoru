@@ -298,6 +298,8 @@ then its own key plan or, without one, Start and A in turn; the blocks from fram
 it builds with one loop of every class (exit status 1 if one is not found as written); run it after a
 change to gbref's idlescan or to the classes.
 
+What a run over a collection of 3,268 ROMs found is in [idlescan-results.md](idlescan-results.md).
+
 ## Notes on Satoru under test
 
 - Satoru already executes GB code during the ROM-menu fade-in (`run(0)`), before `run(1)`. The runner
