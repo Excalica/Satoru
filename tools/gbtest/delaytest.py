@@ -16,7 +16,8 @@ dec r / jr nz with neither ld r,n nor ret, a loop that does work, and data that 
 each loop it records AF, BC, DE, HL, the two interrupt counts, LY, DIV and TIMA.
 
 Checked: the jr nz / jp nz of exactly the expected loops became $FC / $EC in bank 0's copy (and $F4 at
-hack_delay's dec bc), nothing else in bank 0 changed, and the ROM ran to its end. With --base-emu (a build
+hack_delay's dec bc), nothing else in bank 0 changed, and the ROM ran to its end. The same ROM with the title
+of a game that sums its bank 0 (hack_nodelay) must keep bank 0 as it is. With --base-emu (a build
 without the hacks, or any other build): every record is the same in both, i.e. the hacks change neither a
 register, a flag nor the time a loop takes; the busy cycles of both runs are printed. Exit status 1 on a
 failure."""
@@ -29,8 +30,10 @@ from idlescantest import Asm
 REC = 13
 
 
-def build():
-    """-> ROM, {address: byte expected in bank 0's copy}"""
+def build(nodelay=False):
+    """-> ROM, {address: byte expected in bank 0's copy}. nodelay: the ROM as a game that sums its bank 0
+    (gamespecific.s hack_nodelay knows Shengui Diguo Zhi Emo Cheng by its title and two dec bc): nothing in
+    bank 0 may change"""
     a = Asm(0x150)
     want = {}
     here = lambda: a.org + len(a.b)
@@ -136,6 +139,10 @@ def build():
     assert 0x150 + len(code) < 0x400, len(code)
     rom[0x1000:0x1004] = bytes([0x99, 0x3D, 0x20, 0xFD])   # data: dec a / jr nz without ld a,n or ret
     rom[0x1010:0x1016] = bytes([0x99, 0x05, 0xC2, 0x10, 0x10, 0x99])   # data: dec b / jp nz to another place
+    if nodelay:
+        rom[0x134:0x143] = b"EMO  -by WS    "
+        rom[0x13B1] = rom[0x13B9] = 0x0B
+        want = {}
     return bytes(rom), want
 
 
@@ -204,6 +211,30 @@ def main():
         else:
             print("ok    all %d records are the same as on the base build" % (n // REC))
         print("      busy cycles: base %d, this build %d (%.1f %%)" % (base["busy"], new["busy"], 100.0 * new["busy"] / base["busy"]))
+    # the same ROM as a game that sums its bank 0
+    rom2, _ = build(nodelay=True)
+    rp2 = os.path.join(a.out, "delaytest_nodelay.gb")
+    open(rp2, "wb").write(rom2)
+    new2 = run(a.emu, a.elf, rp2, a.out)
+    if new2 is None:
+        bad += 1
+        print("FAIL  the ROM with the title of a game that sums its bank 0 did not run to its end")
+    else:
+        got2 = {i: new2["bank0"][i] for i in range(0x4000) if new2["bank0"][i] != rom2[i]}
+        if got2:
+            bad += 1
+            print("FAIL  with the title of a game that sums its bank 0, bank 0 changed: " +
+                  ", ".join("%04x:%02x" % kv for kv in sorted(got2.items())))
+        else:
+            print("ok    with the title of a game that sums its bank 0, nothing in bank 0 changed")
+        if a.base_emu:
+            base2 = run(a.base_emu, a.base_elf or a.elf, rp2, a.out)
+            n2 = (new2["ram"][0xF0] | new2["ram"][0xF1] << 8) - 0xC100
+            if base2 is None or base2["ram"][0x100:0x100 + max(n2, 1)] != new2["ram"][0x100:0x100 + max(n2, 1)] or base2["ram"][0xF0:0xF2] != new2["ram"][0xF0:0xF2]:
+                bad += 1
+                print("FAIL  that ROM's records differ from the base build")
+            else:
+                print("ok    that ROM's %d records are the same as on the base build" % (n2 // REC))
     print("%d failed" % bad if bad else "all passed")
     return 1 if bad else 0
 
