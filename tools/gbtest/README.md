@@ -264,6 +264,22 @@ other build: the hacks may save GBA time only. Run it after any change to those 
 an instruction they contain (nop, dec, inc, ld a,r, ld a,(nn), ld (nn),a, ldh a,(n), and, or, jr, jp) or
 to `fetch`. Exit status 1 on a failure.
 
+## Palette runs
+
+    python3 tools/gbtest/palruntest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/palrun \
+        [--base-emu old.gba --base-elf old.elf]
+
+Checks the runs of BG palette writes done at once (`_02h`, `_12h`, `_E2h` in lcd.s; `hack_palruns` in
+gamespecific.s finds the games) with a CGB ROM made on the spot: 24 x ld a,(hl+) / ld (bc),a, 16 x
+ld a,(hl+) / ld (de),a and 32 x ld a,(hl+) / ld (c),a on every line from its HBlank routine, and the last
+from a main loop that waits on STAT, with bytes from ROM, RAM and across a 4 KB border, BCPS wrapping and
+BCPS without auto-increment, at single and double speed, in the normal picture and in full screen. Each
+frame it records A, HL, LY and DIV after the last run and a sum of the 64 palette bytes read back. It checks
+that the handlers were in, that a nop between a run and what must stand in front of it keeps them out, and
+with `--base-emu` that all 256 records are the same as on the other build: the handlers may save GBA time
+only. Run it after any change to them, to `FF69_W_write`'s rules for a write, or to the cost of ld a,(hl+),
+ld (bc),a, ld (de),a or ld (c),a. Exit status 1 on a failure.
+
 ## Idle loops
 
 Which loops a game waits in, found on the reference core (gbref `idlescan`: every instruction looked at),
