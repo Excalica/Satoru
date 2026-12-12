@@ -1158,13 +1158,15 @@ int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 
 	if ((uses1 | uses2) != 0)
 	{
-		//in a loop that has its hack (most looks): nothing to find
+		//in a loop that has its hack (most looks): nothing to find. That is the 16 bytes from its
+		//start, not LOOKBACK: Tsuri Sensei's second wait loop starts 21 bytes behind its first, and
+		//with 32 here it was never looked at (+23 %)
 		for (k = 0; k < 2; k++)
 		{
 			const u8 *start = q->slot[k].start;
 			if (start == NULL) continue;
-			if ((u32)(initpc - start) < LOOKBACK) initpc = NULL;
-			if ((u32)(irqpc - start) < LOOKBACK) irqpc = NULL;
+			if ((u32)(initpc - start) < 16) initpc = NULL;
+			if ((u32)(irqpc - start) < 16) irqpc = NULL;
 		}
 	}
 	have[0] = 0;
