@@ -849,6 +849,34 @@ static int is_jump(const u8 *hackpc)
 	return op == 0xC2 || op == 0xC3 || op == 0xCA || op == 0xD2 || op == 0xDA;
 }
 
+//pc is in a delay loop (delay_form) of a ROM bank other than bank 0: it gets a hack as a wait loop
+//does, and where that ends the line this one does the passes of the line at once (install_speedhack
+//with 4: gamespecific.s delay_apply, the code of _FC_delay). Such loops stand in 271 games (Pac-In-Time
+//spends 48 % of its instructions in one, School Fighter 80 % of its time), mostly between Super Game
+//Boy packets
+static const u8 *delay_form(const u8 *after);
+static int find_delay(const u8 *pc, loop_t *l)
+{
+	const u8 *p, *start;
+	if ((u32)pc < 0x08000000) return 0;
+	for (p = pc; p < pc + 20; p++)
+	{
+		u8 b = *p;
+		if (b == 0x20)
+		{
+			start = delay_form(p + 2);
+			if (start == NULL || start > pc) return 0;
+			l->start = start;
+			l->hack[0] = NULL;
+			l->hack[1] = p + 2;
+			l->sig = start[0] | (start[1] << 8) | (start[2] << 16) | ((p[0] ^ p[1]) << 24);
+			return 1;
+		}
+		if (b != 0x00 && b != 0x0B && b != 0x1B && b != 0x2B && (b < 0x78 || b > 0x7D) && (b < 0xB0 || b > 0xB5) && b != 0xB7) return 0;
+	}
+	return 0;
+}
+
 //The wait loop at pc, if there is one.
 //A loop can have two branches back to its start, and which one a waiting game takes is not in the
 //code: Flintstones - King Rock Treasure Island takes both of "ldh a,($9E) / bit 7,a / jr z,-6 /
@@ -860,9 +888,9 @@ static int find_loop(const u8 *pc, const u8 *lastbank, int regreads, loop_t *l)
 {
 	const u8 *found, *b1, *b2, *other;
 	const u8 *start = find_first_instruction(pc, lastbank, &found);
-	if (start == NULL) return 0;
+	if (start == NULL) return find_delay(pc, l);
 	l->hack[1] = find_hack(start, found, lastbank, regreads);
-	if (l->hack[1] == NULL) return 0;
+	if (l->hack[1] == NULL) return find_delay(pc, l);
 	l->start = start;
 	l->hack[0] = NULL;
 	l->sig = start[0] | (start[1] << 8) | (start[2] << 16) | ((found[0] ^ found[1]) << 24);
@@ -915,9 +943,34 @@ static int copies(quickhack_t *q, const loop_t *l)
 	return r;
 }
 
+//A delay loop that counts a register pair down, "[nop ...] dec rr / ld a,r / or r / jr nz" back to its
+//first byte: what gamespecific.s hack_delayloops replaces in bank 0 (the jr nz becomes $FC there).
+//after = the PC behind the jr nz -> the loop's first instruction, or NULL. Cart ROM only: bank 0's
+//copy has its own, and RAM code can change.
+static const u8 *delay_form(const u8 *after)
+{
+	int len, h;
+	const u8 *p, *q;
+	if ((u32)after < 0x08000000 || after[-2] != 0x20) return NULL;
+	len = 0x100 - after[-1];	//the loop with its jr
+	if (len < 5 || len > 20) return NULL;
+	q = after - 5;
+	for (p = after - len; p < q; p++)
+	{
+		if (*p != 0x00) return NULL;
+	}
+	if (q[0] != 0x0B && q[0] != 0x1B && q[0] != 0x2B) return NULL;
+	h = (q[0] >> 4) * 2;	//the pair's high register; ld a,high / or low (or a), or ld a,low / or high
+	if (q[1] == 0x78 + h && (q[2] == 0xB1 + h || q[2] == 0xB7)) return after - len;
+	if (q[1] == 0x79 + h && q[2] == 0xB0 + h) return after - len;
+	return NULL;
+}
+
 static void put_hack(const u8 *hackpc, int pat)
 {
-	if (hackpc != NULL) install_speedhack(hackpc, is_jump(hackpc) | (pat ? 2 : 0));
+	if (hackpc == NULL) return;
+	if (delay_form(hackpc) != NULL) install_speedhack(hackpc, 4);
+	else install_speedhack(hackpc, is_jump(hackpc) | (pat ? 2 : 0));
 }
 
 //The hacks of the two slots, the first slot's last: it is speedhack_pc then, the second speedhack_pc2.

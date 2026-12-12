@@ -8702,8 +8702,10 @@ g_pr_flags:
 	.byte 0				@pr_flags
 	.byte 0				@pr_age
 	.byte 0				@pr_miss
-globals_gap:	@13 bytes (equates.h), free
-	.skip 13
+	.byte 0
+	.word delay_apply1,delay_apply2	@hack_vec1, hack_vec2
+globals_gap:	@4 bytes (equates.h), free
+	.skip 4
 
 
 

@@ -2757,6 +2757,25 @@ _E3_addloop:	@the jr of "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (
 	add gb_pc,gb_pc,r0
 	fetch 8
 	.ltorg
+delay_apply2:	@from gbz80.s speedhack_check (speedhack_b2): a jr nz back to the second hack's loop was taken,
+	@and that is a delay loop in a ROM bank (speedhack.c find_delay). Counted as speedhack_apply2 counts,
+	ldr_ r1,speedhack_uses2
+	add r1,r1,#1
+	str_ r1,speedhack_uses2
+	b 0f
+delay_apply1:	@the first hack's (speedhack_b1), as speedhack_apply notes its use.
+	mov r1,#1
+	strb_ r1,quickhackused
+0:	@Then as _FC_delay behind its ldrsb: gb_pc = the loop's head, r0 = the jr's offset
+	sub gb_pc,gb_pc,r0
+	ldrb r1,[gb_pc,#-2]
+	cmp r1,#0x20			@(another kind of branch to the same place is not the loop's)
+	addne gb_pc,gb_pc,r0
+	bxne lr
+	ldrb r1,[gb_pc,#-3]
+	ldr r12,=fc_kind
+	ldr pc,[r12,r1,lsl#2]
+	.ltorg
 _FC_delay:	@the jr nz at the end of a delay loop (hack_delayloops). Taken, the loop's next passes that end
 	@within the line are done at once: the register counted down by their number (A and the flags as
 	@the last of them leaves them), their cycles gone. What is left is the jr itself, so the pass
