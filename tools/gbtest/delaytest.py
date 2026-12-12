@@ -262,6 +262,41 @@ def build_wait(nz):
     return bytes(rom)
 
 
+def build_two():
+    """-> ROM: two wait loops 21 bytes apart in bank 0 (Tsuri Sensei's), "ld a,($C236) / and a / jr nz" until
+    VBlank and, from the 100th frame on, "ld a,($C239) / and a / jr z" until line 70"""
+    a = Asm(0x150)
+    a.db(0xF3, 0x31, 0xF0, 0xDF, 0xAF, 0xEA, 0x00, 0xC0, 0x3E, 70, 0xE0, 0x45, 0x3E, 0x40, 0xE0, 0x41)
+    a.db(0x3E, 0x03, 0xE0, 0xFF, 0xAF, 0xE0, 0x0F, 0xFB)
+    a.label("main")
+    a.jp(0xCD, "w1")
+    a.db(0xFA, 0x00, 0xC0, 0xFE, 100); a.jr(0x38, "only1")
+    a.jp(0xCD, "w2"); a.jr(0x18, "main")
+    a.label("only1"); a.db(0x21, 0x00, 0xC0, 0x34)
+    a.jr(0x18, "main")
+    a.label("w1"); a.db(0x3E, 0x01, 0xEA, 0x36, 0xC2)
+    a.label("l1"); a.db(0xFA, 0x36, 0xC2, 0xA7); a.jr(0x20, "l1")
+    a.db(0xC9)
+    a.label("w2"); a.db(0xAF, 0xEA, 0x39, 0xC2); a.jr(0x18, "w2b")
+    a.db(*[0x00] * 7)
+    a.label("w2b"); a.db(0xF5)
+    a.label("l2"); a.db(0xFA, 0x39, 0xC2, 0xA7); a.jr(0x28, "l2")
+    a.db(0xF1, 0xC9)
+    a.label("vb"); a.db(0xF5, 0xAF, 0xEA, 0x36, 0xC2, 0xF1, 0xD9)
+    a.label("st"); a.db(0xF5, 0x3E, 0x01, 0xEA, 0x39, 0xC2, 0xF1, 0xD9)
+    code = a.link()
+    assert a.lab["l2"] - a.lab["l1"] == 21
+    rom = bytearray(0x8000)
+    rom[0x40:0x43] = bytes([0xC3, a.lab["vb"] & 0xFF, a.lab["vb"] >> 8])
+    rom[0x48:0x4B] = bytes([0xC3, a.lab["st"] & 0xFF, a.lab["st"] >> 8])
+    rom[0x100:0x104] = bytes([0x00, 0xC3, 0x50, 0x01])
+    rom[0x104:0x134] = bytes.fromhex("ceed6666cc0d000b03730083000c000d0008111f8889000edccc6ee6ddddd999"
+                                     "bbbb67636e0eecccdddc999fbbb9333e")
+    rom[0x134:0x13C] = b"TWOWAITS"
+    rom[0x150:0x150 + len(code)] = code
+    return bytes(rom)
+
+
 def run_wait(emu, elf, rom, out):
     """-> of 800 frames, those in which the wait loop had one of quickhackfinder's two hacks, and the delay loop"""
     data = open(emu, "rb").read() + rom
@@ -273,13 +308,14 @@ def run_wait(emu, elf, rom, out):
         g = Satoru(h, s)
         g.boot()
         g.run_gb_frames(160)
-        wait = delay = 0
+        wait = delay = both = 0
         for _ in range(800):
             h.stepframes(1)
             pcs = [h.u32(s["_speedhack_pc"]), h.u32(s["_speedhack_pc2"])]
             wait += any(0 < x < 0x08000000 for x in pcs)
             delay += any(x >= 0x08000000 for x in pcs)
-        return wait, delay
+            both += all(0 < x < 0x08000000 for x in pcs)
+        return wait, delay, both
     finally:
         h.close()
 
@@ -372,13 +408,21 @@ def main():
     # a delay loop in the other bank next to a wait loop: the wait loop keeps its hack
     if "delay_apply1" in symbols(a.elf):
         for nz in (0, 1):
-            wait, delay = run_wait(a.emu, a.elf, build_wait(nz), a.out)
+            wait, delay, _ = run_wait(a.emu, a.elf, build_wait(nz), a.out)
             what = "a delay loop in the other bank and a wait loop with %s" % ("its kind of branch" if nz else "another branch")
             if wait >= 780 and (nz or delay >= 400):
                 print("ok    %s: the wait loop keeps its hack (%d of 800 frames; the delay loop has one in %d)" % (what, wait, delay))
             else:
                 bad += 1
                 print("FAIL  %s: the wait loop had its hack in %d of 800 frames, the delay loop in %d" % (what, wait, delay))
+    # two wait loops close to each other: each gets a hack
+    if "_speedhack_pc2" in symbols(a.elf):
+        both = run_wait(a.emu, a.elf, build_two(), a.out)[2]
+        if both >= 700:
+            print("ok    two wait loops 21 bytes apart have a hack each (%d of 800 frames)" % both)
+        else:
+            bad += 1
+            print("FAIL  two wait loops 21 bytes apart had a hack each in %d of 800 frames only" % both)
     print("%d failed" % bad if bad else "all passed")
     return 1 if bad else 0
 
