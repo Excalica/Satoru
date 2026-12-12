@@ -280,7 +280,10 @@ auto-increment, at single and double speed, in the normal picture and in full sc
 frame it records A, HL, LY and DIV after the last run and a sum of the 64 palette bytes read back. It checks
 that the handlers were in, that a nop between a run and what must stand in front of it keeps them out, and
 with `--base-emu` that all 256 records are the same as on the other build: the handlers may save GBA time
-only. Run it after any change to them, to `FF69_W_write`'s rules for a write, or to the cost of ld a,(hl+),
+only. Two more ROMs are for the account the handlers keep of what they gain (`pr_credit`): a counted loop of
+two units in every VBlank with runs of 32 in the picture (Puzzle Bobble Millennium's: they stay in), and such
+loops only (they go out); with `--base-emu` the passes of their main loop and the palette are compared. Run
+it after any change to them, to `FF69_W_write`'s rules for a write, or to the cost of ld a,(hl+),
 ld (bc),a, ld (de),a or ld (c),a. Exit status 1 on a failure.
 
 ## Idle loops

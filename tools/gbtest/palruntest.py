@@ -16,6 +16,10 @@ set without auto-increment. After each run the routine notes A, HL, LY and DIV; 
 of 10 bytes: mode, those five, the sum of A and the number of runs so far, and the sum and the xor of the
 64 bytes of BG palette read back through $FF69.
 
+Two more ROMs are for the account the handlers keep of what they gain (pr_credit): one after Puzzle Bobble
+Millennium (a counted loop of two units in every VBlank, runs of 32 in the picture: the handlers stay in), one
+with such loops only (they go out). With --base-emu their main loop's passes and the palette are compared.
+
 Checked, at single and at double speed, in the normal picture and in full screen: the ROM runs to its end;
 the three instructions had their run handlers during the run and bank 0's three forms were found
 (pr_flags: the runs right behind "ld bc,$FF69", "ld de,$FF69" and a wait on STAT); the same ROM with a nop
@@ -130,6 +134,65 @@ def build(double=False, gap=False):
     return bytes(rom)
 
 
+def build_loops(lines):
+    """-> ROM for the account of what the handlers gain (pr_credit). In every VBlank a counted loop of two units
+    writes the 64 bytes (Puzzle Bobble Millennium's); in the picture, lines > 0: that many times BCPS, a wait
+    for mode 0 by STAT and 32 units; lines = 0: the loop of two again and again (as The Lion King - Simba's
+    Mighty Adventure's routine, which sets BCPS for every colour). $C002: passes of the main loop; after 200
+    frames the VBlank handler notes $A5 at $C0F2 and stays where it is"""
+    a = Asm(0x150)
+    a.db(0xF3, 0x31, 0xF0, 0xDF, 0xAF)
+    for v in (0xC001, 0xC002, 0xC003, 0xC0F2):
+        a.db(0xEA, v & 0xFF, v >> 8)
+    a.db(0x3E, 0x01, 0xE0, 0xFF, 0xAF, 0xE0, 0x0F, 0xFB)
+    a.label("main")
+    a.label("v0"); a.db(0xF0, 0x44, 0xFE, 0x90); a.jr(0x20, "v0")
+    a.db(0x21, 0x00, 0x10); a.jp(0xCD, "two")
+    a.label("v1"); a.db(0xF0, 0x44, 0xFE, 0x08); a.jr(0x20, "v1")
+    if lines:
+        a.db(0x1E, lines, 0x16, 0x03)
+        a.label("ln")
+        a.db(0x21, 0x00, 0x11, 0x0E, 0x68, 0x3E, 0x80, 0xE2, 0x0C)
+        a.label("w1"); a.db(0xF0, 0x41, 0xA2); a.jr(0x20, "w1")
+        a.db(*[0x2A, 0xE2] * 32)
+        a.db(0x1D); a.jp(0xC2, "ln")
+    else:
+        a.db(0x1E, 24)
+        a.label("ln")
+        a.db(0x21, 0x00, 0x11); a.jp(0xCD, "two")
+        a.db(0x21, 0x40, 0x11); a.jp(0xCD, "two")
+        a.db(0x1D); a.jp(0xC2, "ln")
+        a.jp(0xC3, "cnt")
+        a.label("never"); a.db(0xF0, 0x41, 0xA2); a.jr(0x20, "never")     # (the run that sets pr_flags)
+        a.db(*[0x2A, 0xE2] * 16)
+    a.label("cnt")
+    a.db(0x21, 0x02, 0xC0, 0x34); a.jr(0x20, "c1"); a.db(0x23, 0x34)
+    a.label("c1"); a.jp(0xC3, "main")
+    a.label("two")
+    a.db(0x0E, 0x68, 0x3E, 0x80, 0x06, 0x20, 0xE2, 0x0C)
+    a.label("vl"); a.db(0x2A, 0xE2, 0x2A, 0xE2, 0x05); a.jr(0x20, "vl")
+    a.db(0xC9)
+    a.label("vb")
+    a.db(0xF5, 0xE5, 0x21, 0x01, 0xC0, 0x34, 0x7E, 0xFE, 200); a.jr(0x20, "vx")
+    a.db(0x3E, 0xA5, 0xEA, 0xF2, 0xC0)
+    a.label("stay"); a.jr(0x18, "stay")
+    a.label("vx"); a.db(0xE1, 0xF1, 0xD9)
+    code = a.link()
+    rom = bytearray(0x8000)
+    rom[0x40:0x43] = bytes([0xC3, a.lab["vb"] & 0xFF, a.lab["vb"] >> 8])
+    rom[0x100:0x104] = bytes([0x00, 0xC3, 0x50, 0x01])
+    rom[0x104:0x134] = bytes.fromhex("ceed6666cc0d000b03730083000c000d0008111f8889000edccc6ee6ddddd999"
+                                     "bbbb67636e0eecccdddc999fbbb9333e")
+    rom[0x134:0x13E] = b"PALRUNLOOP"
+    rom[0x143] = 0x80
+    rom[0x150:0x150 + len(code)] = code
+    x = 0x4321
+    for i in range(0x1000, 0x1200):
+        x = (x * 0x6255 + 0x3619) & 0xFFFF
+        rom[i] = x >> 8
+    return bytes(rom)
+
+
 def run(emu, elf, rom, out, screen):
     data = open(emu, "rb").read() + rom
     p = os.path.join(out, hashlib.sha1(data).hexdigest()[:16] + ".gba")
@@ -143,17 +206,21 @@ def run(emu, elf, rom, out, screen):
             h.write(s["stretchmode"], bytes([screen]))
         h.stats()
         ops = {}
+        n = within = 0
         for _ in range(3000):
             if g.gb_read(0xC0F2, 1)[0] == 0xA5:
                 break
             h.stepframes(1)
             for op in (0x02, 0x12, 0xE2):      # the handlers seen during the run
                 ops.setdefault(op, set()).add(g.opcode_handler(op))
+            n += 1
+            within += g.opcode_handler(0xE2) == s.get("_E2h")
         else:
             return None
         total, idle = h.stats()
         flags = h.read(s["g_pr_flags"], 1)[0] if "g_pr_flags" in s else None
-        return dict(rec=g.gb_read(0xC200, 0xA00), busy=total - idle, ops=ops, flags=flags, sym=s)
+        return dict(rec=g.gb_read(0xC200, 0xA00), busy=total - idle, ops=ops, flags=flags, sym=s,
+                    frames=n, within=within, state=g.gb_read(0xC000, 4) + h.read(s["gbc_palette"], 64))
     finally:
         h.close()
 
@@ -213,6 +280,29 @@ def main():
         else:
             bad += 1
             print("FAIL  a nop between %s got another handler, pr_flags %s" % (what, r["flags"]))
+    for lines, what in ((60, "a loop of two units in VBlank, runs of 32 in the picture"),
+                        (0, "loops of two units only")):
+        rom = build_loops(lines)
+        r = run(a.emu, a.elf, rom, a.out, 0)
+        if r is None:
+            bad += 1
+            print("FAIL  %s: the ROM did not run to its end" % what)
+            continue
+        share = 100.0 * r["within"] / r["frames"]
+        if (share >= 80) if lines else (share <= 20):
+            print("ok    %s: the handlers %s (in for %d of %d frames)" % (
+                what, "stay" if lines else "go out", r["within"], r["frames"]))
+        else:
+            bad += 1
+            print("FAIL  %s: the handlers were in for %d of %d frames" % (what, r["within"], r["frames"]))
+        if a.base_emu:
+            base = run(a.base_emu, a.base_elf or a.elf, rom, a.out, 0)
+            if base is None or base["state"] != r["state"]:
+                bad += 1
+                print("FAIL  %s: passes of the main loop or the palette are not as on the base build" % what)
+            else:
+                print("ok    %s: passes and palette as on the base build; busy cycles %d -> %d (%.1f %%)" % (
+                    what, base["busy"], r["busy"], 100.0 * r["busy"] / base["busy"]))
     print("all passed" if not bad else "%d FAILED" % bad)
     return 1 if bad else 0
 
