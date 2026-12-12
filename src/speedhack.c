@@ -542,6 +542,11 @@ static const u8 *find_hack(const u8 *start_pc, const u8 *branchpc, const u8 *las
 							}
 						}
 					}
+					else if (b < 0x40 && (b & 0x07) == 7)
+					{
+						//rlc a ... srl a: work on A, as and n is
+						aDirty |= 1;
+					}
 					else
 					{
 						return NULL;
