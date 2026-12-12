@@ -5505,7 +5505,29 @@ ff44_ld_a_c:
 	and r1,gb_bc,#0x00FF0000
 	cmp r1,#0x00440000
 	bne ff44_not_supported
+	@ld a,(c) \ cp r \ jr nz,-4: waits for line r (Final Fantasy Legend II: cp b; r = b, c, d or e);
+	@jr c,-4: for LY >= r. As ld a,(LY) \ cp r \ jr nz,-5 (ff44_cp_reg)
+	ldrb r2,[gb_pc,#2]
+	cmp r2,#0xFC
+	bne 3f
 	ldrb r1,[gb_pc]
+	ldrb r2,[gb_pc,#1]
+	sub r1,r1,#0xB8
+	cmp r1,#3
+	bhi 3f
+	cmp r2,#0x20
+	adreq r2,.L_ld_a_c_eq
+	beq 2f
+	cmp r2,#0x38
+	bne 3f
+	adr r2,.L_ld_a_c_ge
+2:	ldr r1,[r2,r1,lsl#2]
+	b ff44_install_handler
+.L_ld_a_c_eq:
+	.word ff44_want_eq_b_handler,ff44_want_eq_c_handler,ff44_want_eq_d_handler,ff44_want_eq_e_handler
+.L_ld_a_c_ge:
+	.word ff44_want_ge_b_handler,ff44_want_ge_c_handler,ff44_want_ge_d_handler,ff44_want_ge_e_handler
+3:	ldrb r1,[gb_pc]
 	ldrb r2,[gb_pc,#2]
 	cmp r1,#0xFE			@ld a,(c) \ cp xx \ jr nz,-5: waits for line xx (Les Visiteurs)
 	cmpeq r2,#0x20
