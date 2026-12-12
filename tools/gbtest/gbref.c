@@ -50,7 +50,13 @@
  *                       then the same. Give it first
  *   mapper              print the mapper's number in mGBA (enum GBMemoryBankControllerType) and 1 if it has a read
  *                       handler before its ROM (Sachen, BBD, Hitek: the code that runs is not the ROM file's bytes), else 0
+ *   spin                loop without running the core (to try the watchdog)
  *   quit
+ *
+ * The watchdog: a command during which the machine gets no frame further in 30 s of this process's CPU time (the
+ * environment's GBREF_WATCHDOG gives other seconds, 0 none) ends gbref with "error the core does not come back ...".
+ * mGBA's core can loop for ever in its own event handling with a game it does not run right (Kou Dai Yao Guai - Bai
+ * Jin Ban, a Sintax cartridge, in its sixth frame); a line and an end within the minute are better than a hang.
  */
 #include <mgba/core/core.h>
 #include <mgba/core/config.h>
@@ -61,6 +67,9 @@
 #include <mgba/internal/sm83/sm83.h>
 #include <mgba-util/vfs.h>
 #include <fcntl.h>
+#include <signal.h>
+#include <sys/time.h>
+#include <unistd.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -976,6 +985,31 @@ static void idleReport(struct mCore* core, const char* path) {
 	fclose(f);
 }
 
+/* the watchdog (see the top): a tick every second of CPU time while a command runs; the frame counter must move
+ * within wdLimit of them */
+static struct mCore* wdCore;
+static volatile sig_atomic_t wdBusy;
+static int wdLimit = 30, wdStill;
+static uint32_t wdFrame;
+static void wdTick(int sig) {
+	(void) sig;
+	if (!wdBusy || !wdCore) {
+		return;
+	}
+	uint32_t frame = ((struct GB*) wdCore->board)->video.frameCounter;
+	if (frame != wdFrame) {
+		wdFrame = frame;
+		wdStill = 0;
+	} else if (++wdStill >= wdLimit) {
+		char msg[160];
+		int n = snprintf(msg, sizeof(msg), "error the core does not come back: %d s of CPU time without a frame (frame %u, pc %04x)\n",
+		                 wdLimit, (unsigned) frame, ((struct SM83Core*) wdCore->cpu)->pc);
+		if (write(1, msg, n) < 0) {
+		}
+		_exit(3);
+	}
+}
+
 int main(int argc, char** argv) {
 	if (argc < 3) {
 		fprintf(stderr, "usage: %s ROM.gb DMG|SGB|CGB|AGB [SAVE]\n", argv[0]);
@@ -1030,9 +1064,21 @@ int main(int argc, char** argv) {
 
 	char line[1024];
 	setvbuf(stdout, NULL, _IOLBF, 0);
-	while (fgets(line, sizeof(line), stdin)) {
+	wdCore = core;
+	if (getenv("GBREF_WATCHDOG")) {
+		wdLimit = atoi(getenv("GBREF_WATCHDOG"));
+	}
+	if (wdLimit > 0) {
+		struct itimerval tick = { { 1, 0 }, { 1, 0 } };
+		signal(SIGVTALRM, wdTick);
+		setitimer(ITIMER_VIRTUAL, &tick, NULL);
+	}
+	while (wdBusy = 0, fgets(line, sizeof(line), stdin)) {
 		char cmd[32] = { 0 }, arg[900] = { 0 };
 		int n = sscanf(line, "%31s %899s", cmd, arg);
+		wdStill = 0;
+		wdFrame = core->frameCounter(core);
+		wdBusy = 1;
 		if (!strcmp(cmd, "frames") && n >= 2) {
 			uint32_t end = core->frameCounter(core) + strtoul(arg, NULL, 10);
 			while (core->frameCounter(core) < end) {
@@ -1244,6 +1290,9 @@ int main(int argc, char** argv) {
 			core->rtc.override = RTC_FAKE_EPOCH;	/* (the time runs with the frames, not with the host) */
 			core->rtc.value = strtoll(arg, NULL, 10) * 1000;
 			core->reset(core);	/* (the mapper notes the time at power-on) */
+		} else if (!strcmp(cmd, "spin")) {
+			for (volatile unsigned long i = 0;; ++i) {
+			}
 		} else if (!strcmp(cmd, "quit")) {
 			break;
 		} else if (cmd[0]) {

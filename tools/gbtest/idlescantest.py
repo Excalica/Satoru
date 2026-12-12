@@ -13,7 +13,8 @@ must not be taken twice from the wait). The ROM is an MBC3 cartridge without a c
 latches the clock every time round all the same. Also checked: the blocks replay the same from the saved machine, no share above 1, and a copy of the ROM without
 the Nintendo logo runs. A second ROM is a Sachen cartridge, whose mapper moves the addresses of $0100-$01ff on every
 read: its wait in that page must be found, with the bytes the CPU runs. A third ROM takes every interrupt source out of IE
-and halts: the scan must go on through that HALT. Exit
+and halts: the scan must go on through that HALT. And gbref's watchdog must end a command that gets the machine no
+frame further. Exit
 status 1 when a loop is not found or has another class or exit than it was written with."""
 import argparse, os, subprocess, sys
 
@@ -373,11 +374,22 @@ def main():
         ok, what = False, str(e)
     bad += not ok
     print("%-4s a HALT that nothing ends: %s" % ("ok" if ok else "FAIL", what))
+    # the watchdog: a command that gets the machine no frame further ends gbref with a line that says so
+    try:
+        r5 = subprocess.run([idlescan.GBREF, p4, "DMG"], input="frames 5\nspin\nquit\n", capture_output=True, text=True,
+                            timeout=60, env=dict(os.environ, GBREF_WATCHDOG="2"))
+        last = (r5.stdout.strip().split("\n") or [""])[-1]
+        ok = r5.returncode == 3 and last.startswith("error the core does not come back: 2 s of CPU time without a frame (frame 5")
+        what = last
+    except subprocess.TimeoutExpired:
+        ok, what = False, "gbref does not end"
+    bad += not ok
+    print("%-4s the watchdog: %s" % ("ok" if ok else "FAIL", what))
     idle = sum(d["share"] for d in res.values() if d["cls"] not in "MX")
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))
-    print("%d of %d as written" % (len(WANT) + 8 - bad, len(WANT) + 8))
+    print("%d of %d as written" % (len(WANT) + 9 - bad, len(WANT) + 9))
     sys.exit(1 if bad else 0)
 
 

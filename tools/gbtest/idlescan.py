@@ -48,6 +48,10 @@ instruction by instruction, near 0 that it skips it. open% is what Satoru still 
 What the comparison needs (the files, build/gbaharness, DEVKITARM's nm) is checked before the scan. A comparison that
 fails shows as "Satoru: ERROR" in the game's status; the exit status is then 1, as for a game that did not run.
 
+A game the reference core hangs on (it can loop for ever in its own event handling with a cartridge it does not run
+right) ends with the status "ERROR error the core does not come back ...": gbref's watchdog ends it after 30 s of
+CPU time without a frame.
+
 Out: DIR/<game>.json per game, DIR/summary.txt: all games, their loops, the loop shapes by number of games (a
 shape is the loop's instructions with their operands blanked)."""
 import argparse, json, os, subprocess, sys, hashlib, concurrent.futures, threading
