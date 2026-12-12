@@ -2693,6 +2693,7 @@ vbl_display:	@vblank: the display, normal or full screen
 	cmp r0,#0
 	bleq_long display_sprites_lines
 	bl_long consume_recent_tiles
+	bl_long oaml0_vbl		@(Lucky Luke: the dirty tiles wait for the OAM copied for them)
 	bl_long consume_dirty_tiles
 	bl_long force_ui_at_top
 	ldr r0,=do_gba_hdma		@the VCOUNT interrupt (vblankinterrupt)

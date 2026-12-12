@@ -129,8 +129,10 @@ static int li_cheng(const u8 *p)
 	return p[0x147]==0x01 && !memcmp(p+0x184,li_cheng_logo,0x30);
 }
 
-//cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 3 Rocket Games (MBC1, RAM and battery as its
-//header says), 4 Li Cheng (MBC5 with a gap), 0 any other (also Sachen: sachen_kind)
+//cart.s: 1 Wisdom Tree, 2 an unknown cart type (MBC5), 3 Rocket Games and a "ROM only" header on
+//more than 32KB (MBC1, RAM and battery as its header says), 4 Li Cheng (MBC5 with a gap), 0 any
+//other (also Sachen: sachen_kind). Final Robot (Unl) says ROM only and 256KB and switches banks at
+//$2000 (a cart taken out of a multicart): without a mapper it waits for bank 6 forever
 int odd_cart(const u8 *p)
 {
 	if (sachen_header(p))
@@ -139,6 +141,8 @@ int odd_cart(const u8 *p)
 		return 3;
 	if (wisdom_tree(p))
 		return 1;
+	if (p[0x147]==0 && p[0x148]!=0)
+		return 3;
 	if (li_cheng(p))
 		return 4;
 	return known_cart_type(p[0x147]) ? 0 : 2;
@@ -146,7 +150,9 @@ int odd_cart(const u8 *p)
 
 //ROM size from the header. A Sachen header doesn't say (scrambled, or 32KB on the 8-in-1): up to
 //the next ROM's header (a plain one with its checksum: the banks inside a Sachen cart have
-//scrambled headers too), else 1MB (the last ROM; batteryless saves go after it). Wisdom Tree and
+//scrambled headers too, and a game inside it a plain one), else 1MB, or 2MB/4MB while the cart's
+//scrambled banks go on (the last ROM; batteryless saves go after it). So a Sachen multicart
+//starts its own menu; Satoru's game list is for images with several ROMs. Wisdom Tree and
 //unknown cart types don't say either (Satoru-Multi-Patcher keeps them whole, in 32KB steps): up to the
 //next ROM's header, else 4MB.
 u32 gb_rom_size(const u8 *p)
@@ -168,15 +174,18 @@ u32 gb_rom_size(const u8 *p)
 	}
 	if (!sachen_header(p))
 		return 0x8000<<p[0x148];
-	for (s=0x8000; s<0x100000; s<<=1)
+	for (s=0x8000; s<0x400000; s<<=1)
 	{
 		const u8 *n=p+s;
+		if (s>=0x100000 && !sachen_header(n))	//past 1MB only while its scrambled banks go on
+			return s;			//(31-in-1: 2MB)
 		if (*(u32*)(n+0x104)!=GB_LOGO_ID && *(u32*)(n+0x304)==GB_LOGO_ID)
 			n+=512;
-		if (*(u32*)(n+0x104)==GB_LOGO_ID && header_checksum_ok(n))
-			return s;
-	}
-	return 0x100000;
+		if (*(u32*)(n+0x104)==GB_LOGO_ID && header_checksum_ok(n) &&
+			!sachen_header(n+(0x8000<<(n[0x148]&7))))	//a game inside the cart, followed by
+			return s;		//more of its scrambled banks (4B-002/4B-004/8B-002: a Tetris
+	}				//at $20000), is not a next ROM
+	return 0x400000;
 }
 
 //cart.s: the ROM bank mask of a Wisdom Tree or unknown-type cart: its size up to a power of two, less 1
@@ -893,15 +902,17 @@ static void drawmenu_page(int page, int pages)
 		drawtile(19, col + i, t[i], t[i] >= '0' && t[i] <= '9' && i < n / 2 ? 1 : 0);
 }
 
-//The logo small, top right: 3x5 blocks of its two blues, like the in-game menu's S. Two glyphs
-//that no name on the page uses carry the blocks (rommenu's loadfont() brings them back)
-static void menu_logo(int first, int n)
+//The logo small, top right: 3x5 blocks of its two blues, like the in-game menu's S, and a small
+//chip in front of each name, like the clock menu's (8x8: the page keeps its 14 lines). Three
+//glyphs that no name on the page uses carry them (rommenu's loadfont() brings them back): g[0]
+//and g[1] the logo's blocks, g[2] the chip, all in the font's colours 10 and 11 (the menu
+//design's blues; the highlighted font's are lighter, so the selected line's chip lights up).
+//Returns how many it found: 2 or more the logo, 3 the chips too
+static int menu_glyphs(int first, int n, char *g)
 {
 	static const char cand[] = "#$%[]_@^=<>;:?!*+/";
-	static const u8 shape[15] = { 1,1,1, 1,0,0, 1,1,1, 0,0,2, 2,2,2 };
-	char g[2];
 	int k = 0, i, j, r;
-	for (i = 0; cand[i] && k < 2; i++)
+	for (i = 0; cand[i] && k < 3; i++)
 	{
 		for (j = 0; j < n; j++)
 			if (strchr(getcartname(findrom(first + j)), cand[i]))
@@ -910,14 +921,29 @@ static void menu_logo(int first, int n)
 			g[k++] = cand[i];
 	}
 	if (k < 2)
-		return;
-	for (k = 0; k < 2; k++)
+		return k;
+	for (i = 0; i < 2; i++)
 	{
-		u32 *t = (u32*)FONT_MEM + lookup_character(g[k]) * 8;
+		u32 *t = (u32*)FONT_MEM + lookup_character(g[i]) * 8;
 		for (r = 0; r < 7; r++)
-			t[r] = k ? 0x0BBBBBBB : 0x0AAAAAAA;	//font palette colours 10 and 11
+			t[r] = i ? 0x0BBBBBBB : 0x0AAAAAAA;	//font palette colours 10 and 11
 		t[7] = 0;
 	}
+	if (k == 3)
+	{
+		static const u32 chip[8] = { 0x00AAAAA0, 0x0AAAAAAA, 0x0AAAAAAA, 0x0AAAAAAA,
+			0x0AAAAAAA, 0x0BBBBBBB, 0x00BBBBB0, 0 };	//7x7 as the text, corners cut, the
+							//lowest two rows darker (the clock menu's chips)
+		u32 *t = (u32*)FONT_MEM + lookup_character(g[2]) * 8;
+		for (r = 0; r < 8; r++)
+			t[r] = chip[r];
+	}
+	return k;
+}
+static void menu_logo(const char *g)
+{
+	static const u8 shape[15] = { 1,1,1, 1,0,0, 1,1,1, 0,0,2, 2,2,2 };
+	int i;
 	for (i = 0; i < 15; i++)
 		if (shape[i])
 			drawtile(i / 3, 26 + i % 3, g[shape[i] - 1], 0);
@@ -925,14 +951,15 @@ static void menu_logo(int first, int n)
 
 int drawmenu(int sel)
 {
-	int i, page, pages, first;
-	char title[32];
+	int i, n, page, pages, first, have;
+	char title[32], g[3], line[20];
 
 	if (roms <= 1)
 		return 0;
 	page = sel / ROMS_PAGE;
 	pages = (roms + ROMS_PAGE - 1) / ROMS_PAGE;
 	first = page * ROMS_PAGE;
+	n = roms - first < ROMS_PAGE ? roms - first : ROMS_PAGE;
 	cls(1);
 	move_ui_wait();
 	draw_menu_header();
@@ -940,11 +967,19 @@ int drawmenu(int sel)
 	strncpy(title + 1, LANG->selectrom, 29);
 	title[30] = 0;
 	drawtext(2, title, -2);
-	for (i = 0; i < ROMS_PAGE && first + i < roms; i++)
-		drawtextl(4 + i, getcartname(findrom(first + i)), first + i == sel, 16);
+	have = menu_glyphs(first, n, g);
+	for (i = 0; i < n; i++)
+	{
+		line[0] = have == 3 ? g[2] : ' ';	//the chip, a space, the name
+		line[1] = ' ';
+		strncpy(line + 2, getcartname(findrom(first + i)), 16);
+		line[18] = 0;
+		drawtextl(4 + i, line, first + i == sel, 18);
+	}
 	if (pages > 1)
 		drawmenu_page(page, pages);
-	menu_logo(first, i);
+	if (have >= 2)
+		menu_logo(g);
 	return 0;
 }
 
