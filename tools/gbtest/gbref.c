@@ -80,6 +80,28 @@ static struct mLogger logger = { .log = quietLog };
 #define H 144
 static color_t video[256 * 224];
 
+/* one instruction, as core->step runs it: a HALT sleeps within its own step, to the instruction or the interrupt
+ * that follows the wake. But core->step does not come back from a HALT that nothing ends (no interrupt source
+ * enabled, or one that never asks: Super Sonik II halts with IE = $80): SM83Tick asks the core for its events as
+ * long as the CPU is due for them, and a sleeping CPU always is. Here the events of a sleeping CPU are asked for one
+ * call at a time, and at the end of a frame the step comes back with the CPU still asleep; the next one sleeps on */
+static void step1(struct mCore* core) {
+	struct SM83Core* cpu = core->cpu;
+	for (;;) {
+		while (cpu->halted && cpu->cycles >= cpu->nextEvent) {
+			uint32_t frame = core->frameCounter(core);
+			cpu->irqh.processEvents(cpu);
+			if (cpu->halted && core->frameCounter(core) != frame) {
+				return;
+			}
+		}
+		SM83Tick(cpu);
+		if (cpu->executionState == SM83_CORE_FETCH) {
+			return;
+		}
+	}
+}
+
 /* a byte of code as the CPU fetches it. Some mappers (Sachen, BBD, Hitek) have a read handler before their ROM that
  * moves addresses or swaps data bits, and rawRead8 does not go through it: what it gives there is not what runs.
  * The handler's own state (Sachen counts its reads) is put back */
@@ -651,7 +673,7 @@ static void idleScan(struct mCore* core, uint32_t frames) {
 			}
 		}
 		int wasHalted = cpu->halted || op == 0x76;	/* (a HALT may sleep within its own step) */
-		core->step(core);
+		step1(core);
 		uint64_t nt = mTimingGlobalTime(&gb->timing);
 		uint64_t dt = nt - t;
 		t = nt;
@@ -1069,7 +1091,7 @@ int main(int argc, char** argv) {
 			uint8_t last[3] = { st->mode, st->value, st->index };
 			while (f && core->frameCounter(core) < end) {
 				uint16_t pc = gb->cpu->pc;
-				core->step(core);
+				step1(core);
 				if (st->mode != last[0] || st->value != last[1] || st->index != last[2]) {
 					last[0] = st->mode;
 					last[1] = st->value;
@@ -1100,7 +1122,7 @@ int main(int argc, char** argv) {
 				int addr = cpu->executionState == SM83_CORE_FETCH ? ioTarget(core, cpu, &v, lo, hi) : -1;
 				uint8_t ly = gb->memory.io[GB_REG_LY];
 				uint32_t fr = core->frameCounter(core);
-				core->step(core);
+				step1(core);
 				if (addr >= 0) {
 					fprintf(f, hi ? "%u %u %04x %04x %02x\n" : "%u %u %04x %02x %02x\n", fr, ly, pc, hi ? addr : addr & 0xFF, v);
 				}
@@ -1122,7 +1144,7 @@ int main(int argc, char** argv) {
 				if (cpu->executionState == SM83_CORE_FETCH && cpu->pc >= lo && cpu->pc <= hi) {
 					fprintf(f, "%u %u %04x %02x %04x %d\n", core->frameCounter(core), gb->memory.io[GB_REG_LY], cpu->pc, cpu->a, cpu->sp, (int) mTimingCurrentTime(&gb->timing));
 				}
-				core->step(core);
+				step1(core);
 			}
 			if (f) {
 				fclose(f);

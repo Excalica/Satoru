@@ -12,9 +12,10 @@ rotate loop that looks like a counter (the skip test must take it out: class X),
 must not be taken twice from the wait). The ROM is an MBC3 cartridge without a clock in its header and
 latches the clock every time round all the same. Also checked: the blocks replay the same from the saved machine, no share above 1, and a copy of the ROM without
 the Nintendo logo runs. A second ROM is a Sachen cartridge, whose mapper moves the addresses of $0100-$01ff on every
-read: its wait in that page must be found, with the bytes the CPU runs. Exit
+read: its wait in that page must be found, with the bytes the CPU runs. A third ROM takes every interrupt source out of IE
+and halts: the scan must go on through that HALT. Exit
 status 1 when a loop is not found or has another class or exit than it was written with."""
-import argparse, os, sys
+import argparse, os, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import idlescan
@@ -172,6 +173,17 @@ def build_sachen():
     rom = bytearray(seen)
     for a in range(0x100, 0x200):
         rom[moved(a)] = seen[a]
+    return bytes(rom)
+
+
+def build_sleeper():
+    """A ROM that waits three frames, takes every interrupt source out of IE (IE = $80) and halts: nothing ends that
+    HALT. Super Sonik II (Unl) does so in its fifth frame."""
+    rom = bytearray(0x8000)
+    rom[0x100:0x108] = bytes([0x00, 0xC3, 0x50, 0x01, 0xCE, 0xED, 0x66, 0x66])
+    code = bytes([0x31, 0xF0, 0xDF, 0x06, 0x03, 0xF0, 0x44, 0xFE, 0x90, 0x20, 0xFA, 0xF0, 0x44, 0xFE, 0x91, 0x20, 0xFA,
+                  0x05, 0x20, 0xF1, 0x3E, 0x80, 0xE0, 0xFF, 0xFB, 0x76, 0x00, 0x18, 0xFE])
+    rom[0x150:0x150 + len(code)] = code
     return bytes(rom)
 
 
@@ -339,11 +351,27 @@ def main():
         ok, what = False, str(e)
     bad += not ok
     print("%-4s a Sachen cartridge's loop in $0100-$01ff: %s" % ("ok" if ok else "FAIL", what))
+    # a HALT that nothing ends: the scan goes on through it (the core's own single step never comes back from it)
+    p4 = os.path.join(a.out, "idletest_sleeper.gb")
+    open(p4, "wb").write(build_sleeper())
+    rep4 = os.path.join(a.out, "idletest_sleeper.txt")
+    try:
+        out = subprocess.run([idlescan.GBREF, p4, "DMG"], input="idlescan 30\nframe\nidlereport %s\nquit\n" % rep4,
+                             capture_output=True, text=True, timeout=60).stdout.split()
+        tot4 = idlescan.parse(rep4)[0]
+        ok = out[:2] == ["ok", "30"] and tot4["halt"] > 0.8 * tot4["total"]
+        what = "30 frames, %.0f %% of them in HALT" % (100 * tot4["halt"] / tot4["total"])
+    except subprocess.TimeoutExpired:
+        ok, what = False, "gbref does not come back"
+    except Exception as e:
+        ok, what = False, str(e)
+    bad += not ok
+    print("%-4s a HALT that nothing ends: %s" % ("ok" if ok else "FAIL", what))
     idle = sum(d["share"] for d in res.values() if d["cls"] not in "MX")
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))
-    print("%d of %d as written" % (len(WANT) + 7 - bad, len(WANT) + 7))
+    print("%d of %d as written" % (len(WANT) + 8 - bad, len(WANT) + 8))
     sys.exit(1 if bad else 0)
 
 
