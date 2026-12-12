@@ -1593,7 +1593,8 @@ hack_nodelay:	@Shengui Diguo Zhi Emo Cheng (Unl): sums $0200-$3FFF at the start 
 	@of its own here, so hack_delay leaves the ROM alone. Three other games carry the same title
 	@(Castlevania EMO Demo, Pian Wai Zhang Huang Jin Tai Yang, Yong Zhe Dou E Long VIII): they
 	@have their loops elsewhere and keep the patch. Both ways go on as a game without an entry
-	@(hack_countwait), as before
+	@(hack_countwait), as before. hack_delayloops and hack_cntwait know the game by this handler and
+	@replace nothing either (a $FC over the jr nz at $0CEE gave tile rubbish for the title)
 	ldr_ r1,memmap_tbl+0
 	add r1,r1,#0x1300
 	ldrb r0,[r1,#0xB1]
@@ -2077,7 +2078,12 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 	@HRAM, 16 M-cycles each:  L: ld a,(nn) / inc a / ld (nn),a / ldh a,(m) / and a / jr z,L  (or a too)
 	@Shin Megami Tensei Trading Card - Card Summoner waits so for every frame, 48 % of its instructions,
 	@and runs at 83 % there; Power Rangers - Lightspeed Rescue 65 %. The ld a,(nn) becomes $E4
-	@(_E4_cntwait), which does the passes of the line at once
+	@(_E4_cntwait), which does the passes of the line at once. Not in a game that sums its bank 0
+	@(hack_nodelay)
+	ldr r0,[r10,#0xF4*4]
+	ldr r2,=_F4_nodelay
+	cmp r0,r2
+	beq 1b
 	adr r2,.L_cntwait_bytes
 	bl 3b
 	bne 1b
@@ -2418,6 +2424,10 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	@once. hack_delay's loops ($F4 at their head) are not met here: their dec bc is gone.
 	@Searched 4 bytes at a time for a $20, a $C2 or a $86. r4 = bank 0's copy, r6 = the word after the one
 	@looked at, r5 = end, r9 = the byte after the one looked at, r8 = bit 0: $FC is taken, bit 1: $EC, bit 2: $E3
+	ldr r0,[r10,#0xF4*4]		@a game that sums its bank 0 (hack_nodelay): nothing is replaced there
+	ldr r1,=_F4_nodelay
+	cmp r0,r1
+	beq hack_unsupported_game
 	ldr_ r4,memmap_tbl+0
 	add r5,r4,#0x4000
 	sub r5,r5,#4			@(up to 2 bytes behind the branch are read
