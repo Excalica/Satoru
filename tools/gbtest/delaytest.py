@@ -9,7 +9,8 @@ leave alone, three times round with the VBlank and timer interrupts on: dec r / 
 (both byte orders, with nops, and "ld a,b / or a"), jr +0 x 5 / dec r / jp nz, dec r / jp nz to itself, the
 loop below $0100 (rst $28), hack_delay's dec bc loop, hack_cntwait's wait that counts its passes in RAM until
 the VBlank routine sets a byte of HRAM (and the same with or a, which stays: one such loop a game), the
-same routines copied to HRAM and to RAM, a
+same routines copied to HRAM and to RAM, the usual sprite DMA routine in HRAM (its wait stays: FF46_W runs it at
+once), a
 dec r / jr nz with neither ld r,n nor ret, a loop that does work, and data that looks like a loop. After
 each loop it records AF, BC, DE, HL, the two interrupt counts, LY, DIV and TIMA.
 
@@ -37,7 +38,7 @@ def build():
     a.db(0x3E, 0x00, 0xEA, 0xF0, 0xC0, 0x3E, 0xC1, 0xEA, 0xF1, 0xC0)   # records from $c100 (pointer at $c0f0)
     a.db(0xAF, 0xE0, 0x06, 0x3E, 0x05, 0xE0, 0x07)         # TMA = 0, TAC = 5
     a.db(0x3E, 0x05, 0xE0, 0xFF, 0xAF, 0xE0, 0x0F, 0xFB)   # IE = VBlank, timer; IF = 0; ei
-    for src, dst in (("hsrc", 0xFF90), ("rsrc", 0xC800)):  # the routines for HRAM and RAM
+    for src, dst in (("hsrc", 0xFF90), ("dsrc", 0xFFA0), ("rsrc", 0xC800)):  # the routines for HRAM and RAM
         a.db(0x21); a.fix.append((len(a.b), src, "a")); a.db(0, 0)
         a.db(0x11, dst & 0xFF, dst >> 8, 0x06, 0x10)
         a.label("cp" + src); a.db(0x2A, 0x12, 0x13, 0x05); a.jr(0x20, "cp" + src)
@@ -83,6 +84,7 @@ def build():
         a.db(0xFA, 0xE0 + i, 0xC0, 0x3C, 0xEA, 0xE0 + i, 0xC0, 0xF0, 0x88, test); a.jr(0x28, n)
         a.db(0xFA, 0xE0 + i, 0xC0, 0x47); rec()
     a.db(0xCD, 0x90, 0xFF); rec()                                                           # the routine in HRAM
+    a.db(0x3E, 0xC1, 0xCD, 0xA0, 0xFF); rec()                                               # the sprite DMA routine in HRAM
     a.db(0x06, 0x30, 0xCD, 0x00, 0xC8); rec()                                               # and the one in RAM
     a.db(0xFA, 0xF3, 0xC0, 0x3D, 0xEA, 0xF3, 0xC0); a.jp(0xC2, "round")
     a.db(0x3E, 0xA5, 0xEA, 0xF2, 0xC0)                     # the end: [$c0f2] = $a5
@@ -90,6 +92,8 @@ def build():
     a.label("sub3"); a.db(0x0D); want[here()] = 0xFC; a.jr(0x20, "sub3"); a.db(0xC9)
     a.label("hsrc"); a.db(0x3E, 0x30); a.label("hl"); a.db(0x3D); want[here()] = 0xFC; a.jr(0x20, "hl"); a.db(0x00, 0xC9)
     a.label("rsrc"); a.db(0x18, 0x00, 0x18, 0x00, 0x05); want[here()] = 0xEC; a.jp(0xC2, "rsrc"); a.db(0xC9)
+    # ldh ($46),a / ld a,$28 / dec a / jr nz / ret: FF46_W runs this wait at once, its jr nz stays
+    a.label("dsrc"); a.db(0xE0, 0x46, 0x3E, 0x28); a.label("dl"); a.db(0x3D); a.jr(0x20, "dl"); a.db(0xC9)
     a.label("record")
     a.db(0xE5, 0xD5, 0xC5, 0xF5)                           # push hl, de, bc, af
     a.db(0xFA, 0xF0, 0xC0, 0x6F, 0xFA, 0xF1, 0xC0, 0x67)
