@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Self-test of the delay loop hacks (gamespecific.s hack_delayloops, hack_delay).
+
+    delaytest.py --emu satoru.gba --elf satoru.elf --out DIR [--base-emu OLD.gba --base-elf OLD.elf]
+
+A ROM made here runs every form of counted delay loop that Satoru takes in bank 0, and some it must
+leave alone, three times round with the VBlank and timer interrupts on: dec r / jr nz for every register
+(after ld r,n, with and without nops, and before ret), dec rr / ld a,r / or r / jr nz for the three pairs
+(both byte orders, with nops, and "ld a,b / or a"), jr +0 x 5 / dec r / jp nz, dec r / jp nz to itself, the
+loop below $0100 (rst $28), hack_delay's dec bc loop, the same routines copied to HRAM and to RAM, a
+dec r / jr nz with neither ld r,n nor ret, a loop that does work, and data that looks like a loop. After
+each loop it records AF, BC, DE, HL, the two interrupt counts, LY, DIV and TIMA.
+
+Checked: the jr nz / jp nz of exactly the expected loops became $FC / $EC in bank 0's copy (and $F4 at
+hack_delay's dec bc), nothing else in bank 0 changed, and the ROM ran to its end. With --base-emu (a build
+without the hacks, or any other build): every record is the same in both, i.e. the hacks change neither a
+register, a flag nor the time a loop takes; the busy cycles of both runs are printed. Exit status 1 on a
+failure."""
+import argparse, hashlib, os, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from harness import Harness, Satoru, symbols
+from idlescantest import Asm
+
+REC = 13
+
+
+def build():
+    """-> ROM, {address: byte expected in bank 0's copy}"""
+    a = Asm(0x150)
+    want = {}
+    here = lambda: a.org + len(a.b)
+    a.db(0xF3, 0x31, 0xF0, 0xDF)                           # di; ld sp,$dff0
+    a.db(0xAF, 0xEA, 0x00, 0xC0, 0xEA, 0x01, 0xC0)         # the interrupt counts [$c000], [$c001] = 0
+    a.db(0x3E, 0x00, 0xEA, 0xF0, 0xC0, 0x3E, 0xC1, 0xEA, 0xF1, 0xC0)   # records from $c100 (pointer at $c0f0)
+    a.db(0xAF, 0xE0, 0x06, 0x3E, 0x05, 0xE0, 0x07)         # TMA = 0, TAC = 5
+    a.db(0x3E, 0x05, 0xE0, 0xFF, 0xAF, 0xE0, 0x0F, 0xFB)   # IE = VBlank, timer; IF = 0; ei
+    for src, dst in (("hsrc", 0xFF90), ("rsrc", 0xC800)):  # the routines for HRAM and RAM
+        a.db(0x21); a.fix.append((len(a.b), src, "a")); a.db(0, 0)
+        a.db(0x11, dst & 0xFF, dst >> 8, 0x06, 0x10)
+        a.label("cp" + src); a.db(0x2A, 0x12, 0x13, 0x05); a.jr(0x20, "cp" + src)
+    a.db(0x3E, 0x03, 0xEA, 0xF3, 0xC0)                     # three times round
+    a.label("round")
+    k = [0]
+
+    def rec():
+        a.db(0xCD); a.fix.append((len(a.b), "record", "a")); a.db(0, 0)
+
+    def loop(body, patched=0xFC):
+        n = "t%d" % k[0]; k[0] += 1
+        a.label(n); a.db(*body)
+        if patched is not None:
+            want[here()] = patched
+        a.jr(0x20, n)
+
+    # ld r,n / [nop ...] dec r / jr nz for every register; the carry must stay as it was
+    for i, (ld, dec) in enumerate([(0x06, 0x05), (0x0E, 0x0D), (0x16, 0x15), (0x1E, 0x1D), (0x26, 0x25), (0x2E, 0x2D), (0x3E, 0x3D)]):
+        a.db(0x37 if i & 1 else 0xA7)                      # scf / and a
+        a.db(ld, [0xF0, 0x00, 0x81, 0x33, 0x10, 0x01, 0x02][i])
+        loop([0x00] * (i % 3) + [dec]); rec()
+    a.db(0x0E, 0x80, 0xCD); a.fix.append((len(a.b), "sub3", "a")); a.db(0, 0); rec()      # dec c / jr nz / ret
+    a.db(0x11, 0x00, 0x0C); loop([0, 0, 0, 0x1B, 0x7A, 0xB3]); rec()                        # nop x 3 / dec de / ld a,d / or e
+    a.db(0x01, 0x56, 0x04); loop([0x0B, 0x78, 0xB7]); rec()                                 # dec bc / ld a,b / or a
+    a.db(0x21, 0x21, 0x03); loop([0x2B, 0x7D, 0xB4]); rec()                                 # dec hl / ld a,l / or h
+    a.db(0x11, 0x01, 0x02); loop([0x00, 0x1B, 0x7B, 0xB2]); rec()                           # nop / dec de / ld a,e / or d
+    a.db(0x01, 0x00, 0x03); loop([0, 0, 0, 0, 0, 0x0B, 0x79, 0xB0]); rec()                  # nop x 5 / dec bc / ld a,c / or b
+    a.db(0x06, 0x40); a.label("chain"); a.db(*([0x18, 0x00] * 5), 0x05)                     # jr +0 x 5 / dec b / jp nz
+    want[here()] = 0xEC; a.jp(0xC2, "chain"); rec()
+    a.db(0x16, 0x00); a.label("self"); a.db(0x15); want[here()] = 0xEC; a.jp(0xC2, "self"); rec()   # dec d / jp nz to itself
+    a.db(0x01, 0x89, 0x07, 0xEF); rec()                                                     # rst $28
+    a.db(0x01, 0x34, 0x02); want[here()] = 0xF4; loop([0x0B, 0x78, 0xB1], None); rec()      # hack_delay's
+    a.db(0x3E, 0x55, 0x47); loop([0x05], None); a.db(0x00); rec()                           # no ld r,n, no ret: stays
+    a.db(0x06, 0x20, 0xAF); loop([0x3C, 0x05], None); rec()                                 # does work: stays
+    a.db(0xCD, 0x90, 0xFF); rec()                                                           # the routine in HRAM
+    a.db(0x06, 0x30, 0xCD, 0x00, 0xC8); rec()                                               # and the one in RAM
+    a.db(0xFA, 0xF3, 0xC0, 0x3D, 0xEA, 0xF3, 0xC0); a.jp(0xC2, "round")
+    a.db(0x3E, 0xA5, 0xEA, 0xF2, 0xC0)                     # the end: [$c0f2] = $a5
+    a.label("end"); a.db(0x76, 0x00); a.jr(0x18, "end")
+    a.label("sub3"); a.db(0x0D); want[here()] = 0xFC; a.jr(0x20, "sub3"); a.db(0xC9)
+    a.label("hsrc"); a.db(0x3E, 0x30); a.label("hl"); a.db(0x3D); want[here()] = 0xFC; a.jr(0x20, "hl"); a.db(0x00, 0xC9)
+    a.label("rsrc"); a.db(0x18, 0x00, 0x18, 0x00, 0x05); want[here()] = 0xEC; a.jp(0xC2, "rsrc"); a.db(0xC9)
+    a.label("record")
+    a.db(0xE5, 0xD5, 0xC5, 0xF5)                           # push hl, de, bc, af
+    a.db(0xFA, 0xF0, 0xC0, 0x6F, 0xFA, 0xF1, 0xC0, 0x67)
+    for _ in range(4):
+        a.db(0xD1, 0x73, 0x23, 0x72, 0x23)                 # pop de; ld [hl],e; inc hl; ld [hl],d; inc hl
+    a.db(0xFA, 0x00, 0xC0, 0x22, 0xFA, 0x01, 0xC0, 0x22, 0xF0, 0x44, 0x22, 0xF0, 0x04, 0x22, 0xF0, 0x05, 0x22)
+    a.db(0x7D, 0xEA, 0xF0, 0xC0, 0x7C, 0xEA, 0xF1, 0xC0, 0xC9)
+    a.label("vb"); a.db(0xF5, 0xFA, 0x00, 0xC0, 0x3C, 0xEA, 0x00, 0xC0, 0xF1, 0xD9)
+    a.label("tm"); a.db(0xF5, 0xFA, 0x01, 0xC0, 0x3C, 0xEA, 0x01, 0xC0, 0xF1, 0xD9)
+    code = a.link()
+    rom = bytearray(0x8000)
+    rom[0x28:0x2E] = bytes([0x0B, 0x78, 0xB1, 0x20, 0xFB, 0xC9])   # below $0100: not hack_delay's
+    want[0x2B] = 0xFC
+    rom[0x40:0x43] = bytes([0xC3, a.lab["vb"] & 0xFF, a.lab["vb"] >> 8])
+    rom[0x50:0x53] = bytes([0xC3, a.lab["tm"] & 0xFF, a.lab["tm"] >> 8])
+    rom[0x100:0x104] = bytes([0x00, 0xC3, 0x50, 0x01])
+    rom[0x104:0x134] = bytes.fromhex("ceed6666cc0d000b03730083000c000d0008111f8889000edccc6ee6ddddd999"
+                                     "bbbb67636e0eecccdddc999fbbb9333e")
+    rom[0x134:0x13D] = b"DELAYTEST"
+    rom[0x150:0x150 + len(code)] = code
+    assert 0x150 + len(code) < 0x400, len(code)
+    rom[0x1000:0x1004] = bytes([0x99, 0x3D, 0x20, 0xFD])   # data: dec a / jr nz without ld a,n or ret
+    rom[0x1010:0x1016] = bytes([0x99, 0x05, 0xC2, 0x10, 0x10, 0x99])   # data: dec b / jp nz to another place
+    return bytes(rom), want
+
+
+def run(emu, elf, rom_path, out):
+    data = open(emu, "rb").read() + open(rom_path, "rb").read()
+    p = os.path.join(out, hashlib.sha1(data).hexdigest()[:16] + ".gba")
+    open(p, "wb").write(data)
+    h = Harness(p)
+    try:
+        g = Satoru(h, symbols(elf))
+        g.boot()
+        h.stats()
+        for _ in range(2000):
+            if g.gb_read(0xC0F2, 1)[0] == 0xA5:
+                break
+            h.stepframes(1)
+        else:
+            return None
+        total, idle = h.stats()
+        return dict(ram=g.gb_read(0xC000, 0x800), bank0=g.gb_read(0x0000, 0x4000), busy=total - idle)
+    finally:
+        h.close()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--emu", required=True)
+    ap.add_argument("--elf", required=True)
+    ap.add_argument("--base-emu")
+    ap.add_argument("--base-elf")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    rom, want = build()
+    rp = os.path.join(a.out, "delaytest.gb")
+    open(rp, "wb").write(rom)
+    bad = 0
+    new = run(a.emu, a.elf, rp, a.out)
+    if new is None:
+        print("FAIL  the ROM did not run to its end")
+        return 1
+    n = (new["ram"][0xF0] | new["ram"][0xF1] << 8) - 0xC100
+    print("ok    the ROM ran to its end: %d records" % (n // REC))
+    got = {i: new["bank0"][i] for i in range(0x4000) if new["bank0"][i] != rom[i]}
+    if got == want:
+        print("ok    bank 0: %d branches of delay loops taken ($FC %d, $EC %d, $F4 %d), nothing else changed" %
+              (len(got), sum(v == 0xFC for v in got.values()), sum(v == 0xEC for v in got.values()),
+               sum(v == 0xF4 for v in got.values())))
+    else:
+        bad += 1
+        print("FAIL  bank 0: expected " + ", ".join("%04x:%02x" % kv for kv in sorted(want.items())))
+        print("      found    " + ", ".join("%04x:%02x" % kv for kv in sorted(got.items())))
+    if a.base_emu:
+        base = run(a.base_emu, a.base_elf or a.elf, rp, a.out)
+        if base is None:
+            print("FAIL  the ROM did not run to its end on the base build")
+            return 1
+        diff = [i for i in range(0, max(n, 1), REC) if base["ram"][0x100 + i:0x100 + i + REC] != new["ram"][0x100 + i:0x100 + i + REC]]
+        if diff or base["ram"][0xF0:0xF2] != new["ram"][0xF0:0xF2]:
+            bad += 1
+            print("FAIL  %d records differ from the base build (AF BC DE HL, VBlank and timer count, LY DIV TIMA):" % len(diff))
+            for i in diff[:12]:
+                print("      record %d: base %s  new %s" % (i // REC, base["ram"][0x100 + i:0x100 + i + REC].hex(),
+                                                            new["ram"][0x100 + i:0x100 + i + REC].hex()))
+        else:
+            print("ok    all %d records are the same as on the base build" % (n // REC))
+        print("      busy cycles: base %d, this build %d (%.1f %%)" % (base["busy"], new["busy"], 100.0 * new["busy"] / base["busy"]))
+    print("%d failed" % bad if bad else "all passed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
