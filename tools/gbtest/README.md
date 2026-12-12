@@ -148,6 +148,7 @@ Builds small ROMs that keep a counter in cart RAM (MBC2, and MBC5 with 32KB of R
 runs them across simulated power cycles (each harness run is one power-on; the GBA battery save is kept
 between runs), around Satoru's quick save / quick load hotkeys (R+Select / R+Start) and around opening
 and closing the menu, with 32KB of GBA SRAM (mGBA's usual) and 64KB (like most flash carts).
+Prints OK or FAIL for each case; exit status 1 on a failure.
 `gbaharness ROM.gba SAVE.sav [64]` keeps the save file; 64 makes it 64KB of SRAM.
 
 How Satoru keeps cart RAM (src/sram.c): saved states and every game's packed (LZO) cart RAM fill GBA

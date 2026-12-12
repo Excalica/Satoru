@@ -10,7 +10,7 @@ it was empty (0, or 15: new cart RAM reads $FF, as on most carts and in mGBA), a
 on each A press; every report puts the value in D and runs LD B,B.
 Each harness run is one power-on; the GBA battery save (.sav) is kept between runs.
 
-usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR
+usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR      (exit status 1 on a failure)
 """
 import argparse, os, sys
 
@@ -101,13 +101,22 @@ class Session:
             self.h.stepall()
         self.g = Satoru(self.h, symbols(elf))
         self.g.boot()
+        self.last = None
 
     def report(self, maxframes=600):
-        if not self.h.until(self.g.opcode_handler(0x40), maxframes, cond=(9, -1, 0x40)):
-            return None
-        d = (self.h.regs()[6] >> 24) & 0xFF
-        self.h.step(1)
-        return d
+        while True:
+            if not self.h.until(self.g.opcode_handler(0x40), maxframes, cond=(9, -1, 0x40)):
+                return None
+            r = self.h.regs()
+            now = self.h.cycles()
+            self.h.step(1)
+            # A GBA interrupt taken right at the handler's first instruction comes back to it: the same
+            # LD B,B (same PC, same cycles left in the line) within a fifth of a frame is not a second
+            # report (after a quick load it is one)
+            if self.last is None or (r[9], r[8]) != self.last[:2] or now - self.last[2] > 50000:
+                break
+        self.last = (r[9], r[8], now)
+        return (r[6] >> 24) & 0xFF
 
     def press(self, keys, hold=6, after=20):
         self.h.cmd("keys %x" % keys)
@@ -241,9 +250,13 @@ def main():
     ap.add_argument("--elf", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    bad = 0
     for name, r in run(a.emu, a.elf, a.out).items():
-        print("%-32s %s  %s" % (name, "OK  " if r.pop("ok") else "FAIL", r))
+        ok = r.pop("ok")
+        bad += not ok
+        print("%-32s %s  %s" % (name, "OK  " if ok else "FAIL", r))
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
