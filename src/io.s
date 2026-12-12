@@ -1788,7 +1788,8 @@ FF55_poll:	@HDMA moves on only at line starts (tick_hdma), so a loop polling for
 	movne r1,r1,lsl#8
 	ldrne r2,=0xFB300700
 	cmpne r1,r2
-	bxne lr
+	ldrne pc,=FF55_hblank		@(two more loops, in ROM: FF55_more. r2 tells it this is not HBlank)
+FF55_skip:
 	@a visible line before its HBlank: on to the HBlank (the next read moves the block)
 	tst cycles,#CYC_LCD_ENABLED
 	beq 6f
@@ -1813,6 +1814,8 @@ FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 =
 	@runs one block a line and waits for each: done a line late, the handler ended after the
 	@next line's mode 2 STAT interrupt was raised, which ran its status bar palette handler
 	@at the top (green sky, blue bricks)
+	cmp r2,#0x01000000		@(from FF55_poll, none of its loops: r2 = $FB300700, r1 = the three
+	bhs FF55_more			@bytes behind the read << 8)
 	add r1,r1,#1
 	ldr r2,=hdma_early
 	ldrb r2,[r2]
@@ -1836,6 +1839,23 @@ FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 =
 	ldr r1,=_dma_blocks_total
 	strb r0,[r1]
 	mov r0,#0xFF
+	bx lr
+FF55_more:	@FF55_poll's other loops, here in ROM (IWRAM is full): "rla / jr nc" back to the read
+	@(Alfred's Adventure), and the read by "bit 7,(hl) / jr z" back to it (Toki Tori: push hl /
+	@ld hl,$FF55 / bit 7,(hl) / jr z,-4 / pop hl / ret, 45 % of its time while its HBlank copies
+	@run). r0 = the value read, kept
+	ldr r2,=0xFB301700
+	cmp r1,r2
+	ldreq pc,=FF55_skip
+	mov r1,r1,lsl#8			@jr z,-4
+	mov r1,r1,lsr#16
+	ldr r2,=0xFC28
+	cmp r1,r2
+	ldreqb r1,[gb_pc,#-2]		@behind bit 7,(hl)
+	cmpeq r1,#0xCB
+	ldreqb r1,[gb_pc,#-1]
+	cmpeq r1,#0x7E
+	ldreq pc,=FF55_skip
 	bx lr
 	.ltorg
 
