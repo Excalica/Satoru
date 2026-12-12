@@ -76,6 +76,8 @@ Set up once with `tools/gbtest/build.sh` and `fetch_roms.sh`. Runs are determini
   or to the cycle cost of an instruction they contain.
 - Runs of BG palette writes done at once (`_02h`, `_12h`, `_E2h` in lcd.s, `hack_palruns`): `palruntest.py --emu satoru.gba
   --elf satoru.elf --out DIR [--base-emu OLD.gba --base-elf OLD.elf]` after a change to them or to `FF69_W_write`.
+- Loops that poll HDMA5 (`FF55_R`, `FF55_poll`, `FF55_more` in io.s): `hdmatest.py --emu satoru.gba --elf satoru.elf
+  --out DIR [--base-emu OLD.gba --base-elf OLD.elf]` after a change to them.
 - The game list's names (`romnames`, `menuname` in main.c; the table Satoru-Multi-Patcher writes in front of the
   first ROM): `namestest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out DIR [--patcher BINARY]`
   after a change to them, to `textstart`, `findrom` or the ROM menu.

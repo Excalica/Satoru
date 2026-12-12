@@ -287,6 +287,18 @@ out for both); with `--base-emu` the passes of their main loop and the palette a
 it after any change to them, to `FF69_W_write`'s rules for a write, or to the cost of ld a,(hl+),
 ld (bc),a, ld (de),a or ld (c),a. Exit status 1 on a failure.
 
+## HDMA5 polling
+
+    python3 tools/gbtest/hdmatest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/hdma \
+        [--base-emu old.gba --base-elf old.elf]
+
+Checks the reads of HDMA5 while an HBlank DMA runs (`FF55_R`, `FF55_poll`, `FF55_more` in io.s) with a CGB
+ROM made on the spot: four HBlank DMAs a frame, waited for by a loop the emulator does not know (Caesars
+Palace II's ldh a,($55) / inc a / ret z / jr; it must cost no more than the read itself), by one it knows
+(bit 7,a / jr z, which ends the line), and one stopped with res 7,(hl). It sums LY and DIV after each wait.
+With `--base-emu` the sums, the frames taken and the VRAM written must be the same as on the other build; the
+busy cycles of both are printed. Run it after any change to those routines. Exit status 1 on a failure.
+
 ## Idle loops
 
 Which loops a game waits in, found on the reference core (gbref `idlescan`: every instruction looked at),
