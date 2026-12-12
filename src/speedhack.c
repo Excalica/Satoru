@@ -1210,6 +1210,27 @@ int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 			if (change) put_slots(q);
 			return next;
 		}
+		//only a delay loop met (find_delay), and the first hack is a wait loop's: that one stays, for
+		//the frames after the delay, and the delay loop gets the second hack if that is free or a
+		//delay loop's, and its branch does not clash. (Dai-2-Ji Super Robot Taisen G waits some frames
+		//in "ld de,$09C4 / dec de / ld a,d / or e / jr nz" of its bank; that loop took the place of its
+		//wait loop, which then ran unhacked until it was met again: +3.6 % in such scenes)
+		if (q->slot[0].start != NULL && delay_form(q->slot[0].hack[1]) == NULL &&
+			(!have[0] || delay_form(l[0].hack[1]) != NULL) && (!have[1] || delay_form(l[1].hack[1]) != NULL))
+		{
+			k = have[1] ? 1 : 0;
+			if (l[k].start != q->slot[1].start && !clash(&q->slot[0], &l[k]) &&
+				(q->slot[1].start == NULL || delay_form(q->slot[1].hack[1]) != NULL))
+			{
+				q->slot[1] = l[k];
+				q->pat &= 0x11;
+				q->idle2 = 0;
+				q->ever2 = 0;
+				change = 1;
+			}
+			if (change) put_slots(q);
+			return next;
+		}
 		for (k = 0; k < 2; k++)
 		{
 			wstart[k] = q->slot[k].start;
@@ -1229,6 +1250,17 @@ int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 		else
 		{
 			q->slot[0] = l[0];
+		}
+		//a delay loop does not go into a duel with a wait loop (below): it would win it while the
+		//game is in the delay, and the wait loop would be rejected for 255 calls
+		if (q->slot[1].start != NULL && clash(&q->slot[0], &q->slot[1]))
+		{
+			if (delay_form(q->slot[1].hack[1]) != NULL) q->slot[1].start = NULL;
+			else if (delay_form(q->slot[0].hack[1]) != NULL)
+			{
+				q->slot[0] = q->slot[1];
+				q->slot[1].start = NULL;
+			}
 		}
 		//a loop that had a hack keeps what is known of its pattern; the same loop at another
 		//place: its pattern counts
@@ -1279,6 +1311,8 @@ int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 			if (l[k].start == q->slot[0].start || l[k].start == q->slot[1].start) continue;
 			if (is_jump(l[k].hack[1]) || (l[k].hack[0] != NULL && is_jump(l[k].hack[0]))) continue;
 			if (q->slot[1].start != NULL && q->idle2 < 2) continue;
+			//(no duel for a delay loop, see above)
+			if (delay_form(l[k].hack[1]) != NULL && q->slot[0].start != NULL && clash(&q->slot[0], &l[k])) continue;
 			q->slot[1] = l[k];
 			q->pat &= 0x11;
 			q->idle2 = 0;
