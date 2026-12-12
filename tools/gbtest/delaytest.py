@@ -13,8 +13,10 @@ without an end that adds a constant to a byte of RAM (the VBlank routine takes t
 that counts a byte up (inc (hl) / jr, HL in RAM and in HRAM), the
 same routines copied to HRAM and to RAM, the usual sprite DMA routine in HRAM (its wait stays: FF46_W runs it at
 once), a
-dec r / jr nz with neither ld r,n nor ret, a loop that does work, and data that looks like a loop. After
-each loop it records AF, BC, DE, HL, the two interrupt counts, LY, DIV and TIMA.
+dec r / jr nz with neither ld r,n nor ret, a loop that does work, and data that looks like a loop; then,
+at $4000 (the other ROM bank, whose code cannot be changed), long dec rr / ld a,r / or r / jr nz loops,
+which quickhackfinder takes when it meets them. After each loop it records AF, BC, DE, HL, the two
+interrupt counts, LY, DIV and TIMA.
 
 Checked: the jr nz / jp nz of exactly the expected loops became $FC / $EC in bank 0's copy (and $F4 at
 hack_delay's dec bc, $E4, $E3 and $DB at the other loops), nothing else in bank 0 changed, and the ROM ran to its end. The same ROM with the title
@@ -126,6 +128,7 @@ def build(nodelay=False, stray=0xFC):
     a.db(0x3E, 0xC1, 0xCD, 0xA0, 0xFF); rec()                                               # the sprite DMA routine in HRAM
     a.db(0x06, 0x30, 0xCD, 0x00, 0xC8); rec()                                               # and the one in RAM
     a.db(0xFA, 0xF3, 0xC0, 0x3D, 0xEA, 0xF3, 0xC0); a.jp(0xC2, "round")
+    a.db(0xCD, 0x00, 0x40)                                 # the loops in the other ROM bank, below
     a.db(0x3E, 0xA5, 0xEA, 0xF2, 0xC0)                     # the end: [$c0f2] = $a5
     # then an opcode of the hacks where no loop is, Z clear: it must hang as an instruction that is none does,
     # and [$c0f5] stays 0
@@ -170,6 +173,25 @@ def build(nodelay=False, stray=0xFC):
     assert 0x150 + len(code) < 0x800, len(code)
     rom[0x1000:0x1004] = bytes([0x99, 0x3D, 0x20, 0xFD])   # data: dec a / jr nz without ld a,n or ret
     rom[0x1010:0x1016] = bytes([0x99, 0x05, 0xC2, 0x10, 0x10, 0x99])   # data: dec b / jp nz to another place
+    # $4000, the ROM's second half: delay loops that count a pair down, which quickhackfinder takes where it
+    # meets them (speedhack.c find_delay): long ones, so that it does; one that does work stays
+    b = Asm(0x4000)
+    k2 = [0]
+
+    def loop2(load, body):
+        b.db(*load); n = "b%d" % k2[0]; k2[0] += 1
+        b.label(n); b.db(*body); b.jr(0x20, n)
+        b.db(0xCD, a.lab["record"] & 0xFF, a.lab["record"] >> 8)
+
+    loop2([0x37, 0x11, 0x00, 0x60], [0, 0, 0, 0x1B, 0x7A, 0xB3])           # scf; nop x 3 / dec de / ld a,d / or e
+    loop2([0xA7, 0x01, 0x34, 0x52], [0x0B, 0x78, 0xB1])                    # and a; dec bc / ld a,b / or c
+    loop2([0x21, 0x21, 0x43], [0x2B, 0x7D, 0xB4])                          # dec hl / ld a,l / or h
+    loop2([0x01, 0x00, 0x30], [0, 0, 0, 0, 0, 0x0B, 0x79, 0xB0])           # nop x 5 / dec bc / ld a,c / or b
+    loop2([0x11, 0x55, 0x66], [0x00, 0x1B, 0x7A, 0xB7])                    # nop / dec de / ld a,d / or a
+    loop2([0x06, 0x00, 0x11, 0x00, 0x20], [0x04, 0x1B, 0x7A, 0xB3])        # inc b in it: stays
+    b.db(0xC9)
+    code2 = b.link()
+    rom[0x4000:0x4000 + len(code2)] = code2
     if nodelay:
         rom[0x134:0x143] = b"EMO  -by WS    "
         rom[0x13B1] = rom[0x13B9] = 0x0B
@@ -184,17 +206,22 @@ def run(emu, elf, rom_path, out):
     h = Harness(p)
     try:
         g = Satoru(h, symbols(elf))
+        s = g.s
         g.boot()
         h.stats()
-        for _ in range(2000):
+        found = None if "speedhack_b_words" not in s else False
+        for _ in range(4000):
             if g.gb_read(0xC0F2, 1)[0] == 0xA5:
                 break
             h.stepframes(1)
+            if found is False and (h.u32(s["speedhack_b1"]) == h.u32(s["speedhack_b_words"] + 8) or
+                                   h.u32(s["speedhack_b2"]) == h.u32(s["speedhack_b_words"] + 12)):
+                found = True        # quickhackfinder has a delay loop of the other bank (its instruction is in)
         else:
             return None
         total, idle = h.stats()
         h.frames(30)
-        return dict(ram=g.gb_read(0xC000, 0x800), bank0=g.gb_read(0x0000, 0x4000), busy=total - idle)
+        return dict(ram=g.gb_read(0xC000, 0x800), bank0=g.gb_read(0x0000, 0x4000), busy=total - idle, found=found)
     finally:
         h.close()
 
@@ -228,6 +255,12 @@ def main():
         bad += 1
         print("FAIL  bank 0: expected " + ", ".join("%04x:%02x" % kv for kv in sorted(want.items())))
         print("      found    " + ", ".join("%04x:%02x" % kv for kv in sorted(got.items())))
+    if new["found"] is not None:
+        if new["found"]:
+            print("ok    quickhackfinder took a delay loop in the other ROM bank")
+        else:
+            bad += 1
+            print("FAIL  quickhackfinder took no delay loop in the other ROM bank")
     for op in (0xFC, 0xEC):
         r = new
         if op != 0xFC:

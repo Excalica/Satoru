@@ -70,7 +70,8 @@ Set up once with `tools/gbtest/build.sh` and `fetch_roms.sh`. Runs are determini
 - Menu and screen modes: `uitest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out DIR`
   (seconds; exit status 1 on a failure). Run it after any change to ui.c, to entering or leaving full
   screen, to the sprite or window registers in lcd.s, or to the VRAM layout.
-- Loop hacks that do a line's passes at once (`hack_delayloops`, `hack_delay`, `hack_cntwait`, `hack_incloop`): `delaytest.py
+- Loop hacks that do a line's passes at once (`hack_delayloops`, `hack_delay`, `hack_cntwait`, `hack_incloop`, and
+  quickhackfinder's delay loops in other banks, `find_delay`): `delaytest.py
   --emu satoru.gba --elf satoru.elf --out DIR [--base-emu OLD.gba --base-elf OLD.elf]` after a change to them
   or to the cycle cost of an instruction they contain.
 - Runs of BG palette writes done at once (`_02h`, `_12h`, `_E2h` in lcd.s, `hack_palruns`): `palruntest.py --emu satoru.gba
