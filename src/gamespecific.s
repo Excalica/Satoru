@@ -2413,6 +2413,8 @@ _F4_delay:	@the dec bc at the head of "L: dec bc / ld a,b / or c / jr nz,L" (hac
 hack_delayloops:	@every game (from hack_mul16, when its pass is through): the loops in bank 0 that only count a
 	@register down to pass time,
 	@  L: [nop ...] dec r / jr nz,L		after "ld r,n" or before "ret" (so that data is not taken for one)
+	@Where the count is loaded right in front of the loop and is small (fewer than 24 passes, 16 with dec
+	@rr), the loop stays: the handlers run in ROM and take as long as some 12 to 20 passes.
 	@  L: [nop ...] dec rr / ld a,r / or r / jr nz,L	(or "ld a,high / or a": the high byte alone)
 	@  L: [jr +0 ...] dec r / jp nz,L
 	@and the loop without an end "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (its jr becomes $E3,
@@ -2500,7 +2502,14 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	ldrneb r2,[r3,#2]
 	cmpne r2,#0xC9
 	bne 1b
-	@not the sprite DMA wait "write to $FF46 / ld a,n / dec a / jr nz,-3 / ret": FF46_W runs it at once
+	ldrb r2,[lr,#-2]		@a count known from the ld r,n: fewer than 24 passes are done sooner
+	cmp r2,r12			@as they are (_FC_delay takes as long as some 20 of them)
+	bne 15f
+	ldrb r2,[lr,#-1]
+	sub r2,r2,#1
+	cmp r2,#23
+	blo 1b
+15:	@not the sprite DMA wait "write to $FF46 / ld a,n / dec a / jr nz,-3 / ret": FF46_W runs it at once
 	@(FF46_dma_wait) wherever the game has copied it, and its template stays as the cartridge has it
 	cmp r1,#0x3D
 	cmpeq r0,#3
@@ -2546,7 +2555,20 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	cmp r1,#0xB7			@or with a: after the high byte only
 	cmpeq r12,#0
 	bne 1b
-6:	sub r2,r3,#3
+6:	ldrb r2,[r3,#-3]		@a count known from ld rr,nn in front of the loop: fewer than 16 passes stay
+	sub r2,r2,#0x0A
+	ldrb r12,[lr,#-3]
+	cmp r2,r12
+	bne 16f
+	ldrb r2,[lr,#-2]
+	ldrb r12,[lr,#-1]
+	orr r2,r2,r12,lsl#8
+	cmp r1,#0xB7			@(the high byte alone is tested: $FF passes less)
+	subeq r2,r2,#0xFF
+	sub r2,r2,#1
+	cmp r2,#15
+	blo 1b
+16:	sub r2,r3,#3
 4:	cmp lr,r2			@nothing but nops in front of the dec
 	bhs 7f
 	ldrb r12,[lr],#1
@@ -2580,7 +2602,15 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	cmp r1,#0x35
 	beq 1b
 	sub lr,r3,r0
-	sub r2,r3,#1
+	ldrb r2,[lr,#-2]		@a count known from ld r,n in front of the loop: fewer than 24 passes stay
+	add r12,r1,#1
+	cmp r2,r12
+	bne 17f
+	ldrb r2,[lr,#-1]
+	sub r2,r2,#1
+	cmp r2,#23
+	blo 1b
+17:	sub r2,r3,#1
 8:	cmp lr,r2			@nothing but jr +0 in front of the dec
 	bhs 9f
 	ldrb r12,[lr],#1
