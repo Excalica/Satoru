@@ -286,6 +286,7 @@ void speedhack_reset(void);
 void speedhack_unhook(void);
 void install_speedhack(const u8 *speedhack_pc, int flags);	//1: a jump, 2: with the loop's pattern
 void speedhack_swap(void);
+void speedhack_range(u32 n);	//jr nz with an offset from -n to -1 goes to speedhack_check (a pair's two loops)
 
 #endif
 

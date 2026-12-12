@@ -73,6 +73,7 @@
 	global_func install_speedhack
 	global_func speedhack_reset
 	global_func speedhack_unhook
+	global_func speedhack_range
 	global_func speedhack_swap
 	.global _speedhack_pc
 	.global _quickhackused
@@ -2826,8 +2827,19 @@ speedhack_unhook:	@the opcode handlers as they are without hacks. r0-r3 = ?
 	str r0,[r10,#0xD2 * 4]
 	ldr r0,=_DA
 	str r0,[r10,#0xDA * 4]
+	ldr r2,=_20x_modify		@(speedhack_range: "bleq speedhack_check" again)
+	mov r0,#0x0B
+	strb r0,[r2,#7]
 	mov r10,r3
 	bx lr
+speedhack_range:	@(from C) _20x takes every jr nz with an offset from -r0 to -1 to speedhack_check: the
+	@two loops of a pair (speedhack.c put_slots), a wait loop and a delay loop. "cmn r0,#n / blhs"
+	ldr r2,=_20x_modify
+	strb r0,[r2]
+	mov r0,#0x2B
+	strb r0,[r2,#7]
+	bx lr
+	.ltorg
 speedhack_modify_values:
 	bx lr
 	nop
