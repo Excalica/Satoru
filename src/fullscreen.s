@@ -2796,6 +2796,12 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r1,[r0,#0xC1*4]		@palettes: their runs go on after fs_ff69's first write, d1h_fs)
 	ldr r1,=_36
 	str r1,[r0,#0x36*4]
+	ldr r1,=_02
+	str r1,[r0,#0x02*4]
+	ldr r1,=_12
+	str r1,[r0,#0x12*4]
+	ldr r1,=_E2
+	str r1,[r0,#0xE2*4]
 	ldr r0,=objl_learning		@their state's EWRAM holds the back buffer: no learning of
 	ldr r1,=OBJL_LEARN_OFF		@per-line sprites, no recording of per-line CGB palettes
 	str r1,[r0]			@(FF69 straight to FF69_W_write; DMG: FF47_W_ skips

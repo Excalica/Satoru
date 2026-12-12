@@ -807,6 +807,12 @@ game_specific_hacks_reset:
 	str r0,[r10,#0xC1*4]
 	ldr r0,=_36
 	str r0,[r10,#0x36*4]
+	ldr r0,=_02			@nor _02h, _12h, _E2h
+	str r0,[r10,#0x02*4]
+	ldr r0,=_12
+	str r0,[r10,#0x12*4]
+	ldr r0,=_E2
+	str r0,[r10,#0xE2*4]
 	ldr r1,=d1h_from		@and no run of palette pairs known or seen
 	mov r0,#0
 	mov r2,#16
@@ -2128,8 +2134,8 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 hack_done:
 	b hack_mul16
 hack_unsupported_game:
-	ldmfd sp!,{r3-r9,r11,lr}
-	bx lr
+	b hack_palruns			@(at the end of this file)
+	nop
 	.ltorg
 _EB_addwait:	@ld a,(nn) at the head of "ld a,(nn) / add a,n / ld (nn),a / ldh a,(m) / cp k / jr c,-14"
 	@(hack_addwait). While (m) < k nothing but the line's end can end the loop, so the passes
@@ -3022,5 +3028,89 @@ _ED_mul16:	@the sla e at the head of "L: sla e / rl d / jr nc,+1 / add hl,bc / a
 	orr gb_de,gb_de,r0,lsr#8
 	add gb_pc,gb_pc,#1
 	fetch 8
+	.ltorg
+hack_palruns:	@every game, last: does bank 0 have a run of 12 or more "ld a,(hl+) / ld (bc),a" right behind
+	@"ld bc,$FF69", of "ld a,(hl+) / ld (de),a" right behind "ld de,$FF69", or of "ld a,(hl+) /
+	@ld (c),a" right behind a wait on STAT: a line's colours (Mary-Kate & Ashley - Crush Course, Bear
+	@in the Big Blue House, Puzzle Bobble Millennium)? Such games get lcd.s' _02h, _12h or _E2h
+	@while their BG palettes change mid-frame (pr_flags, d1h_put); the others keep the plain
+	@instructions, which they may run often (Pokemon Crystal has such a run of ld (c),a too, for
+	@its VBlank, and 150 other ld (c),a a frame: +2.8 % in its intro with _E2h). A run of 24 bytes
+	@holds one of every four words of bank 0: r4 = its copy, read 16 bytes at a time, r8 = pr_flags
+	ldr_ r4,memmap_tbl+0
+	add r5,r4,#0x4000
+	mov r8,#0
+	ldr r6,=0xE22AE22A
+	ldr r7,=0x122A122A
+	mov r9,r6,ror#8
+	mov r11,r7,ror#8
+10:	ldr r3,=0x022A022A
+	mov lr,r3,ror#8
+	b 1f
+0:	ldr r0,[r4],#16
+	cmp r0,r6
+	cmpne r0,r9
+	beq 2f
+	cmp r0,r7
+	cmpne r0,r11
+	beq 3f
+	cmp r0,r3
+	cmpne r0,lr
+	beq 4f
+1:	cmp r4,r5
+	blo 0b
+	strb_ r8,pr_flags
+	ldmfd sp!,{r3-r9,r11,lr}
+	bx lr
+2:	mov r12,#2			@ld (c),a
+	b 5f
+3:	mov r12,#1			@ld (de),a
+	b 5f
+4:	mov r12,#4			@ld (bc),a
+5:	sub r1,r4,#16
+	ldrb r2,[r1]
+	cmp r2,#0x2A
+	addne r1,r1,#1			@r1 = a unit of the run, r2 = its second byte
+	ldrb r2,[r1,#1]
+6:	ldrb r0,[r1,#-2]		@back to its first unit
+	cmp r0,#0x2A
+	ldreqb r0,[r1,#-1]
+	cmpeq r0,r2
+	subeq r1,r1,#2
+	beq 6b
+	mov r0,r1
+	mov lr,#12			@12 units
+7:	ldrb r3,[r0],#1
+	cmp r3,#0x2A
+	ldreqb r3,[r0],#1
+	cmpeq r3,r2
+	bne 10b
+	subs lr,lr,#1
+	bne 7b
+	cmp r12,#2
+	beq 9f
+	ldrb r0,[r1,#-3]		@ld de,$FF69 or ld bc,$FF69 in front
+	cmp r12,#1
+	moveq r3,#0x11
+	movne r3,#0x01
+	cmp r0,r3
+	ldreqb r0,[r1,#-2]
+	cmpeq r0,#0x69
+	ldreqb r0,[r1,#-1]
+	cmpeq r0,#0xFF
+	bne 10b
+8:	orr r8,r8,r12
+	b 10b
+9:	ldrb r0,[r1,#-5]		@a wait on STAT in front: ldh a,($41) / and r / jr nz,
+	cmp r0,#0xF0
+	ldreqb r0,[r1,#-4]
+	cmpeq r0,#0x41
+	beq 8b
+	ldrb r0,[r1,#-6]		@or and n
+	cmp r0,#0xF0
+	ldreqb r0,[r1,#-5]
+	cmpeq r0,#0x41
+	beq 8b
+	b 10b
 	.ltorg
 

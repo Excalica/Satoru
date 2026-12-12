@@ -6053,6 +6053,31 @@ FF47_W_:
 	bne 0f
 1:	ldr r2,=_36h
 0:	str r2,[globalptr,#0x36*4]
+	cmp r1,#0			@LD (BC),A, LD (DE),A, LD (C),A: _02h, _12h, _E2h likewise, each
+	ldrb_ \ptr,pr_flags		@in the games that have a run of them (pr_flags), while one
+	moveq \ptr,#0			@was done at once in the last two frames here; else in 3 frames
+	cmp \ptr,#0			@of 256 and every 8th (pr_age): the check costs every other
+	beq 2f				@LD (C),A (3D Pocket Pool, whose run is for another screen:
+	ldrb_ r2,pr_age			@+0.2 % with _E2h in every frame)
+	add r2,r2,#1
+	strb_ r2,pr_age
+	and r2,r2,#0xFF
+	cmp r2,#3
+	blo 2f
+	tst r2,#7
+	movne \ptr,#0
+2:	tst \ptr,#4
+	ldr r2,=_02
+	ldrne r2,=_02h
+	str r2,[globalptr,#0x02*4]
+	tst \ptr,#1
+	ldr r2,=_12
+	ldrne r2,=_12h
+	str r2,[globalptr,#0x12*4]
+	tst \ptr,#2
+	ldr r2,=_E2
+	ldrne r2,=_E2h
+	str r2,[globalptr,#0xE2*4]
 	.endm
 @----------------------------------------------------------------------------
  BGP_CUR	= 0		@BGP as of the last recorded write
@@ -6089,6 +6114,9 @@ FF47_W_:
 
 bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM where this
 	@state lives: per-line palettes off. r0-r2=?
+	mov r0,#0			@no run of palette writes known (_02h)
+	str_ r0,pr_from
+	str_ r0,pr_to
 	mov r0,#REG_BASE
 	ldrb r1,[r0,#REG_IE]
 	bic r1,r1,#2
@@ -7983,6 +8011,164 @@ d1h_miss_:	@gb_pc: after a pop de or pop bc, HL = BCPD: in none of the runs know
 d1h_unit1: .byte 6,1, 0xC1,0xD1,0x71,0x70,0x73,0x72
 d1h_unit2: .byte 3,2, 0xC1,0x71,0x70, 0,0,0
 d1h_unit3: .byte 6,3, 0xD1,0xC1,0x73,0x72,0x71,0x70
+	.align 2
+@----------------------------------------------------------------------------
+_02h:	@LD (BC),A (and _12h, _E2h below: LD (DE),A, LD (C),A) while the BG palettes change mid-frame
+	@(d1h_put), in the games that have such a run in bank 0 (gamespecific.s hack_palruns). They
+	@write a line's colours as a run of
+	@  ld a,(hl+) / ld (bc),a	BC = $FF69	Mary-Kate & Ashley - Crush Course: 24 a line in its
+	@					HBlank routine, 55 % of all work
+	@  ld a,(hl+) / ld (de),a	DE = $FF69	Jim Henson's Bear in the Big Blue House
+	@  ld a,(hl+) / ld (c),a	C = $69		Puzzle Bobble Millennium, Taxi 2
+	@some 90 cycles a byte through the two instructions and FF69_W. The write itself goes the usual
+	@way (a line's first: cgbp_newline, fs_ff69). The units behind it whose writes FF69_W_write would
+	@store as well (as _D1h: HBlank, on through the next line's first 3/16 where no interrupt can
+	@come between, or that part of a line; a split line before its HBlank; in VBlank or with the
+	@LCD off up to the next HBlank) are done at once: their bytes go from (HL) straight to
+	@gbc_palette, A is the last one, 16 cycles each. Likewise those it would ignore (mode 3): only
+	@BCPS, HL and A move on. BCPS without auto-increment: the last byte is the one left
+@----------------------------------------------------------------------------
+	ldrb r0,[gb_pc]			@a unit follows: ld a,(hl+) and this instruction again
+	cmp r0,#0x2A
+	ldrne pc,=_02
+	ldrb r0,[gb_pc,#1]
+	cmp r0,#0x02
+	eoreq r0,gb_bc,#0xFF000000
+	cmpeq r0,#0x00690000		@and BC = BCPD
+	ldrne pc,=_02
+	b pr_in
+_12h:	ldrb r0,[gb_pc]
+	cmp r0,#0x2A
+	ldrne pc,=_12
+	ldrb r0,[gb_pc,#1]
+	cmp r0,#0x12
+	eoreq r0,gb_de,#0xFF000000
+	cmpeq r0,#0x00690000		@DE = BCPD
+	ldrne pc,=_12
+	b pr_in
+_E2h:	ldrb r0,[gb_pc]
+	cmp r0,#0x2A
+	ldrne pc,=_E2
+	ldrb r0,[gb_pc,#1]
+	cmp r0,#0xE2
+	andeq r0,gb_bc,#0x00FF0000
+	cmpeq r0,#0x00690000		@C = BCPD
+	ldrne pc,=_E2
+pr_in:	mov r0,gb_a,lsr#24		@this write
+	ldr r2,=io_write_tbl+0x69*4
+	mov lr,pc
+	ldr pc,[r2]
+	ldrb_ r1,BCPS_index
+	@r12: cycles left, from this write on, in the part of the line it is in (FF69_W_write's)
+	ldr_ r2,scanline_oam_position
+	cmp r2,#0
+	moveq r12,cycles		@a split line before its HBlank: all stored
+	beq 1f
+	cmp cycles,r2
+	ldr_ r0,cyclesperscanline
+	blt 4f
+	tst cycles,#CYC_LCD_ENABLED	@(the LCD off: stored)
+	beq 6f
+	sub r12,cycles,r0		@a line's first 3/16: stored
+	add r12,r12,r0,lsr#3
+	adds r12,r12,r0,lsr#4
+	bpl 1f
+	ldr r0,=lcdstat
+	ldrb r0,[r0]
+	tst r0,#0x01			@then up to HBlank: mode 3, ignored, BCPS counts on (bit 8 of
+	orreq r1,r1,#0x100		@r1); VBlank: stored
+6:	sub r12,cycles,r2		@(the writes in HBlank are for the next line: its first one
+	b 1f				@goes the usual way again)
+4:	mov r12,cycles			@HBlank: stored, to the end of the line
+	ldrb_ r2,scanline
+	cmp r2,#143			@(not into line 144, where the frame's table is closed)
+	bhs 1f
+	tst cycles,#CYC_IE		@no interrupt can be taken: on through the next line's first
+	ldrneb_ lr,gb_ie		@3/16, the line's end is taken behind the run
+	tstne lr,#0x1F
+	addeq r12,r12,r0,lsr#3
+	addeq r12,r12,r0,lsr#4
+1:	movs r12,r12,asr#8		@a unit's write comes 16 cycles after the one before
+	ble 9f
+	ldr r2,=io_write_tbl+0x69*4	@FF69's handler lets the rest of a line's writes through to
+	ldr r2,[r2]			@FF69_W_write (not fs_ff69b: it looks at every write)
+	ldr lr,=FF69_W_write
+	cmp r2,lr
+	ldrne lr,=FF69_W
+	cmpne r2,lr
+	ldrne lr,=fs_ff69
+	cmpne r2,lr
+	bne 9f
+	ldr_ r0,pr_from			@the run this write is in: pr_from to pr_to
+	ldr_ lr,pr_to
+	cmp gb_pc,r0
+	cmphs lr,gb_pc
+	blo 5f				@another one: counted
+3:	sub r0,lr,gb_pc
+	mov r0,r0,lsr#1			@units left in it
+	cmp r12,r0
+	movhi r12,r0
+	mov lr,gb_hl,lsl#4		@and up to the end of HL's 4 KB (its memory is looked up
+	rsb lr,lr,#0			@again there)
+	movs lr,lr,lsr#20
+	cmpne r12,lr
+	movhi r12,lr
+	mov r0,gb_hl,lsr#28		@from ROM or work RAM
+	cmp r0,#8
+	subhs r0,r0,#0x0C
+	cmphs r0,#2
+	bhs 9f
+	and r2,r1,#0x3F
+	tst r1,#0x80			@BCPS counts: up to the last colour (it wraps there)
+	rsbne lr,r2,#64
+	cmpne r12,lr
+	movhi r12,lr
+	cmp r12,#0
+	beq 9f
+	mov r0,#0			@(a run done at once: d1h_put keeps the handlers in)
+	strb_ r0,pr_age
+	ldr r0,=gbc_palette
+	add r0,r0,r2
+	tst r1,#0x80
+	addne r2,r1,r12
+	bicne r2,r2,#0x40
+	strneb_ r2,BCPS_index
+	and r2,gb_hl,#0xF0000000
+	adr_ lr,memmap_tbl
+	ldr r2,[lr,r2,lsr#26]
+	add lr,r2,gb_hl,lsr#16		@the bytes
+	add gb_hl,gb_hl,r12,lsl#16
+	add gb_pc,gb_pc,r12,lsl#1
+	sub cycles,cycles,r12,lsl#8	@16 cycles a unit; this instruction's 8 come with the fetch
+	sub r2,r12,#1
+	ldrb gb_a,[lr,r2]
+	mov gb_a,gb_a,lsl#24
+	tst r1,#0x100
+	bne 9f				@(ignored)
+	tst r1,#0x80
+	moveq r1,gb_a,lsr#24		@BCPS stays: one colour byte gets them all, the last one is left
+	streqb r1,[r0]
+	beq 9f
+	mov r1,lr
+	mov r2,r12
+	mov lr,pc
+	ldr pc,=bytecopy
+9:	fetch 8
+5:	@gb_pc: behind a write to BCPD that a unit follows, in no run known. -> lr = the end of the run
+	@from here on; kept if this is ROM (the cart, or bank 0's copy in VRAM: RAM code can change)
+	ldrb r2,[gb_pc,#-1]
+	mov lr,gb_pc
+0:	ldrb r0,[lr]
+	cmp r0,#0x2A
+	ldreqb r0,[lr,#1]
+	cmpeq r0,r2
+	addeq lr,lr,#2
+	beq 0b
+	cmp gb_pc,#0x06000000
+	blo 3b
+	str_ gb_pc,pr_from
+	str_ lr,pr_to
+	b 3b
 	.ltorg
 	.popsection
 @FF69_W	;BCPD - BG Color Palette Data
@@ -8451,8 +8637,12 @@ _FF44_PC_2:
 	.word 0
 _FF44_handler_2:
 	.word 0
-globals_gap:	@48 bytes (equates.h), free
-	.skip 48
+	.word 0,0			@pr_from, pr_to
+g_pr_flags:
+	.byte 0				@pr_flags
+	.byte 0				@pr_age
+globals_gap:	@38 bytes (equates.h), free
+	.skip 38
 
 
 
