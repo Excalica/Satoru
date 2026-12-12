@@ -8,7 +8,8 @@ leave alone, three times round with the VBlank and timer interrupts on: dec r / 
 (after ld r,n, with and without nops, and before ret), dec rr / ld a,r / or r / jr nz for the three pairs
 (both byte orders, with nops, and "ld a,b / or a"), jr +0 x 5 / dec r / jp nz, dec r / jp nz to itself, the
 loop below $0100 (rst $28), hack_delay's dec bc loop, hack_cntwait's wait that counts its passes in RAM until
-the VBlank routine sets a byte of HRAM (and the same with or a, which stays: one such loop a game), the
+the VBlank routine sets a byte of HRAM (and the same with or a, which stays: one such loop a game), the loop
+without an end that adds a constant to a byte of RAM (the VBlank routine takes the ROM out of it), the
 same routines copied to HRAM and to RAM, the usual sprite DMA routine in HRAM (its wait stays: FF46_W runs it at
 once), a
 dec r / jr nz with neither ld r,n nor ret, a loop that does work, and data that looks like a loop. After
@@ -83,6 +84,16 @@ def build():
             want[here()] = 0xE4
         a.db(0xFA, 0xE0 + i, 0xC0, 0x3C, 0xEA, 0xE0 + i, 0xC0, 0xF0, 0x88, test); a.jr(0x28, n)
         a.db(0xFA, 0xE0 + i, 0xC0, 0x47); rec()
+    # the loop without an end, ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr: the VBlank routine takes the ROM out
+    # of it (it returns to the address at $c0f6 when ($c0f4) is set). Once in $C000-$CFFF, once in $D000-$DFFF
+    for i, nn in enumerate((0xC0E8, 0xD0E8)):
+        n = "st%d" % i
+        a.db(0x3E); a.fix.append((len(a.b), n + "c", "l")); a.db(0, 0xEA, 0xF6, 0xC0)
+        a.db(0x3E); a.fix.append((len(a.b), n + "c", "h")); a.db(0, 0xEA, 0xF7, 0xC0)
+        a.db(0x3E, 0x01, 0xEA, 0xF4, 0xC0)
+        a.label(n); a.db(0x3E, 0xD9, 0x21, nn & 0xFF, nn >> 8, 0x86, 0x77)
+        want[here()] = 0xE3; a.jr(0x18, n)
+        a.label(n + "c"); rec()
     a.db(0xCD, 0x90, 0xFF); rec()                                                           # the routine in HRAM
     a.db(0x3E, 0xC1, 0xCD, 0xA0, 0xFF); rec()                                               # the sprite DMA routine in HRAM
     a.db(0x06, 0x30, 0xCD, 0x00, 0xC8); rec()                                               # and the one in RAM
@@ -101,9 +112,17 @@ def build():
         a.db(0xD1, 0x73, 0x23, 0x72, 0x23)                 # pop de; ld [hl],e; inc hl; ld [hl],d; inc hl
     a.db(0xFA, 0x00, 0xC0, 0x22, 0xFA, 0x01, 0xC0, 0x22, 0xF0, 0x44, 0x22, 0xF0, 0x04, 0x22, 0xF0, 0x05, 0x22)
     a.db(0x7D, 0xEA, 0xF0, 0xC0, 0x7C, 0xEA, 0xF1, 0xC0, 0xC9)
-    a.label("vb"); a.db(0xF5, 0xFA, 0x00, 0xC0, 0x3C, 0xEA, 0x00, 0xC0, 0x3E, 0x01, 0xE0, 0x88, 0xF1, 0xD9)
+    a.label("vb"); a.db(0xF5, 0xE5, 0xFA, 0x00, 0xC0, 0x3C, 0xEA, 0x00, 0xC0, 0x3E, 0x01, 0xE0, 0x88)
+    a.db(0xFA, 0xF4, 0xC0, 0xA7); a.jr(0x28, "vbe")        # ($c0f4) set: clear it, return to the address at $c0f6
+    a.db(0xAF, 0xEA, 0xF4, 0xC0, 0xF8, 0x04, 0xFA, 0xF6, 0xC0, 0x22, 0xFA, 0xF7, 0xC0, 0x77)
+    a.label("vbe"); a.db(0xE1, 0xF1, 0xD9)
     a.label("tm"); a.db(0xF5, 0xFA, 0x01, 0xC0, 0x3C, 0xEA, 0x01, 0xC0, 0xF1, 0xD9)
-    code = a.link()
+    lohi = [f for f in a.fix if f[2] in "lh"]
+    a.fix = [f for f in a.fix if f[2] not in "lh"]
+    code = bytearray(a.link())
+    for at, l, k in lohi:
+        code[at] = a.lab[l] & 0xFF if k == "l" else a.lab[l] >> 8
+    code = bytes(code)
     rom = bytearray(0x8000)
     rom[0x28:0x2E] = bytes([0x0B, 0x78, 0xB1, 0x20, 0xFB, 0xC9])   # below $0100: not hack_delay's
     want[0x2B] = 0xFC
@@ -162,9 +181,10 @@ def main():
     print("ok    the ROM ran to its end: %d records" % (n // REC))
     got = {i: new["bank0"][i] for i in range(0x4000) if new["bank0"][i] != rom[i]}
     if got == want:
-        print("ok    bank 0: %d loops taken ($FC %d, $EC %d, $F4 %d, $E4 %d), nothing else changed" %
+        print("ok    bank 0: %d loops taken ($FC %d, $EC %d, $F4 %d, $E4 %d, $E3 %d), nothing else changed" %
               (len(got), sum(v == 0xFC for v in got.values()), sum(v == 0xEC for v in got.values()),
-               sum(v == 0xF4 for v in got.values()), sum(v == 0xE4 for v in got.values())))
+               sum(v == 0xF4 for v in got.values()), sum(v == 0xE4 for v in got.values()),
+               sum(v == 0xE3 for v in got.values())))
     else:
         bad += 1
         print("FAIL  bank 0: expected " + ", ".join("%04x:%02x" % kv for kv in sorted(want.items())))
