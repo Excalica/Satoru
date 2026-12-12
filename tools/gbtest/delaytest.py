@@ -17,7 +17,8 @@ each loop it records AF, BC, DE, HL, the two interrupt counts, LY, DIV and TIMA.
 
 Checked: the jr nz / jp nz of exactly the expected loops became $FC / $EC in bank 0's copy (and $F4 at
 hack_delay's dec bc), nothing else in bank 0 changed, and the ROM ran to its end. The same ROM with the title
-of a game that sums its bank 0 (hack_nodelay) must keep bank 0 as it is. With --base-emu (a build
+of a game that sums its bank 0 (hack_nodelay) must keep bank 0 as it is. A $FC and a $EC that stand at no loop
+must hang, as they do without the hacks. With --base-emu (a build
 without the hacks, or any other build): every record is the same in both, i.e. the hacks change neither a
 register, a flag nor the time a loop takes; the busy cycles of both runs are printed. Exit status 1 on a
 failure."""
@@ -30,15 +31,16 @@ from idlescantest import Asm
 REC = 13
 
 
-def build(nodelay=False):
+def build(nodelay=False, stray=0xFC):
     """-> ROM, {address: byte expected in bank 0's copy}. nodelay: the ROM as a game that sums its bank 0
     (gamespecific.s hack_nodelay knows Shengui Diguo Zhi Emo Cheng by its title and two dec bc): nothing in
-    bank 0 may change"""
+    bank 0 may change. stray: the opcode put, after the end, where no loop is ($FC or $EC): it must hang there"""
     a = Asm(0x150)
     want = {}
     here = lambda: a.org + len(a.b)
     a.db(0xF3, 0x31, 0xF0, 0xDF)                           # di; ld sp,$dff0
     a.db(0xAF, 0xEA, 0x00, 0xC0, 0xEA, 0x01, 0xC0)         # the interrupt counts [$c000], [$c001] = 0
+    a.db(0xEA, 0xF5, 0xC0)
     a.db(0x3E, 0x00, 0xEA, 0xF0, 0xC0, 0x3E, 0xC1, 0xEA, 0xF1, 0xC0)   # records from $c100 (pointer at $c0f0)
     a.db(0xAF, 0xE0, 0x06, 0x3E, 0x05, 0xE0, 0x07)         # TMA = 0, TAC = 5
     a.db(0x3E, 0x05, 0xE0, 0xFF, 0xAF, 0xE0, 0x0F, 0xFB)   # IE = VBlank, timer; IF = 0; ei
@@ -108,6 +110,12 @@ def build(nodelay=False):
     a.db(0x06, 0x30, 0xCD, 0x00, 0xC8); rec()                                               # and the one in RAM
     a.db(0xFA, 0xF3, 0xC0, 0x3D, 0xEA, 0xF3, 0xC0); a.jp(0xC2, "round")
     a.db(0x3E, 0xA5, 0xEA, 0xF2, 0xC0)                     # the end: [$c0f2] = $a5
+    # then an opcode of the hacks where no loop is, Z clear: it must hang as an instruction that is none does,
+    # and [$c0f5] stays 0
+    a.db(0xB7, 0x00, stray)
+    t = here() + 2                                         # as a jr nz or a jp nz it would go on here
+    a.db(*([0x00, 0x00] if stray == 0xFC else [t & 0xFF, t >> 8]))
+    a.db(0x3E, 0x5A, 0xEA, 0xF5, 0xC0)
     a.label("end"); a.db(0x76, 0x00); a.jr(0x18, "end")
     a.label("sub3"); a.db(0x0D); want[here()] = 0xFC; a.jr(0x20, "sub3"); a.db(0xC9)
     a.label("hsrc"); a.db(0x3E, 0x30); a.label("hl"); a.db(0x3D); want[here()] = 0xFC; a.jr(0x20, "hl"); a.db(0x00, 0xC9)
@@ -168,6 +176,7 @@ def run(emu, elf, rom_path, out):
         else:
             return None
         total, idle = h.stats()
+        h.frames(30)
         return dict(ram=g.gb_read(0xC000, 0x800), bank0=g.gb_read(0x0000, 0x4000), busy=total - idle)
     finally:
         h.close()
@@ -202,6 +211,17 @@ def main():
         bad += 1
         print("FAIL  bank 0: expected " + ", ".join("%04x:%02x" % kv for kv in sorted(want.items())))
         print("      found    " + ", ".join("%04x:%02x" % kv for kv in sorted(got.items())))
+    for op in (0xFC, 0xEC):
+        r = new
+        if op != 0xFC:
+            rp3 = os.path.join(a.out, "delaytest_%02x.gb" % op)
+            open(rp3, "wb").write(build(stray=op)[0])
+            r = run(a.emu, a.elf, rp3, a.out)
+        if r is not None and r["ram"][0xF5] == 0:
+            print("ok    a $%02X that stands at no loop hangs" % op)
+        else:
+            bad += 1
+            print("FAIL  a $%02X that stands at no loop does not hang: the ROM ran on" % op)
     if a.base_emu:
         base = run(a.base_emu, a.base_elf or a.elf, rp, a.out)
         if base is None:
