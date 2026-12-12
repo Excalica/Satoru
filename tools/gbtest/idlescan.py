@@ -227,21 +227,38 @@ def trace(path, more):
             out.append((bank, pc, t + " (taken)", 0))   # a conditional jump forward that was taken
         else:
             out.append((bank, pc, t, 0))
-        if per and per <= len(out):
-            # gbref kept this part once: it ran more_times + 1 times in a row
-            blk = out[-per:]
-            del out[-per:]
-            out.append((blk[0][0], blk[0][1], None, sum(x[3] for x in blk), blk, more_times + 1))
-    # (gbref folds at a jump back: the last time round, which ends without one, still follows its part)
-    i = 0
-    while i < len(out):
-        if len(out[i]) > 4:
-            bank, pc, _, level, blk, times = out[i]
-            while out[i + 1:i + 1 + len(blk)] == blk:
-                del out[i + 1:i + 1 + len(blk)]
-                times += 1
-            out[i] = (bank, pc, "[%s] x%d" % ("; ".join(x[2] for x in blk), times), level)
-        i += 1
+        if per:
+            # gbref kept this part once: it ran more_times + 1 times in a row. per counts the way's entries: a part
+            # folded inside it is one token here and stands for as many entries as it took
+            k = took = 0
+            while k < len(out) and took < per:
+                k += 1
+                took += out[-k][6] if len(out[-k]) > 4 else 1
+            if took == per:
+                blk = out[-k:]
+                del out[-k:]
+                out.append((blk[0][0], blk[0][1], None, sum(x[3] for x in blk), blk, more_times + 1, per))
+
+    def text(t):
+        return t[2] if len(t) == 4 else "[%s] x%d" % ("; ".join(text(x) for x in t[4]), t[5])
+
+    def last_round(seq):
+        # (gbref folds at a jump back: the last time round, which ends without one, still follows its part)
+        i = 0
+        while i < len(seq):
+            t = seq[i]
+            if len(t) > 4:
+                last_round(t[4])
+                blk = [(x[0], x[1], text(x)) for x in t[4]]
+                times = t[5]
+                while [(x[0], x[1], text(x)) for x in seq[i + 1:i + 1 + len(blk)]] == blk:
+                    del seq[i + 1:i + 1 + len(blk)]
+                    times += 1
+                seq[i] = t[:5] + (times, t[6])
+            i += 1
+
+    last_round(out)
+    out = [(t[0], t[1], text(t), t[3]) for t in out]
     depth = len(calls)
     # a part run again right after itself, from the same addresses and with its calls closed: once, with the times
     parts, i = [], 0

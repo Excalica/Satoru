@@ -280,6 +280,14 @@ def main():
     ok = ok and way2 == "call $0200 { ret } (to $0105); jr $0100"
     bad += not ok
     print("%-4s a return to a pushed address: %s" % ("ok" if ok else "FAIL", way))
+    # a part gbref folded inside a part it folded (High Stakes Gambling has one: the inner part is one token of the
+    # outer one, and stands for the entries it took)
+    way3 = idlescan.trace([(0, 0x100, bytes([0x05, 0, 0]), 0, 0), (0, 0x101, bytes([0x20, 0xFD, 0]), 2, 3),
+                           (0, 0x103, bytes([0x0D, 0, 0]), 0, 0), (0, 0x104, bytes([0x20, 0xFA, 0]), 4, 1),
+                           (0, 0x106, bytes([0x18, 0xF8, 0]), 0, 0)], False)
+    ok = way3 == "[[dec b; jr nz,$0100] x4; dec c; jr nz,$0100] x2; jr $0100"
+    bad += not ok
+    print("%-4s a folded part inside a folded part: %s" % ("ok" if ok else "FAIL", way3))
     # the shares are shares: none above 1, nor their sum (cycles are credited once)
     tot_share = sum(d["share"] for d in res.values())
     worst = max(d["share"] for d in res.values())
@@ -335,7 +343,7 @@ def main():
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))
-    print("%d of %d as written" % (len(WANT) + 6 - bad, len(WANT) + 6))
+    print("%d of %d as written" % (len(WANT) + 7 - bad, len(WANT) + 7))
     sys.exit(1 if bad else 0)
 
 
