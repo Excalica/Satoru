@@ -1976,10 +1976,8 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 	ldreqb r0,[r4,#2]
 	cmpeq r0,#0xFA
 	beq 2f
-	cmp r1,#0xFA			@ld a,(nn) / add a,n (hack_addwait, below)
-	ldreqb r0,[r4,#2]
-	cmpeq r0,#0xC6
-	beq 5f
+	cmp r1,#0xFA			@ld a,(nn): hack_addwait or hack_cntwait, below
+	beq 8f
 	cmp r1,#0x34			@inc (hl) / ld a,(nn) (hack_incwait, below)
 	ldreqb r0,[r4]
 	cmpeq r0,#0xFA
@@ -1987,6 +1985,12 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 1:	cmp r4,r5
 	blo 0b
 	b hack_done
+8:	ldrb r0,[r4,#2]
+	cmp r0,#0xC6			@ld a,(nn) / add a,n
+	beq 5f
+	cmp r0,#0x3C			@ld a,(nn) / inc a
+	beq 7f
+	b 1b
 2:	adr r2,.L_countwait_bytes	@the other bytes: (place from the first ld hl, byte)
 	bl 3f
 	bne 1b
@@ -2069,6 +2073,43 @@ hack_countwait:	@a game without an entry above: the wait loop that Heroes of Mig
 	ldr r1,=_EB_incwait
 	str r1,[r10,#0xEB*4]
 	b hack_done
+7:	@hack_cntwait: a loop that counts its passes in a byte of RAM until its interrupt sets a byte of
+	@HRAM, 16 M-cycles each:  L: ld a,(nn) / inc a / ld (nn),a / ldh a,(m) / and a / jr z,L  (or a too)
+	@Shin Megami Tensei Trading Card - Card Summoner waits so for every frame, 48 % of its instructions,
+	@and runs at 83 % there; Power Rangers - Lightspeed Rescue 65 %. The ld a,(nn) becomes $E4
+	@(_E4_cntwait), which does the passes of the line at once
+	adr r2,.L_cntwait_bytes
+	bl 3b
+	bne 1b
+	ldrb r0,[r4,#8]
+	cmp r0,#0xA7
+	cmpne r0,#0xB7
+	bne 1b
+	ldrb r0,[r4]			@the same nn twice
+	ldrb r1,[r4,#4]
+	cmp r0,r1
+	ldreqb r0,[r4,#1]
+	ldreqb r1,[r4,#5]
+	cmpeq r0,r1
+	bne 1b
+	and r0,r0,#0xF0			@in $C000-$CFFF
+	cmp r0,#0xC0
+	bne 1b
+	ldrb r0,[r4,#7]			@m in HRAM
+	cmp r0,#0x80
+	blo 1b
+	cmp r0,#0xFF
+	beq 1b
+	ldr_ r2,memmap_tbl+0
+	sub r1,r4,r2
+	sub r1,r1,#1
+	mov r0,#0xE4
+	bl _pokevram
+	ldr r1,=_E4_cntwait
+	str r1,[r10,#0xE4*4]
+	b hack_done
+.L_cntwait_bytes:
+	.byte 3,0x3C, 4,0xEA, 7,0xF0, 10,0x28, 11,0xF4, 0xFF,0xFF
 .L_incwait_bytes:
 	.byte 1,0xFA, 4,0xB7, 5,0x28, 6,0xF9, 0xFF,0xFF
 	.align 2
@@ -2184,6 +2225,32 @@ _EB_incwait:	@inc (hl) at the head of "inc (hl) / ld a,(nn) / or a / jr z,-7" (h
 	mov gb_flg,#PSR_Z
 	fetch 0				@to the line's end (or here once more, where 1489/65536 fell short)
 1:	ldr pc,[gb_optbl,#0x34*4]
+	.ltorg
+_E4_cntwait:	@ld a,(nn) at the head of "L: ld a,(nn) / inc a / ld (nn),a / ldh a,(m) / and a / jr z,L"
+	@(hack_cntwait). While (m) is 0 nothing but the line's end can end the loop, so the passes that end
+	@within the line, 64 cycles each, are done at once: (nn) gets their number, the flags are those of
+	@the and a (or a) of a pass. Then the ld a,(nn) itself: the pass across the line's end is run as it
+	@is, so interrupts come at the same instruction
+	ldrb r0,[gb_pc,#7]
+	adr_ r1,xgb_hram-0x80
+	ldrb r0,[r1,r0]
+	cmp r0,#0
+	bne 1f
+	movs r1,cycles,asr#(CYC_SHIFT+6)	@whole passes left in the line
+	ble 1f
+	ldrb r0,[gb_pc]
+	ldrb r2,[gb_pc,#1]
+	orr r0,r0,r2,lsl#8
+	ldr r2,=XGB_RAM-0xC000
+	ldrb r12,[r2,r0]
+	add r12,r12,r1
+	strb r12,[r2,r0]
+	sub cycles,cycles,r1,lsl#(CYC_SHIFT+6)
+	ldrb r0,[gb_pc,#8]
+	cmp r0,#0xA7
+	moveq gb_flg,#PSR_Z+PSR_h
+	movne gb_flg,#PSR_Z
+1:	ldr pc,[gb_optbl,#0xFA*4]
 	.ltorg
 _pokevram:
 	ldr_ r2,memmap_tbl+0
