@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test of the delay loop hacks (gamespecific.s hack_delayloops, hack_delay).
+"""Self-test of the delay loop hacks (gamespecific.s hack_delayloops, hack_delay, hack_cntwait).
 
     delaytest.py --emu satoru.gba --elf satoru.elf --out DIR [--base-emu OLD.gba --base-elf OLD.elf]
 
@@ -7,7 +7,9 @@ A ROM made here runs every form of counted delay loop that Satoru takes in bank 
 leave alone, three times round with the VBlank and timer interrupts on: dec r / jr nz for every register
 (after ld r,n, with and without nops, and before ret), dec rr / ld a,r / or r / jr nz for the three pairs
 (both byte orders, with nops, and "ld a,b / or a"), jr +0 x 5 / dec r / jp nz, dec r / jp nz to itself, the
-loop below $0100 (rst $28), hack_delay's dec bc loop, the same routines copied to HRAM and to RAM, a
+loop below $0100 (rst $28), hack_delay's dec bc loop, hack_cntwait's wait that counts its passes in RAM until
+the VBlank routine sets a byte of HRAM (and the same with or a, which stays: one such loop a game), the
+same routines copied to HRAM and to RAM, a
 dec r / jr nz with neither ld r,n nor ret, a loop that does work, and data that looks like a loop. After
 each loop it records AF, BC, DE, HL, the two interrupt counts, LY, DIV and TIMA.
 
@@ -71,6 +73,15 @@ def build():
     a.db(0x01, 0x34, 0x02); want[here()] = 0xF4; loop([0x0B, 0x78, 0xB1], None); rec()      # hack_delay's
     a.db(0x3E, 0x55, 0x47); loop([0x05], None); a.db(0x00); rec()                           # no ld r,n, no ret: stays
     a.db(0x06, 0x20, 0xAF); loop([0x3C, 0x05], None); rec()                                 # does work: stays
+    # hack_cntwait: ld a,(nn) / inc a / ld (nn),a / ldh a,(m) / and a / jr z, until the VBlank routine sets (m);
+    # the count goes into B for the record. The same with or a is not taken (one such loop a game)
+    for i, test in enumerate((0xA7, 0xB7)):
+        a.db(0xAF, 0xE0, 0x88, 0xEA, 0xE0 + i, 0xC0)
+        n = "cw%d" % i; a.label(n)
+        if i == 0:
+            want[here()] = 0xE4
+        a.db(0xFA, 0xE0 + i, 0xC0, 0x3C, 0xEA, 0xE0 + i, 0xC0, 0xF0, 0x88, test); a.jr(0x28, n)
+        a.db(0xFA, 0xE0 + i, 0xC0, 0x47); rec()
     a.db(0xCD, 0x90, 0xFF); rec()                                                           # the routine in HRAM
     a.db(0x06, 0x30, 0xCD, 0x00, 0xC8); rec()                                               # and the one in RAM
     a.db(0xFA, 0xF3, 0xC0, 0x3D, 0xEA, 0xF3, 0xC0); a.jp(0xC2, "round")
@@ -86,7 +97,7 @@ def build():
         a.db(0xD1, 0x73, 0x23, 0x72, 0x23)                 # pop de; ld [hl],e; inc hl; ld [hl],d; inc hl
     a.db(0xFA, 0x00, 0xC0, 0x22, 0xFA, 0x01, 0xC0, 0x22, 0xF0, 0x44, 0x22, 0xF0, 0x04, 0x22, 0xF0, 0x05, 0x22)
     a.db(0x7D, 0xEA, 0xF0, 0xC0, 0x7C, 0xEA, 0xF1, 0xC0, 0xC9)
-    a.label("vb"); a.db(0xF5, 0xFA, 0x00, 0xC0, 0x3C, 0xEA, 0x00, 0xC0, 0xF1, 0xD9)
+    a.label("vb"); a.db(0xF5, 0xFA, 0x00, 0xC0, 0x3C, 0xEA, 0x00, 0xC0, 0x3E, 0x01, 0xE0, 0x88, 0xF1, 0xD9)
     a.label("tm"); a.db(0xF5, 0xFA, 0x01, 0xC0, 0x3C, 0xEA, 0x01, 0xC0, 0xF1, 0xD9)
     code = a.link()
     rom = bytearray(0x8000)
@@ -147,9 +158,9 @@ def main():
     print("ok    the ROM ran to its end: %d records" % (n // REC))
     got = {i: new["bank0"][i] for i in range(0x4000) if new["bank0"][i] != rom[i]}
     if got == want:
-        print("ok    bank 0: %d branches of delay loops taken ($FC %d, $EC %d, $F4 %d), nothing else changed" %
+        print("ok    bank 0: %d loops taken ($FC %d, $EC %d, $F4 %d, $E4 %d), nothing else changed" %
               (len(got), sum(v == 0xFC for v in got.values()), sum(v == 0xEC for v in got.values()),
-               sum(v == 0xF4 for v in got.values())))
+               sum(v == 0xF4 for v in got.values()), sum(v == 0xE4 for v in got.values())))
     else:
         bad += 1
         print("FAIL  bank 0: expected " + ", ".join("%04x:%02x" % kv for kv in sorted(want.items())))

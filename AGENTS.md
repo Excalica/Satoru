@@ -70,9 +70,9 @@ Set up once with `tools/gbtest/build.sh` and `fetch_roms.sh`. Runs are determini
 - Menu and screen modes: `uitest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out DIR`
   (seconds; exit status 1 on a failure). Run it after any change to ui.c, to entering or leaving full
   screen, to the sprite or window registers in lcd.s, or to the VRAM layout.
-- Delay loop hacks (`hack_delayloops`, `hack_delay`): `delaytest.py --emu satoru.gba --elf satoru.elf --out DIR
-  [--base-emu OLD.gba --base-elf OLD.elf]` after a change to them or to the cycle cost of an instruction
-  they contain (nop, dec, ld a,r, or r, jr, jp).
+- Loop hacks that do a line's passes at once (`hack_delayloops`, `hack_delay`, `hack_cntwait`): `delaytest.py
+  --emu satoru.gba --elf satoru.elf --out DIR [--base-emu OLD.gba --base-elf OLD.elf]` after a change to them
+  or to the cycle cost of an instruction they contain.
 - The game list's names (`romnames`, `menuname` in main.c; the table Satoru-Multi-Patcher writes in front of the
   first ROM): `namestest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out DIR [--patcher BINARY]`
   after a change to them, to `textstart`, `findrom` or the ROM menu.

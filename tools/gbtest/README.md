@@ -255,13 +255,14 @@ Exact cycle profile (every ARM instruction stepped and timed):
     python3 tools/gbtest/delaytest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/delay \
         [--base-emu old.gba --base-elf old.elf]
 
-Checks the hacks for counted delay loops (`hack_delayloops`, `hack_delay` in gamespecific.s) with a ROM
-made on the spot: every form Satoru takes in bank 0 (dec r / jr nz, dec rr / ld a,r / or r / jr nz,
-jr +0 ... / dec r / jp nz, copies in HRAM and RAM) and forms it must leave alone, with the VBlank and
-timer interrupts on. It checks which branches were replaced in bank 0's copy, and with `--base-emu`
+Checks the hacks that do the passes of a loop a line at a time (`hack_delayloops`, `hack_delay`,
+`hack_cntwait` in gamespecific.s) with a ROM made on the spot: every form Satoru takes in bank 0 (dec r /
+jr nz, dec rr / ld a,r / or r / jr nz, jr +0 ... / dec r / jp nz, copies in HRAM and RAM, the wait that
+counts its passes in RAM) and forms it must leave alone, with the VBlank and timer interrupts on. It checks which branches were replaced in bank 0's copy, and with `--base-emu`
 that AF, BC, DE, HL, both interrupt counts, LY, DIV and TIMA after every loop are the same as on the
 other build: the hacks may save GBA time only. Run it after any change to those hacks, to the cost of
-an instruction they contain (nop, dec, ld a,r, or r, jr, jp) or to `fetch`. Exit status 1 on a failure.
+an instruction they contain (nop, dec, inc, ld a,r, ld a,(nn), ld (nn),a, ldh a,(n), and, or, jr, jp) or
+to `fetch`. Exit status 1 on a failure.
 
 ## Idle loops
 
