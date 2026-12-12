@@ -8070,8 +8070,9 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	ldr r2,=io_write_tbl+0x69*4
 	mov lr,pc
 	ldr pc,[r2]
-	ldrb r0,[gb_pc,#2]		@one unit behind and no more (a loop of two): not worth the
-	cmp r0,#0x2A			@way, see 8
+	ldrb r0,[gb_pc,#3]		@one unit behind and no more (a loop of two, or BCPS set for
+	ldrb r2,[gb_pc,#1]		@each colour: this instruction is not there again two bytes
+	cmp r0,r2			@on): not worth the way, see 8
 	bne 7f
 	ldrb_ r1,BCPS_index
 	@r12: cycles left, from this write on, in the part of the line it is in (FF69_W_write's)
@@ -8195,6 +8196,9 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	ldr_ r0,pr_credit
 	subs r0,r0,#3
 	b 0f
+pr_ram:	ldr_ r0,pr_credit		@(a short run in RAM, counted for nothing: six)
+	subs r0,r0,#6
+	b 0f
 7:	ldr_ r0,pr_credit
 	subs r0,r0,#2
 0:	str_ r0,pr_credit
@@ -8223,9 +8227,12 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	beq 0b
 	cmp gb_pc,#0x06000000
 	bhs 1f
-	sub r0,lr,gb_pc			@RAM code is counted every time: eight units or more (The Lion
-	cmp r0,#16			@King - Simba's Mighty Adventure sets BCPS for every colour in
-	blo 8b				@its routine in RAM: two units, +156 % with them done "at once")
+	sub r0,lr,gb_pc			@RAM code is counted every time, which costs half of what its
+	cmp r0,#16			@units gain (pr_credit: NBA Hoopz, a run of 32 in RAM, +3.4 %
+	blo pr_ram			@with all of it put up): eight units or more
+	ldr_ r2,pr_credit
+	sub r2,r2,r0,lsr#2
+	str_ r2,pr_credit
 	b 3b
 1:	stmfd sp!,{r1,r3}
 	mov r3,gb_pc
