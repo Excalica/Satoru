@@ -226,6 +226,64 @@ def run(emu, elf, rom_path, out):
         h.close()
 
 
+def build_wait(nz):
+    """-> ROM: a wait loop in bank 0 each frame (ldh a,($85) / and a / jr z; nz: ... / xor 1 / jr nz, the kind of
+    branch a delay loop has), and every 32nd frame eight delays of a frame in bank 1 (ld de,$09C4 / dec de /
+    ld a,d / or e / jr nz), as Dai-2-Ji Super Robot Taisen G's"""
+    a = Asm(0x150)
+    a.db(0xF3, 0x31, 0xF0, 0xDF, 0xAF, 0xE0, 0x85, 0xEA, 0x00, 0xC0, 0x3E, 0x01, 0xEA, 0x00, 0x20)
+    a.db(0x3E, 0x01, 0xE0, 0xFF, 0xAF, 0xE0, 0x0F, 0xFB)
+    a.label("main")
+    a.jp(0xCD, "waitvb")
+    a.db(0x21, 0x00, 0xC0, 0x34, 0x7E, 0xE6, 0x1F); a.jr(0x20, "main")
+    a.db(0x06, 0x08)
+    a.label("dl"); a.db(0xC5, 0xCD, 0x00, 0x40, 0xC1, 0x05); a.jr(0x20, "dl")
+    a.jr(0x18, "main")
+    a.label("waitvb")
+    a.label("wl")
+    if nz:
+        a.db(0xF0, 0x85, 0xEE, 0x01); a.jr(0x20, "wl")
+    else:
+        a.db(0xF0, 0x85, 0xA7); a.jr(0x28, "wl")
+    a.db(0xAF, 0xE0, 0x85, 0xC9)
+    a.label("vb"); a.db(0xF5, 0x3E, 0x01, 0xE0, 0x85, 0xF1, 0xD9)
+    code = a.link()
+    rom = bytearray(0x10000)
+    rom[0x40:0x43] = bytes([0xC3, a.lab["vb"] & 0xFF, a.lab["vb"] >> 8])
+    rom[0x48] = 0xD9
+    rom[0x100:0x104] = bytes([0x00, 0xC3, 0x50, 0x01])
+    rom[0x104:0x134] = bytes.fromhex("ceed6666cc0d000b03730083000c000d0008111f8889000edccc6ee6ddddd999"
+                                     "bbbb67636e0eecccdddc999fbbb9333e")
+    rom[0x134:0x13D] = b"DELAYWAIT"
+    rom[0x147] = 0x01
+    rom[0x148] = 0x01
+    rom[0x150:0x150 + len(code)] = code
+    rom[0x4000:0x4009] = bytes([0x11, 0xC4, 0x09, 0x1B, 0x7A, 0xB3, 0x20, 0xFB, 0xC9])
+    return bytes(rom)
+
+
+def run_wait(emu, elf, rom, out):
+    """-> of 800 frames, those in which the wait loop had one of quickhackfinder's two hacks, and the delay loop"""
+    data = open(emu, "rb").read() + rom
+    p = os.path.join(out, hashlib.sha1(data).hexdigest()[:16] + ".gba")
+    open(p, "wb").write(data)
+    h = Harness(p)
+    try:
+        s = symbols(elf)
+        g = Satoru(h, s)
+        g.boot()
+        g.run_gb_frames(160)
+        wait = delay = 0
+        for _ in range(800):
+            h.stepframes(1)
+            pcs = [h.u32(s["_speedhack_pc"]), h.u32(s["_speedhack_pc2"])]
+            wait += any(0 < x < 0x08000000 for x in pcs)
+            delay += any(x >= 0x08000000 for x in pcs)
+        return wait, delay
+    finally:
+        h.close()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--emu", required=True)
@@ -311,6 +369,16 @@ def main():
                 print("FAIL  that ROM's records differ from the base build")
             else:
                 print("ok    that ROM's %d records are the same as on the base build" % (n2 // REC))
+    # a delay loop in the other bank next to a wait loop: the wait loop keeps its hack
+    if "delay_apply1" in symbols(a.elf):
+        for nz in (0, 1):
+            wait, delay = run_wait(a.emu, a.elf, build_wait(nz), a.out)
+            what = "a delay loop in the other bank and a wait loop with %s" % ("its kind of branch" if nz else "another branch")
+            if wait >= 780 and (nz or delay >= 400):
+                print("ok    %s: the wait loop keeps its hack (%d of 800 frames; the delay loop has one in %d)" % (what, wait, delay))
+            else:
+                bad += 1
+                print("FAIL  %s: the wait loop had its hack in %d of 800 frames, the delay loop in %d" % (what, wait, delay))
     print("%d failed" % bad if bad else "all passed")
     return 1 if bad else 0
 

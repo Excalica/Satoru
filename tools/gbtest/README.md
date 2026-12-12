@@ -262,9 +262,11 @@ the wait that counts its passes in RAM, the loops without an end that add to or 
 the dec rr loops in the other ROM bank that quickhackfinder takes when it meets them (speedhack.c
 find_delay), and forms it must leave alone, with the VBlank and timer interrupts on. It checks which branches were replaced in bank 0's copy, and with `--base-emu`
 that AF, BC, DE, HL, both interrupt counts, LY, DIV and TIMA after every loop are the same as on the
-other build: the hacks may save GBA time only. Run it after any change to those hacks, to the cost of
-an instruction they contain (nop, dec, inc, ld a,r, ld a,(nn), ld (nn),a, ldh a,(n), and, or, jr, jp) or
-to `fetch`. Exit status 1 on a failure.
+other build: the hacks may save GBA time only. Two more ROMs have a wait loop in bank 0 and, every 32nd
+frame, eight frames of a delay loop in bank 1: the wait loop must keep its quickhackfinder hack throughout,
+and the delay loop get the other one unless its branch is of the wait loop's kind. Run it after any change
+to those hacks, to quickhackfinder's slots, to the cost of an instruction they contain (nop, dec, inc,
+ld a,r, ld a,(nn), ld (nn),a, ldh a,(n), and, or, jr, jp) or to `fetch`. Exit status 1 on a failure.
 
 ## Palette runs
 
