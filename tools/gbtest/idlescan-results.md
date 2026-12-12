@@ -7,8 +7,8 @@ Color ROMs. The ROMs and the per-game results are not part of this repository; t
 
 - 3,268 ROMs: a main list of 3,222 and, run last and counted apart, 46 Sachen cartridges.
 - Each game on the model and with the keys of its Pathfinder plan (`--pathfinder`), in blocks of 600 GB
-  frames until four blocks bring no new loop; skip test on; Satoru comparison on (`--emu`/`--elf`, the
-  Satoru build of the days of the run).
+  frames until four blocks bring no new loop; skip test on; Satoru comparison on (`--emu`/`--elf`) against
+  Satoru as of commit e26acef, the same build for the whole run. Everything else at its defaults.
 - 38.4 core hours for the main list. The tool changed while the run went on (its commits of 11 and 12
   December up to 8c5bff4); games a change could affect were run again.
 - The totals below were worked out by the run's own script from the per-game JSON, with the formulas of

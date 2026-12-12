@@ -9,7 +9,8 @@ diese Seite enthält die Gesamtzahlen.
 - 3.268 ROMs: eine Hauptliste mit 3.222 und, zuletzt gelaufen und getrennt gezählt, 46 Sachen-Module.
 - Jedes Spiel auf dem Modell und mit den Tasten seines Pathfinder-Plans (`--pathfinder`), in Blöcken von
   600 GB-Frames, bis vier Blöcke keine neue Schleife mehr bringen; Sicherheitsprüfung an; Satoru-Abgleich
-  an (`--emu`/`--elf`, der Satoru-Stand der Tage des Laufs).
+  an (`--emu`/`--elf`) gegen Satoru im Stand von Commit e26acef, derselbe Build für den ganzen Lauf. Alles
+  andere auf den Vorgaben.
 - 38,4 Kernstunden für die Hauptliste. Das Werkzeug hat sich während des Laufs geändert (seine Commits vom
   11. und 12. Dezember bis 8c5bff4); Spiele, die eine Änderung betreffen konnte, liefen neu.
 - Die Zahlen unten hat das Skript des Laufs aus den JSON-Dateien je Spiel gerechnet, mit den Formeln der
