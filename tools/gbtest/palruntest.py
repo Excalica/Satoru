@@ -10,7 +10,7 @@ A CGB ROM made here writes BG palettes on every line for 256 frames, 32 frames a
   3  no HBlank interrupt: the main loop waits for mode 0 by STAT and runs the 32 x "ld a,(hl+) / ld (c),a"
      with interrupts on
 The bytes come in turn from ROM bank 0, work RAM, ROM bank 1 and from $0FF0 on (across a 4 KB border), and
-in one frame of 32 from HRAM, where the handlers have nothing to do at once and go out for some frames. The
+in the last 16 frames from HRAM, where the handlers have nothing to do at once and go out. The
 first colour written changes with the frame (so BCPS wraps), and every fourth group of four frames BCPS is
 set without auto-increment. After each run the routine notes A, HL, LY and DIV; each VBlank adds a record
 of 10 bytes: mode, those five, the sum of A and the number of runs so far, and the sum and the xor of the
@@ -102,7 +102,7 @@ def build(double=False, gap=False):
     a.label("go")
     a.db(0x07, 0x07, 0x07, 0xE6, 0x03, 0xEA, 0x00, 0xC0)              # mode = frame >> 5 & 3
     a.db(0xFE, 0x03, 0x3E, 0x03, 0x20, 0x02, 0x3E, 0x01, 0xE0, 0xFF)  # IE: mode 3 without STAT
-    a.db(0xFA, 0x01, 0xC0, 0xE6, 0x1F, 0xFE, 0x1F, 0x3E, 0x04, 0x28, 0x05)   # frame & 31 = 31: the fifth, HRAM
+    a.db(0xFA, 0x01, 0xC0, 0xFE, 0xF0, 0x3E, 0x04, 0x30, 0x05)        # the last 16 frames: the fifth, HRAM
     a.db(0xFA, 0x01, 0xC0, 0xE6, 0x03)
     a.db(0x87, 0xC6, 0x00, 0x6F, 0x26, 0x04)                           # the bytes: $0400[frame & 3]
     a.db(0x2A, 0xEA, 0x04, 0xC0, 0x7E, 0xEA, 0x05, 0xC0)
