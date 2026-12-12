@@ -49,7 +49,9 @@
  *                       machine is reset (the mapper notes the time at power-on): two runs of a game with a clock are
  *                       then the same. Give it first
  *   mapper              print the mapper's number in mGBA (enum GBMemoryBankControllerType) and 1 if it has a read
- *                       handler before its ROM (Sachen, BBD, Hitek: the code that runs is not the ROM file's bytes), else 0
+ *                       handler before its ROM (Sachen, BBD, Hitek: the code that runs is not the ROM file's bytes), else 0.
+ *                       (A ROM mGBA takes for a Sachen cartridge though it has the Nintendo logo in plain runs with its
+ *                       header's mapper: see notSachen)
  *   spin                loop without running the core (to try the watchdog)
  *   quit
  *
@@ -985,6 +987,30 @@ static void idleReport(struct mCore* core, const char* path) {
 	fclose(f);
 }
 
+/* mGBA knows a Sachen cartridge by three bytes where that mapper keeps its second, scrambled logo. A licensed game can
+ * have those bytes in its data (Thunder Blast Man (J) at $0184, $0194, $01c4) and is then run with Sachen's mapper,
+ * which it does not survive. A Sachen cartridge cannot have the Nintendo logo in plain at $0104: that is what its
+ * mapper is for. So with the whole logo in plain the header's mapper is taken instead */
+static void notSachen(struct mCore* core) {
+	static const uint8_t logo[48] = {
+		0xCE, 0xED, 0x66, 0x66, 0xCC, 0x0D, 0x00, 0x0B, 0x03, 0x73, 0x00, 0x83, 0x00, 0x0C, 0x00, 0x0D,
+		0x00, 0x08, 0x11, 0x1F, 0x88, 0x89, 0x00, 0x0E, 0xDC, 0xCC, 0x6E, 0xE6, 0xDD, 0xDD, 0xD9, 0x99,
+		0xBB, 0xBB, 0x67, 0x63, 0x6E, 0x0E, 0xEC, 0xCC, 0xDD, 0xDC, 0x99, 0x9F, 0xBB, 0xB9, 0x33, 0x3E
+	};
+	struct GB* gb = core->board;
+	struct GBMemory* m = &gb->memory;
+	if ((m->mbcType != GB_UNL_SACHEN_MMC1 && m->mbcType != GB_UNL_SACHEN_MMC2) || !m->rom || m->romSize < 0x150 ||
+	    memcmp(&m->rom[0x104], logo, sizeof(logo))) {
+		return;
+	}
+	int type = m->rom[0x147];
+	m->mbcType = type == 0 || type == 8 || type == 9 ? GB_MBC_NONE : type >= 1 && type <= 3 ? GB_MBC1 :
+	             type == 5 || type == 6 ? GB_MBC2 : type >= 0x0B && type <= 0x0D ? GB_MMM01 :
+	             type == 0x0F || type == 0x10 ? GB_MBC3_RTC : type >= 0x11 && type <= 0x13 ? GB_MBC3 :
+	             type >= 0x1C && type <= 0x1E ? GB_MBC5_RUMBLE : GB_MBC5;
+	core->reset(core);	/* (the mapper is set up again, now by that type) */
+}
+
 /* the watchdog (see the top): a tick every second of CPU time while a command runs; the frame counter must move
  * within wdLimit of them */
 static struct mCore* wdCore;
@@ -1061,6 +1087,7 @@ int main(int argc, char** argv) {
 		core->loadSave(core, mem);
 	}
 	core->reset(core);
+	notSachen(core);
 
 	char line[1024];
 	setvbuf(stdout, NULL, _IOLBF, 0);

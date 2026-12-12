@@ -180,6 +180,20 @@ def build_sachen():
     return bytes(rom)
 
 
+def build_licensed():
+    """A licensed cartridge (the Nintendo logo in plain, MBC1 in its header) that has in its data the three bytes mGBA
+    knows a Sachen cartridge by: Thunder Blast Man (J) is one. Its program: wait for line $50, for line $90, again."""
+    rom = bytearray(0x8000)
+    rom[0x100:0x104] = bytes([0x00, 0xC3, 0x50, 0x01])
+    rom[0x104:0x134] = bytes.fromhex("ceed6666cc0d000b03730083000c000d0008111f8889000edccc6ee6ddddd999"
+                                     "bbbb67636e0eecccdddc999fbbb9333e")
+    rom[0x147] = 0x01
+    code = bytes([0x31, 0xF0, 0xDF, 0xF0, 0x44, 0xFE, 0x50, 0x20, 0xFA, 0xF0, 0x44, 0xFE, 0x90, 0x20, 0xFA, 0x18, 0xF2])
+    rom[0x150:0x150 + len(code)] = code
+    rom[0x184], rom[0x1C4], rom[0x194] = 0xCE, 0xED, 0x66
+    return bytes(rom)
+
+
 def build_sleeper(end="halt"):
     """A ROM that waits three frames, takes every interrupt source out of IE (IE = $80) and halts: nothing ends that
     HALT. Super Sonik II (Unl) does so in its fifth frame. end="jump": without the HALT it runs on into a jump to
@@ -365,6 +379,23 @@ def main():
         ok, what = False, str(e)
     bad += not ok
     print("%-4s a Sachen cartridge's loop in $0100-$01ff: %s" % ("ok" if ok else "FAIL", what))
+    # a licensed cartridge that mGBA takes for a Sachen one runs with its header's mapper
+    p8 = os.path.join(a.out, "idletest_licensed.gb")
+    open(p8, "wb").write(build_licensed())
+    try:
+        r8 = idlescan.Ref(p8, "DMG")
+        try:
+            mapper = r8.cmd("mapper")[0]
+            _, tot8, heads8, peak8, first8, _ = idlescan.scan(r8, os.path.join(a.out, "idletest_licensed.txt"), 2, 600, 2, 2, keys)
+        finally:
+            r8.close()
+        d = idlescan.results(tot8, heads8, peak8, first8, 600).get("00:0153-0157")
+        ok = mapper == "1 0" and bool(d) and d["cls"] == "A" and d["bytes"] == "f044fe5020fa"
+        what = "mapper %s, %s" % (mapper, d["code"] if d else "no loop at $0153")
+    except Exception as e:
+        ok, what = False, str(e)
+    bad += not ok
+    print("%-4s a licensed cartridge with Sachen's three bytes: %s" % ("ok" if ok else "FAIL", what))
     # a HALT that nothing ends: the scan goes on through it (the core's own single step never comes back from it)
     p4 = os.path.join(a.out, "idletest_sleeper.gb")
     open(p4, "wb").write(build_sleeper())
@@ -428,7 +459,7 @@ def main():
     print("idle %.1f %%, linear %.1f %%, HALT %.1f %%, interrupt routines %.1f %%" % (
         100 * idle, 100 * sum(d["share"] for d in res.values() if d["cls"] == "M"), 100 * tot["halt"] / tot["total"],
         100 * tot["isr"] / tot["total"]))
-    print("%d of %d as written" % (len(WANT) + 11 - bad, len(WANT) + 11))
+    print("%d of %d as written" % (len(WANT) + 12 - bad, len(WANT) + 12))
     sys.exit(1 if bad else 0)
 
 
