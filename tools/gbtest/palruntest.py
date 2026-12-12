@@ -18,7 +18,9 @@ of 10 bytes: mode, those five, the sum of A and the number of runs so far, and t
 
 Two more ROMs are for the account the handlers keep of what they gain (pr_credit): one after Puzzle Bobble
 Millennium (a counted loop of two units in every VBlank, runs of 32 in the picture: the handlers stay in), one
-with such loops only (they go out). With --base-emu their main loop's passes and the palette are compared.
+with such loops only, and one after NBA Hoopz with a routine in RAM (a run of 32 units, which has to be counted
+every time, then BCPS and two units for each of 8 colours) at double speed: they go out. With --base-emu their
+main loop's passes and the palette are compared.
 
 Checked, at single and at double speed, in the normal picture and in full screen: the ROM runs to its end;
 the three instructions had their run handlers during the run and bank 0's three forms were found
@@ -138,18 +140,26 @@ def build_loops(lines):
     """-> ROM for the account of what the handlers gain (pr_credit). In every VBlank a counted loop of two units
     writes the 64 bytes (Puzzle Bobble Millennium's); in the picture, lines > 0: that many times BCPS, a wait
     for mode 0 by STAT and 32 units; lines = 0: the loop of two again and again (as The Lion King - Simba's
-    Mighty Adventure's routine, which sets BCPS for every colour). $C002: passes of the main loop; after 200
-    frames the VBlank handler notes $A5 at $C0F2 and stays where it is"""
+    Mighty Adventure's routine, which sets BCPS for every colour); lines < 0: a routine in RAM again and again,
+    a run of 32 units and then BCPS and two units for each of 8 colours (NBA Hoopz's), at double speed. $C002:
+    passes of the main loop; after 200 frames the VBlank handler notes $A5 at $C0F2 and stays where it is"""
     a = Asm(0x150)
     a.db(0xF3, 0x31, 0xF0, 0xDF, 0xAF)
     for v in (0xC001, 0xC002, 0xC003, 0xC0F2):
         a.db(0xEA, v & 0xFF, v >> 8)
+    rt = [0x0E, 0x68, 0x3E, 0x80, 0xE2, 0x0C] + [0x2A, 0xE2] * 32 + [0x06, 0x08]
+    rt += [0x2A, 0xE0, 0x68, 0x2A, 0xE2, 0x2A, 0xE2, 0x05, 0x20, 0xF6, 0xC9]
+    if lines < 0:
+        a.db(0x3E, 0x30, 0xE0, 0x00, 0x3E, 0x01, 0xE0, 0x4D, 0x10, 0x00)   # KEY1, stop
+        a.db(0x21); a.fix.append((len(a.b), "rt", "a")); a.db(0, 0)
+        a.db(0x11, 0x00, 0xD0, 0x06, len(rt))
+        a.label("cpr"); a.db(0x2A, 0x12, 0x13, 0x05); a.jr(0x20, "cpr")
     a.db(0x3E, 0x01, 0xE0, 0xFF, 0xAF, 0xE0, 0x0F, 0xFB)
     a.label("main")
     a.label("v0"); a.db(0xF0, 0x44, 0xFE, 0x90); a.jr(0x20, "v0")
     a.db(0x21, 0x00, 0x10); a.jp(0xCD, "two")
     a.label("v1"); a.db(0xF0, 0x44, 0xFE, 0x08); a.jr(0x20, "v1")
-    if lines:
+    if lines > 0:
         a.db(0x1E, lines, 0x16, 0x03)
         a.label("ln")
         a.db(0x21, 0x00, 0x11, 0x0E, 0x68, 0x3E, 0x80, 0xE2, 0x0C)
@@ -157,11 +167,19 @@ def build_loops(lines):
         a.db(*[0x2A, 0xE2] * 32)
         a.db(0x1D); a.jp(0xC2, "ln")
     else:
-        a.db(0x1E, 24)
-        a.label("ln")
-        a.db(0x21, 0x00, 0x11); a.jp(0xCD, "two")
-        a.db(0x21, 0x40, 0x11); a.jp(0xCD, "two")
-        a.db(0x1D); a.jp(0xC2, "ln")
+        if lines:
+            a.db(0xF3, 0x1E, 100)                                         # di: each line the routine in RAM
+            a.label("ln")
+            a.label("wr"); a.db(0xF0, 0x41, 0xE6, 0x03); a.jr(0x20, "wr")
+            a.db(0x21, 0x00, 0x11, 0xCD, 0x00, 0xD0)
+            a.db(0x1D); a.jp(0xC2, "ln")
+            a.db(0xFB)
+        else:
+            a.db(0x1E, 24)
+            a.label("ln")
+            a.db(0x21, 0x00, 0x11); a.jp(0xCD, "two")
+            a.db(0x21, 0x40, 0x11); a.jp(0xCD, "two")
+            a.db(0x1D); a.jp(0xC2, "ln")
         a.jp(0xC3, "cnt")
         a.label("never"); a.db(0xF0, 0x41, 0xA2); a.jr(0x20, "never")     # (the run that sets pr_flags)
         a.db(*[0x2A, 0xE2] * 16)
@@ -177,6 +195,7 @@ def build_loops(lines):
     a.db(0x3E, 0xA5, 0xEA, 0xF2, 0xC0)
     a.label("stay"); a.jr(0x18, "stay")
     a.label("vx"); a.db(0xE1, 0xF1, 0xD9)
+    a.label("rt"); a.db(*rt)
     code = a.link()
     rom = bytearray(0x8000)
     rom[0x40:0x43] = bytes([0xC3, a.lab["vb"] & 0xFF, a.lab["vb"] >> 8])
@@ -281,7 +300,8 @@ def main():
             bad += 1
             print("FAIL  a nop between %s got another handler, pr_flags %s" % (what, r["flags"]))
     for lines, what in ((60, "a loop of two units in VBlank, runs of 32 in the picture"),
-                        (0, "loops of two units only")):
+                        (0, "loops of two units only"),
+                        (-1, "a routine in RAM, a run of 32 units and BCPS set for 8 colours")):
         rom = build_loops(lines)
         r = run(a.emu, a.elf, rom, a.out, 0)
         if r is None:
@@ -289,9 +309,9 @@ def main():
             print("FAIL  %s: the ROM did not run to its end" % what)
             continue
         share = 100.0 * r["within"] / r["frames"]
-        if (share >= 80) if lines else (share <= 20):
+        if (share >= 80) if lines > 0 else (share <= 20):
             print("ok    %s: the handlers %s (in for %d of %d frames)" % (
-                what, "stay" if lines else "go out", r["within"], r["frames"]))
+                what, "stay" if lines > 0 else "go out", r["within"], r["frames"]))
         else:
             bad += 1
             print("FAIL  %s: the handlers were in for %d of %d frames" % (what, r["within"], r["frames"]))
