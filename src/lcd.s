@@ -6055,15 +6055,20 @@ FF47_W_:
 0:	str r2,[globalptr,#0x36*4]
 	cmp r1,#0			@LD (BC),A, LD (DE),A, LD (C),A: _02h, _12h, _E2h likewise, each
 	ldrb_ \ptr,pr_flags		@in the games that have a run of them (pr_flags), while one
-	moveq \ptr,#0			@was done at once in the last two frames here; else in 3 frames
-	cmp \ptr,#0			@of 256 and every 8th (pr_age): the check costs every other
+	moveq \ptr,#0			@was done at once in the last two frames here; else in every
+	cmp \ptr,#0			@8th frame (pr_age): the check costs every other
 	beq 2f				@LD (C),A (3D Pocket Pool, whose run is for another screen:
-	ldrb_ r2,pr_age			@+0.2 % with _E2h in every frame)
-	add r2,r2,#1
+	ldrb_ r2,pr_age			@+0.2 % with _E2h in every frame). From 64 on, where pr_in
+	add r2,r2,#1			@puts it when they did not pay: out, until it wraps
+	cmp r2,#64
+	moveq r2,#8
 	strb_ r2,pr_age
 	and r2,r2,#0xFF
 	cmp r2,#3
 	blo 2f
+	cmp r2,#64
+	movhs \ptr,#0
+	bhs 2f
 	tst r2,#7
 	movne \ptr,#0
 2:	tst \ptr,#4
@@ -8135,8 +8140,8 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	rsbne lr,r2,#64
 	cmpne r12,lr
 	movhi r12,lr
-	cmp r12,#0
-	beq 8f
+	cmp r12,#4			@fewer than four: the way through here costs more than they do
+	blo 8f
 	mov r0,#0			@(a run done at once: d1h_put keeps the handlers in)
 	strb_ r0,pr_age
 	strb_ r0,pr_miss
@@ -8167,8 +8172,8 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	mov lr,pc
 	ldr pc,=bytecopy
 9:	fetch 8
-8:	@nothing to do at once. 16 such writes in a row: the handlers do not pay here (The Lion King -
-	@Simba's Mighty Adventure: 9,400 a frame, +31 %), they go out until d1h_put tries again
+8:	@nothing, or too little, to do at once. 16 such writes in a row: the handlers do not pay here,
+	@they go out for a second (d1h_put, pr_age from 193 on)
 	ldrb_ r0,pr_miss
 	add r0,r0,#1
 	strb_ r0,pr_miss
@@ -8180,7 +8185,7 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	str r0,[globalptr,#0x12*4]
 	ldr r0,=_E2
 	str r0,[globalptr,#0xE2*4]
-	mov r0,#3			@(not one of d1h_put's first frames: its next is the 8th)
+	mov r0,#193
 	strb_ r0,pr_age
 	mov r0,#0
 	strb_ r0,pr_miss
@@ -8197,8 +8202,12 @@ pr_in:	mov r0,gb_a,lsr#24		@this write
 	addeq lr,lr,#2
 	beq 0b
 	cmp gb_pc,#0x06000000
-	blo 3b
-	stmfd sp!,{r1,r3}
+	bhs 1f
+	sub r0,lr,gb_pc			@RAM code is counted every time: eight units or more (The Lion
+	cmp r0,#16			@King - Simba's Mighty Adventure sets BCPS for every colour in
+	blo 8b				@its routine in RAM: two units, +156 % with them done "at once")
+	b 3b
+1:	stmfd sp!,{r1,r3}
 	mov r3,gb_pc
 0:	ldrb r0,[r3,#-2]
 	ldrb r1,[r3,#-1]
