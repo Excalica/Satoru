@@ -27,6 +27,11 @@ u32 perf_jrcount_latched;
 EWRAM_BSS u8 *textstart;//points to first GB rom (initialized by boot.s)
 EWRAM_BSS u8 *ewram_start;//points to first NES rom (initialized by boot.s)
 EWRAM_BSS int roms;//total number of roms
+//Names for the game list, written by Satoru-Multi-Patcher in front of the first ROM: this text (16
+//bytes with its zeros), the table's size in bytes, the number of names, then 24 bytes a name
+//(zero-terminated; empty: the header's title). The patcher finds the text in a build that reads it
+static const char names_magic[16]="SATORU-NAMES-1";
+EWRAM_BSS const u8 *romnames;
 EWRAM_BSS int selectedrom=0;
 #if POGOSHELL
 EWRAM_BSS char pogoshell_romname[32];	//keep track of rom name (for state saving, etc)
@@ -426,6 +431,12 @@ void C_entry()
 		if (!disc_IsInserted())
 		{
 		#endif
+		romnames=NULL;
+		if (!memcmp(textstart,names_magic,16))
+		{
+			romnames=textstart;
+			textstart+=((u32*)textstart)[4];
+		}
 		#if SPLASH
 		bool wantToSplash = false;
 		const u16 *splashImage = NULL;
@@ -882,6 +893,14 @@ char *getcartname(u8 *rom_base)
 	return cartname;
 }
 
+//the name the game list shows for ROM n: the Multi-Patcher's (romnames), else the header's
+static char *menuname(int n)
+{
+	if (romnames && n<(int)((u32*)romnames)[5] && romnames[24+n*24])
+		return (char*)romnames+24+n*24;
+	return getcartname(findrom(n));
+}
+
 //returns options for selected rom
 //The ROM menu, in the in-game menu's style (#176): the header line, the title in the highlight
 //colour, a page of names with the marker, and the page number under them like the icon menu's
@@ -915,7 +934,7 @@ static int menu_glyphs(int first, int n, char *g)
 	for (i = 0; cand[i] && k < 3; i++)
 	{
 		for (j = 0; j < n; j++)
-			if (strchr(getcartname(findrom(first + j)), cand[i]))
+			if (strchr(menuname(first + j), cand[i]))
 				break;
 		if (j == n)
 			g[k++] = cand[i];
@@ -952,7 +971,7 @@ static void menu_logo(const char *g)
 int drawmenu(int sel)
 {
 	int i, n, page, pages, first, have;
-	char title[32], g[3], line[20];
+	char title[32], g[3], line[28];
 
 	if (roms <= 1)
 		return 0;
@@ -972,9 +991,9 @@ int drawmenu(int sel)
 	{
 		line[0] = have == 3 ? g[2] : ' ';	//the chip, a space, the name
 		line[1] = ' ';
-		strncpy(line + 2, getcartname(findrom(first + i)), 16);
-		line[18] = 0;
-		drawtextl(4 + i, line, first + i == sel, 18);
+		strncpy(line + 2, menuname(first + i), 23);	//(a header's title has 16; the logo is at column 26)
+		line[25] = 0;
+		drawtextl(4 + i, line, first + i == sel, 25);
 	}
 	if (pages > 1)
 		drawmenu_page(page, pages);
