@@ -181,7 +181,11 @@ func gameImage(d []byte) ([]byte, error) {
 }
 
 // build: the emulator followed by the games' images, in their order.
-func build(emu []byte, games [][]byte) ([]byte, error) {
+func build(emu []byte, games [][]byte) ([]byte, error) { return buildNamed(emu, games, nil) }
+
+// buildNamed: build, with the names the games get in Satoru's list (names.go; "" or a missing one:
+// the header's title). A build that does not know names gets none (takesNames).
+func buildNamed(emu []byte, games [][]byte, names []string) ([]byte, error) {
 	if !isSatoru(emu) {
 		return nil, errNoEmu
 	}
@@ -189,6 +193,9 @@ func build(emu []byte, games [][]byte) ([]byte, error) {
 		return nil, errNoGames
 	}
 	out := append([]byte(nil), emu...)
+	if all := listNames(games, names); all != nil && takesNames(emu) {
+		out = append(out, namesTable(all)...)
+	}
 	for _, g := range games {
 		img, err := gameImage(g)
 		if err != nil {

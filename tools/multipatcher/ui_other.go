@@ -11,16 +11,13 @@ import (
 // Without Windows: no dialogs, messages on the terminal.
 const hasDialogs = false
 
-func language() *texts {
+func systemLang() int {
 	for _, v := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
 		if s := os.Getenv(v); s != "" {
-			if strings.HasPrefix(strings.ToLower(s), "de") {
-				return &de
-			}
-			return &en
+			return max(langByCode(s), 0)
 		}
 	}
-	return &en
+	return 0
 }
 
 func plain(s string) string { return strings.Join(strings.Fields(s), " ") }

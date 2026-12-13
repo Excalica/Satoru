@@ -1,6 +1,6 @@
 # Satoru-Multi-Patcher
 
-The program that was called ROM builder, with its own version number (1.2 now).
+The program that was called ROM builder, with its own version number (1.3 now).
 
 Makes a playable GBA ROM: a Satoru build followed by one or more Game Boy ROMs, each padded or cut to
 the size its header declares, as `make game.gbc` does (see "Making a playable ROM" in the main README).
@@ -26,8 +26,26 @@ dialogs; files can also be dropped on the window or on the .exe, and are told ap
 The dialogs offer only the file types the step takes (a game: .gb, .gbc, .sgb, .cgb, .gbx), and a
 dropped file of another type is refused.
 
-The row of colours next to the title picks one of Satoru's ten menu designs; the choice is kept in
-`Satoru-Multi-Patcher/design.txt` in the user's settings folder (`%APPDATA%`).
+The row of colours under the title picks one of Satoru's ten menu designs, the chips beside it the
+language (English, German, Spanish, French, Italian, as in Satoru's own menu; at first the system's);
+both choices are kept in `Satoru-Multi-Patcher/design.txt` and `language.txt` in the user's settings
+folder (`%APPDATA%`). The texts differ in length from language to language, so nothing in the window
+has a fixed place: every page is laid out for the language in use, with the lines each text needs
+(`layout.go`; `layout_test.go` lays out every page in every language), and the window is as tall as
+its tallest page. On a low screen the games list gets fewer lines, then the pages lose their
+introductions.
+
+### Names for Satoru's game list
+
+A compilation's games stand in Satoru's selection menu under the titles in their headers: at most 16
+capitals, often a code (`POKEMON_GLDAAUD`). Under the games list is a field with the name of the
+selected game there; type another (up to 23 characters; letters with accents become plain ones) and
+"Reset" brings the header's title back. The game itself is not changed: Satoru knows a game by its
+header (its colours, its fixes, its saves), so the names go into a table between the emulator and the
+first game (`names.go` has its layout), and Satoru's game list shows them. Only a Satoru build that
+reads the table gets one (it holds the text the table starts with; the window says so when the
+chosen build does not): an older build would take the table for a splash picture and find no game.
+Without a window: `--name "Name"` behind a game.
 
 <p align="center">
   <img src="../../docs/multipatcher_build.png" alt="Create ROM" width="260">
@@ -39,11 +57,11 @@ The row of colours next to the title picks one of Satoru's ten menu designs; the
 </p>
 
     satoru-multi-patcher.exe [satoru.gba] [game.gbc ...]            the window, with these filled in
-    satoru-multi-patcher.exe satoru.gba game.gbc [more.gb ...] -o out.gba      no window
+    satoru-multi-patcher.exe satoru.gba game.gbc [--name "Name"] [more.gb ...] -o out.gba      no window
 
 It refuses a file that is not a Satoru build (no SATORU in the GBA header) or not a Game Boy ROM
-(no header logo), removes a copier's 512-byte header, and stops at 32 MB. Texts in English or
-German, by the system's language. One file, nothing to install; Windows 10 or later, 64-bit.
+(no header logo), removes a copier's 512-byte header, and stops at 32 MB. One file, nothing to
+install; Windows 10 or later, 64-bit.
 
 Sintax carts, as .gbx or as plain dumps, are turned into a plain MBC5 ROM on the way: their mapper
 reorders the bank number and XORs every byte of the switchable bank, which Satoru does not emulate
@@ -157,7 +175,16 @@ RomPatcher.js's source; a Star Rod mod only as far as refusing another ROM. Save
 compares every import and export byte for byte with `tools/satorusave.py`, which is itself tested
 with Satoru (`tools/gbtest/satorusave_test.py`); reading a Goomba save rests on the layout being
 the same and has not been tried with a real one. The window and the dialogs are plain Win32 calls (ui_windows.go); they compile, and
-the structures passed have the sizes the API wants. All three pages have been run under
-Wine 11 (the pictures above), not yet on Windows itself. Of build.sh:
+the structures passed have the sizes the API wants. The three pages of version 1.2 have been run
+under Wine 11 (the pictures above, which show that version). Of build.sh:
 the icon and the version details are in the .exe's resource directory, and the Linux program runs.
 The workflow job and the macOS programs have not run anywhere yet.
+
+The names: `go test` for the table; and with a Satoru build that reads it, `namestest.py` (in
+`tools/gbtest` of that build's source) starts a compilation with a table in the test harness: the
+game list shows the names, the games behind the table run, and this program's compilation is the
+same file byte for byte. The window's layout: `go test` lays out every page in
+the five languages with the character widths of a wider font than the window's (every text has its
+room, nothing overlaps, the window fits a screen of 768 lines); it does not open the window, and
+the window of version 1.3 (its layout, the language chips, the name field) had not been opened
+anywhere when this was written.

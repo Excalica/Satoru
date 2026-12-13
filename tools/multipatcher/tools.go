@@ -44,7 +44,7 @@ var enTools = toolTexts{
 
 	pIntro:       "Applies patches (ROM hacks, translations) to a ROM: IPS, BPS, UPS, xdelta and other formats. A second patch goes on the result of the first, e.g. a translation of a ROM hack.",
 	pH1:          "Step 1:  the ROM and its patch",
-	pHintROM:     "The ROM the patch was made for (.gb, .gbc):",
+	pHintROM:     "The ROM the patch was made for (.gb, .gbc, .gba and more):",
 	pHintPatch:   "The patch (.ips, .bps, .ups, .xdelta, .bdf, .aps, .rup, .ppf, .mod):",
 	pH2:          "Step 2 (optional):  a second patch",
 	pHint2:       "Applied to the result of step 1, e.g. a translation of the hack. Leave empty if there is none.",
@@ -148,7 +148,7 @@ var deTools = toolTexts{
 
 	pIntro:       "Wendet Patches (Romhacks, Übersetzungen) auf eine ROM an: IPS, BPS, UPS, xdelta und weitere Formate. Ein zweiter Patch kommt auf das Ergebnis des ersten, z.B. die Übersetzung eines Romhacks.",
 	pH1:          "Schritt 1:  die ROM und ihr Patch",
-	pHintROM:     "Die ROM, für die der Patch gemacht ist (.gb, .gbc):",
+	pHintROM:     "Die ROM, für die der Patch gemacht ist (.gb, .gbc, .gba und weitere):",
 	pHintPatch:   "Der Patch (.ips, .bps, .ups, .xdelta, .bdf, .aps, .rup, .ppf, .mod):",
 	pH2:          "Schritt 2 (optional):  ein zweiter Patch",
 	pHint2:       "Kommt auf das Ergebnis von Schritt 1, z.B. die Übersetzung des Hacks. Leer lassen, wenn es keinen gibt.",
@@ -246,14 +246,6 @@ var deTools = toolTexts{
 }
 
 var tt = &enTools
-
-// toolTextsFor: the tools' texts in the language of the window's.
-func toolTextsFor(t *texts) *toolTexts {
-	if t == &de {
-		return &deTools
-	}
-	return &enTools
-}
 
 // said: an error whose text is already the sentence for the user.
 func said(format string, a ...any) error { return errors.New(fmt.Sprintf(format, a...)) }

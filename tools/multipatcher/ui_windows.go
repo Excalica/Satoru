@@ -45,6 +45,10 @@ var (
 	getWindowText  = user32.NewProc("GetWindowTextW")
 	enableWindow   = user32.NewProc("EnableWindow")
 	setWindowPos   = user32.NewProc("SetWindowPos")
+	destroyWindow  = user32.NewProc("DestroyWindow")
+	getDC          = user32.NewProc("GetDC")
+	releaseDC      = user32.NewProc("ReleaseDC")
+	sysParamsInfo  = user32.NewProc("SystemParametersInfoW")
 	loadCursor     = user32.NewProc("LoadCursorW")
 	loadIcon       = user32.NewProc("LoadIconW")
 	adjustRect     = user32.NewProc("AdjustWindowRectEx")
@@ -58,25 +62,35 @@ var (
 	initControls   = comctl32.NewProc("InitCommonControlsEx")
 )
 
-func language() *texts {
-	if id, _, _ := uiLanguage.Call(); id&0x3FF == 0x07 { // LANG_GERMAN
-		return &de
+// systemLang: the language Windows shows its own texts in, as its place in langs (English if it is
+// none of them).
+func systemLang() int {
+	id, _, _ := uiLanguage.Call()
+	switch id & 0x3FF { // the primary language
+	case 0x07:
+		return 1 // German
+	case 0x0A:
+		return 2 // Spanish
+	case 0x0C:
+		return 3 // French
+	case 0x10:
+		return 4 // Italian
 	}
-	return &en
+	return 0
 }
 
 func u16(s string) *uint16 { p, _ := syscall.UTF16PtrFromString(s); return p }
 
 var mainWnd uintptr // the window, once it exists: the owner of dialogs and message boxes
 
-func box(msg string, flags uintptr) uintptr {
+func msgBox(msg string, flags uintptr) uintptr {
 	r, _, _ := messageBox.Call(mainWnd, uintptr(unsafe.Pointer(u16(msg))), uintptr(unsafe.Pointer(u16(t.title))), flags)
 	return r
 }
 
-func info(msg string)     { box(msg, 0x40) }             // MB_ICONINFORMATION
-func fail(msg string)     { box(msg, 0x10) }             // MB_ICONERROR
-func ask(msg string) bool { return box(msg, 0x34) == 6 } // MB_YESNO | MB_ICONWARNING, IDYES
+func info(msg string)     { msgBox(msg, 0x40) }             // MB_ICONINFORMATION
+func fail(msg string)     { msgBox(msg, 0x10) }             // MB_ICONERROR
+func ask(msg string) bool { return msgBox(msg, 0x34) == 6 } // MB_YESNO | MB_ICONWARNING, IDYES
 
 // --- file dialogs
 
@@ -229,15 +243,8 @@ func pickSave(title string, filter *uint16, def, ext string) string {
 	return syscall.UTF16ToString(buf)
 }
 
-// The file types each place opens, and no others: the dialogs offer only these (no "*.*"), and a
-// file of another type dropped on the window or named on its command line is refused (badExt).
+// What the dialogs offer: only the file types each place opens (lang.go), no "*.*".
 var (
-	emuExts   = []string{".gba"}
-	gameExts  = []string{".gb", ".gbc", ".sgb", ".cgb", ".gbx"} // .gbx: Sintax dumps (sintax.go)
-	romExts   = []string{".gb", ".gbc", ".sgb", ".cgb", ".gbx", ".gba", ".z64", ".n64", ".v64", ".bin", ".iso"}
-	patchExts = []string{".ips", ".ebp", ".bps", ".ups", ".xdelta", ".vcdiff", ".bdf", ".bsdiff", ".aps", ".rup", ".ppf", ".mod"}
-	saveExts  = []string{".sav", ".srm", ".ram", ".sa1"}
-
 	romFilter   = []string{"ROM (" + patterns(romExts) + ")", patterns(romExts)}
 	patchFilter = []string{"Patch (*.ips;*.bps;*.ups;*.xdelta;...)", patterns(patchExts)}
 	gameFilter  = []string{"Game Boy (" + patterns(gameExts) + ")", patterns(gameExts)}
@@ -278,27 +285,18 @@ const (
 	wsMain                                   = 0x00CA0000 // caption, system menu, minimise box: not sizable
 	wsExClientEdge, wsExAcceptFiles          = 0x00000200, 0x00000010
 	esAutoHScroll, esReadOnly                = 0x0080, 0x0800
+	ssNoPrefix                               = 0x0080 // a text shows its "&" (file names)
 	lbsNotify, lbsNoIntegralHeight           = 0x0001, 0x0100
 	bsDefPushButton                          = 0x0001
 
 	wmDestroy, wmSetFont, wmCommand, wmDropFiles = 0x0002, 0x0030, 0x0111, 0x0233
 	wmNotify                                     = 0x004E
 	bmGetCheck, bmSetCheck                       = 0x00F0, 0x00F1
-	tcmInsertItem, tcmGetCurSel, tcmSetCurSel    = 0x133E, 0x130B, 0x130C // TCM_INSERTITEMW
-	tcmDeleteItem                                = 0x1308
 	esNumber                                     = 0x2000
+	emSetLimitText                               = 0x00C5
+	enChange, lbnSelChange                       = 0x0300, 1
 	lbAddString, lbResetContent                  = 0x0180, 0x0184
 	lbSetCurSel, lbGetCurSel                     = 0x0186, 0x0188
-
-	idChoose, idAdd, idRemove, idUp, idDown, idSaveAs, idCreate = 101, 102, 103, 104, 105, 106, 107
-	idTab                                                       = 100
-	// the patch tab
-	idPatchROM, idPatch1, idPatch2, idPatch2Clear, idPatchOut, idPatchGo = 201, 202, 203, 204, 205, 206
-	idAdvanced                                                           = 207
-	// the limits tab (advanced mode)
-	idLimitsApply, idLimitsReset = 401, 402
-	// the saves tab
-	idSaveIn, idSaveOut, idSaveROM, idSaveSav, idSaveOther, idSaveGo = 301, 302, 303, 304, 305, 306
 )
 
 type wndClassEx struct {
@@ -340,20 +338,34 @@ type actCtx struct {
 	module       uintptr
 }
 
-// TCITEMW
-type tcItem struct {
-	mask      uint32
-	state     uint32
-	stateMask uint32
-	text      *uint16
-	textMax   int32
-	image     int32
-	param     uintptr
+// A game of the list: its file, the title Satoru's game list shows for it by itself, the name the
+// user gave it instead ("" none), and how many games it is there (a multicart that is split).
+type game struct {
+	path  string
+	data  []byte
+	title string
+	name  string
+	count int
+	size  int // of its image in the result
 }
 
-type game struct {
-	path string
-	data []byte
+func newGame(path string, d []byte) game {
+	g := game{path: path, data: d, count: gameCount(d)}
+	if img, err := gameImage(d); err == nil {
+		g.title, g.size = headerName(img), len(img)
+	}
+	return g
+}
+
+// shown: the name the list shows for the game: as Satoru's will.
+func (g game) shown() string {
+	switch {
+	case g.count > 1:
+		return fmt.Sprintf("%s  (+%d)", g.title, g.count-1)
+	case g.name != "":
+		return g.name
+	}
+	return g.title
 }
 
 // What the window holds.
@@ -362,20 +374,20 @@ var (
 	font, bold                                            uintptr
 	emuEdit, emuNote, list, gamesNote, outEdit, createBtn uintptr
 	removeBtn, upBtn, downBtn, status                     uintptr
+	nameEdit, nameResetBtn                                uintptr
+	settingName                                           bool // the program is writing the name field itself
 	emuPath, outPath                                      string
 	emuData                                               []byte
 	games                                                 []game
 	outChosen                                             bool // the user named the result (Save as...)
 
-	// The tabs: a strip at the top; each tab's controls are shown while it is chosen.
-	tab      uintptr
-	building = -1 // the tab whose controls are being made (-1: belongs to none)
-	lower    int  // how much further down the controls being made go
+	// The pages: tiles at the top choose one; each page's controls are shown while it is chosen.
+	building = -1 // the page whose controls are being made (-1: belongs to none)
 	shown    int
 	pages    [4][]uintptr
+	lay      layout                 // where everything is, in the language in use (layout.go)
+	ctl      = map[string]uintptr{} // the controls by their names in the layout
 )
-
-const tabsHeight = headerHeight // what a page's controls are moved down by (ui_theme_windows.go)
 
 // themed: the visual styles of the system (comctl32 version 6) for this thread's controls, from a
 // manifest written to a temporary file. If that fails the controls just look as they did in
@@ -404,7 +416,7 @@ func themed() {
 	activateActCtx.Call(h, uintptr(unsafe.Pointer(&cookie)))
 }
 
-// commonControls: the control classes that are comctl32's (the tabs), with or without the styles.
+// commonControls: the control classes that are comctl32's, with or without the styles.
 func commonControls() {
 	icc := struct{ size, classes uint32 }{8, 0x4008} // ICC_STANDARD_CLASSES | ICC_TAB_CLASSES
 	if comctl32.Load() == nil {
@@ -412,9 +424,43 @@ func commonControls() {
 	}
 }
 
-func control(class, text string, style, exStyle uintptr, x, y, w, h int, id uintptr, f uintptr) uintptr {
+// gdiMetrics: texts measured in the window's fonts, as the system will draw them (layout.go).
+type gdiMetrics struct{}
+
+func fontOf(f int) uintptr { return []uintptr{font, bold, smallBold, titleFont}[f] }
+
+func measure(s string, f, w int, flags uintptr) (int, int) {
+	dc, _, _ := getDC.Call(0)
+	old, _, _ := selectObject.Call(dc, fontOf(f))
+	r := rect{0, 0, int32(w), 0}
+	u, _ := syscall.UTF16FromString(s)
+	drawText.Call(dc, uintptr(unsafe.Pointer(&u[0])), uintptr(len(u)-1), uintptr(unsafe.Pointer(&r)), flags|dtCalcRect|dtNoPrefix)
+	selectObject.Call(dc, old)
+	releaseDC.Call(0, dc)
+	return int(r.right), int(r.bottom)
+}
+
+func (gdiMetrics) width(s string, f int) int {
+	w, _ := measure(s, f, 0, dtSingle)
+	return w
+}
+
+func (gdiMetrics) height(s string, f, w int) int {
+	if s == "" {
+		return 0
+	}
+	_, h := measure(s, f, w-2, dtWordBreak|dtExpandTabs) // (as a label breaks its lines)
+	return h
+}
+
+func (gdiMetrics) line(f int) int {
+	_, h := measure("Ag", f, 0, dtSingle)
+	return h
+}
+
+func control(class, text string, style, exStyle uintptr, b box, id uintptr, f uintptr) uintptr {
 	if building >= 0 {
-		y += tabsHeight + lower
+		b.y += headerHeight
 	}
 	// the theme's look (ui_theme_windows.go): no sunken frames (it draws its own), owner-drawn
 	// buttons, check boxes, radio buttons and list lines
@@ -422,6 +468,7 @@ func control(class, text string, style, exStyle uintptr, x, y, w, h int, id uint
 	exStyle &^= wsExClientEdge
 	switch class {
 	case "STATIC":
+		style |= ssNoPrefix
 		if f == bold {
 			role = roleHeading
 		}
@@ -445,7 +492,7 @@ func control(class, text string, style, exStyle uintptr, x, y, w, h int, id uint
 		style = style&^0xF | bsOwnerDraw
 	}
 	hwnd, _, _ := createWindow.Call(exStyle, uintptr(unsafe.Pointer(u16(class))), uintptr(unsafe.Pointer(u16(text))),
-		wsChild|wsVisible|style, uintptr(x), uintptr(y), uintptr(w), uintptr(h), mainWnd, id, instance, 0)
+		wsChild|wsVisible|style, uintptr(b.x), uintptr(b.y), uintptr(b.w), uintptr(b.h), mainWnd, id, instance, 0)
 	sendMessage.Call(hwnd, wmSetFont, f, 1)
 	styled(hwnd, role)
 	if building >= 0 {
@@ -454,21 +501,13 @@ func control(class, text string, style, exStyle uintptr, x, y, w, h int, id uint
 	return hwnd
 }
 
-func edit(x, y, w int) uintptr {
-	return control("EDIT", "", esAutoHScroll|esReadOnly, wsExClientEdge, x, y, w, 24, 0, font)
-}
-func checkbox(text string, x, y, w int, on bool) uintptr {
-	h := button(text, x, y, w, 22, 0, bsAutoCheckBox)
-	setCheck(h, on)
-	return h
-}
 func setCheck(hwnd uintptr, on bool) { // (owner-drawn: the state is the theme's)
 	checks[hwnd] = on
 	invalidateRect.Call(hwnd, 0, 1)
 }
 func checked(hwnd uintptr) bool { return checks[hwnd] }
 
-// show: the controls of tab n, and no others.
+// show: the controls of page n, and no others.
 func show(n int) {
 	shown = n
 	for i, p := range pages {
@@ -483,12 +522,6 @@ func show(n int) {
 	invalidateRect.Call(mainWnd, 0, 1) // the tiles and the page's cards
 }
 
-func label(text string, x, y, w, h int, f uintptr) uintptr {
-	return control("STATIC", text, 0, 0, x, y, w, h, 0, f)
-}
-func button(text string, x, y, w, h int, id uintptr, style uintptr) uintptr {
-	return control("BUTTON", text, wsTabStop|style, 0, x, y, w, h, id, font)
-}
 func setText(hwnd uintptr, s string) {
 	setWindowText.Call(hwnd, uintptr(unsafe.Pointer(u16(s))))
 }
@@ -500,7 +533,162 @@ func enable(hwnd uintptr, on bool) {
 	enableWindow.Call(hwnd, v)
 }
 
-// describe: a game's line in the list: its name, the size it takes, and what was done to it.
+// windowSize: the window's size for the pages' height, and how much of it is not the pages.
+func windowSize() (w, h, around int) {
+	r := rect{0, 0, pageW, int32(headerHeight + lay.h)}
+	adjustRect.Call(uintptr(unsafe.Pointer(&r)), wsMain|wsClipChildren, 0, wsExAcceptFiles)
+	return int(r.right - r.left), int(r.bottom - r.top), int(r.bottom-r.top) - lay.h
+}
+
+// workArea: the screen without the taskbar.
+func workArea() rect {
+	var r rect
+	if ok, _, _ := sysParamsInfo.Call(0x0030, 0, uintptr(unsafe.Pointer(&r)), 0); ok == 0 || r.bottom <= r.top { // SPI_GETWORKAREA
+		sw, _, _ := systemMetrics.Call(0) // SM_CXSCREEN
+		sh, _, _ := systemMetrics.Call(1) // SM_CYSCREEN
+		r = rect{0, 0, int32(sw), int32(sh)}
+	}
+	return r
+}
+
+// relayout: the layout for the language in use and the screen's height.
+func relayout() {
+	lay.h = 0
+	_, _, around := windowSize()
+	wa := workArea()
+	lay = makeLayout(gdiMetrics{}, int(wa.bottom-wa.top)-around-8, tileCount())
+}
+
+// makePages: the pages' controls in the language in use, where the layout puts them, and the
+// window as tall as they need. At the start, and again when the language changes: the controls
+// are made anew, and show what the program holds.
+func makePages() {
+	keep := map[string]bool{}
+	for key, h := range ctl {
+		if c := ctls[h]; c != nil && c.role == roleCheck {
+			keep[key] = checks[h]
+		}
+	}
+	sel := -1
+	if list != 0 {
+		sel = selected()
+	}
+	for h := range ctls {
+		destroyWindow.Call(h)
+	}
+	ctls, checks, ctl = map[uintptr]*ctlInfo{}, map[uintptr]bool{}, map[string]uintptr{}
+	pages, lEdits = [4][]uintptr{}, nil
+
+	relayout()
+	w, h, _ := windowSize()
+	var wr rect
+	getWindowRect.Call(mainWnd, uintptr(unsafe.Pointer(&wr)))
+	wa := workArea()
+	y := int(wr.top)
+	if y+h > int(wa.bottom) {
+		y = max(int(wa.top), int(wa.bottom)-h)
+	}
+	setWindowPos.Call(mainWnd, 0, uintptr(wr.left), uintptr(y), uintptr(w), uintptr(h), 0x0014) // SWP_NOZORDER | SWP_NOACTIVATE
+
+	for p, els := range lay.specs {
+		building = p
+		at := lay.pages[p].boxes
+		group := uintptr(0) // (the control after radio buttons starts a new group)
+		for _, e := range els {
+			switch e.kind {
+			case elText:
+				f := font
+				if e.font == fontBold {
+					f = bold
+				}
+				ctl[e.key] = control("STATIC", e.text, 0, 0, at[e.key], 0, f)
+				setRole(ctl[e.key], e.role)
+			case elField:
+				var style uintptr = esAutoHScroll | esReadOnly
+				if e.edit {
+					style = esAutoHScroll | wsTabStop
+				}
+				ctl[e.key] = control("EDIT", "", style, 0, at[e.key], 0, font)
+				for _, b := range e.btns {
+					ctl[b.key] = control("BUTTON", b.text, wsTabStop|group, 0, at[b.key], uintptr(b.id), font)
+					group = 0
+				}
+			case elList:
+				ctl[e.key] = control("LISTBOX", "", wsTabStop|wsVScroll|lbsNotify|lbsNoIntegralHeight, 0, at[e.key], 0, font)
+				for _, b := range e.btns {
+					ctl[b.key] = control("BUTTON", b.text, wsTabStop, 0, at[b.key], uintptr(b.id), font)
+				}
+			case elCheck:
+				ctl[e.key] = control("BUTTON", e.text, wsTabStop|bsAutoCheckBox, 0, at[e.key], uintptr(e.id), font)
+				on, kept := keep[e.key]
+				if !kept {
+					on = e.on
+				}
+				setCheck(ctl[e.key], on)
+			case elRadios:
+				group = wsGroup
+				for _, b := range e.btns {
+					ctl[b.key] = control("BUTTON", b.text, wsTabStop|bsAutoRadioButton|group, 0, at[b.key], uintptr(b.id), font)
+					group = 0
+				}
+				group = wsGroup
+			case elBig:
+				ctl[e.key] = control("BUTTON", e.text, wsTabStop, 0, at[e.key], uintptr(e.id), bold)
+			case elLimit:
+				control("STATIC", e.text, 0, 0, at[e.key+"L"], 0, font)
+				ctl[e.key] = control("EDIT", "", wsTabStop|esAutoHScroll|esNumber, 0, at[e.key], 0, font)
+				lEdits = append(lEdits, ctl[e.key])
+				control("STATIC", e.text2, 0, 0, at[e.key+"S"], 0, font)
+			case elButtons:
+				for i, b := range e.btns {
+					f := font
+					if i == 0 {
+						f = bold
+					}
+					ctl[b.key] = control("BUTTON", b.text, wsTabStop, 0, at[b.key], uintptr(b.id), f)
+				}
+			}
+		}
+	}
+	building = -1
+
+	emuEdit, emuNote, list, gamesNote = ctl["emuEdit"], ctl["emuNote"], ctl["list"], ctl["gamesNote"]
+	outEdit, createBtn, status = ctl["outEdit"], ctl["createBtn"], ctl["status"]
+	removeBtn, upBtn, downBtn = ctl["removeBtn"], ctl["upBtn"], ctl["downBtn"]
+	nameEdit, nameResetBtn = ctl["nameEdit"], ctl["nameReset"]
+	sendMessage.Call(nameEdit, emSetLimitText, nameMax, 0)
+	pROMEdit, pPatch1Edit, pPatch2Edit, pOutEdit = ctl["pROMEdit"], ctl["pPatch1Edit"], ctl["pPatch2Edit"], ctl["pOutEdit"]
+	pClearBtn, pFixBox, pUseBox, pGoBtn, pStatus = ctl["pClearBtn"], ctl["pFixBox"], ctl["pUseBox"], ctl["pGoBtn"], ctl["pStatus"]
+	advBox = ctl["advBox"]
+	sInBtn, sOutBtn, sROMEdit, sROMNote = ctl["sInBtn"], ctl["sOutBtn"], ctl["sROMEdit"], ctl["sROMNote"]
+	sSavEdit, sSavNote, sSavHint = ctl["sSavEdit"], ctl["sSavNote"], ctl["sSavHint"]
+	sOtherEdit, sOtherHint = ctl["sOtherEdit"], ctl["sOtherHint"]
+	sClockBox, sStatesBox, sGoBtn, sStatus = ctl["sClockBox"], ctl["sStatesBox"], ctl["sGoBtn"], ctl["sStatus"]
+	lStatus = ctl["lStatus"]
+	setCheck(sInBtn, sIn)
+	setCheck(sOutBtn, !sIn)
+	setCheck(advBox, advanced)
+
+	limitsFill()
+	refresh(sel)
+	patchRefresh()
+	saveRefresh()
+	show(shown)
+}
+
+// setLanguage: the window in another language, kept for the next start.
+func setLanguage(i int) {
+	if i == langNow {
+		return
+	}
+	setLang(i)
+	saveSetting("language.txt", langs[i].code)
+	makePages()
+	redrawAll()
+}
+
+// describe: what a game's line in the list says behind its name: the file, the size it takes, and
+// what was done to it.
 func describe(g game) string {
 	d := g.data
 	var notes []string
@@ -528,6 +716,98 @@ func describe(g game) string {
 	return s + ")"
 }
 
+// ownNames: the names of the list's games as the user gave them, one per game of Satoru's list;
+// nil if no game has one.
+func ownNames() []string {
+	var all []string
+	some := false
+	for _, g := range games {
+		if g.count == 1 && g.name != "" {
+			all, some = append(all, g.name), true
+		} else {
+			for k := 0; k < max(g.count, 1); k++ {
+				all = append(all, "")
+			}
+		}
+	}
+	if !some {
+		return nil
+	}
+	return all
+}
+
+// nameShow: the name field shows the chosen game's name in Satoru's list.
+func nameShow() {
+	sel := selected()
+	s, on := "", false
+	if sel >= 0 && sel < len(games) {
+		g := games[sel]
+		if g.count > 1 {
+			s = t.nameMulti
+		} else {
+			s, on = g.shown(), true
+		}
+	}
+	if getText(nameEdit) != s {
+		settingName = true
+		setText(nameEdit, s)
+		settingName = false
+	}
+	sendMessage.Call(nameEdit, 0x00CF, boolParam(!on), 0) // EM_SETREADONLY
+	enable(nameResetBtn, on && games[sel].name != "")
+}
+
+func boolParam(b bool) uintptr {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// nameTyped: the user changed the name field: the chosen game's name (the header's title typed
+// again is no name of its own).
+func nameTyped() {
+	sel := selected()
+	if settingName || sel < 0 || sel >= len(games) || games[sel].count > 1 {
+		return
+	}
+	n := cleanName(getText(nameEdit))
+	if n == games[sel].title {
+		n = ""
+	}
+	games[sel].name = n
+	enable(nameResetBtn, n != "")
+	invalidateRect.Call(list, 0, 1)
+	refreshStatus()
+}
+
+// total: the size of the result, and whether it is to be had.
+func total() (int, bool) {
+	n := len(emuData)
+	for _, g := range games {
+		n += g.size
+	}
+	if names := ownNames(); names != nil && takesNames(emuData) {
+		n += len(namesTable(names))
+	}
+	return n, emuData != nil && len(games) > 0 && n <= maxSize
+}
+
+func refreshStatus() {
+	n, ok := total()
+	enable(createBtn, ok)
+	switch {
+	case ok && ownNames() != nil && !takesNames(emuData):
+		setText(status, fmt.Sprintf(t.ready, sizeText(n))+" "+t.namesOld)
+	case ok:
+		setText(status, fmt.Sprintf(t.ready, sizeText(n)))
+	case n > maxSize:
+		setText(status, t.tooBig)
+	default:
+		setText(status, t.notReady)
+	}
+}
+
 // refresh: the window shows what is chosen.
 func refresh(sel int) {
 	if emuData == nil {
@@ -538,16 +818,16 @@ func refresh(sel int) {
 		setText(emuNote, fmt.Sprintf(t.emuOK, sizeText(len(emuData))))
 	}
 	sendMessage.Call(list, lbResetContent, 0, 0)
-	total := len(emuData)
 	var paths []string
-	for _, g := range games {
-		sendMessage.Call(list, lbAddString, 0, uintptr(unsafe.Pointer(u16(describe(g)))))
-		img, _ := gameImage(g.data)
-		total += len(img)
+	for _, g := range games { // (the theme draws the lines from games itself)
+		sendMessage.Call(list, lbAddString, 0, uintptr(unsafe.Pointer(u16(g.shown()))))
 		paths = append(paths, g.path)
 	}
 	if sel >= len(games) {
 		sel = len(games) - 1
+	}
+	if sel < 0 && len(games) > 0 {
+		sel = 0
 	}
 	if sel >= 0 {
 		sendMessage.Call(list, lbSetCurSel, uintptr(sel), 0)
@@ -570,16 +850,8 @@ func refresh(sel int) {
 	enable(removeBtn, len(games) > 0)
 	enable(upBtn, len(games) > 1)
 	enable(downBtn, len(games) > 1)
-	ok := emuData != nil && len(games) > 0 && total <= maxSize
-	enable(createBtn, ok)
-	switch {
-	case ok:
-		setText(status, fmt.Sprintf(t.ready, sizeText(total)))
-	case total > maxSize:
-		setText(status, t.tooBig)
-	default:
-		setText(status, t.notReady)
-	}
+	nameShow()
+	refreshStatus()
 }
 
 // take: a file the user chose or dropped: the emulator or a game, by its header. asEmu/asGame say
@@ -607,7 +879,7 @@ func take(path string, asEmu, asGame bool) {
 		if _, err := gameImage(d); err != nil {
 			fail(gameError(path, err))
 		} else {
-			games = append(games, game{path, d})
+			games = append(games, newGame(path, d))
 		}
 	case asEmu && !asGame:
 		fail(fmt.Sprintf(t.noEmu, path))
@@ -632,10 +904,12 @@ func startDir() string {
 
 func create() {
 	var data [][]byte
+	var names []string
 	for _, g := range games {
 		data = append(data, g.data)
+		names = append(names, g.name)
 	}
-	rom, err := build(emuData, data)
+	rom, err := buildNamed(emuData, data, names)
 	if err != nil {
 		fail(gameError("", err))
 		return
@@ -695,6 +969,10 @@ func command(id int) {
 			games[sel+1], games[sel] = games[sel], games[sel+1]
 			sel++
 		}
+	case idNameReset:
+		if sel >= 0 && sel < len(games) {
+			games[sel].name = ""
+		}
 	case idSaveAs:
 		def := outPath
 		if def == "" {
@@ -736,7 +1014,15 @@ func dropped(hDrop uintptr) {
 func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 	switch msg {
 	case wmCommand:
-		if wParam>>16 == 0 && lParam != 0 { // BN_CLICKED of a control
+		switch code := wParam >> 16 & 0xFFFF; {
+		case lParam == 0:
+		case code == lbnSelChange && lParam == list:
+			nameShow()
+			return 0
+		case code == enChange && lParam == nameEdit:
+			nameTyped()
+			return 0
+		case code == 0 && lParam != list: // BN_CLICKED of a button
 			clicked(lParam)
 			command(int(wParam & 0xFFFF))
 			return 0
@@ -773,6 +1059,9 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 func window(args []string) int {
 	runtime.LockOSThread() // windows and their messages belong to the thread that made them
 	loadDesign()
+	if i := langByCode(loadSetting("language.txt")); i >= 0 { // the language chosen in the window before
+		setLang(i)
+	}
 	themed()
 	commonControls()
 	instance, _, _ = moduleHandle.Call(0)
@@ -797,16 +1086,13 @@ func window(args []string) int {
 	if a, _, _ := registerClass.Call(uintptr(unsafe.Pointer(&wc))); a == 0 {
 		return 1
 	}
-	const cw, ch = 640, 576 + tabsHeight // the client area
-	r := rect{0, 0, cw, ch}
-	adjustRect.Call(uintptr(unsafe.Pointer(&r)), wsMain|wsClipChildren, 0, wsExAcceptFiles)
-	w, h := int(r.right-r.left), int(r.bottom-r.top)
-	sw, _, _ := systemMetrics.Call(0) // SM_CXSCREEN
-	sh, _, _ := systemMetrics.Call(1) // SM_CYSCREEN
-	x, y := (int(sw)-w)/2, (int(sh)-h)/2
-	if x < 0 || y < 0 {
-		x, y = 0, 0
-	}
+	// The window is as tall as its pages in the language in use (makePages sets that again), in the
+	// middle of the screen.
+	relayout()
+	w, h, _ := windowSize()
+	wa := workArea()
+	x, y := (int(wa.left+wa.right)-w)/2, (int(wa.top+wa.bottom)-h)/2
+	x, y = max(x, int(wa.left)), max(y, int(wa.top))
 	mainWnd, _, _ = createWindow.Call(wsExAcceptFiles, uintptr(unsafe.Pointer(className)), uintptr(unsafe.Pointer(u16(t.title+" "+version))),
 		wsMain|wsClipChildren, uintptr(x), uintptr(y), uintptr(w), uintptr(h), 0, 0, instance, 0)
 	if mainWnd == 0 {
@@ -815,47 +1101,6 @@ func window(args []string) int {
 	darkTitle(mainWnd)
 	// The pages are chosen with the tiles at the top (ui_theme_windows.go: paint, click).
 
-	// The texts get room for a second line: a hint cut off in the middle is not read either.
-	building = 0
-	const m, bw = 16, 150    // margin, width of the buttons at the right
-	const fw = cw - 3*m - bw // width of the fields left of them
-	const bx = m + fw + m
-	label(t.intro, m, 12, cw-2*m, 56, font)
-
-	label(t.h1, m, 76, cw-2*m, 20, bold)
-	label(t.hint1, m, 98, cw-2*m, 36, font)
-	emuEdit = control("EDIT", "", esAutoHScroll|esReadOnly, wsExClientEdge, m, 136, fw, 24, 0, font)
-	button(t.choose, bx, 135, bw, 26, idChoose, 0)
-	emuNote = label("", m, 164, cw-2*m, 18, font)
-
-	label(t.h2, m, 194, cw-2*m, 20, bold)
-	label(t.hint2, m, 216, cw-2*m, 36, font)
-	list = control("LISTBOX", "", wsTabStop|wsVScroll|lbsNotify|lbsNoIntegralHeight, wsExClientEdge, m, 254, fw, 88, 0, font)
-	button(t.add, bx, 253, bw, 26, idAdd, 0)
-	removeBtn = button(t.remove, bx, 283, bw, 26, idRemove, 0)
-	upBtn = button(t.up, bx, 313, bw/2-2, 26, idUp, 0)
-	downBtn = button(t.down, bx+bw/2+2, 313, bw/2-2, 26, idDown, 0)
-	gamesNote = label("", m, 346, cw-2*m, 18, font)
-
-	label(t.h3, m, 376, cw-2*m, 20, bold)
-	label(t.hint3, m, 398, cw-2*m, 36, font)
-	outEdit = control("EDIT", "", esAutoHScroll|esReadOnly, wsExClientEdge, m, 436, fw, 24, 0, font)
-	button(t.saveAs, bx, 435, bw, 26, idSaveAs, 0)
-
-	createBtn = control("BUTTON", t.create, wsTabStop|bsDefPushButton, 0, m, 472, cw-2*m, 38, idCreate, bold)
-	status = label("", m, 518, cw-2*m, 36, font)
-	setRole(emuNote, roleNote)
-	setRole(gamesNote, roleNote)
-	setRole(status, roleStatus)
-
-	building = 1
-	patchControls(cw, m, bw)
-	building = 2
-	saveControls(cw, m, bw)
-	building = 3
-	limitsControls(cw, m)
-	building = -1
-
 	// Files given: a patch among them means patching (the ROM with it is the one to patch).
 	first := 0
 	for _, a := range args {
@@ -863,6 +1108,8 @@ func window(args []string) int {
 			first = 1
 		}
 	}
+	shown = first
+	makePages()
 	for _, a := range args {
 		if first == 1 {
 			patchTake(a)
@@ -873,7 +1120,6 @@ func window(args []string) int {
 	refresh(len(games) - 1)
 	patchRefresh()
 	saveRefresh()
-	show(first)
 	showWindow.Call(mainWnd, 5) // SW_SHOW
 	updateWindow.Call(mainWnd)
 
@@ -891,7 +1137,7 @@ func window(args []string) int {
 	return 0
 }
 
-// --- the tab "Patch ROM"
+// --- the page "Patch ROM"
 
 var (
 	pROMEdit, pPatch1Edit, pPatch2Edit, pOutEdit uintptr
@@ -901,40 +1147,6 @@ var (
 	pKind                                        [2]string // "IPS", ...
 	pOutChosen                                   bool
 )
-
-func patchControls(cw, m, bw int) {
-	fw := cw - 3*m - bw
-	bx := m + fw + m
-	label(tt.pIntro, m, 12, cw-2*m, 56, font) // three lines in German
-	lower = 16
-	defer func() { lower = 0 }()
-
-	label(tt.pH1, m, 62, cw-2*m, 20, bold)
-	label(tt.pHintROM, m, 86, cw-2*m, 18, font)
-	pROMEdit = edit(m, 106, fw)
-	button(t.choose, bx, 105, bw, 26, idPatchROM, 0)
-	label(tt.pHintPatch, m, 138, cw-2*m, 18, font)
-	pPatch1Edit = edit(m, 158, fw)
-	button(t.choose, bx, 157, bw, 26, idPatch1, 0)
-
-	label(tt.pH2, m, 198, cw-2*m, 20, bold)
-	label(tt.pHint2, m, 220, cw-2*m, 36, font)
-	pPatch2Edit = edit(m, 258, fw)
-	button(t.choose, bx, 257, bw/2+12, 26, idPatch2, 0)
-	pClearBtn = button(tt.clear, bx+bw/2+16, 257, bw/2-16, 26, idPatch2Clear, 0)
-
-	label(tt.pH3, m, 298, cw-2*m, 20, bold)
-	label(tt.pHint3, m, 320, cw-2*m, 18, font)
-	pOutEdit = edit(m, 342, fw)
-	button(t.saveAs, bx, 341, bw, 26, idPatchOut, 0)
-
-	pFixBox = checkbox(tt.pFix, m, 378, cw-2*m, true)
-	pUseBox = checkbox(tt.pUse, m, 402, cw-2*m, false)
-	pGoBtn = control("BUTTON", tt.pGo, wsTabStop, 0, m, 436, cw-2*m, 38, idPatchGo, bold)
-	pStatus = label("", m, 482, cw-2*m, 44, font)
-	setRole(pStatus, roleStatus)
-	advBox = button(tt.advanced, m, 532, cw-2*m, 22, idAdvanced, bsAutoCheckBox)
-}
 
 func patchRefresh() {
 	setText(pROMEdit, pROM)
@@ -1056,14 +1268,14 @@ func patchGo() {
 	setText(pStatus, oneLine(msg))
 	if checked(pUseBox) && isGame(rom) {
 		if _, err := gameImage(rom); err == nil {
-			games = append(games, game{pOut, rom})
+			games = append(games, newGame(pOut, rom))
 			refresh(len(games) - 1)
 		}
 	}
 	info(msg)
 }
 
-// --- the tab "Saves"
+// --- the page "Saves"
 
 var (
 	sInBtn, sOutBtn, sROMEdit, sROMNote, sSavEdit, sSavNote, sSavHint uintptr
@@ -1073,40 +1285,6 @@ var (
 	sIn                                                               = true // into Satoru; false: out of it
 	sOtherChosen                                                      bool
 )
-
-func saveControls(cw, m, bw int) {
-	fw := cw - 3*m - bw
-	bx := m + fw + m
-	label(tt.sIntro, m, 12, cw-2*m, 40, font)
-	sInBtn = button(tt.sIn, m, 58, 200, 22, idSaveIn, bsAutoRadioButton|wsGroup)
-	sOutBtn = button(tt.sOut, m+220, 58, 200, 22, idSaveOut, bsAutoRadioButton)
-	setCheck(sInBtn, true)
-
-	label(tt.sH1, m, 90, cw-2*m, 20, bold)
-	label(tt.sHint1, m, 112, cw-2*m, 36, font)
-	sROMEdit = edit(m, 150, fw)
-	button(t.choose, bx, 149, bw, 26, idSaveROM, wsGroup)
-	sROMNote = label("", m, 178, cw-2*m, 18, font)
-
-	label(tt.sH2, m, 204, cw-2*m, 20, bold)
-	sSavHint = label("", m, 226, cw-2*m, 36, font)
-	sSavEdit = edit(m, 264, fw)
-	button(t.choose, bx, 263, bw, 26, idSaveSav, 0)
-	sSavNote = label("", m, 292, cw-2*m, 18, font)
-
-	label(tt.sH3, m, 318, cw-2*m, 20, bold)
-	sOtherHint = label("", m, 340, cw-2*m, 36, font)
-	sOtherEdit = edit(m, 378, fw)
-	button(t.choose, bx, 377, bw, 26, idSaveOther, 0)
-
-	sClockBox = checkbox(tt.sClock, m, 410, cw-2*m, true)
-	sStatesBox = checkbox(tt.sStates, m, 434, cw-2*m, false)
-	sGoBtn = control("BUTTON", tt.sGo, wsTabStop, 0, m, 464, cw-2*m, 38, idSaveGo, bold)
-	sStatus = label("", m, 508, cw-2*m, 48, font)
-	setRole(sStatus, roleStatus)
-	setRole(sROMNote, roleNote)
-	setRole(sSavNote, roleNote)
-}
 
 func saveRefresh() {
 	if !sIn && !sOtherChosen { // the plain save's usual name: the ROM's with .sav
@@ -1241,7 +1419,7 @@ func saveGo() {
 	info(msg)
 }
 
-// --- advanced mode: the tab "Limits"
+// --- advanced mode: the page "Limits"
 
 var (
 	advBox, lStatus uintptr
@@ -1249,24 +1427,9 @@ var (
 )
 
 func getText(hwnd uintptr) string {
-	buf := make([]uint16, 64)
+	buf := make([]uint16, 128)
 	getWindowText.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
 	return syscall.UTF16ToString(buf)
-}
-
-func limitsControls(cw, m int) {
-	label(fmt.Sprintf(tt.lIntro, maxPatched/mb), m, 12, cw-2*m, 56, font)
-	for i, f := range formats {
-		y := 76 + i*32
-		label(f.label, m, y+3, 220, 20, font)
-		lEdits = append(lEdits, control("EDIT", "", wsTabStop|esAutoHScroll|esNumber, wsExClientEdge, m+230, y, 90, 24, 0, font))
-		label(fmt.Sprintf(tt.lStandard, limitMB(f.limit)), m+330, y+3, cw-2*m-330, 20, font)
-	}
-	y := 76 + len(formats)*32 + 12
-	control("BUTTON", tt.lApply, wsTabStop, 0, m, y, 200, 34, idLimitsApply, bold)
-	button(tt.lReset, m+216, y, 200, 34, idLimitsReset, 0)
-	lStatus = label("", m, y+46, cw-2*m, 72, font)
-	setRole(lStatus, roleStatus)
 }
 
 // limitsFill: the fields show the limits in use.
@@ -1297,8 +1460,9 @@ func limitsCommand(id int) {
 	limitsFill()
 }
 
-// setAdvanced: advanced mode on (after a warning the user has to agree to) or off. On, the tab
-// "Limits" exists; off, it is gone and the standard limits are in use again.
+// setAdvanced: advanced mode on (after a warning the user has to agree to) or off. On, the page
+// "Limits" exists; off, it is gone and the standard limits are in use again. The header makes room
+// for the fourth tile (the title, the language chips).
 func setAdvanced(on bool) {
 	if on {
 		if !ask(tt.advWarn) {
@@ -1307,13 +1471,14 @@ func setAdvanced(on bool) {
 		}
 		advanced = true // the tile "Limits"
 		limitsFill()
-		invalidateRect.Call(mainWnd, 0, 1)
-		return
+	} else {
+		resetLimits()
+		advanced = false
+		if shown == 3 {
+			show(1)
+		}
 	}
-	resetLimits()
-	advanced = false
+	h := makeLayout(gdiMetrics{}, 0, tileCount())
+	lay.slot, lay.titleFont, lay.chips = h.slot, h.titleFont, h.chips
 	invalidateRect.Call(mainWnd, 0, 1)
-	if shown == 3 {
-		show(1)
-	}
 }

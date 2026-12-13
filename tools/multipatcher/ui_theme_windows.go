@@ -12,7 +12,8 @@ import (
 
 // The window in the style of Satoru's own menu: dark, the logo and three coloured tiles at the top
 // (instead of tabs), the steps on cards, and the colours of one of Satoru's menu designs, chosen
-// with the swatches under the title and kept for the next start. Everything is drawn here with
+// with the swatches under the title and kept for the next start; beside the swatches the
+// languages, a chip each. Everything is drawn here with
 // GDI: the window paints its background, header, tiles and cards (WM_PAINT); labels, fields and
 // the list get their colours from the WM_CTLCOLOR* messages; buttons, check boxes and the list's
 // lines are owner-drawn (WM_DRAWITEM).
@@ -50,33 +51,19 @@ var (
 )
 
 const (
-	wmPaint, wmEraseBkgnd, wmLButtonDown    = 0x000F, 0x0014, 0x0201
-	wmDrawItem, wmMeasureItem               = 0x002B, 0x002C
-	wmCtlColorEdit, wmCtlColorListBox       = 0x0133, 0x0134
-	wmCtlColorBtn, wmCtlColorStatic         = 0x0135, 0x0138
-	bsOwnerDraw                             = 0x000B
-	lbsOwnerDrawFixed, lbsHasStrings        = 0x0010, 0x0040
-	lbGetText                               = 0x0189
-	emSetMargins                            = 0x00D3
-	odsSelected, odsDisabled, odsFocus      = 0x0001, 0x0004, 0x0010
-	dtLeft, dtCenter, dtVCenter, dtSingle   = 0x0000, 0x0001, 0x0004, 0x0020
-	dtEndEllipsis, dtNoPrefix               = 0x8000, 0x0800
-	wsClipChildren                          = 0x02000000
-	headerHeight                            = 96 // logo, title, design swatches and tiles; the pages start under it
-	tileSize, tileSlot, tileTop, swatchSize = 46, 92, 10, 14
-)
-
-// The roles of the controls, for their colours.
-const (
-	roleHint = iota
-	roleHeading
-	roleNote
-	roleStatus
-	roleField
-	roleButton
-	rolePrimary
-	roleCheck
-	roleRadio
+	wmPaint, wmEraseBkgnd, wmLButtonDown  = 0x000F, 0x0014, 0x0201
+	wmDrawItem, wmMeasureItem             = 0x002B, 0x002C
+	wmCtlColorEdit, wmCtlColorListBox     = 0x0133, 0x0134
+	wmCtlColorBtn, wmCtlColorStatic       = 0x0135, 0x0138
+	bsOwnerDraw                           = 0x000B
+	lbsOwnerDrawFixed, lbsHasStrings      = 0x0010, 0x0040
+	lbGetText                             = 0x0189
+	emSetMargins                          = 0x00D3
+	odsSelected, odsDisabled, odsFocus    = 0x0001, 0x0004, 0x0010
+	dtLeft, dtCenter, dtVCenter, dtSingle = 0x0000, 0x0001, 0x0004, 0x0020
+	dtEndEllipsis, dtNoPrefix             = 0x8000, 0x0800
+	dtWordBreak, dtExpandTabs, dtCalcRect = 0x0010, 0x0040, 0x0400
+	wsClipChildren                        = 0x02000000
 )
 
 type ctlInfo struct {
@@ -91,13 +78,7 @@ var (
 	brushes   = map[uint32]uintptr{}
 	titleFont uintptr
 	smallBold uintptr
-	advanced  bool           // the tile "Limits" is there
-	cards     = [4][][4]int{ // per page: the cards behind the steps (client y, under the header)
-		{{69, 185}, {189, 367}, {371, 466}},
-		{{71, 204}, {208, 304}, {308, 446}},
-		{{84, 199}, {201, 313}, {315, 461}},
-		{},
-	}
+	advanced  bool // the tile "Limits" is there
 )
 
 // --- colours
@@ -140,25 +121,37 @@ func brush(c uint32) uintptr {
 	return b
 }
 
-// --- the chosen design, kept in the user's settings folder
+// --- the chosen design and language, kept in the user's settings folder
 
-func designFile() string {
+func settingFile(name string) string {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(dir, "Satoru-Multi-Patcher", "design.txt")
+	return filepath.Join(dir, "Satoru-Multi-Patcher", name)
+}
+
+func loadSetting(name string) string {
+	if f := settingFile(name); f != "" {
+		if b, err := os.ReadFile(f); err == nil {
+			return strings.TrimSpace(string(b))
+		}
+	}
+	return ""
+}
+
+func saveSetting(name, value string) {
+	if f := settingFile(name); f != "" {
+		os.MkdirAll(filepath.Dir(f), 0o755)
+		os.WriteFile(f, []byte(value+"\n"), 0o644)
+	}
 }
 
 func loadDesign() {
-	if f := designFile(); f != "" {
-		if b, err := os.ReadFile(f); err == nil {
-			name := strings.TrimSpace(string(b))
-			for i, d := range designs {
-				if strings.EqualFold(d.name, name) {
-					design = i
-				}
-			}
+	name := loadSetting("design.txt")
+	for i, d := range designs {
+		if strings.EqualFold(d.name, name) {
+			design = i
 		}
 	}
 }
@@ -172,10 +165,7 @@ func setDesign(i int) {
 		deleteObject.Call(b)
 		delete(brushes, c)
 	}
-	if f := designFile(); f != "" {
-		os.MkdirAll(filepath.Dir(f), 0o755)
-		os.WriteFile(f, []byte(designs[i].name+"\n"), 0o644)
-	}
+	saveSetting("design.txt", designs[i].name)
 	redrawAll()
 }
 
@@ -228,7 +218,7 @@ func onCard(hwnd uintptr) bool {
 		return false
 	}
 	r := clientRectOf(hwnd)
-	for _, k := range cards[c.page] {
+	for _, k := range lay.pages[c.page].cards {
 		if int(r.top) >= k[0]+headerHeight && int(r.bottom) <= k[1]+headerHeight {
 			return true
 		}
@@ -315,17 +305,18 @@ func tileCount() int {
 
 func tileRect(i, cw int) rect {
 	n := tileCount()
-	x := cw - 16 - n*tileSlot + i*tileSlot
-	return rect{int32(x), 0, int32(x + tileSlot), headerHeight - 6}
+	x := cw - 16 - n*lay.slot + i*lay.slot
+	return rect{int32(x), 0, int32(x + lay.slot), headerHeight - 6}
 }
 
 func swatchRect(i int) rect {
-	x := 60 + i*(swatchSize+5)
-	return rect{int32(x), 46, int32(x + swatchSize), 46 + swatchSize}
+	x := titleX + i*swatchStep
+	return rect{int32(x), swatchY, int32(x + swatchSize), swatchY + swatchSize}
 }
 
-func tileNames() []string {
-	return []string{tt.tabBuild, tt.tabPatch, tt.tabSave, tt.tabLimits}
+func chipRect(i int) rect {
+	c := lay.chips[i]
+	return rect{int32(c.x), int32(c.y), int32(c.x + c.w), int32(c.y + c.h)}
 }
 
 func paint(hwnd uintptr) {
@@ -349,8 +340,8 @@ func paint(hwnd uintptr) {
 			fill(dc, rect{int32(x), int32(y), int32(x + 8), int32(y + 8)}, d.logo[s-1])
 		}
 	}
-	text(dc, t.title, rect{60, 10, 400, 40}, titleFont, colText(), dtLeft|dtSingle|dtVCenter)
-	// the designs: a swatch each (its logo colours), the chosen one framed, its name beside them
+	text(dc, t.title, rect{titleX, 10, tileRect(0, cw).left - 6, 40}, fontOf(lay.titleFont), colText(), dtLeft|dtSingle|dtVCenter|dtEndEllipsis)
+	// the designs: a swatch each (its logo colours), the chosen one framed
 	for i, x := range designs {
 		r := swatchRect(i)
 		if i == design {
@@ -359,9 +350,15 @@ func paint(hwnd uintptr) {
 		fill(dc, rect{r.left, r.top, r.right, r.top + swatchSize/2}, x.logo[0])
 		fill(dc, rect{r.left, r.top + swatchSize/2, r.right, r.bottom}, x.logo[1])
 	}
-	if !advanced { // (with four tiles there is no room for the name)
-		last := swatchRect(len(designs) - 1)
-		text(dc, d.name, rect{last.right + 10, last.top - 4, last.right + 90, last.bottom + 4}, font, colHint(), dtLeft|dtSingle|dtVCenter)
+	// the languages: a chip each, the one in use framed like the chosen design
+	for i, l := range langs {
+		r := chipRect(i)
+		fc, bc, tc := colField(), colBorder(), colHint()
+		if i == langNow {
+			fc, bc, tc = mix(colBg(), accent(), 0.35), colText(), colText()
+		}
+		roundRect(dc, r, 8, fc, bc)
+		text(dc, l.code, r, smallBold, tc, dtCenter|dtSingle|dtVCenter)
 	}
 
 	// the tiles: a rounded square with its lower edge darker, a picture, the name under it
@@ -389,8 +386,8 @@ func paint(hwnd uintptr) {
 	fill(dc, rect{16, headerHeight - 6, int32(cw - 16), headerHeight - 5}, colBorder())
 
 	// the cards of the page shown, and the frames of its fields and list
-	for _, k := range cards[shown] {
-		roundRect(dc, rect{4, int32(k[0] + headerHeight), int32(cw - 4), int32(k[1] + headerHeight)}, 14, colCard(), colBorder())
+	for _, k := range lay.pages[shown].cards {
+		roundRect(dc, rect{cardX, int32(k[0] + headerHeight), int32(cw - cardX), int32(k[1] + headerHeight)}, 14, colCard(), colBorder())
 	}
 	for h, c := range ctls {
 		if c.page != shown || c.role != roleField {
@@ -458,6 +455,13 @@ func click(lParam uintptr) {
 			return
 		}
 	}
+	for i := range langs {
+		r := chipRect(i)
+		if x >= int(r.left)-1 && x < int(r.right)+1 && y >= int(r.top)-1 && y < int(r.bottom)+1 {
+			setLanguage(i)
+			return
+		}
+	}
 }
 
 // --- owner-drawn buttons, check boxes, radio buttons and the list's lines
@@ -500,22 +504,35 @@ func drawItem(lParam uintptr) {
 		if int32(di.itemID) < 0 {
 			return
 		}
-		buf := make([]uint16, 1024)
-		sendMessage.Call(di.hwndItem, lbGetText, uintptr(di.itemID), uintptr(unsafe.Pointer(&buf[0])))
-		fg := colText()
+		if int(di.itemID) >= len(games) {
+			return
+		}
+		g := games[di.itemID]
+		fg, fg2 := colText(), colHint()
 		if di.itemState&odsSelected != 0 {
 			roundRect(dc, rect{r.left + 2, r.top + 1, r.right - 2, r.bottom - 1}, 8, mix(colField(), accent(), 0.45), mix(colField(), accent(), 0.45))
-			fg = rgb(255, 255, 255)
+			fg, fg2 = rgb(255, 255, 255), mix(colNote(), rgb(255, 255, 255), 0.4)
 		}
 		d := designs[design]
 		cy := (r.top + r.bottom) / 2
 		fill(dc, rect{r.left + 8, cy - 4, r.left + 16, cy + 1}, d.logo[0])
 		fill(dc, rect{r.left + 8, cy + 1, r.left + 16, cy + 4}, d.logo[1])
-		text(dc, syscall.UTF16ToString(buf), rect{r.left + 24, r.top, r.right - 6, r.bottom}, font, fg, dtLeft|dtSingle|dtVCenter|dtEndEllipsis)
+		// the name as Satoru's list will show it, then the file and its size
+		name := g.shown()
+		text(dc, name, rect{r.left + 24, r.top, r.right - 6, r.bottom}, font, fg, dtLeft|dtSingle|dtVCenter|dtEndEllipsis)
+		x := r.left + 24 + int32(max(gdiMetrics{}.width(name, fontText)+16, 210))
+		if x < r.right-40 {
+			text(dc, describe(g), rect{x, r.top, r.right - 6, r.bottom}, font, fg2, dtLeft|dtSingle|dtVCenter|dtEndEllipsis)
+		}
 	case roleCheck, roleRadio:
 		fill(dc, r, bg)
 		on := checks[di.hwndItem]
 		cy := (r.top + r.bottom) / 2
+		flags := uintptr(dtLeft | dtSingle | dtVCenter | dtEndEllipsis)
+		if r.bottom-r.top > checkH+4 { // a text of two lines: the box beside the first
+			cy = r.top + checkH/2
+			flags = dtLeft | dtWordBreak
+		}
 		box := rect{r.left, cy - 8, r.left + 16, cy + 8}
 		col := pageColour(c.page)[0]
 		if on {
@@ -536,7 +553,7 @@ func drawItem(lParam uintptr) {
 		if disabled {
 			fg = colHint()
 		}
-		text(dc, windowText(di.hwndItem), rect{box.right + 8, r.top, r.right, r.bottom}, font, fg, dtLeft|dtSingle|dtVCenter|dtEndEllipsis)
+		text(dc, windowText(di.hwndItem), rect{box.right + 8, r.top, r.right, r.bottom}, font, fg, flags)
 		if di.itemState&odsFocus != 0 { // keyboard focus: a line under the text
 			fill(dc, rect{box.right + 8, r.bottom - 2, r.right - 4, r.bottom - 1}, col)
 		}
@@ -581,7 +598,7 @@ func drawItem(lParam uintptr) {
 
 func measureItem(lParam uintptr) {
 	mi := *(**measureItemStruct)(unsafe.Pointer(&lParam))
-	mi.itemHeight = 24
+	mi.itemHeight = itemH
 }
 
 // clicked: a click on an owner-drawn check box or radio button changes its state (as the system's

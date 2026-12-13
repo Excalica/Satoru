@@ -4,7 +4,7 @@
 // the arguments alone: the Satoru build and the games are told apart by their headers.
 //
 //	satoru-multi-patcher.exe [satoru.gba] [game.gbc ...]          the window (Windows)
-//	satoru-multi-patcher satoru.gba game.gbc [more.gb ...] -o out.gba
+//	satoru-multi-patcher satoru.gba game.gbc [--name "Name"] [more.gb ...] -o out.gba
 //
 // The window's other two tabs patch a ROM (IPS, BPS, UPS; patch.go) and convert battery saves
 // (save.go); without a window they are the arguments "patch" and "save" (tools.go):
@@ -23,7 +23,7 @@ import (
 
 // version is the program's own version, not the emulator's: build.sh reads it from this line for the
 // file names and the details Windows shows.
-var version = "1.2"
+var version = "1.3"
 
 type texts struct {
 	title, pickEmu, pickGames, pickOut                           string
@@ -36,6 +36,7 @@ type texts struct {
 	h2, hint2, add, remove, up, down, gamesNone, gamesN, total string
 	h3, hint3, saveAs, create, ready, notReady, created        string
 	padded, cut, copier, whole                                 string
+	nameLabel, nameReset, namesOld, nameMulti                  string
 }
 
 var en = texts{
@@ -59,7 +60,7 @@ var en = texts{
 	exists:    "%s\n\nexists already. Replace it?",
 	what:      "%s\n\nis neither a Satoru build nor a Game Boy ROM.",
 	badExt:    "%s\n\nis not a file type this program opens here. It takes: %s.",
-	usage:     "usage: satoru-multi-patcher satoru.gba game.gbc [more.gb ...] [-o out.gba]\n",
+	usage:     "usage: satoru-multi-patcher satoru.gba game.gbc [--name \"Name\"] [more.gb ...] [-o out.gba]\n",
 
 	intro:     "Makes a playable GBA ROM from Satoru and your Game Boy game. Choose the two files below, then press \"Create ROM\". You can also drop the files on this window.",
 	h1:        "1.  Satoru (the emulator)",
@@ -87,6 +88,10 @@ var en = texts{
 	cut:       "cut to header size",
 	copier:    "copier header removed",
 	whole:     "larger than its header says: kept whole",
+	nameLabel: "Name of the selected game in Satoru's game list (up to 23 characters):",
+	nameReset: "Reset",
+	namesOld:  "This Satoru build does not show own names yet (newer builds do): its game list will have the titles from the games.",
+	nameMulti: "A multicart: its games keep their own titles.",
 }
 
 var de = texts{
@@ -110,7 +115,7 @@ var de = texts{
 	exists:    "%s\n\ngibt es schon. Ersetzen?",
 	what:      "%s\n\nist weder ein Satoru-Build noch eine Game-Boy-ROM.",
 	badExt:    "%s\n\nist kein Dateityp, den das Programm hier öffnet. Erlaubt sind: %s.",
-	usage:     "Aufruf: satoru-multi-patcher satoru.gba spiel.gbc [mehr.gb ...] [-o aus.gba]\n",
+	usage:     "Aufruf: satoru-multi-patcher satoru.gba spiel.gbc [--name \"Name\"] [mehr.gb ...] [-o aus.gba]\n",
 
 	intro:     "Erstellt aus Satoru und deinem Game-Boy-Spiel eine spielbare GBA-ROM. Wähle unten die beiden Dateien und drücke dann \"ROM erstellen\". Du kannst die Dateien auch auf dieses Fenster ziehen.",
 	h1:        "1.  Satoru (der Emulator)",
@@ -138,6 +143,10 @@ var de = texts{
 	cut:       "auf Header-Größe gekürzt",
 	copier:    "Kopierer-Header entfernt",
 	whole:     "größer als im Header angegeben: ganz übernommen",
+	nameLabel: "Name des markierten Spiels in Satorus Auswahlmenü (bis 23 Zeichen):",
+	nameReset: "Zurücksetzen",
+	namesOld:  "Dieser Satoru-Build zeigt eigene Namen noch nicht an (erst neuere Builds): Im Auswahlmenü stehen die Titel aus den Spielen.",
+	nameMulti: "Ein Multicart: Seine Spiele behalten ihre eigenen Titel.",
 }
 
 var t = &en
@@ -166,8 +175,7 @@ func gameError(path string, err error) string {
 func main() { os.Exit(run(os.Args[1:])) }
 
 func run(args []string) int {
-	t = language()
-	tt = toolTextsFor(t)
+	setLang(systemLang())
 	if len(args) > 0 && args[0] == "patch" {
 		return runPatch(args[1:])
 	}
@@ -175,7 +183,7 @@ func run(args []string) int {
 		return runSave(args[1:])
 	}
 	var emuPath, out string
-	var gamePaths []string
+	var gamePaths, names []string
 	var emu []byte
 	var games [][]byte
 
@@ -196,6 +204,14 @@ func run(args []string) int {
 			if args[i] == "-o" && i+1 < len(args) {
 				i++
 				out = args[i]
+				continue
+			}
+			if args[i] == "--name" && i+1 < len(args) && len(games) > 0 { // the game before it, in Satoru's list
+				i++
+				for len(names) < len(games) {
+					names = append(names, "")
+				}
+				names[len(games)-1] = args[i]
 				continue
 			}
 			d, err := os.ReadFile(args[i])
@@ -231,7 +247,7 @@ func run(args []string) int {
 		}
 	}
 
-	rom, err := build(emu, games)
+	rom, err := buildNamed(emu, games, names)
 	if err != nil {
 		for i, g := range games { // which game it was
 			if _, e := gameImage(g); e != nil {
@@ -250,6 +266,9 @@ func run(args []string) int {
 		info(fmt.Sprintf(t.doneN, out, sizeText(len(rom)), len(games)))
 	} else {
 		info(fmt.Sprintf(t.done, out, sizeText(len(rom))))
+	}
+	if listNames(games, names) != nil && !takesNames(emu) {
+		info(t.namesOld)
 	}
 	return 0
 }
