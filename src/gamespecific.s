@@ -2450,7 +2450,7 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	@jr nz alone, 24 with nops or with jp nz, 16 with dec rr), the loop stays: the handlers run in ROM
 	@and take as long as a good number of passes.
 	@  L: [nop ...] dec rr / ld a,r / or r / jr nz,L	(or "ld a,high / or a": the high byte alone)
-	@  L: [jr +0 ...] dec r / jp nz,L
+	@  L: [jr +0 ...] dec r / jp nz,L		after "ld r,n" or before "ret" as well
 	@and the loop without an end "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (its jr becomes $E3,
 	@_E3_addloop).
 	@Games wait so between Super Game Boy packets (nop x 3 / dec de ...: Mario's Picross 2 spends 55 % of
@@ -2642,12 +2642,17 @@ hack_delayloops:	@every game (from hack_mul16, when its pass is through): the lo
 	ldrb r2,[lr,#-2]		@a count known from ld r,n in front of the loop: fewer than 24 passes stay
 	add r12,r1,#1
 	cmp r2,r12
-	bne 17f
+	bne 18f
 	ldrb r2,[lr,#-1]
 	sub r2,r2,#1
 	cmp r2,#23
 	blo 1b
-17:	sub r2,r3,#1
+	b 17f
+18:	ldrb r2,[r3,#3]			@no ld r,n there: ret behind the loop, as for jr nz. Without either
+	cmp r2,#0xC9			@an operand was taken for a loop: Arthur's Absolutely Fun Day! has
+	bne 1b				@ld ($C205),a / ld a,$15 at $153D (EA 05 C2 3E 15), which reads as
+17:	sub r2,r3,#1			@dec b / jp nz,$153E from its second byte on: it then wrote to $EC05,
+					@its STAT handler's address stayed wrong and the game stood still
 8:	cmp lr,r2			@nothing but jr +0 in front of the dec
 	bhs 9f
 	ldrb r12,[lr],#1
