@@ -70,6 +70,9 @@ Set up once with `tools/gbtest/build.sh` and `fetch_roms.sh`. Runs are determini
 - Menu and screen modes: `uitest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out DIR`
   (seconds; exit status 1 on a failure). Run it after any change to ui.c, to entering or leaving full
   screen, to the sprite or window registers in lcd.s, or to the VRAM layout.
+- The game list's names (`romnames`, `menuname` in main.c; the table Satoru-Multi-Patcher writes in front of the
+  first ROM): `namestest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out DIR [--patcher BINARY]`
+  after a change to them, to `textstart`, `findrom` or the ROM menu.
 
 Before committing an emulator change: test ROMs (no unexplained PASS->FAIL), all games (inspect every
 CHANGED screen against the old build and the reference, then `--record`), stackcheck, uitest, and
