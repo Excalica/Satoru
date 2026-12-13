@@ -6,7 +6,8 @@
 A ROM made here runs every form of counted delay loop that Satoru takes in bank 0, and some it must
 leave alone, three times round with the VBlank and timer interrupts on: dec r / jr nz for every register
 (after ld r,n, with and without nops, and before ret; with a small count loaded in front they stay), dec rr / ld a,r / or r / jr nz for the three pairs
-(both byte orders, with nops, and "ld a,b / or a"), jr +0 x 5 / dec r / jp nz, dec r / jp nz to itself, the
+(both byte orders, with nops, and "ld a,b / or a"), jr +0 x 5 / dec r / jp nz, dec r / jp nz to itself (after ld r,n,
+and before ret; with neither it stays, and so does an operand that reads as one), the
 loop below $0100 (rst $28), hack_delay's dec bc loop, hack_cntwait's wait that counts its passes in RAM until
 the VBlank routine sets a byte of HRAM (and the same with or a, which stays: one such loop a game), the loop
 without an end that adds a constant to a byte of RAM (the VBlank routine takes the ROM out of it), the one
@@ -88,6 +89,8 @@ def build(nodelay=False, stray=0xFC):
     a.db(0x06, 0x40); a.label("chain"); a.db(*([0x18, 0x00] * 5), 0x05)                     # jr +0 x 5 / dec b / jp nz
     want[here()] = 0xEC; a.jp(0xC2, "chain"); rec()
     a.db(0x16, 0x00); a.label("self"); a.db(0x15); want[here()] = 0xEC; a.jp(0xC2, "self"); rec()   # dec d / jp nz to itself
+    a.db(0x0E, 0x50, 0xCD); a.fix.append((len(a.b), "sub4", "a")); a.db(0, 0); rec()        # dec c / jp nz / ret
+    a.db(0x3E, 0x60, 0x57); a.label("bare"); a.db(0x15); a.jp(0xC2, "bare"); a.db(0x00); rec()   # no ld r,n, no ret: stays
     a.db(0x01, 0x89, 0x07, 0xEF); rec()                                                     # rst $28
     a.db(0x01, 0x34, 0x02); want[here()] = 0xF4; loop([0x0B, 0x78, 0xB1], None); rec()      # hack_delay's
     a.db(0x3E, 0x55, 0x47); loop([0x05], None); a.db(0x00); rec()                           # no ld r,n, no ret: stays
@@ -138,6 +141,7 @@ def build(nodelay=False, stray=0xFC):
     a.db(0x3E, 0x5A, 0xEA, 0xF5, 0xC0)
     a.label("end"); a.db(0x76, 0x00); a.jr(0x18, "end")
     a.label("sub3"); a.db(0x0D); want[here()] = 0xFC; a.jr(0x20, "sub3"); a.db(0xC9)
+    a.label("sub4"); a.db(0x0D); want[here()] = 0xEC; a.jp(0xC2, "sub4"); a.db(0xC9)
     a.label("hsrc"); a.db(0x3E, 0x30); a.label("hl"); a.db(0x3D); want[here()] = 0xFC; a.jr(0x20, "hl"); a.db(0x00, 0xC9)
     a.label("rsrc"); a.db(0x18, 0x00, 0x18, 0x00, 0x05); want[here()] = 0xEC; a.jp(0xC2, "rsrc"); a.db(0xC9)
     # ldh ($46),a / ld a,$28 / dec a / jr nz / ret: FF46_W runs this wait at once, its jr nz stays
@@ -173,6 +177,9 @@ def build(nodelay=False, stray=0xFC):
     assert 0x150 + len(code) < 0x800, len(code)
     rom[0x1000:0x1004] = bytes([0x99, 0x3D, 0x20, 0xFD])   # data: dec a / jr nz without ld a,n or ret
     rom[0x1010:0x1016] = bytes([0x99, 0x05, 0xC2, 0x10, 0x10, 0x99])   # data: dec b / jp nz to another place
+    # ld ($C205),a / ld a,$10 at $103D, which reads as dec b / jp nz,$103E from its second byte on (Arthur's
+    # Absolutely Fun Day! has that at $153D): the operand stays
+    rom[0x103D:0x1043] = bytes([0xEA, 0x05, 0xC2, 0x3E, 0x10, 0x99])
     # $4000, the ROM's second half: delay loops that count a pair down, which quickhackfinder takes where it
     # meets them (speedhack.c find_delay): long ones, so that it does; one that does work stays
     b = Asm(0x4000)
