@@ -483,10 +483,14 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	cmp r0,#0
 	movne r1,#0
 	d1h_put r0
+	ldr r0,[r12,#FS_SNAPL]		@per-line palettes: no writes seen yet (-1), or none but in the
+	cmp r0,#145			@VBlank before this frame (-2: the last write, of a frame drawn
+	mvnge r0,#1			@or not, was at line 145 or later; line 143's can come at 144).
+	mvnlt r0,#0			@fs_line144 tells a frame the game left out from a picture's end
 fs_line0b:	@line 0 itself comes back here (not to 1: d1h_put has its own, behind which _36h went
-		@in and _02h, _12h, _E2h out in every frame drawn)
+		@in and _02h, _12h, _E2h out in every frame drawn), r0 = FS_SNAPL
+	str r0,[r12,#FS_SNAPL]
 	mvn r0,#0
-	str r0,[r12,#FS_SNAPL]		@per-line palettes: no writes seen yet
 	str r0,[r12,#FS_SMH]		@(FS_SMASK is built at the first line drawn)
 	mov r0,#0
 	str r0,[r12,#FS_WINREC]
@@ -540,6 +544,9 @@ fs_line0b:	@line 0 itself comes back here (not to 1: d1h_put has its own, behind
 	strne r2,[r1]
 4:	mov r1,#0
 	str r1,[r0]
+	ldr r0,[r12,#FS_SNAPL]		@(a palette written since line 153: as in the VBlank)
+	cmp r0,#0
+	mvnge r0,#1
 	b fs_line0b
 	.ltorg
 
@@ -894,22 +901,27 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r2,[r12,#FS_OAMCHG]		@(then on every line; else fs_basecheck's lines)
 	mvnne r2,#0
 	str r2,[r12,#FS_OAMCHG]
-	ldr r3,[r12,#FS_NREC]		@no palette written during this frame's lines, the picture on
-	cmp r3,#1			@screen has entries for more than 16 lines, and line 0 has the
-	bhi 2f				@palettes it has there: the game left one frame's writes out.
-	ldr r3,[r12,#FS_NSHOW]		@Alone in the Dark - The New Nightmare fills memory at a change
-	cmp r3,#16			@of scene, from line 76 on into the next frame, whose start it
-	ble 2f				@misses: no palette writes in that one, and all its lines came
-	ldr r4,[r12,#FS_RECB]		@in the colours of line 0, for the four or five frames until
-	ldr r5,[r12,#FS_SHOWB]		@the next one drawn (the normal picture shows such a frame with
-	mov r6,#16			@the table of the one before, cgbp_frame_end). So this frame is
-3:	ldr r7,[r4,#4]!			@not drawn, the next one draws all its lines, with its entries
-	ldr r8,[r5,#4]!			@or, if it has none either, as the one set (bit 31 of FS_NSHOW,
-	cmp r7,r8			@signed above: put off once; fs_present clears it). A picture
-	bne 2f				@that ends with other palettes changes at once (Tomb Raider -
-	subs r6,r6,#1			@Curse of the Sword goes black with its LCD on and writes tiles
-	bne 3b				@for frames that are not drawn: the old picture stayed for 9)
-	orr r3,r3,#0x80000000
+	ldr r3,[r12,#FS_NREC]		@no palette written during this frame's lines nor in the VBlank
+	cmp r3,#1			@before it (FS_SNAPL still -1, fs_line0), and the picture on
+	bhi 2f				@screen has entries for more than 16 lines: the game left one
+	ldr r3,[r12,#FS_SNAPL]		@frame's writes out. Alone in the Dark - The New Nightmare fills
+	cmn r3,#1			@memory at a change of scene, from line 76 on into the next
+	bne 2f				@frame, whose start it misses: no palette writes from line 143
+	ldr r3,[r12,#FS_NSHOW]		@of the one to line 146 of the other, and all its lines came in
+	cmp r3,#16			@the colours of line 0, for the four or five frames until the
+	ble 2f				@next one drawn (the normal picture shows such a frame with the
+	ldr r4,=gbc_palette		@table of the one before, cgbp_frame_end). So this frame is not
+	ldr r5,[r4]			@drawn, the next one draws all its lines, with its entries or,
+	cmp r5,r5,ror#16		@if it has none either, as the one set (bit 31 of FS_NSHOW,
+	bne 3f				@signed above: put off once; fs_present clears it). Not where
+	mov r6,#15			@a picture ends: with palettes written in VBlank (FS_SNAPL -2),
+4:	ldr r7,[r4,#4]!			@or with all 32 BG colours the same, the screen blanked (Tomb
+	cmp r7,r5			@Raider - Curse of the Sword writes them black at line 142 of
+	bne 3f				@its last frame and then tiles, for frames that are not drawn:
+	subs r6,r6,#1			@the old picture stayed for 9 or 10 frames). That one changes
+	bne 4b				@at once, as before
+	b 2f
+3:	orr r3,r3,#0x80000000
 	str r3,[r12,#FS_NSHOW]
 	str r12,[r12,#FS_VCHG]
 	b 9f
