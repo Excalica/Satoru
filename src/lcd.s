@@ -1945,9 +1945,11 @@ entermode2_:
 
 	tst r0,#0x01 @BG enable
 	bne 0f
-	ldrb_ r0,gbcmode
-	cmp r0,#1
-	orreq r1,r1,#0x0003	@For GBC, low priority for all layers
+	ldrb_ r0,gbcmode	@(GBC: the BG loses its priority over the sprites. Not by low priority for
+	cmp r0,#1		@all layers here, as modes 0 and 1 do it: the window's tiles, BG1, would lie
+				@over BG2, the BG's colour 0, left of the window: Moorhuhn 2's wipe after a
+				@round, LCDC $E6, had the window's black for its sky. The sprites are put in
+				@front instead, display_sprites)
 	addne r1,r1,#0x0100	@For non-gbc, make all tiles color zero
 	.if COLORZERO_CHARBASE == 2
 	orrne r1,r1,#0x0008
@@ -3376,6 +3378,16 @@ ob_split_conv:	@ob_show, the sprite size having been switched at line r0 (OL_SSP
 	.popsection
 
 
+	.macro obj_front reg	@in: \reg = lcdctrl0frame, r5 = gbcmode, r7 = dm_conv's mask for attribute 2.
+	@GBC with LCDC bit 0 clear at the frame's start and now, at its end: the BG has no priority
+	@over the sprites, none is behind it (the mask takes their bit 10: OBJ priority 2 for all)
+	ldrb_ r1,lcdctrl
+	orr \reg,\reg,r1
+	tst \reg,#0x01
+	cmpeq r5,#1
+	biceq r7,r7,#PRIORITY>>1
+	.endm
+	.pushsection .text	@(once a frame: in ROM)
 display_sprites:
 @----------------------------------------------------------------------------
 OAMfinish:@		transfer OAM from GB to GBA
@@ -3395,7 +3407,11 @@ OAMfinish:@		transfer OAM from GB to GBA
 	movne r6,#0x8000
 	mvneq r7,#0
 	mvnne r7,#1
-dm_conv:	@ob_show, ob_split_conv: addy = GB OAM entries, r9 = their end, r2 = GBA OAM, r5-r7 as here
+	obj_front r0
+	ldr pc,=dm_conv
+	.ltorg
+	.popsection
+dm_conv:	@display_sprites, ob_show, ob_split_conv: addy = GB OAM entries, r9 = their end, r2 = GBA OAM, r5-r7 as there
 dm11:
 	ldr r3,[addy],#4
 	ands r0,r3,#0xff
@@ -7014,6 +7030,7 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	movne r6,#0x8000
 	mvneq r7,#0
 	mvnne r7,#1
+	obj_front r0
 	ldr r0,=objl_state		@the size was switched during the lines (Donkey Kong 2001's map
 	ldrb r0,[r0,#OL_SSPLIT]		@shows the place's name from an OAM of its own, with 8x8 sprites)
 	cmp r0,#0
