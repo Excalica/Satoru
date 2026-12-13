@@ -81,7 +81,8 @@
  FS_DFRAME	= 96		@GB frame the decision was made for (line 0 can come twice)
  FS_PAL0	= 328		@CGB BG palettes at line 0 (64 bytes)
  FS_NREC	= 456		@per-line palettes (fs_palrec): entries recorded for the frame drawn
- FS_NSHOW	= 460		@entries of the frame shown (0: one palette set)
+ FS_NSHOW	= 460		@entries of the frame shown (0: one palette set; bit 31: a frame without
+				@palette writes was not drawn, fs_line144)
  FS_HCUR	= 464		@fs_hblank: the next entry to write
  FS_RECP	= 468		@fs_palrec: end of the entries recorded (FS_PAL1: the palettes
 				@as of the last entry)
@@ -893,6 +894,26 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r2,[r12,#FS_OAMCHG]		@(then on every line; else fs_basecheck's lines)
 	mvnne r2,#0
 	str r2,[r12,#FS_OAMCHG]
+	ldr r3,[r12,#FS_NREC]		@no palette written during this frame's lines, the picture on
+	cmp r3,#1			@screen has entries for more than 16 lines, and line 0 has the
+	bhi 2f				@palettes it has there: the game left one frame's writes out.
+	ldr r3,[r12,#FS_NSHOW]		@Alone in the Dark - The New Nightmare fills memory at a change
+	cmp r3,#16			@of scene, from line 76 on into the next frame, whose start it
+	ble 2f				@misses: no palette writes in that one, and all its lines came
+	ldr r4,[r12,#FS_RECB]		@in the colours of line 0, for the four or five frames until
+	ldr r5,[r12,#FS_SHOWB]		@the next one drawn (the normal picture shows such a frame with
+	mov r6,#16			@the table of the one before, cgbp_frame_end). So this frame is
+3:	ldr r7,[r4,#4]!			@not drawn, the next one draws all its lines, with its entries
+	ldr r8,[r5,#4]!			@or, if it has none either, as the one set (bit 31 of FS_NSHOW,
+	cmp r7,r8			@signed above: put off once; fs_present clears it). A picture
+	bne 2f				@that ends with other palettes changes at once (Tomb Raider -
+	subs r6,r6,#1			@Curse of the Sword goes black with its LCD on and writes tiles
+	bne 3b				@for frames that are not drawn: the old picture stayed for 9)
+	orr r3,r3,#0x80000000
+	str r3,[r12,#FS_NSHOW]
+	str r12,[r12,#FS_VCHG]
+	b 9f
+2:
 	ldr r3,[r12,#FS_ANY]
 	cmp r1,#0
 	bne 1f
