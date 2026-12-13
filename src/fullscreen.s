@@ -474,6 +474,9 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	cmp r1,#142			@puts them in (d1h_put, lcd.s), which does not run in this mode
 	movhs r1,#0
 	movlo r1,#1
+	ldr r0,[r12,#FS_NREC]		@or the frame drawn last has three entries or more for them
+	cmp r0,#2			@(FS_SNAPL is the line of the last write: 147 in Mary-Kate &
+	movhi r1,#1			@Ashley - Crush Course, which writes palettes in VBlank too)
 	ldr r0,=fs_linepal_off
 	ldrb r0,[r0]
 	cmp r0,#0
