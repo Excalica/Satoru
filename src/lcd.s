@@ -6053,8 +6053,10 @@ FF47_W_:
 	bne 0f
 1:	ldr r2,=_36h
 0:	str r2,[globalptr,#0x36*4]
-	cmp r1,#0			@LD (BC),A, LD (DE),A, LD (C),A: _02h, _12h, _E2h likewise, each
-	ldrb_ \ptr,pr_flags		@in the games that have a run of them (pr_flags), while one
+	ldrb_ \ptr,pr_flags		@LD (BC),A, LD (DE),A, LD (C),A: _02h, _12h, _E2h likewise, each
+	cmp \ptr,#0			@in the games that have a run of them (pr_flags; the others
+	beq 59f				@are done here), while one
+	cmp r1,#0
 	moveq \ptr,#0			@was done at once in the last two frames here; else in every
 	cmp \ptr,#0			@8th frame (pr_age): the check costs every other
 	beq 2f				@LD (C),A (3D Pocket Pool, whose run is for another screen:
@@ -6087,6 +6089,7 @@ FF47_W_:
 	ldr r2,=_E2
 	ldrne r2,=_E2h
 	str r2,[globalptr,#0xE2*4]
+59:
 	.endm
 @----------------------------------------------------------------------------
  BGP_CUR	= 0		@BGP as of the last recorded write
