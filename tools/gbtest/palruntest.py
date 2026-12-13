@@ -23,7 +23,8 @@ every time, then BCPS and two units for each of 8 colours) at double speed: they
 main loop's passes and the palette are compared.
 
 Checked, at single and at double speed, in the normal picture and in full screen: the ROM runs to its end;
-the three instructions had their run handlers during the run and bank 0's three forms were found
+the three instructions had their run handlers during the run, in half of its frames or more, and bank 0's
+three forms were found
 (pr_flags: the runs right behind "ld bc,$FF69", "ld de,$FF69" and a wait on STAT); the same ROM with a nop
 between one of them and its run leaves that instruction alone. With --base-emu (a
 build without the handlers, or any other): every record is the same in both, i.e. the handlers change
@@ -272,6 +273,11 @@ def main():
                 bad += 1
                 print("FAIL  %s: run handlers not seen for %s; pr_flags %s" % (
                     what, " ".join("%02x" % op for op in sorted(want) if want[op] not in new["ops"][op]), new["flags"]))
+            if 2 * new["within"] >= new["frames"]:      # (full screen: fs_line0 puts them in, not cgbp_frame_end)
+                print("ok    %s: the handlers were in for %d of %d frames" % (what, new["within"], new["frames"]))
+            else:
+                bad += 1
+                print("FAIL  %s: the handlers were in for %d of %d frames only" % (what, new["within"], new["frames"]))
             if a.base_emu:
                 base = run(a.base_emu, a.base_elf or a.elf, rom, a.out, screen)
                 if base is None:
