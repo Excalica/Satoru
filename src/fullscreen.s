@@ -479,6 +479,8 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	cmp r0,#0
 	movne r1,#0
 	d1h_put r0
+fs_line0b:	@line 0 itself comes back here (not to 1: d1h_put has its own, behind which _36h went
+		@in and _02h, _12h, _E2h out in every frame drawn)
 	mvn r0,#0
 	str r0,[r12,#FS_SNAPL]		@per-line palettes: no writes seen yet
 	str r0,[r12,#FS_SMH]		@(FS_SMASK is built at the first line drawn)
@@ -534,7 +536,7 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	strne r2,[r1]
 4:	mov r1,#0
 	str r1,[r0]
-	b 1b
+	b fs_line0b
 	.ltorg
 
 	.popsection
