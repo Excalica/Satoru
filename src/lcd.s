@@ -6694,9 +6694,20 @@ objl_band:	@band mode (Test Drive Off-Road 3: it sets the priority bit of its tr
 	strb r1,[r2,#OB_FIRST]		@ob_dma after a DMA in VBlank
 	mov r1,#0
 	strb r1,[r2,#OB_START]
-	ldr r1,=OBJL_LEARN_OFF		@the frame's other writes go straight to the OAM; ob_frame
-	ldr r12,=objl_learning		@hooks the next frame's again
-	str r1,[r12]
+	ldr_ r1,scanlinehook
+	ldr r12,=full_line_hook
+	cmp r1,r12
+	ldrne r12,=fs_idle_hook
+	cmpne r1,r12
+	ldr r12,=objl_learning
+	ldrne r1,=OBJL_LEARN_OFF	@the frame's other writes go straight to the OAM; line0_work
+	strne r1,[r12]			@hooks the next frame's again
+	ldrne pc,=ob_collect
+	ldr r1,=fs_oam_W		@full screen: through fs_oam_W, which notes them for the lines
+	str r1,[r12,#12]		@below (objl_learn_lit; line0_work puts objl_learn_W back)
+	stmfd sp!,{r0,r2,lr}
+	bl_long fs_oam_mark
+	ldmfd sp!,{r0,r2,lr}
 	b_long ob_collect
 
 objl_note:	@objl_learn_W: note the sprites written while lines are drawn.

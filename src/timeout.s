@@ -841,6 +841,8 @@ line0_work:	@from line0, every frame. r0,r1 = ?
 	ldrne r2,=OBJL_LEARN_ON
 0:	ldr r0,=objl_learning
 	str r2,[r0]
+	ldr r2,=objl_learn_W		@(objl_learn_lit: full screen has fs_oam_W there for the rest of
+	str r2,[r0,#12]			@a frame with OAM writes during its lines, objl_band)
 	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
 	ldrb_ r1,autosave_wait		@frame_work (otherwise nothing to do)
 	cmp r0,#1

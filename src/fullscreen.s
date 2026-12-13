@@ -752,15 +752,19 @@ fs_oamsnap:	@a sprite DMA since the last line (r1). If it started a band (ob_dma
 	@OAM the game sees now is for the lines from here on: the frame's first one to FS_OAMS,
 	@then FS_OAMS2, FS_OAMS3 (and later ones there too). Uses r0-r3,r12
 	ldr r12,=FS_STATE
-	mov r0,#0
-	str r0,[r12,#FS_DMAW]
-	ldr r2,=oband_state
-	ldrb r2,[r2,#OB_START]
+	ldr r2,[r12,#FS_DMAW]		@(1: OAM written by the CPU since the last line, fs_oam_W: the
+	mov r0,#0			@OAM as it is now for the lines from this one on, as a band of
+	str r0,[r12,#FS_DMAW]		@its own)
+	cmp r2,#1
+	moveq r2,r1
+	ldrne r2,=oband_state
+	ldrneb r2,[r2,#OB_START]
 fs_oamsnap_r2:	@fs_line144: r2 = the band's first line (ob_frame has already reset OB_START)
 	ldr r0,[r12,#FS_DMAL]
 	cmp r0,r2
 	bxeq lr
 	str r2,[r12,#FS_DMAL]
+	str r12,[r12,#FS_SMH]		@(FS_SMASK is built again: the third OAM copy takes the later ones too)
 	ldr r0,[r12,#FS_SYNC]		@(lines drawn as they start: those from here on with the
 	cmp r0,#0			@new OAM's sprites)
 	strne r12,[r12,#FS_BASECHG]
@@ -2562,6 +2566,28 @@ fs_w46:	@FF46 (sprite DMA): the lines after it get the OAM as it is then (fs_rec
 	str r12,[r12,#FS_DMAW]
 	str r12,[r12,#FS_EVT]
 	ldr pc,=FF46_W
+
+	.pushsection .text
+fs_oam_W:	@OAM_W's store (lcd.s objl_learning, objl_learn_lit) for the rest of a frame's lines after
+	@its first OAM write during them (objl_band): the next line and those below get the OAM as
+	@it is then (fs_rec_slow, fs_oamsnap). Lines drawn as they start (FS_SYNC) showed line 0's
+	@OAM all the way down: NBA Jam 2001, which writes its players' sprites at lines 5 to 18
+	@and sprite tiles at lines 132 to 143, had no players and no ball.
+	@in: r0 = value, r1 = the writing buffer, r2 = OAM offset. r1, r12 = ?
+	cmp r2,#0xA0
+	bxhs lr
+	strb r0,[r1,r2]
+fs_oam_mark:	@objl_band: the frame's first such write. r1, r12 = ?
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_SYNC]		@(only for lines drawn as they start. A frame drawn at line 144
+	cmp r1,#0			@has the frame's last OAM from the first write's line on,
+	bxeq lr				@fs_line144; copies taken in between would have its sprites
+	mov r1,#1			@drawn again in every frame)
+	str r1,[r12,#FS_DMAW]
+	str r12,[r12,#FS_EVT]
+	bx lr
+	.ltorg
+	.popsection
 
 fs_w55:	@FF55 (HDMA5, CGB): a transfer writes tiles or maps. What it changes is seen at the
 	@next line (fs_dmachg, full_line_hook)
