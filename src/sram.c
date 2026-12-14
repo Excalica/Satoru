@@ -1175,7 +1175,9 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	} else if(menutype==SRAMMENU) {
 		drawtext(32,LANG->erase,0);
 	} else if(menutype==DELETEMENU) {
-		int freethis=needed_size-freespace;
+		//needed_size: how much the entries grow. updatestates also wants the 4 bytes in front of
+		//the first entry, which freespace (counted from 8) leaves out
+		int freethis=needed_size+4-freespace;
 		if (freethis>0)
 		{
 			strcpy(str,LANG->freeup);
@@ -1549,6 +1551,7 @@ restart:
 			sh->checksum = chk;
 			sh->uncompressed_size=0x8000;	//size of compressed state
 			rtc_rec_add(sh, old);
+			int grow = sh->size - old->size;	//the new entry replaces the old one
 			int success = updatestates(i,0,SRAMSAVE);
 			cleanup_ewram();
 			if (!success)
@@ -1557,7 +1560,7 @@ restart:
 				if (!already_tried_to_save)
 				{
 					already_tried_to_save = 1;
-					deletemenu(sh->size);
+					deletemenu(grow);
 					goto restart;
 				}
 				compressed_save = NULL;
@@ -1638,6 +1641,7 @@ restart:
 			sh->checksum = cfg->sram_checksum;
 			sh->uncompressed_size=save_size;	//size of compressed state
 			rtc_rec_add(sh, old);
+			int grow = sh->size - old->size;	//the new entry replaces the old one
 			int success = updatestates(i,0,SRAMSAVE);
 			cleanup_ewram();
 			if (!success)
@@ -1646,7 +1650,7 @@ restart:
 				if (!already_tried_to_save)
 				{
 					already_tried_to_save = 1;
-					deletemenu(sh->size);
+					deletemenu(grow);
 					goto restart;
 				}
 				compressed_save = NULL;
