@@ -641,6 +641,40 @@ static void rtc_rec_add(stateheader *sh, const stateheader *old)
 	}
 }
 
+//get_saved_sram: each slot's setting into its game's packed cart RAM, where that has none or an
+//older one. A game that set its clock but left its cart RAM as it was is not packed again (Telefang):
+//without this, its setting would be lost once two other games take the slots. Only the running game
+//changes its slot, so doing it at every game start is enough.
+static void rtc_recs_sync(void)
+{
+	int k;
+	for (k = 0; k < 2; k++)
+	{
+		const u8 *slot = rtc_slots + k * (RTC_SLOTS_SIZE / 2);
+		u32 sum = slot[0] | slot[1] << 8 | slot[2] << 16 | (u32)slot[3] << 24;
+		stateheader *sh, *nsh;
+		const u8 *rec;
+		int i;
+		if (sum == 0 || (i = findstate(sum, SRAMSAVE, &sh)) < 0)
+		{
+			continue;
+		}
+		rec = rtc_rec(sh);
+		if (rec && !memcmp(rec, slot + 4, 9))
+		{
+			continue;
+		}
+		nsh = (stateheader*)(sram_copy + 0xE000 + 0x10000);	//as backup_gb_sram's compressed_save
+		memcpy(nsh, sh, sh->size - (rec ? RTC_REC : 0));
+		nsh->size -= rec ? RTC_REC : 0;
+		rtc_rec_add(nsh, 0);
+		current_save_file = nsh;
+		updatestates(i, 0, SRAMSAVE);	//no room: the entry stays as it was
+		current_save_file = NULL;
+		cleanup_ewram();
+	}
+}
+
 static void release_live32(void)
 {
 	if (sram_live32)
@@ -1722,6 +1756,7 @@ int get_saved_sram(void)
 		{
 			backup_gb_sram(0);	//pack a live 32KB cart RAM before anything replaces it
 		}
+		rtc_recs_sync();
 		chk=checksum_this();
 		findstate(0,CONFIGSAVE,(stateheader**)&cfg);	//find config
 		j=findstate(chk,SRAMSAVE,&sh);	//see if packed SRAM exists
