@@ -924,8 +924,12 @@ func create() {
 		return
 	}
 	setText(status, fmt.Sprintf(t.created, outPath, sizeText(len(rom))))
-	if len(games) > 1 {
-		info(fmt.Sprintf(t.doneN, outPath, sizeText(len(rom)), len(games)))
+	entries := 0 // of Satoru's list: a multicart that is split is its games
+	for _, g := range games {
+		entries += max(g.count, 1)
+	}
+	if entries > 1 {
+		info(fmt.Sprintf(t.doneN, outPath, sizeText(len(rom)), entries))
 	} else {
 		info(fmt.Sprintf(t.done, outPath, sizeText(len(rom))))
 	}

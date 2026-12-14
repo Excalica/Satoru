@@ -47,22 +47,29 @@ var plainLetters = map[rune]string{
 }
 
 // cleanName: a name as the table holds it: the characters Satoru's font has ($20-$7E without nine
-// of them; accented letters as plain ones, anything else left out), no spaces at its ends, at most
-// nameMax long.
+// of them; accented letters as plain ones, anything else left out), single spaces and none at its
+// ends, at most nameMax long (a letter that became two is not cut in half).
 func cleanName(s string) string {
 	var b []byte
 	for _, r := range s {
-		if p, other := plainLetters[r]; other {
-			b = append(b, p...)
-		} else if r >= 0x20 && r <= 0x7E {
-			b = append(b, byte(r))
+		p := ""
+		switch plain, other := plainLetters[r]; {
+		case other:
+			p = plain
+		case r == '\t' || r == '\n' || r == '\r':
+			p = " "
+		case r >= 0x20 && r <= 0x7E:
+			p = string(r)
 		}
+		if p == " " && (len(b) == 0 || b[len(b)-1] == ' ') {
+			continue
+		}
+		if len(b)+len(p) > nameMax {
+			break
+		}
+		b = append(b, p...)
 	}
-	s = strings.TrimSpace(string(b))
-	if len(s) > nameMax {
-		s = strings.TrimSpace(s[:nameMax])
-	}
-	return s
+	return strings.TrimSpace(string(b))
 }
 
 // wisdomTree: a Wisdom Tree cart, as oddSize and Satoru detect it (an empty header, WISDOM TREE in

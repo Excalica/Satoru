@@ -190,6 +190,11 @@ func run(args []string) int {
 	hasOut := false
 	for _, a := range args {
 		hasOut = hasOut || a == "-o"
+		if a == "-h" || a == "--help" {
+			fmt.Printf("%s %s\n", t.title, version)
+			fmt.Print(t.usage, tt.pUsage, tt.sUsage)
+			return 0
+		}
 	}
 	if hasDialogs && !hasOut {
 		return window(args) // the files given (dropped on the .exe) are filled in
@@ -262,8 +267,16 @@ func run(args []string) int {
 		fail(fmt.Sprintf(t.writeErr, out, err))
 		return 1
 	}
-	if len(games) > 1 {
-		info(fmt.Sprintf(t.doneN, out, sizeText(len(rom)), len(games)))
+	entries := 0 // of Satoru's list: a multicart that is split is its games
+	for i, g := range games {
+		n := gameCount(g)
+		entries += n
+		if n > 1 && i < len(names) && cleanName(names[i]) != "" {
+			info(gamePaths[i] + "\n\n" + t.nameMulti)
+		}
+	}
+	if entries > 1 {
+		info(fmt.Sprintf(t.doneN, out, sizeText(len(rom)), entries))
 	} else {
 		info(fmt.Sprintf(t.done, out, sizeText(len(rom))))
 	}
