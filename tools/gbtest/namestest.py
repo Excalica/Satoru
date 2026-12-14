@@ -11,6 +11,10 @@ Three test ROMs behind the emulator, with a table and without:
            without a table the headers' titles
   start    the third game chosen from the list starts, and shows the picture it shows when the
            image has no table: the ROMs are found behind the table
+  glyphs   names with # $ % [ ] _ & and ": the list borrows three glyphs no name on the page uses
+           for its logo and chips, and " # & are drawn with the glyphs of ; @ ^: every character
+           of the names, the marker > and the page line still has its own glyph, not a logo
+           block or a chip
   patcher  with --patcher (a build of tools/multipatcher for this system): the compilation it makes
            from the same files and names is the image built here, byte for byte
 
@@ -24,7 +28,15 @@ from harness import Harness, Satoru, symbols
 A, DOWN = 0x001, 0x080
 ROMS = ("cgb-acid2/cgb-acid2.gbc", "dmg-acid2/dmg-acid2.gb", "cgb-acid2/cgb-acid2.gbc")
 NAMES = ("Acid Test", "", "A name of 23 characters")
+GLYPH_NAMES = ('Mario #1 & "Luigi"', "Tetris $5 [x]_y", "Zelda 50% (DX)")
 SCREENBASE = 0x06000000 + 9 * 2048 + 11 * 64        # pocketnes_text.h: UI_TILEMAP_NUMBER, SCREEN_ROW_OFFSET
+FONT_MEM = 0x06004000                               # FONT_CHAR_PAGE 1: 32 bytes a glyph
+LOW = "*|;@\\~^`{}\x7f"                             # pocketnes_text.c char_lookup_1: the glyphs of ' ' to '*'
+
+
+def cell(c):
+    """The font cell a character is drawn with (lookup_character)."""
+    return ord(LOW[ord(c) - 32] if c < "+" else c) - 42
 
 
 def table(names):
@@ -99,6 +111,26 @@ def main():
         h.shot(p); shots[kind] = open(p, "rb").read()
         h.close()
     check("the game's picture is the same with and without the table", shots["names"] == shots["plain"])
+
+    img = os.path.join(a.out, "glyphs.gba")
+    open(img, "wb").write(emu + table(GLYPH_NAMES) + b"".join(roms))
+    h = Harness(img)
+    h.frames(150)
+    h.cmd("keys %x" % DOWN); h.frames(4); h.cmd("keys 0"); h.frames(30)
+    lines = rows(h, 4, 3)
+    got = [t[2:25].rstrip() for _, t, _ in lines]       # (the logo's last row is at the end of the first line)
+    check("glyphs: the list's lines are %r" % (GLYPH_NAMES,), got == list(GLYPH_NAMES), got)
+    block = lambda v: struct.pack("<8I", *([v] * 7 + [0]))
+    borrowed = {block(0x0AAAAAAA): "a logo block", block(0x0BBBBBBB): "a logo block",
+                struct.pack("<8I", 0x00AAAAA0, 0x0AAAAAAA, 0x0AAAAAAA, 0x0AAAAAAA, 0x0AAAAAAA, 0x0BBBBBBB, 0x00BBBBB0, 0): "the chip"}
+    bad = sorted((c, borrowed[g]) for c in set("".join(GLYPH_NAMES) + "></0123456789") - {" "}
+                 for g in [h.read(FONT_MEM + cell(c) * 32, 32)] if g in borrowed)
+    check("glyphs: every character of the names, the marker and the page line has its own glyph", not bad, bad)
+    check("glyphs: the second line is marked with '>'", [m for m, _, _ in lines] == [" ", ">", " "], lines)
+    used = sum(1 for k in range(96) if h.read(FONT_MEM + k * 32, 32) in borrowed)
+    check("glyphs: three glyphs are borrowed for the logo and the chips", used == 3, used)
+    h.shot(os.path.join(a.out, "glyphs_list.png"))
+    h.close()
 
     if a.patcher:
         d = tempfile.mkdtemp()
