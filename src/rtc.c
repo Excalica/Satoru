@@ -153,6 +153,18 @@ static void put32(u8 *p, u32 v)
 	p[3] = v >> 24;
 }
 
+//Games that fold the clock into their own start values (Pokemon Prism at every save and continue,
+//Crystal Clear and Polished Crystal with the Crystal clock): started from the GBA cart's date
+//(days since 2000) and time of day without a saved setting, their date jumps ahead by that much and
+//Prism keeps the jump at once. Without a setting they start as on a new battery, at 0:00:00 day 0,
+//and that setting is kept at once, so the time while switched off is counted from then on.
+static const u32 rtc_fresh_games[] = {
+	0xAC53E286,	//Pokemon Prism
+	0x8F201C43,	//Pokemon Crystal Clear
+	0x63333CA7,	//Polished Crystal 3.2.3
+};
+static void rtc_fresh_battery(u32 sum);
+
 static inline __attribute__((always_inline)) void rtc_restore(void)	//first access since start
 {
 	u32 sum = checksum_this();
@@ -171,6 +183,10 @@ static inline __attribute__((always_inline)) void rtc_restore(void)	//first acce
 			}
 			return;
 		}
+	}
+	if (rtc_boot_seconds)
+	{
+		rtc_fresh_battery(sum);
 	}
 }
 
@@ -284,7 +300,7 @@ u32 rtc_gba_seconds(const u8 *gba_time)	//huc3.c: the GBA cart clock in seconds 
 
 //keep a clock setting (5 bytes: MBC3 S M H DL DH, HuC-3 minutes and days) in the save (inlined:
 //rtc_persist runs at every clock register write)
-static inline __attribute__((always_inline)) void slot_store(const u8 *gba_time, const u8 *regs)
+static inline __attribute__((always_inline)) void slot_store(u32 gba_seconds_then, const u8 *regs)
 {
 	u32 sum = checksum_this();
 	u8 *slot = rtc_slots;
@@ -300,7 +316,7 @@ static inline __attribute__((always_inline)) void slot_store(const u8 *gba_time,
 		memcpy(rtc_slots + RTC_SLOT, rtc_slots, RTC_SLOT);	//the newest becomes the older
 	}
 	put32(slot, sum);
-	put32(slot + 4, gba_time ? gba_seconds(gba_time) : 0);
+	put32(slot + 4, gba_seconds_then);
 	memcpy(slot + 8, regs, 5);
 	rtc_store_config();
 }
@@ -309,13 +325,28 @@ static inline __attribute__((always_inline)) void slot_store(const u8 *gba_time,
 //GBA cart clock now, or 0 without a clock
 void rtc_persist(const u8 *gba_time)
 {
-	slot_store(gba_time, rtc_regs);
+	slot_store(gba_time ? gba_seconds(gba_time) : 0, rtc_regs);
 	rtc_restored = 1;
+}
+
+static void rtc_fresh_battery(u32 sum)	//rtc_restore: no setting kept for this game
+{
+	int i;
+	for (i = 0; i < (int)(sizeof(rtc_fresh_games) / sizeof(rtc_fresh_games[0])); i++)
+	{
+		if (rtc_fresh_games[i] == sum)
+		{
+			memset(rtc_regs, 0, 5);		//as at rtc_init's frame: rtc_update counts from there
+			rtc_sub = 0;
+			slot_store(rtc_boot_seconds, rtc_regs);
+			return;
+		}
+	}
 }
 
 void rtc_slot_store(const u8 *gba_time, const u8 *regs)	//huc3.c
 {
-	slot_store(gba_time, regs);
+	slot_store(gba_time ? gba_seconds(gba_time) : 0, regs);
 }
 
 //Clock menu (ui.c rtc_menu): the game is paused at a frame's end, so "now" is the frame count
