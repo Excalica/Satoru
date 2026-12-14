@@ -499,16 +499,16 @@ sgb_vram_transfer:
 sgb_vram_transfer2:
 	@r1 = dest
 	@r2 = byte count
+	@The SGB takes the picture as it is shown: the tile map from the cell at SCX/SCY on,
+	@wrapping at 32 cells (Dragon Ball Z - Gokuu Gekitouden sends ATTR_TRN with SCY=160)
 	
 	@r3 = lcdc
 	@r4 = vram base
-	@r5 = address on tilemap
-	@r6 = bytes remaining in tile
-	@r7 = tiles remaining in tilemap row
+	@r5 = tile map base
+	@r6 = map row, r7 = map column, r8 = first column, r9 = cells left in the row
 	@addy = address of tile in vram
-	stmfd sp!,{r3-r7,lr}
+	stmfd sp!,{r3-r9,lr}
 
-	mov r7,#20
 	ldrb_ r3,lcdctrl
 	tst r3,#0x08
 	.if RESIZABLE
@@ -520,29 +520,40 @@ sgb_vram_transfer2:
 	ldreq r5,=XGB_VRAM+0x1800
 	ldrne r5,=XGB_VRAM+0x1C00
 	.endif
+	ldrb_ r6,scrollY
+	mov r6,r6,lsr#3
+	ldrb_ r8,scrollX
+	mov r8,r8,lsr#3
+	mov r7,r8
+	mov r9,#20
 1:
-	ldrb r0,[r5],#1
+	add r0,r7,r6,lsl#5
+	ldrb r0,[r5,r0]
 	@correct for the messed up tile numbers thing on the GB
 	tst r0,#0x80
 	tsteq r3,#0x10
 	addeq r0,r0,#0x100
 	@get tile address
 	add addy,r4,r0,lsl#4
-	mov r6,#16
+	mov lr,#16
 3:
 	ldr r0,[addy],#4
 	str r0,[r1],#4
-	subs r6,r6,#4
+	subs lr,lr,#4
 	bne 3b
 	
-	subs r7,r7,#1
-	moveq r7,#20
-	addeq r5,r5,#12
+	add r7,r7,#1
+	and r7,r7,#31
+	subs r9,r9,#1
+	moveq r9,#20
+	moveq r7,r8
+	addeq r6,r6,#1
+	andeq r6,r6,#31
 	
 	subs r2,r2,#16
 	bgt 1b
 
-	ldmfd sp!,{r3-r7,pc}
+	ldmfd sp!,{r3-r9,pc}
 
 ATRC_EN:   @Enable/disable Attraction Mode
 TEST_EN:   @Speed Function
