@@ -307,11 +307,18 @@ u32 rtc_gba_seconds(const u8 *gba_time)	//huc3.c: the GBA cart clock in seconds 
 }
 
 //keep a clock setting (5 bytes: MBC3 S M H DL DH, HuC-3 minutes and days) in the save (inlined:
-//rtc_persist runs at every clock register write)
+//rtc_persist runs at every clock register write). Not during the Auto SGB border's dry run: it runs
+//without the packed cart RAM (cart.s), so without its clock record. A slot written there would stand
+//for the game at the restart in GBC mode and keep rtc_from_save from taking the record (Pokemon
+//Gold/Silver lost their clock when a third clock game had pushed their slot out)
 static inline __attribute__((always_inline)) void slot_store(u32 gba_seconds_then, const u8 *regs)
 {
 	u32 sum = checksum_this();
 	u8 *slot = rtc_slots;
+	if (_autoborderstate == 1)
+	{
+		return;
+	}
 	if (get32(rtc_slots + RTC_SLOT) == sum)
 	{
 		u8 t[RTC_SLOT];	//the other slot is this game's: make it the newest
