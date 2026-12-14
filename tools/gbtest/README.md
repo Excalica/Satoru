@@ -170,9 +170,11 @@ when the game switches its cart RAM off.
 
 Builds a small MBC3 ROM with timer, RAM and battery that reports the clock it latches, sets the clock
 with A, and runs it across power-ons: the setting comes back as it was set and the running clock is
-kept (the harness has no GBA cart clock). Then a round trip through `tools/satorusave.py`: a plain save
-with a clock block in, Satoru's clock, the block out, and mGBA's GB core reading it. Exit status 1 on a
-failure.
+kept (the harness has no GBA cart clock). Three copies with other checksums set their clocks in turn:
+the config keeps two settings, so the first game's must come back from its packed cart RAM, which
+keeps its own (`sram.c` `rtc_rec`, 16 bytes at the end of the entry). Then a round trip through
+`tools/satorusave.py`: a plain save with a clock block in, Satoru's clock, the block out, and mGBA's GB
+core reading it. Exit status 1 on a failure.
 
 ## Menu and screen modes
 

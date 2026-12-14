@@ -5,8 +5,10 @@ At boot the ROM latches the clock and reports day (low), hours and minutes; it t
 clock, and on an A press sets it to day 100, 12:00:00 and reports $AA. Every report puts the value in D
 and runs LD B,B. Each harness run is one power-on; the GBA battery save (.sav) is kept between runs.
 The harness has no GBA cart clock, so this checks the case without one: the setting comes back as it
-was set, and the running clock is kept once a minute. Then a round trip through satorusave.py: a plain
-save with a clock block in, Satoru's clock, the block out, and mGBA's GB core reading it.
+was set, and the running clock is kept once a minute. Three games (the ROM with other checksums and
+days) set their clocks in turn: the config keeps two, so the first game's setting must come back from
+its packed cart RAM (sram.c rtc_rec). Then a round trip through satorusave.py: a plain save with a
+clock block in, Satoru's clock, the block out, and mGBA's GB core reading it.
 
 usage: rtctest.py --emu satoru.gba --elf satoru.elf --out DIR
 """
@@ -18,7 +20,7 @@ from savetest import Session, KEY_A
 SATORUSAVE = os.path.join(HERE, "..", "satorusave.py")
 
 
-def build_rom(path, logo_source):
+def build_rom(path, logo_source, day=100, tag=0):
     code, labels, fixups = bytearray(), {}, []
 
     def emit(*b): code.extend(b)
@@ -42,7 +44,7 @@ def build_rom(path, logo_source):
     jr(0x18, "loop")
     label("set")
     write_reg(0x0C, 0)                             # running, day high 0
-    write_reg(0x0B, 100)
+    write_reg(0x0B, day)
     write_reg(0x0A, 12)
     write_reg(0x09, 0)
     write_reg(0x08, 0)
@@ -74,6 +76,7 @@ def build_rom(path, logo_source):
     rom[0x147], rom[0x148], rom[0x149] = 0x10, 0x00, 0x02  # MBC3 + timer + RAM + battery, 8kB RAM
     rom[0x14D] = (-sum(rom[0x134:0x14D]) - 25) & 0xFF
     rom[0x150:0x150 + len(code)] = code
+    rom[0x3F80] = tag                              # another game: Satoru's checksum reads this byte
     open(path, "wb").write(rom)
 
 
@@ -113,8 +116,40 @@ def run(emu, elf, out):
               and third[2] is not None and 1 <= third[2] <= 2)
         results["%dK SRAM" % sram_kb] = dict(first_boot=first, set=marker, after_setting=second,
                                              after_75s=third, ok=ok)
+    for sram_kb in (32, 64):
+        results["3 games %dK" % sram_kb] = three_games(emu, elf, logo, out, sram_kb)
     results["satorusave"] = satorusave_round_trip(gba, elf, rom, out)
     return results
+
+
+def three_games(emu, elf, logo, out, sram_kb):
+    """Games 0, 1, 2 set day 100, 101, 102 at 12:00 in turn; then each boots with its own setting."""
+    gbas = []
+    for k in range(3):
+        rom = os.path.join(out, "rtc3_%d.gb" % k)
+        build_rom(rom, logo, 100 + k, 1 + k)
+        gbas.append(os.path.join(out, "rtc3_%d.gba" % k))
+        open(gbas[-1], "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+    sav = os.path.join(out, "rtc3_%dk.sav" % sram_kb)
+    if os.path.exists(sav):
+        os.remove(sav)
+    marks = []
+    for gba in gbas:
+        s = Session(gba, elf, sav, sram_kb)
+        boot_clock(s)
+        s.h.frames(60)
+        s.h.cmd("keys %x" % KEY_A)
+        marks.append(s.report(120))
+        s.h.cmd("keys 0")
+        s.g.run_gb_frames(60)
+        s.h.close()
+    after = []
+    for gba in gbas:                                # 0 first: its config slot was taken by 1 and 2
+        s = Session(gba, elf, sav, sram_kb)
+        after.append(boot_clock(s)[:2])
+        s.h.close()
+    ok = marks == [0xAA] * 3 and after == [[100, 12], [101, 12], [102, 12]]
+    return dict(set=marks, after=after, ok=ok)
 
 
 def satorusave_round_trip(gba, elf, rom, out):
