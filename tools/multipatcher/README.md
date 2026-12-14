@@ -43,7 +43,7 @@ selected game there; type another (up to 23 characters; letters with accents bec
 "Reset" brings the header's title back. The game itself is not changed: Satoru knows a game by its
 header (its colours, its fixes, its saves), so the names go into a table between the emulator and the
 first game (`names.go` has its layout), and Satoru's game list shows them. Only a Satoru build that
-reads the table gets one (it holds the text the table starts with; the window says so when the
+reads the table (v1.1 and later) gets one (it holds the text the table starts with; the window says so when the
 chosen build does not): an older build would take the table for a splash picture and find no game.
 Without a window: `--name "Name"` behind a game.
 
@@ -114,6 +114,11 @@ format in MB (1 to 4096), "Apply" and "Standard limits". Nothing is taken unless
 a limit. The changes are not saved: unticking advanced mode or closing the program brings the
 standard limits back. In the argument form `--max-size MB` replaces the limit of every format.
 
+<p align="center">
+  <img src="../../docs/multipatcher_advanced_warning.png" alt="The warning before advanced mode" width="260">
+  <img src="../../docs/multipatcher_limits.png" alt="Advanced mode: the Limits page" width="260">
+</p>
+
 - Where a format carries checksums, a patch for another ROM version, a patch that is already
   applied and a damaged patch are refused, each with its own message. IPS and BDF have none and
   apply to anything.
@@ -175,8 +180,8 @@ RomPatcher.js's source; a Star Rod mod only as far as refusing another ROM. Save
 compares every import and export byte for byte with `tools/satorusave.py`, which is itself tested
 with Satoru (`tools/gbtest/satorusave_test.py`); reading a Goomba save rests on the layout being
 the same and has not been tried with a real one. The window and the dialogs are plain Win32 calls (ui_windows.go); they compile, and
-the structures passed have the sizes the API wants. The three pages of version 1.2 have been run
-under Wine 11 (the pictures above, which show that version). Of build.sh:
+the structures passed have the sizes the API wants. The three pages of version 1.3 have been run
+under Wine 9.0 in English and German, in all ten designs (the pictures above). Of build.sh:
 the icon and the version details are in the .exe's resource directory, and the Linux program runs.
 The workflow job and the macOS programs have not run anywhere yet.
 
@@ -185,6 +190,6 @@ The names: `go test` for the table; and with a Satoru build that reads it, `name
 game list shows the names, the games behind the table run, and this program's compilation is the
 same file byte for byte. The window's layout: `go test` lays out every page in
 the five languages with the character widths of a wider font than the window's (every text has its
-room, nothing overlaps, the window fits a screen of 768 lines); it does not open the window, and
-the window of version 1.3 (its layout, the language chips, the name field) had not been opened
-anywhere when this was written.
+room, nothing overlaps, the window fits a screen of 768 lines); it does not open the window. Under Wine
+the window of version 1.3 shows every page with its texts in their room, and it has run on
+Windows.
