@@ -1055,7 +1055,7 @@ static void entry_line(const stateheader *sh, int menutype)
 	if (dup)
 	{
 		int r = find_rom_number_by_checksum(sh->checksum);
-		const u8 *maker = r >= 0 ? (const u8*)findrom2(r) + 0x13F : 0;
+		const u8 *maker = r >= 0 ? (const u8*)findrom(r) + 0x13F : 0;	//findrom: past a TRIM header
 		for (i = 0; maker && i < 4; i++)
 		{
 			if (maker[i] < ' ' || maker[i] > 'Z')
