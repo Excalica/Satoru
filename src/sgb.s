@@ -209,22 +209,11 @@ joy0_W_SGB:		@FF00
 	and r0,r0,#0x30
 
 	ldrb_ r2,player_turn
-	@handle lines low for player control switching
-	ldrb_ r1,lineslow
-	cmp r0,#0x10
-	orreq r1,r1,#0x02
-	cmp r0,#0x20
-	orreq r1,r1,#0x01
-	cmp r0,#0x00
-	moveq r1,#0
-	cmp r0,#0x30
-	bne 0f
-	cmp r1,#0x07
-	bicne r1,r1,#0x04
-	moveq r1,#0
-	addeq r2,r2,#1
-0:
-	strb_ r1,lineslow
+	@P15 going high takes the next controller (as the SGB does it; Gamera reads the pad twice a frame)
+	ldrb_ r1,joy0serial
+	bic r1,r0,r1
+	tst r1,#0x20
+	addne r2,r2,#1
 	ldrb_ r1,player_mask
 	and r2,r2,r1
 	strb_ r2,player_turn
