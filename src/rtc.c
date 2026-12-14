@@ -159,22 +159,28 @@ static void put32(u8 *p, u32 v)
 //(days since 2000) and time of day without a saved setting, their date jumps ahead by that much and
 //Prism keeps the jump at once. Without a setting they start as on a new battery, at 0:00:00 day 0,
 //and that setting is kept at once, so the time while switched off is counted from then on.
-static const u32 rtc_fresh_games[] = {
+static const u32 rtc_fresh_games[] = {	//checksum_this_old (sram.c)
 	0xAC53E286,	//Pokemon Prism
 	0x8F201C43,	//Pokemon Crystal Clear
 	0x63333CA7,	//Polished Crystal 3.2.3
 };
 static void rtc_fresh_battery(u32 sum);
 
+//a slot of the running game: keyed by its key, or by an older version's (checksum_this_old, sram.c),
+//which slot_store then replaces
+static __attribute__((noinline)) int key_is_this(u32 k)
+{
+	return k != 0 && (k == checksum_this() || k == checksum_this_old());
+}
+
 static inline __attribute__((always_inline)) void rtc_restore(void)	//first access since start
 {
-	u32 sum = checksum_this();
 	int i;
 	rtc_restored = 1;
 	for (i = 0; i < 2; i++)
 	{
 		const u8 *slot = rtc_slots + i * RTC_SLOT;
-		if (get32(slot) == sum && sum != 0)
+		if (key_is_this(get32(slot)))
 		{
 			u32 then = get32(slot + 4);
 			memcpy(rtc_regs, slot + 8, 5);
@@ -187,7 +193,7 @@ static inline __attribute__((always_inline)) void rtc_restore(void)	//first acce
 	}
 	if (rtc_boot_seconds)
 	{
-		rtc_fresh_battery(sum);
+		rtc_fresh_battery(checksum_this_old());	//rtc_fresh_games: keys of the 16KB part alone
 	}
 }
 
@@ -204,8 +210,7 @@ void rtc_access(u32 frame, u32 line_cpl, s32 cycles, s32 reg_value)
 		memcpy(rtc_latched, rtc_regs, 5);
 		//no GBA clock to count the time while switched off: a game whose setting is kept gets its
 		//running clock kept too, once a minute, so it doesn't go back at the next start
-		if (!rtc_boot_seconds && rtc_regs[RTC_M] != rtc_slots[8 + RTC_M] && get32(rtc_slots) != 0
-			&& get32(rtc_slots) == checksum_this())
+		if (!rtc_boot_seconds && rtc_regs[RTC_M] != rtc_slots[8 + RTC_M] && key_is_this(get32(rtc_slots)))
 		{
 			rtc_persist(0);
 		}
@@ -297,8 +302,15 @@ const u8 *rtc_setting_of(u32 sum)
 //the slot holding this game's clock setting, or 0
 const u8 *rtc_slot_this(void)
 {
-	const u8 *p = rtc_setting_of(checksum_this());
-	return p ? p - 4 : 0;
+	int i;
+	for (i = 0; i < 2; i++)
+	{
+		if (key_is_this(get32(rtc_slots + i * RTC_SLOT)))
+		{
+			return rtc_slots + i * RTC_SLOT;
+		}
+	}
+	return 0;
 }
 
 u32 rtc_gba_seconds(const u8 *gba_time)	//huc3.c: the GBA cart clock in seconds since 2000, +1
@@ -319,14 +331,14 @@ static inline __attribute__((always_inline)) void slot_store(u32 gba_seconds_the
 	{
 		return;
 	}
-	if (get32(rtc_slots + RTC_SLOT) == sum)
+	if (key_is_this(get32(rtc_slots + RTC_SLOT)))
 	{
 		u8 t[RTC_SLOT];	//the other slot is this game's: make it the newest
 		memcpy(t, rtc_slots + RTC_SLOT, RTC_SLOT);
 		memcpy(rtc_slots + RTC_SLOT, rtc_slots, RTC_SLOT);
 		memcpy(rtc_slots, t, RTC_SLOT);
 	}
-	else if (get32(rtc_slots) != sum)
+	else if (!key_is_this(get32(rtc_slots)))
 	{
 		memcpy(rtc_slots + RTC_SLOT, rtc_slots, RTC_SLOT);	//the newest becomes the older
 	}

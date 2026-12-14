@@ -176,7 +176,8 @@ dans la sauvegarde. La police du menu n'a ni trémas ni accents, ils sont donc o
   la GBA (toujours jusqu'à 8 Ko, 32 Ko avec 64 Ko de SRAM GBA). Sinon, une sauvegarde automatique compresse la sauvegarde
   dès que le jeu désactive sa RAM de cartouche après l'écriture, comme le fait Pokémon après avoir sauvegardé.
 - Tout est conservé dans la sauvegarde GBA : les états de sauvegarde et la RAM de cartouche de chaque jeu, compressés avec
-  LZO et retrouvés grâce à une somme de contrôle des 16 premiers Ko de la ROM.
+  LZO et retrouvés grâce à une somme de contrôle des 16 premiers Ko de la ROM et de son titre dans l'en-tête : les jeux
+  qui ne diffèrent que plus loin (Pokémon Or et Argent) gardent chacun leurs sauvegardes.
 
   | RAM de cartouche du jeu | SRAM GBA de 64 Ko | SRAM GBA de 32 Ko |
   |---|---|---|

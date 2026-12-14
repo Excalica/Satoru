@@ -45,6 +45,8 @@ void getsram(void);
 u32 checksum_this(void);
 u32 checksum_mem(u8 *p);
 u32 checksum_romnum(int romNumber);
+u32 checksum_this_old(void);	//older versions' key (sram.c)
+u32 checksum_romnum_old(int romNumber);
 //u32 checksum(u8 *p);
 
 void writeerror(void);
@@ -68,6 +70,8 @@ void register_sram_owner(void);
 void no_sram_owner(void);
 void setup_sram_after_loadstate(void);
 int find_rom_number_by_checksum(u32 sum);
+int find_rom_of_entry(const stateheader *sh);
+int findgame(int type, stateheader **stateptr);
 void loadstatemenu(void);
 void writeconfig(void);
 void readconfig(void);

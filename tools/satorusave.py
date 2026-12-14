@@ -263,8 +263,22 @@ def lzo_compress(data):
 
 # ---------------------------------------------------------------- Satoru's GBA save
 
+def header_mix(rom):
+    """sram.c header_mix: the header's title, maker code and CGB flag (0x134-0x143)."""
+    h = 0
+    for b in rom[0x134:0x144]:
+        h = ((h << 5 | h >> 27) & 0xFFFFFFFF) ^ b
+    return h
+
+
 def rom_checksum(rom):
-    """Satoru's checksum_this/checksum_mem: 128 words, every 128 bytes of the first 16KB."""
+    """Satoru's key for a game (sram.c checksum_this): the 16KB part mixed with the header, so that
+    games with the same first 16KB (Pokemon Gold/Silver) have their own saves."""
+    return rom_checksum_old(rom) ^ header_mix(rom)
+
+
+def rom_checksum_old(rom):
+    """The key of versions before 1.2 (checksum_this_old): 128 words, every 128 bytes of the first 16KB."""
     rom = rom[:0x4000]
     if len(rom) < 0x4000:
         rom = rom + bytes([rom[-1]]) * (0x4000 - len(rom))
@@ -305,11 +319,12 @@ class Entry:
     def rtc_slots(self):
         return [bytes(self.raw[CFG_RTC + i * RTC_SLOT:CFG_RTC + (i + 1) * RTC_SLOT]) for i in range(2)]
 
-    def rtc_get(self, checksum):
-        """(GBA seconds since 2000 + 1 or 0, registers) of the game's kept clock setting, or None."""
+    def rtc_get(self, *checksums):
+        """(GBA seconds since 2000 + 1 or 0, registers) of the game's kept clock setting, or None.
+        checksums: the game's key, and its older key (rtc.c key_is_this)."""
         for slot in self.rtc_slots():
             chk, then = struct.unpack_from("<II", slot)
-            if chk == checksum and chk:
+            if chk in checksums and chk:
                 return then, list(slot[8:13])
         return None
 
@@ -318,9 +333,10 @@ class Entry:
         kept = self.rtc_get(checksum)
         return struct.pack("<I", kept[0]) + bytes(kept[1]) if kept else None
 
-    def rtc_put(self, checksum, then, regs):
-        """Keep a game's clock setting, as the newest of the two (rtc.c rtc_persist)."""
-        slots = [s for s in self.rtc_slots() if struct.unpack_from("<I", s)[0] != checksum]
+    def rtc_put(self, checksum, then, regs, old=None):
+        """Keep a game's clock setting, as the newest of the two (rtc.c rtc_persist); a slot under
+        its older key (old) goes."""
+        slots = [s for s in self.rtc_slots() if struct.unpack_from("<I", s)[0] not in (checksum, old)]
         new = struct.pack("<II", checksum, then) + bytes(regs)
         self.raw[CFG_RTC:CFG_RTC + 2 * RTC_SLOT] = new + slots[0]
 
@@ -382,6 +398,15 @@ class SatoruSave:
     def find(self, type_, checksum):
         return [e for e in self.entries if e.type == type_ and e.checksum == checksum]
 
+    def find_game(self, type_, rom):
+        """The game's entries; else an older version's, keyed by rom_checksum_old, with the game's
+        title (sram.c findgame)."""
+        ents = self.find(type_, rom_checksum(rom))
+        if not ents and rom_checksum_old(rom) != rom_checksum(rom):
+            title = rom_title(rom).decode("latin-1")
+            ents = [e for e in self.find(type_, rom_checksum_old(rom)) if e.title == title]
+        return ents
+
     def live(self):
         """(owner checksum, its live cart RAM area) or None."""
         cfg = self.config()
@@ -391,13 +416,13 @@ class SatoruSave:
             return cfg.owner, bytes(self.data[LIVE32_START:])
         return cfg.owner, bytes(self.data[self.save_start:self.save_start + 0x2000])
 
-    def cart_ram(self, checksum):
+    def cart_ram(self, rom):
         """The game's cart RAM: its live copy if it owns it (newer), else its packed entry."""
-        ents = self.find(SRAMSAVE, checksum)
+        ents = self.find_game(SRAMSAVE, rom)
         if not ents:
             return None
         live = self.live()
-        if live and live[0] == checksum:
+        if live and live[0] in (ents[-1].checksum, rom_checksum(rom)):
             return live[1][:ents[-1].uncompressed]
         return ents[-1].cart_ram()
 
@@ -433,6 +458,7 @@ def cmd_list(a):
     for path in a.roms:
         rom = open(path, "rb").read()
         roms[rom_checksum(rom)] = os.path.basename(path)
+        roms.setdefault(rom_checksum_old(rom), os.path.basename(path) + " (older key)")
     live = sav.live()
     print("%dKB GBA save, %d of %d bytes used" % (len(sav.data) // 1024,
           4 + sum(e.size for e in sav.entries) + 8, sav.save_start))
@@ -449,7 +475,7 @@ def cmd_list(a):
 def cmd_export(a):
     sav = SatoruSave(open(a.satoru, "rb").read())
     rom = open(a.rom, "rb").read()
-    ram = sav.cart_ram(rom_checksum(rom))
+    ram = sav.cart_ram(rom)
     if ram is None:
         raise SystemExit("no cart RAM for %s (checksum %08x) in %s"
                          % (rom_title(rom).decode("latin-1"), rom_checksum(rom), a.satoru))
@@ -462,8 +488,8 @@ def cmd_export(a):
     if cart_has_clock(rom) and not a.no_clock:
         now = int(time.time())
         cfg = sav.config()
-        kept = cfg.rtc_get(rom_checksum(rom)) if cfg else None
-        ents = sav.find(SRAMSAVE, rom_checksum(rom))
+        kept = cfg.rtc_get(rom_checksum(rom), rom_checksum_old(rom)) if cfg else None
+        ents = sav.find_game(SRAMSAVE, rom)
         rec = ents[-1].rtc_rec() if ents and not kept else None
         if rec:                         # the slots hold other games: the one kept with the cart RAM
             kept = struct.unpack_from("<I", rec)[0], list(rec[4:9])
@@ -509,7 +535,7 @@ def cmd_import(a):
     ram = ram + bytes(size - len(ram))  # 2KB carts: Satoru keeps 8KB
 
     sav.settle()
-    old = sav.find(SRAMSAVE, chk)
+    old = sav.find_game(SRAMSAVE, rom)
     rec = struct.pack("<I", clock[1]) + bytes(clock[0]) if clock else None
     new = make_sram_entry(ram, chk, rom_title(rom), old[-1] if old else None, rec)
     if old:
@@ -518,10 +544,10 @@ def cmd_import(a):
         sav.entries.append(new)
     if clock:
         regs, then = clock
-        sav.config(create=True).rtc_put(chk, then, regs)
+        sav.config(create=True).rtc_put(chk, then, regs, rom_checksum_old(rom))
         print("clock: day %d, %02d:%02d:%02d%s" % (regs[3] | (regs[4] & 1) << 8, regs[2], regs[1], regs[0],
               " (halted)" if regs[4] & 0x40 else ""))
-    states = sav.find(STATESAVE, chk)
+    states = sav.find_game(STATESAVE, rom)
     if states and a.delete_states:
         sav.entries = [e for e in sav.entries if e not in states]
         print("deleted %d saved state(s) of this game" % len(states))

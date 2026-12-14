@@ -176,7 +176,8 @@ or accents, so they are written out (ae, oe, ue) or left off.
   8 KB, 32 KB with 64 KB of GBA SRAM). Otherwise an auto-save packs the save as soon as the game switches its
   cart RAM off after writing, as Pokémon does after saving.
 - Everything is kept in the GBA save: save states and every game's cart RAM, LZO-packed and found by a
-  checksum of the ROM's first 16 KB.
+  checksum of the ROM's first 16 KB and its header title, so games that differ only further on (Pokémon
+  Gold and Silver) keep their own saves.
 
   | Game's cart RAM | 64 KB GBA SRAM | 32 KB GBA SRAM |
   |---|---|---|

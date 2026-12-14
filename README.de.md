@@ -176,7 +176,8 @@ gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgesch
   geschrieben (bis 8 KB immer, 32 KB bei 64 KB GBA-SRAM). Sonst packt ein Auto-Save den Spielstand, sobald das
   Spiel sein Cart-RAM nach dem Schreiben abschaltet, wie Pokémon nach dem Speichern.
 - Alles liegt im GBA-Spielstand: Savestates und das Cart-RAM jedes Spiels, LZO-gepackt und über eine Prüfsumme
-  der ersten 16 KB des ROMs gefunden.
+  der ersten 16 KB des ROMs und seines Titels im Header gefunden, sodass Spiele, die sich erst weiter hinten
+  unterscheiden (Pokémon Gold und Silber), ihre eigenen Spielstände behalten.
 
   | Cart-RAM des Spiels | 64 KB GBA-SRAM | 32 KB GBA-SRAM |
   |---|---|---|

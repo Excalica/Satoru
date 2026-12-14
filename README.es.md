@@ -176,7 +176,8 @@ la partida. La fuente del menú no tiene diéresis ni acentos, así que se escri
   de la GBA (siempre hasta 8 KB, 32 KB con 64 KB de SRAM de GBA). Si no, un autoguardado empaqueta la partida en
   cuanto el juego desactiva la RAM del cartucho tras escribir, como hace Pokémon después de guardar.
 - Todo se guarda en el guardado de la GBA: estados guardados y la RAM de cartucho de cada juego, comprimidos con LZO
-  e identificados por una suma de comprobación de los primeros 16 KB de la ROM.
+  e identificados por una suma de comprobación de los primeros 16 KB de la ROM y su título en la cabecera, así que
+  los juegos que solo difieren más adelante (Pokémon Oro y Plata) conservan sus propias partidas.
 
   | RAM de cartucho del juego | SRAM de GBA de 64 KB | SRAM de GBA de 32 KB |
   |---|---|---|
