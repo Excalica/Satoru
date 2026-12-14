@@ -28,7 +28,7 @@ var fr = texts{
 
 	intro:     "Crée une ROM GBA jouable à partir de Satoru et de ton jeu Game Boy. Choisis les deux fichiers ci-dessous, puis appuie sur \"Créer la ROM\". Tu peux aussi déposer les fichiers sur cette fenêtre.",
 	h1:        "1.  Satoru (l'émulateur)",
-	hint1:     "Le fichier Satoru pour ta cartouche flash, par ex. Satoru_v1.0.gba",
+	hint1:     "Le fichier Satoru pour ta cartouche flash, par ex. Satoru_v1.1.gba",
 	choose:    "Choisir...",
 	emuOK:     "Build de Satoru reconnu (%s).",
 	emuNone:   "Aucun fichier choisi.",
@@ -83,7 +83,7 @@ var es = texts{
 
 	intro:     "Crea una ROM de GBA jugable a partir de Satoru y tu juego de Game Boy. Elige abajo los dos archivos y pulsa \"Crear ROM\". También puedes soltar los archivos sobre esta ventana.",
 	h1:        "1.  Satoru (el emulador)",
-	hint1:     "El archivo de Satoru para tu cartucho flash, p. ej. Satoru_v1.0.gba",
+	hint1:     "El archivo de Satoru para tu cartucho flash, p. ej. Satoru_v1.1.gba",
 	choose:    "Elegir...",
 	emuOK:     "Compilación de Satoru reconocida (%s).",
 	emuNone:   "Aún no se ha elegido ningún archivo.",
@@ -138,7 +138,7 @@ var it = texts{
 
 	intro:     "Crea una ROM GBA giocabile da Satoru e dal tuo gioco Game Boy. Scegli qui sotto i due file e poi premi \"Crea ROM\". Puoi anche trascinare i file su questa finestra.",
 	h1:        "1.  Satoru (l'emulatore)",
-	hint1:     "Il file di Satoru per la tua flashcart, ad es. Satoru_v1.0.gba",
+	hint1:     "Il file di Satoru per la tua flashcart, ad es. Satoru_v1.1.gba",
 	choose:    "Scegli...",
 	emuOK:     "Build di Satoru riconosciuta (%s).",
 	emuNone:   "Nessun file scelto.",
