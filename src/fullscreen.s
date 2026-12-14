@@ -3145,13 +3145,19 @@ fs_palset:	@8 CGB palettes at r1 to the 8 palette banks at r0 (entries 0-3 and 8
 full_stop:	@emu_reset (loadcart, e.g. Auto SGB border's restart in GBC mode), before and after
 	@GFX_reset, which clears VRAM where the renderer and fs_hblank live: no HBlank interrupt
 	@may reach them and the line hook comes off, so vbl_display copies the renderer again.
-	@r0-r2=?
+	@The VCOUNT interrupt goes off too, so end_gba_hdma would miss line 151: the per-line DMAs
+	@stop here (do_gba_hdma starts them at line 7), or they run on into lines 152-7 and leave
+	@white rows (the ROM menu's preview, a loadcart per selection). r0-r2=?
 	mov r2,#REG_BASE
 	ldrb r1,[r2,#REG_IE]
 	bic r1,r1,#2
 	strb r1,[r2,#REG_IE]
 	mov r1,#0x18
 	strh r1,[r2,#REG_DISPSTAT]
+	strh r2,[r2,#REG_DM0CNT_H]
+	strh r2,[r2,#REG_DM1CNT_H]
+	strh r2,[r2,#REG_DM2CNT_H]
+	strh r2,[r2,#REG_DM3CNT_H]
 	ldr r0,=hblank_palette
 	ldr r1,=hblankfptr
 	str r0,[r1]
