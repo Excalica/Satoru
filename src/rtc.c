@@ -133,7 +133,8 @@ static inline __attribute__((always_inline)) void rtc_update(u64 now)
 //A game's clock setting is kept in the save: the config's spare bytes (rtc_slots, sram.c) hold, for
 //the last two games that set their clock, the ROM checksum, the GBA cart's clock at that moment
 //(seconds since 2000, 0 without a clock) and the registers. The first latch or write after start
-//takes them back, plus the time the GBA's clock has run since.
+//takes them back, plus the time the GBA's clock has run since. Each game's packed cart RAM keeps its
+//setting too (sram.c rtc_rec), which comes back when the slots hold two other games (rtc_from_save).
 #define RTC_SLOT 13
 void rtc_persist(const u8 *gba_time);
 EWRAM_BSS u8 rtc_slots[2 * RTC_SLOT];	//checksum, GBA seconds (both LE), S M H DL DH; [0] newest
@@ -278,19 +279,26 @@ void rtc_init(const u8 *gba_time, u32 frame)
 	memcpy(rtc_latched, rtc_regs, 5);
 }
 
-//the slot holding this game's clock setting, or 0
-const u8 *rtc_slot_this(void)
+//a game's clock setting in the slots (GBA seconds then, 5 registers: sram.c packs it with the game's
+//cart RAM), or 0
+const u8 *rtc_setting_of(u32 sum)
 {
-	u32 sum = checksum_this();
 	int i;
 	for (i = 0; i < 2 && sum != 0; i++)
 	{
 		if (get32(rtc_slots + i * RTC_SLOT) == sum)
 		{
-			return rtc_slots + i * RTC_SLOT;
+			return rtc_slots + i * RTC_SLOT + 4;
 		}
 	}
 	return 0;
+}
+
+//the slot holding this game's clock setting, or 0
+const u8 *rtc_slot_this(void)
+{
+	const u8 *p = rtc_setting_of(checksum_this());
+	return p ? p - 4 : 0;
 }
 
 u32 rtc_gba_seconds(const u8 *gba_time)	//huc3.c: the GBA cart clock in seconds since 2000, +1
@@ -341,6 +349,16 @@ static void rtc_fresh_battery(u32 sum)	//rtc_restore: no setting kept for this g
 			slot_store(rtc_boot_seconds, rtc_regs);
 			return;
 		}
+	}
+}
+
+//get_saved_sram: the setting kept with this game's packed cart RAM (GBA seconds then, 5 registers)
+//goes back into the slots, as the newest, unless they hold one for this game
+void rtc_from_save(const u8 *rec)
+{
+	if (!rtc_slot_this())
+	{
+		slot_store(get32(rec), rec + 4);
 	}
 }
 

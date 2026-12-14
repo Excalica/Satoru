@@ -19,7 +19,8 @@ back, so import warns about them (--delete-states removes that game's states).
 
 MBC3 clock (carts with a timer, as Pokemon Gold/Silver/Crystal): export appends the 48-byte clock
 block emulators (BGB, VBA-M, mGBA) and flash carts read after the cart RAM: the clock as the game set
-it in Satoru (kept in the config), or else as Satoru starts it from the GBA cart's clock,
+it in Satoru (kept in the config, and with the game's packed cart RAM), or else as Satoru starts it
+from the GBA cart's clock,
 taken here from this computer's local time; the block's timestamp lets the reader add the time since.
 import takes such a block (44 or 48 bytes) back as the game's clock setting, advanced to now.
 --no-clock leaves the clock out either way. The GBA cart's clock is taken to run on local time.
@@ -34,6 +35,8 @@ LIVE32_START = 0x8000           # a 32KB game's live cart RAM (64KB GBA SRAM, co
 TYPES = {STATESAVE: "state", SRAMSAVE: "cart RAM", CONFIGSAVE: "config"}
 CFG_RTC = 20                    # config: MBC3 clock settings (rtc.c rtc_slots), after "CFG\0"
 RTC_SLOT = 13                   # checksum, GBA seconds since 2000 (+1, 0 = no clock), S M H DL DH
+RTC_REC = 16                    # at the end of a cart RAM entry (sram.c rtc_rec): seconds, S M H DL DH,
+RTC_REC_ID = b"\0\0\0RTC1"        # 0 0 0, "RTC1"
 DEFAULT_PALETTEBANK = 1         # config defaults as Satoru starts (lcd.s palettebank, gbz80.s
 DEFAULT_MISC = 2 << 2           # request_gb_type 2 = prefer GBC over SGB; sleep, autostate, gamma 0)
 EPOCH_2000 = 946684800          # 2000-01-01 00:00:00 UTC as a Unix time
@@ -293,6 +296,12 @@ class Entry:
     live_sram = property(lambda s: s.raw[7])
     owner = property(lambda s: struct.unpack_from("<I", s.raw, 8)[0])
 
+    def rtc_rec(self):
+        """A cart RAM entry's clock setting (sram.c rtc_rec): 9 bytes, seconds and registers, or None."""
+        if self.size >= HEADER + RTC_REC and bytes(self.raw[self.size - 7:self.size]) == RTC_REC_ID:
+            return bytes(self.raw[self.size - RTC_REC:self.size - 7])
+        return None
+
     def rtc_slots(self):
         return [bytes(self.raw[CFG_RTC + i * RTC_SLOT:CFG_RTC + (i + 1) * RTC_SLOT]) for i in range(2)]
 
@@ -303,6 +312,11 @@ class Entry:
             if chk == checksum and chk:
                 return then, list(slot[8:13])
         return None
+
+    def rtc_setting(self, checksum):
+        """The game's setting in the slots as 9 bytes (seconds, registers), or None."""
+        kept = self.rtc_get(checksum)
+        return struct.pack("<I", kept[0]) + bytes(kept[1]) if kept else None
 
     def rtc_put(self, checksum, then, regs):
         """Keep a game's clock setting, as the newest of the two (rtc.c rtc_persist)."""
@@ -318,16 +332,18 @@ class Entry:
         return lzo_decompress(bytes(self.raw[HEADER:self.size]))[:self.uncompressed]
 
 
-def make_sram_entry(ram, checksum, title, old=None):
-    """A cart RAM entry; an old entry's header (title, frame count) is kept, like Satoru does."""
+def make_sram_entry(ram, checksum, title, old=None, rec=None):
+    """A cart RAM entry; an old entry's header (title, frame count) is kept, like Satoru does, and
+    the clock setting rec (9 bytes), else the old entry's (sram.c rtc_rec_add)."""
     packed = lzo_compress(ram)
     size = (HEADER + len(packed) + 3) & ~3
+    rec = rec or (old.rtc_rec() if old else None)
     head = bytearray(old.raw[:HEADER]) if old else bytearray(HEADER)
-    struct.pack_into("<HHIII", head, 0, size, SRAMSAVE, len(ram),
+    struct.pack_into("<HHIII", head, 0, size + (RTC_REC if rec else 0), SRAMSAVE, len(ram),
                      struct.unpack_from("<I", head, 8)[0] if old else 0, checksum)
     if not old:
         head[16:48] = title[:15].ljust(32, b"\0")
-    return Entry(bytes(head) + packed + bytes(size - HEADER - len(packed)))
+    return Entry(bytes(head) + packed + bytes(size - HEADER - len(packed)) + (rec + RTC_REC_ID if rec else b""))
 
 
 class SatoruSave:
@@ -393,7 +409,8 @@ class SatoruSave:
         ents = self.find(SRAMSAVE, live[0])
         if ents:
             old = ents[-1]
-            new = make_sram_entry(live[1][:old.uncompressed], old.checksum, None, old)
+            new = make_sram_entry(live[1][:old.uncompressed], old.checksum, None, old,
+                                  self.config().rtc_setting(old.checksum))
             self.entries[self.entries.index(old)] = new
         self.config().set_owner(0, 0)
         self.data[self.save_start:] = bytes(len(self.data) - self.save_start)
@@ -446,6 +463,10 @@ def cmd_export(a):
         now = int(time.time())
         cfg = sav.config()
         kept = cfg.rtc_get(rom_checksum(rom)) if cfg else None
+        ents = sav.find(SRAMSAVE, rom_checksum(rom))
+        rec = ents[-1].rtc_rec() if ents and not kept else None
+        if rec:                         # the slots hold other games: the one kept with the cart RAM
+            kept = struct.unpack_from("<I", rec)[0], list(rec[4:9])
         if kept:
             then, regs = kept
             # the setting as of then (GBA cart clock, local time), or as last kept without one
@@ -489,7 +510,8 @@ def cmd_import(a):
 
     sav.settle()
     old = sav.find(SRAMSAVE, chk)
-    new = make_sram_entry(ram, chk, rom_title(rom), old[-1] if old else None)
+    rec = struct.pack("<I", clock[1]) + bytes(clock[0]) if clock else None
+    new = make_sram_entry(ram, chk, rom_title(rom), old[-1] if old else None, rec)
     if old:
         sav.entries[sav.entries.index(old[-1])] = new
     else:

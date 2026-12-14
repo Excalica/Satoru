@@ -604,6 +604,43 @@ static void rtc_into_copy(u32 limit)	//before sram_copy goes back to GBA SRAM: t
 	}
 }
 
+//A game's clock setting also goes with its packed cart RAM: RTC_REC bytes at the end of the entry,
+//inside its size, so it is kept when the config's two slots hold other games. LZO stops at its end
+//marker, so older versions read the cart RAM as before. Packed data ends 11 00 00 and up to 3 pad
+//bytes, so an id of 4 non-zero bytes is never found at the end of an entry without the setting.
+#define RTC_REC 16	//GBA seconds then (LE), S M H DL DH, 0 0 0, "RTC1"
+const u8 *rtc_setting_of(u32 sum);	//rtc.c
+void rtc_from_save(const u8 *rec);
+
+static const u8 *rtc_rec(const stateheader *sh)	//the clock setting kept with a cart RAM entry, or 0
+{
+	const u8 *p = (const u8*)sh + sh->size - RTC_REC;
+	if (sh->size >= sizeof(stateheader) + RTC_REC && p[12] == 'R' && p[13] == 'T' && p[14] == 'C' && p[15] == '1')
+	{
+		return p;
+	}
+	return 0;
+}
+
+//a new cart RAM entry, before updatestates: its game's setting from the slots (the newest), else
+//the one the entry it replaces kept
+static void rtc_rec_add(stateheader *sh, const stateheader *old)
+{
+	const u8 *src = rtc_setting_of(sh->checksum);
+	u8 *p = (u8*)sh + sh->size;
+	if (!src && old)
+	{
+		src = rtc_rec(old);
+	}
+	if (src)
+	{
+		memcpy(p, src, 9);
+		p[9] = p[10] = p[11] = 0;
+		p[12] = 'R'; p[13] = 'T'; p[14] = 'C'; p[15] = '1';
+		sh->size += RTC_REC;
+	}
+}
+
 static void release_live32(void)
 {
 	if (sram_live32)
@@ -1415,6 +1452,7 @@ restart:
 		i=findstate(chk,SRAMSAVE,&sh);//find out where to save
 		if(i>=0)
 		{
+			const stateheader *old = sh;
 			memcpy(compressed_save,sh,sizeof(stateheader));//use old info, in case the rom for this sram is gone and we can't look up its name.
 			lzo1x_1_compress(XGB_SRAM,0x8000,compressed_save+sizeof(stateheader),&compressedsize,lzo_workspace);	//workspace needs to be 64k
 			lzo_workspace = NULL;
@@ -1422,6 +1460,7 @@ restart:
 			sh->size=(compressedsize+sizeof(stateheader)+3)&~3;	//size of compressed state+header, word aligned
 			sh->checksum = chk;
 			sh->uncompressed_size=0x8000;	//size of compressed state
+			rtc_rec_add(sh, old);
 			int success = updatestates(i,0,SRAMSAVE);
 			cleanup_ewram();
 			if (!success)
@@ -1502,6 +1541,7 @@ restart:
 		if(i>=0)
 		{
 			int save_size=sram_live32 ? 0x8000 : 0x2000;
+			const stateheader *old = sh;
 
 			memcpy(compressed_save,sh,sizeof(stateheader));//use old info, in case the rom for this sram is gone and we can't look up its name.
 			lzo1x_1_compress(live,save_size,compressed_save+sizeof(stateheader),&compressedsize,lzo_workspace);	//workspace needs to be 64k
@@ -1509,6 +1549,7 @@ restart:
 			sh->size=(compressedsize+sizeof(stateheader)+3)&~3;	//size of compressed state+header, word aligned
 			sh->checksum = cfg->sram_checksum;
 			sh->uncompressed_size=save_size;	//size of compressed state
+			rtc_rec_add(sh, old);
 			int success = updatestates(i,0,SRAMSAVE);
 			cleanup_ewram();
 			if (!success)
@@ -1599,6 +1640,7 @@ int save_new_sram(u8 *SRAM_SOURCE)
 	current_save_file = (stateheader*) compressed_save;
 	
 	compressstate(sramsize,SRAMSAVE,SRAM_SOURCE,compressed_save,lzo_workspace);
+	rtc_rec_add(current_save_file, 0);
 	int result = updatestates(65536,0,SRAMSAVE);
 	
 	lzo_workspace = NULL;
@@ -1636,10 +1678,14 @@ int repack_this_sram(void)
 	memcpy(compressed_save, sh, sizeof(stateheader));
 	lzo1x_1_compress(XGB_SRAM, size, compressed_save + sizeof(stateheader), &compressedsize, lzo_workspace);
 	lzo_workspace = NULL;
-	sh = current_save_file;
-	sh->size = (compressedsize + sizeof(stateheader) + 3) & ~3;
-	sh->checksum = chk;
-	sh->uncompressed_size = size;
+	{
+		const stateheader *old = sh;
+		sh = current_save_file;
+		sh->size = (compressedsize + sizeof(stateheader) + 3) & ~3;
+		sh->checksum = chk;
+		sh->uncompressed_size = size;
+		rtc_rec_add(sh, old);
+	}
 	ok = updatestates(i, 0, SRAMSAVE);
 	cleanup_ewram();
 	compressed_save = NULL;
@@ -1691,6 +1737,11 @@ int get_saved_sram(void)
 //		flush_end_sram();
 		
 		if(j>=0) {//packed SRAM exists: unpack into XGB_SRAM
+			const u8 *rec = rtc_rec(sh);
+			if (rec)
+			{
+				rtc_from_save(rec);	//its clock setting, if the config's slots hold other games
+			}
 			statesize=sh->size-sizeof(stateheader);
 			/*
 			#if LITTLESOUNDDJ
