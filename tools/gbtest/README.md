@@ -164,6 +164,16 @@ when the game switches its cart RAM off.
 
     python3 tools/gbtest/satorusave_test.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/gsave
 
+## Clocks
+
+    python3 tools/gbtest/rtctest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/rtc
+
+Builds a small MBC3 ROM with timer, RAM and battery that reports the clock it latches, sets the clock
+with A, and runs it across power-ons: the setting comes back as it was set and the running clock is
+kept (the harness has no GBA cart clock). Then a round trip through `tools/satorusave.py`: a plain save
+with a clock block in, Satoru's clock, the block out, and mGBA's GB core reading it. Exit status 1 on a
+failure.
+
 ## Menu and screen modes
 
     python3 tools/gbtest/uitest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out tools/gbtest/out/ui
@@ -187,6 +197,21 @@ fails; a few seconds.
 Run it after any change to ui.c, fullscreen.s' enter/leave code, the sprite or window registers in
 lcd.s, or the VRAM layout. It finds the two faults of v0.30.1 to v0.31.0 (a grid of marks, and dots
 for a picture, in the normal screen after full screen) in builds that have them.
+
+## Game list names
+
+    python3 tools/gbtest/namestest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms \
+        --out tools/gbtest/out/names [--patcher BINARY]
+
+The names a compilation's games have in the selection menu come from a table that Satoru-Multi-Patcher
+writes in front of the first ROM (`SATORU-NAMES-1`, two zeros, the table's size, the number of names, 24
+bytes a name; main.c `romnames`, `menuname`). Three test ROMs behind the emulator, with a table and
+without: the list's lines (a short name, an empty one that leaves the header's title, one of 23
+characters), the third game started from the list, and names with `# $ % [ ] _ &` and `"`, each drawn
+with its own glyph and not as a logo block or a chip. With `--patcher` (a build of tools/multipatcher for
+this system) the compilation the patcher makes from the same files and names must equal the image built
+here byte for byte. Exit status 1 if a check fails. Run it after a change to the names, to `textstart`,
+`findrom` or the ROM menu.
 
 ## Stack headroom (run after any change that adds IWRAM code or data)
 
