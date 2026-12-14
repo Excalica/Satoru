@@ -11,7 +11,7 @@
   <a href="https://satoru-emu.org/es/">Sitio web</a> ·
   <a href="https://satoru-emu.org/es/games/">Lista de juegos</a> ·
   <a href="RELEASE_NOTES.md#español">Notas de la versión</a> ·
-  <a href="https://www.youtube.com/watch?v=bEfqcf5u2j8">Recorrido por las funciones (YouTube, 5 min)</a>
+  <a href="https://www.youtube.com/watch?v=lGMPxxlFPOs">Tráiler de la v1.1 (YouTube, 4 min)</a>
 </p>
 <p align="center">
   <a href="README.md">English</a> · <a href="README.de.md">Deutsch</a> · <b>Español</b> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a>
@@ -22,12 +22,12 @@
 
 El objetivo es una alta compatibilidad sin hacer más lenta la GBA: cada cambio se mide en tiempo de CPU.
 La salida perfecta al píxel no es un objetivo. Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba
-(ver [Créditos](#créditos-y-licencia)).
+(ver [Créditos](#créditos-y-licencia)); la página [Familia Goomba](https://satoru-emu.org/es/goomba-family/) compara los cinco.
 
 **Contenido:** [Inicio rápido](#inicio-rápido) · [Lo más destacado](#lo-más-destacado) · [Controles y menú](#controles-y-menú) · [Funciones](#funciones-en-detalle) · [Compatibilidad](#compatibilidad) · [Compilación](#compilación) · [Créditos y licencia](#créditos-y-licencia)
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=bEfqcf5u2j8"><img src="docs/satoru_features.jpg" alt="Recorrido por las funciones de Satoru v0.99-rc1 (5 minutos): ver en YouTube" width="480"></a>
+  <a href="https://www.youtube.com/watch?v=lGMPxxlFPOs"><img src="docs/satoru_trailer.jpg" alt="Tráiler de Satoru v1.1 (4 minutos): ver en YouTube" width="480"></a>
 </p>
 
 ## Inicio rápido
