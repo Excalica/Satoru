@@ -1027,6 +1027,52 @@ void getstatetimeandsize(char *s,int time,u32 size,u32 freespace)
 #define FIRSTLINE 2
 #define LASTLINE 16
 
+int find_rom_number_by_checksum(u32 sum);
+//A menu line for an entry into str: in the delete menu its kind (cart RAM or saved state) first, then
+//the title; a title that another game's entry has too (Pokemon Kristall and Crystal: PM_CRYSTAL)
+//gets the game's maker code ($013F-$0142: BYTD, BYTE), or the end of its checksum without the ROM.
+static void entry_line(const stateheader *sh, int menutype)
+{
+	const stateheader *o = (const stateheader*)(sram_copy + 4);
+	int n = 0, i, max, dup = 0;
+	if (menutype == DELETEMENU)
+	{
+		strcpy(str, sh->type == SRAMSAVE ? LANG->tagsram : LANG->tagstate);
+		n = strlen(str);
+	}
+	for (; o->size; o = (const stateheader*)((const u8*)o + o->size))
+	{
+		if (o != sh && o->type != CONFIGSAVE && o->checksum != sh->checksum && !strncmp(o->title, sh->title, 32))
+		{
+			dup = 1;
+		}
+	}
+	max = 29 - (dup ? 5 : 0);
+	for (i = 0; i < 32 && n < max && sh->title[i] >= ' '; i++)
+	{
+		str[n++] = sh->title[i];
+	}
+	if (dup)
+	{
+		int r = find_rom_number_by_checksum(sh->checksum);
+		const u8 *maker = r >= 0 ? (const u8*)findrom2(r) + 0x13F : 0;
+		for (i = 0; maker && i < 4; i++)
+		{
+			if (maker[i] < ' ' || maker[i] > 'Z')
+			{
+				maker = 0;	//not a maker code: part of a longer title
+			}
+		}
+		str[n++] = ' ';
+		for (i = 0; i < 4; i++)
+		{
+			u32 h = (sh->checksum >> (12 - 4 * i)) & 15;	//its last 4 hex digits
+			str[n++] = maker ? maker[i] : h < 10 ? '0' + h : 'A' + h - 10;
+		}
+	}
+	str[n] = 0;
+}
+
 //sram_copy holds copy of SRAM
 //draw save/loadstate menu and update global totalstatesize
 //returns a pointer to current selected state
@@ -1076,7 +1122,15 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		size=sh->size;
 		if(sh->type==type || (menutype==DELETEMENU && sh->type!=CONFIGSAVE)  ) {
 			if(startline+statecount>=FIRSTLINE && startline+statecount<=LASTLINE) {
-				drawtext(32+startline+statecount,sh->title,sel==statecount);
+				if (menutype == DELETEMENU || menutype == SRAMMENU)
+				{
+					entry_line(sh, menutype);
+					drawtext(32+startline+statecount,str,sel==statecount);
+				}
+				else
+				{
+					drawtext(32+startline+statecount,sh->title,sel==statecount);
+				}
 			}
 			if(sel==statecount) {		//keep info for selected state
 				time=sh->framecount;
