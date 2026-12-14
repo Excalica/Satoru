@@ -1066,7 +1066,8 @@ void getstatetimeandsize(char *s,int time,u32 size,u32 freespace)
 #define LASTLINE 16
 
 int find_rom_number_by_checksum(u32 sum);
-//A menu line for an entry into str: in the delete menu its kind (cart RAM or saved state) first, then
+//A menu line for an entry into str: in the delete menu its kind first, in English in every language
+//("Save" cart RAM, "State" saved state), then
 //the title; a title that another game's entry has too (Pokemon Kristall and Crystal: PM_CRYSTAL)
 //gets the game's maker code ($013F-$0142: BYTD, BYTE), or the end of its checksum without the ROM.
 static void entry_line(const stateheader *sh, int menutype)
@@ -1075,7 +1076,7 @@ static void entry_line(const stateheader *sh, int menutype)
 	int n = 0, i, max, dup = 0;
 	if (menutype == DELETEMENU)
 	{
-		strcpy(str, sh->type == SRAMSAVE ? LANG->tagsram : LANG->tagstate);
+		strcpy(str, sh->type == SRAMSAVE ? "Save  " : "State ");
 		n = strlen(str);
 	}
 	for (; o->size; o = (const stateheader*)((const u8*)o + o->size))
