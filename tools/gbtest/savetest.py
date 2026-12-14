@@ -10,17 +10,24 @@ it was empty (0, or 15: new cart RAM reads $FF, as on most carts and in mGBA), a
 on each A press; every report puts the value in D and runs LD B,B.
 Each harness run is one power-on; the GBA battery save (.sav) is kept between runs.
 
+"same 16KB": two ROMs that differ only in their header title, as Pokemon Gold and Silver differ
+after their first 16KB, must keep their own cart RAM; and a save of a version before 1.2 (entries
+keyed by the first 16KB alone, sram.c checksum_this_old) must stay the game's whose title it has,
+whichever of the two starts first.
+
 usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR      (exit status 1 on a failure)
 """
-import argparse, os, sys
+import argparse, os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from harness import Harness, Satoru, symbols
+import satorusave
 
 KEY_A, KEY_B, KEY_SELECT, KEY_START, KEY_R, KEY_L = 0x001, 0x002, 0x004, 0x008, 0x100, 0x200
 
 
-def build_rom(path, logo_source, kind):
+def build_rom(path, logo_source, kind, title=b"SAVETEST"):
     """Hand-assembled MBC2 + battery ROM (kind "mbc2", cart type $06) or MBC5 + 32KB RAM + battery
     (kind "mbc5_32k", cart type $1B, counter in RAM bank 3; "mbc5_32k_close" also disables cart
     RAM after each access)."""
@@ -82,7 +89,7 @@ def build_rom(path, logo_source, kind):
     rom = bytearray(0x8000)
     rom[0x100:0x104] = b"\x00\xC3\x50\x01"                # nop / jp $0150
     rom[0x104:0x134] = open(logo_source, "rb").read()[0x104:0x134]
-    rom[0x134:0x13C] = b"SAVETEST"
+    rom[0x134:0x134 + len(title)] = title
     if kind == "mbc2":
         rom[0x147], rom[0x148], rom[0x149] = 0x06, 0x00, 0x00  # MBC2 + battery, 32kB ROM
     else:
@@ -177,7 +184,63 @@ def run(emu, elf, out):
         tests = ("menu",) if (kind, sram_kb) == ("mbc5_32k", 32) else ("power cycle", "savestate", "menu")
         for name, r in run_kind(gba, elf, os.path.join(out, "%s_%dk" % (kind, sram_kb)), sram_kb, tests).items():
             results["%s %dK SRAM %s" % (kind, sram_kb, name)] = r
+    for kind, sram_kb in (("mbc2", 32), ("mbc5_32k", 64)):
+        results["%s %dK SRAM same 16KB" % (kind, sram_kb)] = run_same16k(emu, elf, logo, kind, sram_kb,
+                                                                       os.path.join(out, "same16k_%s_%dk" % (kind, sram_kb)))
     return results
+
+
+def run_same16k(emu, elf, logo, kind, sram_kb, out):
+    os.makedirs(out, exist_ok=True)
+    gbas, roms = [], []
+    for title in (b"SAVETEST GOLD", b"SAVETEST SLVR"):
+        rom = os.path.join(out, title.decode().replace(" ", "_") + ".gb")
+        build_rom(rom, logo, kind, title)
+        roms.append(open(rom, "rb").read())
+        gbas.append(rom[:-3] + ".gba")
+        open(gbas[-1], "wb").write(open(emu, "rb").read() + roms[-1])
+    assert satorusave.rom_checksum_old(roms[0]) == satorusave.rom_checksum_old(roms[1])
+    S = lambda g, sav: Session(gbas[g], elf, sav, sram_kb)
+    res = {}
+
+    # the two take turns on one save: each finds its own value
+    sav = os.path.join(out, "turns.sav")
+    if os.path.exists(sav):
+        os.remove(sav)
+    s = S(0, sav); gold = [s.report(), s.report(), s.press_a()]; s.close()       # empty, 1, 2
+    s = S(1, sav); silver = [s.report(), s.report()]; s.close()                   # empty, 1
+    s = S(0, sav); gold.append(s.report()); s.close()                            # 2
+    s = S(1, sav); silver.append(s.report()); s.close()                          # 1
+    res["turns"] = dict(gold=gold, silver=silver)
+    ok = gold[0] in (0, 15) and gold[1:] == [1, 2, 2] and silver[0] in (0, 15) and silver[1:] == [1, 1]
+
+    # an older version's save: gold's cart RAM keyed by the 16KB part alone (also as the owner of the
+    # cart RAM in GBA SRAM); silver starts first and must not take it, gold then finds its value
+    sav2 = os.path.join(out, "older.sav")
+    if os.path.exists(sav2):
+        os.remove(sav2)
+    s = S(0, sav2); s.report(); s.report(); s.press_a(); s.close()                 # gold: 2
+    data = bytearray(open(sav2, "rb").read())
+    sv = satorusave.SatoruSave(bytes(data))
+    new, old = satorusave.rom_checksum(roms[0]), satorusave.rom_checksum_old(roms[0])
+    keyed = 0
+    for e in sv.entries:
+        if e.checksum == new:
+            struct.pack_into("<I", e.raw, 12, old)
+            keyed += 1
+        if e.type == satorusave.CONFIGSAVE and e.owner == new:
+            struct.pack_into("<I", e.raw, 8, old)
+    open(sav2, "wb").write(sv.write())
+    s = S(1, sav2); silver2 = s.report(); s.close()                              # empty
+    s = S(0, sav2); gold2 = s.report(); s.close()                                # 2
+    sv = satorusave.SatoruSave(open(sav2, "rb").read())
+    keys = sorted("%s %s" % ({new: "gold", old: "gold(older key)",
+                               satorusave.rom_checksum(roms[1]): "silver"}.get(e.checksum, "?"), e.title)
+                  for e in sv.entries if e.type == satorusave.SRAMSAVE)
+    res["older save"] = dict(entries_rekeyed=keyed, silver_boot=silver2, gold_boot=gold2, entries=keys)
+    ok = ok and keyed == 1 and silver2 in (0, 15) and gold2 == 2 and keys == ["gold SAVETEST GOLD", "silver SAVETEST SLVR"]
+    res["ok"] = ok
+    return res
 
 
 def run_kind(gba, elf, out, sram_kb, tests):

@@ -9,8 +9,10 @@ was set, and the running clock is kept once a minute. Three games (the ROM with 
 days) set their clocks in turn: the config keeps two, so the first game's setting must come back from
 its packed cart RAM (sram.c rtc_rec). Again with 32KB of cart RAM on 32KB of GBA SRAM, where cart RAM
 the game did not change is not packed again: the setting must reach it at the next game's start
-(rtc_recs_sync). Then a round trip through satorusave.py: a plain save with a
-clock block in, Satoru's clock, the block out, and mGBA's GB core reading it.
+(rtc_recs_sync). A save of a version before 1.2 (its clock slot, cart RAM and owner keyed by the
+first 16KB alone, sram.c checksum_this_old) must give the setting back too. Then a round trip through
+satorusave.py: a plain save with a clock block in, Satoru's clock, the block out, and mGBA's GB core
+reading it.
 
 usage: rtctest.py --emu satoru.gba --elf satoru.elf --out DIR
 """
@@ -20,6 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from savetest import Session, KEY_A
 SATORUSAVE = os.path.join(HERE, "..", "satorusave.py")
+sys.path.insert(0, os.path.join(HERE, ".."))
+import satorusave
 
 
 def build_rom(path, logo_source, day=100, tag=0, ram=0x02):
@@ -121,6 +125,7 @@ def run(emu, elf, out):
     for sram_kb in (32, 64):
         results["3 games %dK" % sram_kb] = three_games(emu, elf, logo, out, sram_kb)
     results["3 games 32KB RAM 32K"] = three_games(emu, elf, logo, out, 32, 0x03)
+    results["older save 32K"] = older_save(gba, elf, rom, out)
     results["satorusave"] = satorusave_round_trip(gba, elf, rom, out)
     return results
 
@@ -154,6 +159,33 @@ def three_games(emu, elf, logo, out, sram_kb, ram=0x02):
         s.h.close()
     ok = marks == [0xAA] * 3 and after == [[100, 12], [101, 12], [102, 12]]
     return dict(set=marks, after=after, ok=ok)
+
+
+def older_save(gba, elf, rom, out):
+    """The 32K save with day 100, 12:xx kept, its keys turned into those of an older version: the
+    setting comes back from the slot under the older key."""
+    data = open(rom, "rb").read()
+    new, old = satorusave.rom_checksum(data), satorusave.rom_checksum_old(data)
+    sv = satorusave.SatoruSave(open(os.path.join(out, "rtc_32k.sav"), "rb").read())
+    changed = 0
+    for e in sv.entries:
+        if e.checksum == new:
+            struct.pack_into("<I", e.raw, 12, old)
+            changed += 1
+        if e.type == satorusave.CONFIGSAVE:
+            if e.owner == new:
+                struct.pack_into("<I", e.raw, 8, old)
+            for k in range(2):
+                at = satorusave.CFG_RTC + k * satorusave.RTC_SLOT
+                if struct.unpack_from("<I", e.raw, at)[0] == new:
+                    struct.pack_into("<I", e.raw, at, old)
+                    changed += 1
+    sav = os.path.join(out, "rtc_older.sav")
+    open(sav, "wb").write(sv.write())
+    s = Session(gba, elf, sav, 32)
+    clock = boot_clock(s)
+    s.h.close()
+    return dict(keys_changed=changed, boot=clock, ok=changed >= 2 and clock[:2] == [100, 12])
 
 
 def satorusave_round_trip(gba, elf, rom, out):
