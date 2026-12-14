@@ -4,7 +4,7 @@
 <h1 align="center">Satoru</h1>
 <p align="center">
   <b>Émulateur Game Boy et Game Boy Color pour la Game Boy Advance</b><br>
-  Version 1.02 · tourne sur du vrai matériel depuis n'importe quel linker
+  Version 1.1 · tourne sur du vrai matériel depuis n'importe quel linker
 </p>
 <p align="center">
   <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Téléchargement</b></a> ·
@@ -36,16 +36,16 @@ Un rendu parfait au pixel près n'est pas un objectif. Satoru repose sur Goomba,
 
    | Fichier | Pour |
    |---|---|
-   | `satoru_v1.02.gba` | tous les linkers |
-   | `satoru_v1.02_everdrive.gba` | EverDrive GBA |
-   | `satoru_v1.02_ezo.gba` | EZ-Flash Omega |
-   | `satoru_v1.02_ezode.gba` | EZ-Flash Omega Definitive Edition (vibration via la cartouche) |
-   | `satoru_v1.02_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
-   | `satoru_v1.02_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile |
-   | `satoru_v1.02_superchis.gba` | SuperChis / SuperCard (SuperFW), build de test |
+   | `satoru_v1.1.gba` | tous les linkers |
+   | `satoru_v1.1_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.1_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v1.1_ezode.gba` | EZ-Flash Omega Definitive Edition (vibration via la cartouche) |
+   | `satoru_v1.1_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+   | `satoru_v1.1_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile |
+   | `satoru_v1.1_superchis.gba` | SuperChis / SuperCard (SuperFW), build de test |
 
 2. **Ajoutez votre jeu.** Satoru-Multi-Patcher (Windows, Linux, macOS ; dans les téléchargements de la version) crée la
-   ROM jouable, aussi avec plusieurs jeux et un menu de sélection. Ou ajoutez le jeu vous-même :
+   ROM jouable, aussi avec plusieurs jeux et un menu de sélection avec les noms de votre choix. Ou ajoutez le jeu vous-même :
    `copy /b satoru.gba + game.gbc game.gba` (Windows) ou `cat satoru.gba game.gbc > game.gba`.
 3. **Jouez.** Select+L ouvre le menu (maintenez d'abord L, ainsi le jeu ne voit pas Select).
 
@@ -66,6 +66,7 @@ Un rendu parfait au pixel près n'est pas un objectif. Satoru repose sur Goomba,
 - **Horloges** : horloge MBC3 complète (Pokémon Or, Argent, Cristal), HuC-3 et TAMA5, avec un menu d'horloge.
 - **Cartouches spéciales** : MBC6, jeux à inclinaison MBC7 (Kirby Tilt 'n' Tumble), multicartouches Sachen, vibration.
 - **Boucles d'attente reconnues** et sautées, si bien que beaucoup de jeux tournent à pleine vitesse sur la GBA.
+- **Plusieurs jeux dans une ROM** avec menu de sélection ; Satoru-Multi-Patcher donne à chaque jeu le nom que vous voulez.
 - **Menu** à tuiles, cinq langues (English, Deutsch, Español, Français, Italiano) et dix designs.
 
 ## Commandes et menu
@@ -159,7 +160,9 @@ dans la sauvegarde. La police du menu n'a ni trémas ni accents, ils sont donc o
   Power (21 titres), sinon la palette Game Boy Color du jeu (jeux Nintendo seulement, comme sur une GBC), sinon la
   palette standard 1-A du SGB. Les jeux avec leurs propres couleurs SGB les envoient eux-mêmes. Une palette
   choisie à la main remplace ce choix et est conservée pour les 8 derniers jeux.
-- **Zones de couleur du Super Game Boy** (ATTR_BLK, ATTR_LIN, ATTR_DIV, ATTR_CHR) sur le fond, la fenêtre et les sprites.
+- **Zones de couleur du Super Game Boy** (ATTR_BLK, ATTR_LIN, ATTR_DIV, ATTR_CHR) sur le fond, la fenêtre et les sprites ;
+  les zones de couleur, palettes et bordures envoyées par la VRAM (ATTR_TRN, PAL_TRN, CHR_TRN, PCT_TRN) sont lues là où
+  l'image défile. Les demandes multijoueur (MLT_REQ) changent de manette comme sur le SGB.
 - Palettes et sprites par ligne pour les jeux DMG et GBC ; les sprites allongent le mode 3 ; les écritures dans les palettes
   de fond pendant le mode 3 sont ignorées, comme sur le matériel (LEGO Racers). Plusieurs DMA d'OAM dans une même image
   affichent leurs sprites par bandes (Moorhuhn 2).
@@ -210,16 +213,20 @@ dans la sauvegarde. La police du menu n'a ni trémas ni accents, ils sont donc o
   l'horloge de la cartouche GBA. Ce qu'un jeu règle lui-même est conservé dans la sauvegarde, en ajoutant le temps écoulé.
 - **HuC-3** et **TAMA5** (Tamagotchi 3) avec leurs horloges.
 - **Mappers** : MBC1 (mode 1, MBC1M), MBC2 avec RAM intégrée, MBC3, MBC30, MBC5 (aussi au-delà de 4 Mo), HuC-1,
-  HuC-3, TAMA5, multicartouches Sachen (4B-001 à 4B-009, 8-in-1), Digimon 2/4 (Unl), Li Cheng (Tezhong Budui 2 – Jidi).
+  HuC-3, TAMA5, multicartouches Sachen (4B-001 à 4B-009, 8-in-1, 31-in-1 ; elles lancent leur propre menu), Rocman X
+  Gold, Digimon 2/4 (Unl), Li Cheng (Tezhong Budui 2 – Jidi), en-têtes ROM-only avec une taille (Final Robot).
 - **MBC7** (Kirby Tilt 'n' Tumble, Command Master) : accéléromètre et EEPROM. La croix directionnelle incline la Game Boy,
   B donne une secousse, en maintenant R le jeu reçoit la croix (Command Master : l'inverse).
 - **MBC6** (Net de Get) : deux fenêtres ROM et deux fenêtres RAM ; sa flash se lit vide.
 - **CPU et timing** : bug de HALT, EI;DI, déclenchement des interruptions selon IE, les opcodes illégaux bloquent le CPU,
   registres comme après la ROM de démarrage de la GBC ; interruption du timer à la ligne suivante, DIV continue de tourner
-  dans la ligne ; interruption STAT de HBlank pendant le HBlank de la ligne (barre d'état de Rayman 2) ; DMA HBlank avec
+  dans la ligne ; interruption STAT de HBlank pendant le HBlank de la ligne (barre d'état de Rayman 2), aucune tant que LY=LYC maintient le signal haut ; DMA HBlank avec
   les banques de son démarrage.
 - **Les boucles d'attente** qui interrogent LY, STAT, la HRAM, le joypad ou un HDMA en cours, les boucles de temporisation
-  et beaucoup d'attentes propres à certains jeux terminent la ligne aussitôt au lieu de s'exécuter instruction par instruction.
+  dans chaque banque de ROM, les attentes qui comptent leurs passages en RAM, les boucles sans fin qui ne font que remuer
+  un octet de RAM et beaucoup d'attentes propres à certains jeux terminent la ligne aussitôt au lieu de s'exécuter
+  instruction par instruction. Les suites d'écritures de palette de fond (images hi-colour) sont faites d'un coup.
+- **Son** par les propres canaux sonores Game Boy de la GBA, échantillonnés à 262 kHz.
 
 </details>
 
@@ -230,7 +237,7 @@ parallèle du cœur Game Boy de mGBA. Les résultats de chaque jeu, en écran no
 **[satoru-emu.org/fr/games](https://satoru-emu.org/fr/games/)**.
 
 **ROMs de test** ([c-sp/game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms) v7.0, sans interface dans
-mGBA) : **212/916** avec v1.02. Blargg cpu_instrs et halt_bug réussissent ; la plupart des autres tests demandent une
+mGBA) : **213/916** avec v1.1. Blargg cpu_instrs et halt_bug réussissent ; la plupart des autres tests demandent une
 synchronisation exacte au cycle près à l'intérieur d'une ligne, que Satoru laisse de côté au profit de la vitesse.
 
 
@@ -243,7 +250,7 @@ synchronisation exacte au cycle près à l'intérieur d'une ligne, que Satoru la
 | Mooneye | 48/112 |
 | Mooneye (wilbertpol) | 17/116 |
 | GBMicrotest | 138/513 |
-| SameSuite | 3/78 |
+| SameSuite | 4/78 |
 | AGE | 1/47 |
 | Mealybug | 1/35 |
 | acid2 | 0/2 |
@@ -260,6 +267,9 @@ synchronisation exacte au cycle près à l'intérieur d'une ligne, que Satoru la
   (la voiture est rouge au lieu d'orange) : ces deux jeux changent les palettes de sprites ligne par ligne, Satoru les prend
   une fois par image. Changer cela coûterait 2 à 10 % de vitesse dans d'autres jeux.
 - **Sachen 4 in 1 / 8 in 1** en plein écran : les chiffres de l'horloge dans la barre d'état peuvent s'afficher avec 1 à 2 images de retard.
+- **Défauts ouverts** du test de la collection : Uchuu Senkan Yamato (tuiles brouillées dans la scène du cockpit),
+  Xin Feng Shen Bang (s'arrête sur « TEST SRAM ERROR »), Mary-Kate & Ashley Pocket Planner (une ligne parasite dans
+  une photo hi-colour en plein écran).
 - **Réglages** : un jeu qui semble cassé ou lent n'a souvent qu'un réglage différent de sa valeur par défaut. Vérifiez
   *Plein ecran, ips* (Auto), *VSync* (OUI, aussi changé par L+Start), *Double vitesse* (Pleine), *Hack lignes
   LCD* (NON) et *EWRAM* (Normal ; Rapide plante sur GB Micro et DS).

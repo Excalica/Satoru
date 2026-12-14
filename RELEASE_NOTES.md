@@ -8,6 +8,48 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v1.1 (2026-12-14)
+
+Faster in many games that wait in loops, names for the games of a compilation, a cleaner noise channel, and fixes found by testing the whole collection of 3,313 games again.
+
+**Faster**
+- **Delay loops** that only count a register down now take a whole line's passes at once, in bank 0 and in the other ROM banks. Short loops, where that would cost more than it saves, stay as they are.
+- **More waits recognised**: a wait for a line with `ld a,(c) / cp r`, waits that count their passes in RAM, loops without an end that only stir or count up a byte of RAM while interrupts do the work, more loops that poll an HBlank DMA, loops of up to 32 bytes, and rotates and shifts of A in a wait.
+- **Runs of background palette writes** (a line's colours written in one go, as hi-colour pictures do) are done at once, in the normal picture and in full screen.
+- Examples (speed, 100 % = real time): Toki Tori in play 58.7 → 100 %, Mary-Kate & Ashley – Crush Course intro 47.5 → 79.4 % and in play 60.2 → 79.7 % (full screen 39 → 80 %), Pro Pool intro 70.2 → 94.0 %, Puzzle Bobble Millennium intro 72.9 → 89.0 % and in play 45.4 → 56.6 %.
+- Over the whole collection, against v1.0: 1.6 % less GBA time on average in the normal picture and in full screen; games slower than real time 52 → 39 (normal picture) and 77 → 63 (full screen).
+
+**New**
+- **Names in the game list**: with Satoru-Multi-Patcher 1.3 each game of a compilation can get a name of up to 23 characters, which Satoru's selection menu shows instead of the header title (at most 16 capitals, often a code). Each line of the menu also starts with a small coloured chip.
+- **Sachen multicarts** (4B-002, 4B-004, 8B-002, the 31-in-1 carts) start the cart's own menu instead of Satoru's selection.
+- **Unlicensed carts**: Rocman X Gold + 4 in 1, 31 in 1 (Rocman X) and Final Robot start. The Multi-Patcher converts Zelda Shi Kong Zhi Zhang (GGB-81) and splits Shu Ma Bao Long Zhuan Ji 10 in 1 into its games.
+- **Sound**: the GBA samples the Game Boy channels at 262 kHz instead of 32 kHz, so fast noise no longer folds back into a harsh crackle (coin sound of Kaeru no Tame ni Kane wa Naru).
+
+**Fixed**
+- Full screen:
+  - NBA Jam 2001 (players and ball, when every frame is drawn) and Godzilla – The Series / Monster Wars (Godzilla's legs): sprites that the game writes during the lines were missing. Monster Wars needs about 4.6 % more GBA time for it in full screen.
+  - Alone in the Dark – The New Nightmare: after a change of scene a few frames came in the colours of one line.
+  - Palette runs done at once and line 0's palettes were left in a wrong state in every frame drawn.
+- Moorhuhn 2: black sky and black gaps in the grass during the wipe after a round (window starting inside a line, GBC, LCDC bit 0 clear).
+- STAT interrupt: no interrupt at the HBlank of a line where LY=LYC already holds the line high. Mary-Kate & Ashley – Crush Course showed strokes through its texts and wrong shades in every picture.
+- Lucky Luke (normal screen): the hero was torn apart for one frame at many pose changes.
+- Super Game Boy:
+  - Games for several players: the next controller is taken at every rise of P15, as on the SGB. Gamera – Daikai Jukuchuu Kessen counted keys twice and ended up in its pause menu; SameSuite's command_mlt_req_1_incrementing passes now.
+  - Colour areas, palettes and borders sent while the picture is scrolled are read from the cell at SCX/SCY (Dragon Ball Z – Gokuu Gekitouden: the faces in the text box were in the base palette).
+- Game list: # & and " in a name were drawn as blocks.
+
+**Satoru-Multi-Patcher 1.3**
+- Five languages (English, Deutsch, Español, Français, Italiano), chosen with chips beside the designs; without a choice the system's language is used.
+- The window is laid out for each language: every text gets the lines it needs, the window is 800 pixels wide instead of 640, the games list shows up to 9 lines instead of 3.
+- A name for each game of a compilation (see above); on the command line `--name "Name"` behind a game. `-h`/`--help` prints the usage.
+
+**Known issues**
+- Seen in the collection test and open, all as in v1.0: Uchuu Senkan Yamato (scrambled tiles in the cockpit scene), Xin Feng Shen Bang (stops at "TEST SRAM ERROR"), Mary-Kate & Ashley Pocket Planner (a noise line in a hi-colour photo in full screen), Le Mans 24 Hours / Test Drive Le Mans (sprite and HUD colours).
+
+**Notes**
+- Test ROMs: 213 of 916 pass (v1.02: 212).
+- Every change was compared with the build before it over the test ROMs and over a collection of games, in the normal picture and in full screen, with mGBA's Game Boy core as reference.
+
 ### Satoru v1.02 (2026-12-10)
 
 A maintenance release: two fixes from hardware tests, two more kinds of unlicensed carts, and old code taken out.
@@ -609,6 +651,48 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 ## Deutsch
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+
+### Satoru v1.1 (14.12.2026)
+
+Schneller in vielen Spielen, die in Schleifen warten, Namen für die Spiele einer Sammlung, ein saubererer Rauschkanal und Korrekturen aus einem neuen Test der ganzen Sammlung von 3.313 Spielen.
+
+**Schneller**
+- **Verzögerungsschleifen**, die nur ein Register herunterzählen, erledigen die Durchläufe einer ganzen Zeile auf einmal, in Bank 0 und in den anderen ROM-Bänken. Kurze Schleifen, bei denen das mehr kosten als bringen würde, bleiben, wie sie sind.
+- **Mehr Warteschleifen erkannt**: Warten auf eine Zeile mit `ld a,(c) / cp r`, Wartezeiten, die ihre Durchläufe im RAM zählen, Endlosschleifen, die nur ein RAM-Byte umrühren oder hochzählen, während Interrupts die Arbeit machen, weitere Schleifen, die auf eine HBlank-DMA warten, Schleifen bis 32 Byte und Rotieren und Schieben von A in einer Warteschleife.
+- **Folgen von Hintergrund-Palettenschreibzugriffen** (die Farben einer Zeile in einem Zug, wie bei Hi-Colour-Bildern) werden auf einmal erledigt, im Normalbild und im Vollbild.
+- Beispiele (Tempo, 100 % = Echtzeit): Toki Tori im Spiel 58,7 → 100 %, Mary-Kate & Ashley – Crush Course Intro 47,5 → 79,4 % und im Spiel 60,2 → 79,7 % (Vollbild 39 → 80 %), Pro Pool Intro 70,2 → 94,0 %, Puzzle Bobble Millennium Intro 72,9 → 89,0 % und im Spiel 45,4 → 56,6 %.
+- Über die ganze Sammlung, gegen v1.0: im Mittel 1,6 % weniger GBA-Zeit im Normalbild und im Vollbild; Spiele langsamer als Echtzeit 52 → 39 (Normalbild) und 77 → 63 (Vollbild).
+
+**Neu**
+- **Namen in der Spieleliste**: Mit Satoru-Multi-Patcher 1.3 bekommt jedes Spiel einer Sammlung einen Namen mit bis zu 23 Zeichen, den Satorus Auswahlmenü statt des Titels aus dem Kopf zeigt (höchstens 16 Großbuchstaben, oft ein Kürzel). Jede Zeile des Menüs beginnt außerdem mit einem kleinen farbigen Chip.
+- **Sachen-Multicarts** (4B-002, 4B-004, 8B-002, die 31-in-1-Module) starten das eigene Menü des Moduls statt Satorus Auswahl.
+- **Unlizenzierte Module**: Rocman X Gold + 4 in 1, 31 in 1 (Rocman X) und Final Robot starten. Der Multi-Patcher wandelt Zelda Shi Kong Zhi Zhang (GGB-81) um und teilt Shu Ma Bao Long Zhuan Ji 10 in 1 in seine Spiele.
+- **Ton**: Der GBA tastet die Game-Boy-Kanäle mit 262 kHz statt 32 kHz ab, schnelles Rauschen faltet sich nicht mehr in ein hartes Knistern zurück (Münzgeräusch von Kaeru no Tame ni Kane wa Naru).
+
+**Behoben**
+- Vollbild:
+  - NBA Jam 2001 (Spieler und Ball, wenn jedes Bild gezeichnet wird) und Godzilla – The Series / Monster Wars (Godzillas Beine): Sprites, die das Spiel während der Zeilen schreibt, fehlten. Monster Wars braucht dafür im Vollbild etwa 4,6 % mehr GBA-Zeit.
+  - Alone in the Dark – The New Nightmare: Nach einem Szenenwechsel kamen einige Bilder in den Farben einer einzigen Zeile.
+  - Die Palettenfolgen auf einmal und die Paletten von Zeile 0 blieben in jedem gezeichneten Bild in einem falschen Zustand.
+- Moorhuhn 2: schwarzer Himmel und schwarze Lücken im Gras beim Wischübergang nach einer Runde (Fenster beginnt mitten in der Zeile, GBC, LCDC-Bit 0 gelöscht).
+- STAT-Interrupt: kein Interrupt im HBlank einer Zeile, in der LY=LYC die Leitung schon hoch hält. Mary-Kate & Ashley – Crush Course zeigte Striche durch die Texte und falsche Farbtöne in jedem Bild.
+- Lucky Luke (Normalbild): Der Held war bei vielen Posenwechseln ein Bild lang zerrissen.
+- Super Game Boy:
+  - Spiele für mehrere Spieler: Der nächste Controller kommt bei jedem Anstieg von P15, wie beim SGB. Gamera – Daikai Jukuchuu Kessen zählte Tasten doppelt und landete im Pausenmenü; SameSuites command_mlt_req_1_incrementing besteht jetzt.
+  - Farbbereiche, Paletten und Rahmen, die bei gescrolltem Bild gesendet werden, werden ab der Zelle bei SCX/SCY gelesen (Dragon Ball Z – Gokuu Gekitouden: Die Gesichter im Textfeld waren in der Grundpalette).
+- Spieleliste: # & und " in einem Namen wurden als Blöcke gezeichnet.
+
+**Satoru-Multi-Patcher 1.3**
+- Fünf Sprachen (English, Deutsch, Español, Français, Italiano), gewählt mit Chips neben den Designs; ohne Wahl gilt die Sprache des Systems.
+- Das Fenster wird für jede Sprache neu angeordnet: Jeder Text bekommt die Zeilen, die er braucht, das Fenster ist 800 statt 640 Pixel breit, die Spieleliste zeigt bis zu 9 statt 3 Zeilen.
+- Ein Name für jedes Spiel einer Sammlung (siehe oben); auf der Kommandozeile `--name "Name"` hinter einem Spiel. `-h`/`--help` zeigt die Bedienung.
+
+**Bekannte Probleme**
+- Im Sammlungstest gesehen und offen, alle wie in v1.0: Uchuu Senkan Yamato (zerwürfelte Kacheln in der Cockpit-Szene), Xin Feng Shen Bang (bleibt bei „TEST SRAM ERROR“ stehen), Mary-Kate & Ashley Pocket Planner (eine Störzeile in einem Hi-Colour-Foto im Vollbild), Le Mans 24 Hours / Test Drive Le Mans (Sprite- und HUD-Farben).
+
+**Hinweise**
+- Test-ROMs: 213 von 916 bestanden (v1.02: 212).
+- Jede Änderung wurde mit dem Build davor über die Test-ROMs und eine Spielesammlung verglichen, im Normalbild und im Vollbild, mit mGBAs Game-Boy-Kern als Referenz.
 
 ### Satoru v1.02 (10.12.2026)
 
@@ -1212,6 +1296,48 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v1.1 (14/12/2026)
+
+Más rápido en muchos juegos que esperan en bucles, nombres para los juegos de una compilación, un canal de ruido más limpio y correcciones encontradas al probar de nuevo toda la colección de 3.313 juegos.
+
+**Más rápido**
+- Los **bucles de retardo** que solo cuentan un registro hacia abajo hacen ahora de una vez las pasadas de toda una línea, en el banco 0 y en los demás bancos de la ROM. Los bucles cortos, donde costaría más de lo que ahorra, quedan como están.
+- **Más esperas reconocidas**: esperar una línea con `ld a,(c) / cp r`, esperas que cuentan sus pasadas en la RAM, bucles sin fin que solo remueven o incrementan un byte de RAM mientras las interrupciones hacen el trabajo, más bucles que sondean un DMA de HBlank, bucles de hasta 32 bytes, y rotaciones y desplazamientos de A en una espera.
+- Las **series de escrituras de paleta de fondo** (los colores de una línea escritos de una vez, como en las imágenes hi-colour) se hacen de una vez, en la imagen normal y en pantalla completa.
+- Ejemplos (velocidad, 100 % = tiempo real): Toki Tori jugando 58,7 → 100 %, Mary-Kate & Ashley – Crush Course intro 47,5 → 79,4 % y jugando 60,2 → 79,7 % (pantalla completa 39 → 80 %), Pro Pool intro 70,2 → 94,0 %, Puzzle Bobble Millennium intro 72,9 → 89,0 % y jugando 45,4 → 56,6 %.
+- En toda la colección, frente a v1.0: un 1,6 % menos de tiempo de GBA de media en la imagen normal y en pantalla completa; juegos más lentos que el tiempo real 52 → 39 (imagen normal) y 77 → 63 (pantalla completa).
+
+**Nuevo**
+- **Nombres en la lista de juegos**: con Satoru-Multi-Patcher 1.3 cada juego de una compilación puede llevar un nombre de hasta 23 caracteres, que el menú de selección de Satoru muestra en lugar del título de la cabecera (como mucho 16 mayúsculas, a menudo un código). Cada línea del menú empieza además con una pequeña ficha de color.
+- Los **multicartuchos Sachen** (4B-002, 4B-004, 8B-002, los cartuchos 31 en 1) inician el menú propio del cartucho en lugar de la selección de Satoru.
+- **Cartuchos sin licencia**: Rocman X Gold + 4 in 1, 31 in 1 (Rocman X) y Final Robot arrancan. El Multi-Patcher convierte Zelda Shi Kong Zhi Zhang (GGB-81) y divide Shu Ma Bao Long Zhuan Ji 10 in 1 en sus juegos.
+- **Sonido**: la GBA muestrea los canales de Game Boy a 262 kHz en lugar de 32 kHz, así el ruido rápido ya no se pliega en un chisporroteo áspero (sonido de las monedas de Kaeru no Tame ni Kane wa Naru).
+
+**Corregido**
+- Pantalla completa:
+  - NBA Jam 2001 (jugadores y balón, cuando se dibuja cada imagen) y Godzilla – The Series / Monster Wars (las piernas de Godzilla): faltaban los sprites que el juego escribe durante las líneas. Monster Wars necesita por ello un 4,6 % más de tiempo de GBA en pantalla completa.
+  - Alone in the Dark – The New Nightmare: tras un cambio de escena, algunas imágenes salían con los colores de una sola línea.
+  - Las series de paleta hechas de una vez y las paletas de la línea 0 quedaban en un estado erróneo en cada imagen dibujada.
+- Moorhuhn 2: cielo negro y huecos negros en la hierba durante la transición tras una ronda (ventana que empieza dentro de una línea, GBC, bit 0 de LCDC a cero).
+- Interrupción STAT: ninguna interrupción en el HBlank de una línea en la que LY=LYC ya mantiene la señal alta. Mary-Kate & Ashley – Crush Course mostraba rayas en sus textos y tonos erróneos en cada imagen.
+- Lucky Luke (imagen normal): el héroe salía roto durante una imagen en muchos cambios de pose.
+- Super Game Boy:
+  - Juegos para varios jugadores: el siguiente mando se toma en cada subida de P15, como en el SGB. Gamera – Daikai Jukuchuu Kessen contaba las teclas dos veces y acababa en su menú de pausa; command_mlt_req_1_incrementing de SameSuite pasa ahora.
+  - Las áreas de color, paletas y bordes enviados con la imagen desplazada se leen desde la celda en SCX/SCY (Dragon Ball Z – Gokuu Gekitouden: las caras del cuadro de texto estaban en la paleta base).
+- Lista de juegos: # & y " en un nombre se dibujaban como bloques.
+
+**Satoru-Multi-Patcher 1.3**
+- Cinco idiomas (English, Deutsch, Español, Français, Italiano), elegidos con fichas junto a los diseños; sin elección se usa el idioma del sistema.
+- La ventana se dispone para cada idioma: cada texto recibe las líneas que necesita, la ventana mide 800 píxeles de ancho en lugar de 640 y la lista de juegos muestra hasta 9 líneas en lugar de 3.
+- Un nombre para cada juego de una compilación (ver arriba); en la línea de comandos `--name "Nombre"` detrás de un juego. `-h`/`--help` muestra el uso.
+
+**Problemas conocidos**
+- Vistos en la prueba de la colección y abiertos, todos como en v1.0: Uchuu Senkan Yamato (tiles revueltos en la escena de la cabina), Xin Feng Shen Bang (se detiene en «TEST SRAM ERROR»), Mary-Kate & Ashley Pocket Planner (una línea de ruido en una foto hi-colour en pantalla completa), Le Mans 24 Hours / Test Drive Le Mans (colores de sprites y del HUD).
+
+**Notas**
+- ROMs de prueba: 213 de 916 superadas (v1.02: 212).
+- Cada cambio se comparó con la compilación anterior en las ROMs de prueba y en una colección de juegos, en la imagen normal y en pantalla completa, con el núcleo de Game Boy de mGBA como referencia.
+
 ### Satoru v1.02 (10/12/2026)
 
 Una versión de mantenimiento: dos correcciones de pruebas en hardware, dos tipos más de cartuchos sin licencia y código antiguo retirado.
@@ -1814,6 +1940,48 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v1.1 (14/12/2026)
+
+Plus rapide dans beaucoup de jeux qui attendent dans des boucles, des noms pour les jeux d'une compilation, un canal de bruit plus propre et des corrections trouvées en testant à nouveau toute la collection de 3 313 jeux.
+
+**Plus rapide**
+- Les **boucles de temporisation** qui ne font que décompter un registre font maintenant d'un coup les passages de toute une ligne, dans la banque 0 et dans les autres banques de la ROM. Les boucles courtes, où cela coûterait plus que cela ne rapporte, restent telles quelles.
+- **Plus d'attentes reconnues** : attente d'une ligne avec `ld a,(c) / cp r`, attentes qui comptent leurs passages en RAM, boucles sans fin qui ne font que remuer ou incrémenter un octet de RAM pendant que les interruptions font le travail, d'autres boucles qui interrogent un DMA HBlank, boucles jusqu'à 32 octets, et rotations et décalages de A dans une attente.
+- Les **suites d'écritures de palette de fond** (les couleurs d'une ligne écrites d'un trait, comme dans les images hi-colour) sont faites d'un coup, en image normale et en plein écran.
+- Exemples (vitesse, 100 % = temps réel) : Toki Tori en jeu 58,7 → 100 %, Mary-Kate & Ashley – Crush Course intro 47,5 → 79,4 % et en jeu 60,2 → 79,7 % (plein écran 39 → 80 %), Pro Pool intro 70,2 → 94,0 %, Puzzle Bobble Millennium intro 72,9 → 89,0 % et en jeu 45,4 → 56,6 %.
+- Sur toute la collection, par rapport à v1.0 : 1,6 % de temps GBA en moins en moyenne, en image normale et en plein écran ; jeux plus lents que le temps réel 52 → 39 (image normale) et 77 → 63 (plein écran).
+
+**Nouveau**
+- **Noms dans la liste des jeux** : avec Satoru-Multi-Patcher 1.3, chaque jeu d'une compilation peut recevoir un nom de 23 caractères au plus, que le menu de sélection de Satoru affiche à la place du titre de l'en-tête (16 majuscules au plus, souvent un code). Chaque ligne du menu commence aussi par une petite pastille de couleur.
+- Les **multicartouches Sachen** (4B-002, 4B-004, 8B-002, les cartouches 31 en 1) lancent le menu propre de la cartouche au lieu de la sélection de Satoru.
+- **Cartouches sans licence** : Rocman X Gold + 4 in 1, 31 in 1 (Rocman X) et Final Robot démarrent. Le Multi-Patcher convertit Zelda Shi Kong Zhi Zhang (GGB-81) et découpe Shu Ma Bao Long Zhuan Ji 10 in 1 en ses jeux.
+- **Son** : la GBA échantillonne les canaux du Game Boy à 262 kHz au lieu de 32 kHz ; le bruit rapide ne se replie plus en un grésillement dur (bruit des pièces de Kaeru no Tame ni Kane wa Naru).
+
+**Corrigé**
+- Plein écran :
+  - NBA Jam 2001 (joueurs et ballon, quand chaque image est dessinée) et Godzilla – The Series / Monster Wars (les jambes de Godzilla) : les sprites que le jeu écrit pendant les lignes manquaient. Monster Wars demande pour cela environ 4,6 % de temps GBA en plus en plein écran.
+  - Alone in the Dark – The New Nightmare : après un changement de scène, quelques images venaient dans les couleurs d'une seule ligne.
+  - Les suites de palette faites d'un coup et les palettes de la ligne 0 restaient dans un mauvais état à chaque image dessinée.
+- Moorhuhn 2 : ciel noir et trous noirs dans l'herbe pendant la transition après une manche (fenêtre qui commence au milieu d'une ligne, GBC, bit 0 de LCDC à zéro).
+- Interruption STAT : plus d'interruption au HBlank d'une ligne où LY=LYC maintient déjà le signal haut. Mary-Kate & Ashley – Crush Course montrait des traits à travers ses textes et des teintes fausses dans chaque image.
+- Lucky Luke (image normale) : le héros était déchiré pendant une image à beaucoup de changements de pose.
+- Super Game Boy :
+  - Jeux à plusieurs joueurs : la manette suivante est prise à chaque montée de P15, comme sur le SGB. Gamera – Daikai Jukuchuu Kessen comptait les touches deux fois et finissait dans son menu de pause ; command_mlt_req_1_incrementing de SameSuite passe maintenant.
+  - Les zones de couleur, palettes et bordures envoyées pendant que l'image défile sont lues à partir de la case en SCX/SCY (Dragon Ball Z – Gokuu Gekitouden : les visages de la boîte de texte étaient dans la palette de base).
+- Liste des jeux : # & et " dans un nom étaient dessinés comme des blocs.
+
+**Satoru-Multi-Patcher 1.3**
+- Cinq langues (English, Deutsch, Español, Français, Italiano), choisies avec des pastilles à côté des thèmes ; sans choix, la langue du système est utilisée.
+- La fenêtre est disposée pour chaque langue : chaque texte reçoit les lignes dont il a besoin, la fenêtre fait 800 pixels de large au lieu de 640 et la liste des jeux montre jusqu'à 9 lignes au lieu de 3.
+- Un nom pour chaque jeu d'une compilation (voir plus haut) ; en ligne de commande `--name "Nom"` derrière un jeu. `-h`/`--help` affiche l'utilisation.
+
+**Problèmes connus**
+- Vus dans le test de la collection et ouverts, tous comme en v1.0 : Uchuu Senkan Yamato (tuiles brouillées dans la scène du cockpit), Xin Feng Shen Bang (s'arrête sur « TEST SRAM ERROR »), Mary-Kate & Ashley Pocket Planner (une ligne parasite dans une photo hi-colour en plein écran), Le Mans 24 Hours / Test Drive Le Mans (couleurs des sprites et du HUD).
+
+**Remarques**
+- ROMs de test : 213 sur 916 réussies (v1.02 : 212).
+- Chaque changement a été comparé avec la version précédente sur les ROMs de test et sur une collection de jeux, en image normale et en plein écran, avec le cœur Game Boy de mGBA comme référence.
+
 ### Satoru v1.02 (10/12/2026)
 
 Une version de maintenance : deux corrections issues de tests sur matériel, deux types de cartouches sans licence en plus et du code ancien retiré.
@@ -2415,6 +2583,48 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 ## Italiano
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+
+### Satoru v1.1 (14/12/2026)
+
+Più veloce in molti giochi che aspettano in cicli, nomi per i giochi di una raccolta, un canale di rumore più pulito e correzioni trovate testando di nuovo l'intera collezione di 3.313 giochi.
+
+**Più veloce**
+- I **cicli di ritardo** che contano solo un registro all'indietro fanno ora in una volta i passaggi di un'intera riga, nel banco 0 e negli altri banchi della ROM. I cicli brevi, dove costerebbe più di quanto fa risparmiare, restano come sono.
+- **Più attese riconosciute**: attesa di una riga con `ld a,(c) / cp r`, attese che contano i loro passaggi in RAM, cicli senza fine che si limitano a rimescolare o incrementare un byte di RAM mentre gli interrupt fanno il lavoro, altri cicli che interrogano un DMA HBlank, cicli fino a 32 byte, e rotazioni e scorrimenti di A in un'attesa.
+- Le **sequenze di scritture della palette di sfondo** (i colori di una riga scritti in un colpo, come nelle immagini hi-colour) sono fatte in una volta, nell'immagine normale e a schermo intero.
+- Esempi (velocità, 100 % = tempo reale): Toki Tori in gioco 58,7 → 100 %, Mary-Kate & Ashley – Crush Course intro 47,5 → 79,4 % e in gioco 60,2 → 79,7 % (schermo intero 39 → 80 %), Pro Pool intro 70,2 → 94,0 %, Puzzle Bobble Millennium intro 72,9 → 89,0 % e in gioco 45,4 → 56,6 %.
+- Su tutta la collezione, rispetto a v1.0: in media l'1,6 % di tempo GBA in meno, nell'immagine normale e a schermo intero; giochi più lenti del tempo reale 52 → 39 (immagine normale) e 77 → 63 (schermo intero).
+
+**Novità**
+- **Nomi nella lista dei giochi**: con Satoru-Multi-Patcher 1.3 ogni gioco di una raccolta può avere un nome fino a 23 caratteri, che il menu di selezione di Satoru mostra al posto del titolo dell'intestazione (al massimo 16 maiuscole, spesso un codice). Ogni riga del menu inizia anche con un piccolo gettone colorato.
+- Le **multicartucce Sachen** (4B-002, 4B-004, 8B-002, le cartucce 31 in 1) avviano il menu proprio della cartuccia invece della selezione di Satoru.
+- **Cartucce senza licenza**: Rocman X Gold + 4 in 1, 31 in 1 (Rocman X) e Final Robot partono. Il Multi-Patcher converte Zelda Shi Kong Zhi Zhang (GGB-81) e divide Shu Ma Bao Long Zhuan Ji 10 in 1 nei suoi giochi.
+- **Suono**: il GBA campiona i canali del Game Boy a 262 kHz invece che a 32 kHz, così il rumore veloce non si ripiega più in uno sfrigolio aspro (suono delle monete di Kaeru no Tame ni Kane wa Naru).
+
+**Corretto**
+- Schermo intero:
+  - NBA Jam 2001 (giocatori e palla, quando si disegna ogni immagine) e Godzilla – The Series / Monster Wars (le gambe di Godzilla): mancavano gli sprite che il gioco scrive durante le righe. Monster Wars richiede per questo circa il 4,6 % di tempo GBA in più a schermo intero.
+  - Alone in the Dark – The New Nightmare: dopo un cambio di scena alcune immagini arrivavano con i colori di una sola riga.
+  - Le sequenze di palette fatte in una volta e le palette della riga 0 restavano in uno stato errato in ogni immagine disegnata.
+- Moorhuhn 2: cielo nero e buchi neri nell'erba durante la transizione dopo un round (finestra che inizia a metà riga, GBC, bit 0 di LCDC a zero).
+- Interrupt STAT: nessun interrupt nell'HBlank di una riga in cui LY=LYC tiene già alto il segnale. Mary-Kate & Ashley – Crush Course mostrava righe attraverso i testi e tonalità sbagliate in ogni immagine.
+- Lucky Luke (immagine normale): l'eroe era strappato per un'immagine a molti cambi di posa.
+- Super Game Boy:
+  - Giochi per più giocatori: il controller successivo viene preso a ogni salita di P15, come sul SGB. Gamera – Daikai Jukuchuu Kessen contava i tasti due volte e finiva nel menu di pausa; command_mlt_req_1_incrementing di SameSuite ora passa.
+  - Aree di colore, palette e bordi inviati con l'immagine scorsa vengono letti dalla cella in SCX/SCY (Dragon Ball Z – Gokuu Gekitouden: i volti nel riquadro di testo erano nella palette di base).
+- Lista dei giochi: # & e " in un nome erano disegnati come blocchi.
+
+**Satoru-Multi-Patcher 1.3**
+- Cinque lingue (English, Deutsch, Español, Français, Italiano), scelte con gettoni accanto ai temi; senza scelta si usa la lingua del sistema.
+- La finestra è disposta per ogni lingua: ogni testo riceve le righe che gli servono, la finestra è larga 800 pixel invece di 640 e la lista dei giochi mostra fino a 9 righe invece di 3.
+- Un nome per ogni gioco di una raccolta (vedi sopra); da riga di comando `--name "Nome"` dopo un gioco. `-h`/`--help` mostra l'uso.
+
+**Problemi noti**
+- Visti nel test della collezione e aperti, tutti come in v1.0: Uchuu Senkan Yamato (tile rimescolati nella scena della cabina), Xin Feng Shen Bang (si ferma su «TEST SRAM ERROR»), Mary-Kate & Ashley Pocket Planner (una riga di disturbo in una foto hi-colour a schermo intero), Le Mans 24 Hours / Test Drive Le Mans (colori degli sprite e dell'HUD).
+
+**Note**
+- ROM di test: 213 su 916 superate (v1.02: 212).
+- Ogni modifica è stata confrontata con la versione precedente sulle ROM di test e su una collezione di giochi, nell'immagine normale e a schermo intero, con il core Game Boy di mGBA come riferimento.
 
 ### Satoru v1.02 (10/12/2026)
 
