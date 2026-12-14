@@ -926,16 +926,28 @@ static void drawmenu_page(int page, int pages)
 //glyphs that no name on the page uses carry them (rommenu's loadfont() brings them back): g[0]
 //and g[1] the logo's blocks, g[2] the chip, all in the font's colours 10 and 11 (the menu
 //design's blues; the highlighted font's are lighter, so the selected line's chip lights up).
-//Returns how many it found: 2 or more the logo, 3 the chips too
+//Returns how many it found: 2 or more the logo, 3 the chips too. A name uses a glyph if it has a
+//character drawn with it: " # and & are drawn with the glyphs of ; @ and ^ (lookup_character)
+static int name_shows(const char *s, int c)
+{
+	int cell = lookup_character(c);
+	for (; *s >= ' '; s++)
+		if (lookup_character(*s) == cell)
+			return 1;
+	return 0;
+}
 static int menu_glyphs(int first, int n, char *g)
 {
-	static const char cand[] = "#$%[]_@^=<>;:?!*+/";
+	static const char cand[] = "#$%[]_@^=;:?!*+";	//(not < > /: the marker and the page line)
 	int k = 0, i, j, r;
 	for (i = 0; cand[i] && k < 3; i++)
 	{
 		for (j = 0; j < n; j++)
-			if (strchr(menuname(first + j), cand[i]))
+			if (name_shows(menuname(first + j), cand[i]))
 				break;
+		for (r = 0; r < k; r++)		//(nor a glyph taken already: # and @ are one)
+			if (lookup_character(g[r]) == lookup_character(cand[i]))
+				j = -1;
 		if (j == n)
 			g[k++] = cand[i];
 	}
