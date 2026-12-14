@@ -43,7 +43,7 @@ def run(emu, elf, out):
 
         # export: what the game wrote (the live copy, if it still owns it)
         s = savetest.Session(gba, elf, sav, sram_kb)
-        seq = [s.report(), s.report(), s.press_a()]          # 0, 1, 2
+        seq = [s.report(), s.report(), s.press_a()]          # empty (0 or 15: new cart RAM reads $FF), 1, 2
         if menu_only:
             s.menu()
         s.close()
@@ -78,7 +78,7 @@ def run(emu, elf, out):
         s.close()
 
         results[name] = dict(written=seq, exported=got, after_import=[boot, after], next_boot=boot2,
-                             fresh=fresh_boot, ok=(seq == [0, 1, 2] and got == 2 and [boot, after] == [7, 8]
+                             fresh=fresh_boot, ok=(seq[0] in (0, 15) and seq[1:] == [1, 2] and got == 2 and [boot, after] == [7, 8]
                                                    and boot2 == 8 and fresh_boot == 7))
     return results
 
