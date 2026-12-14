@@ -7,7 +7,9 @@ and runs LD B,B. Each harness run is one power-on; the GBA battery save (.sav) i
 The harness has no GBA cart clock, so this checks the case without one: the setting comes back as it
 was set, and the running clock is kept once a minute. Three games (the ROM with other checksums and
 days) set their clocks in turn: the config keeps two, so the first game's setting must come back from
-its packed cart RAM (sram.c rtc_rec). Then a round trip through satorusave.py: a plain save with a
+its packed cart RAM (sram.c rtc_rec). Again with 32KB of cart RAM on 32KB of GBA SRAM, where cart RAM
+the game did not change is not packed again: the setting must reach it at the next game's start
+(rtc_recs_sync). Then a round trip through satorusave.py: a plain save with a
 clock block in, Satoru's clock, the block out, and mGBA's GB core reading it.
 
 usage: rtctest.py --emu satoru.gba --elf satoru.elf --out DIR
@@ -20,7 +22,7 @@ from savetest import Session, KEY_A
 SATORUSAVE = os.path.join(HERE, "..", "satorusave.py")
 
 
-def build_rom(path, logo_source, day=100, tag=0):
+def build_rom(path, logo_source, day=100, tag=0, ram=0x02):
     code, labels, fixups = bytearray(), {}, []
 
     def emit(*b): code.extend(b)
@@ -73,7 +75,7 @@ def build_rom(path, logo_source, day=100, tag=0):
     rom[0x100:0x104] = b"\x00\xC3\x50\x01"
     rom[0x104:0x134] = open(logo_source, "rb").read()[0x104:0x134]
     rom[0x134:0x13C] = b"RTCTEST "
-    rom[0x147], rom[0x148], rom[0x149] = 0x10, 0x00, 0x02  # MBC3 + timer + RAM + battery, 8kB RAM
+    rom[0x147], rom[0x148], rom[0x149] = 0x10, 0x00, ram   # MBC3 + timer + RAM + battery, 8KB RAM
     rom[0x14D] = (-sum(rom[0x134:0x14D]) - 25) & 0xFF
     rom[0x150:0x150 + len(code)] = code
     rom[0x3F80] = tag                              # another game: Satoru's checksum reads this byte
@@ -118,19 +120,21 @@ def run(emu, elf, out):
                                              after_75s=third, ok=ok)
     for sram_kb in (32, 64):
         results["3 games %dK" % sram_kb] = three_games(emu, elf, logo, out, sram_kb)
+    results["3 games 32KB RAM 32K"] = three_games(emu, elf, logo, out, 32, 0x03)
     results["satorusave"] = satorusave_round_trip(gba, elf, rom, out)
     return results
 
 
-def three_games(emu, elf, logo, out, sram_kb):
-    """Games 0, 1, 2 set day 100, 101, 102 at 12:00 in turn; then each boots with its own setting."""
+def three_games(emu, elf, logo, out, sram_kb, ram=0x02):
+    """Games 0, 1, 2 set day 100, 101, 102 at 12:00 in turn; then each boots with its own setting.
+    The ROM never writes its cart RAM."""
     gbas = []
     for k in range(3):
-        rom = os.path.join(out, "rtc3_%d.gb" % k)
-        build_rom(rom, logo, 100 + k, 1 + k)
-        gbas.append(os.path.join(out, "rtc3_%d.gba" % k))
+        rom = os.path.join(out, "rtc3_%d_%x.gb" % (k, ram))
+        build_rom(rom, logo, 100 + k, 1 + k, ram)
+        gbas.append(os.path.join(out, "rtc3_%d_%x.gba" % (k, ram)))
         open(gbas[-1], "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
-    sav = os.path.join(out, "rtc3_%dk.sav" % sram_kb)
+    sav = os.path.join(out, "rtc3_%dk_%x.sav" % (sram_kb, ram))
     if os.path.exists(sav):
         os.remove(sav)
     marks = []
