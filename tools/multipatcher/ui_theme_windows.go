@@ -69,6 +69,9 @@ const (
 type ctlInfo struct {
 	role int
 	page int
+	// a field: how much higher and lower its frame reaches than the control, which is one line of
+	// text high, so that a single-line edit shows its text in the middle of the frame
+	padTop, padBottom int32
 }
 
 var (
@@ -397,7 +400,7 @@ func paint(hwnd uintptr) {
 			continue
 		}
 		r := clientRectOf(h)
-		roundRect(dc, rect{r.left - 4, r.top - 3, r.right + 4, r.bottom + 3}, 10, colField(), colBorder())
+		roundRect(dc, rect{r.left - 4, r.top - 3 - c.padTop, r.right + 4, r.bottom + 3 + c.padBottom}, 10, colField(), colBorder())
 	}
 
 	bitBlt.Call(dc0, 0, 0, uintptr(cw), uintptr(ch), dc, 0, 0, 0x00CC0020) // SRCCOPY

@@ -465,6 +465,7 @@ func control(class, text string, style, exStyle uintptr, b box, id uintptr, f ui
 	// the theme's look (ui_theme_windows.go): no sunken frames (it draws its own), owner-drawn
 	// buttons, check boxes, radio buttons and list lines
 	role := roleHint
+	var padT, padB int
 	exStyle &^= wsExClientEdge
 	switch class {
 	case "STATIC":
@@ -474,6 +475,14 @@ func control(class, text string, style, exStyle uintptr, b box, id uintptr, f ui
 		}
 	case "EDIT":
 		role = roleField
+		// a single-line edit draws its text at its top: the control gets one line's height, in the
+		// middle of the field's box, and the theme draws the frame around the whole box
+		if h := (gdiMetrics{}).line(fontText) + 2; h < b.h {
+			padT = (b.h - h) / 2
+			padB = b.h - h - padT
+			b.y += padT
+			b.h = h
+		}
 	case "LISTBOX":
 		role = roleField
 		style |= lbsOwnerDrawFixed | lbsHasStrings
@@ -495,6 +504,9 @@ func control(class, text string, style, exStyle uintptr, b box, id uintptr, f ui
 		wsChild|wsVisible|style, uintptr(b.x), uintptr(b.y), uintptr(b.w), uintptr(b.h), mainWnd, id, instance, 0)
 	sendMessage.Call(hwnd, wmSetFont, f, 1)
 	styled(hwnd, role)
+	if c := ctls[hwnd]; c != nil {
+		c.padTop, c.padBottom = int32(padT), int32(padB)
+	}
 	if building >= 0 {
 		pages[building] = append(pages[building], hwnd)
 	}
