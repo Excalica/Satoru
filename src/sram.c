@@ -1854,14 +1854,13 @@ restart:
 				save_success=save_new_sram(live);
 				romnum=oldromnum;
 				//romstart=oldromstart;
-				if (!save_success)
+				if (save_success <= 0)
 				{
 					writeerror();
 					if (!already_tried_to_save)
 					{
 						already_tried_to_save = 1;
-						sh=current_save_file;
-						deletemenu(sh->size);
+						deletemenu(-save_success);	//the new entry's size
 						goto restart;
 					}
 					compressed_save = NULL;
@@ -1883,6 +1882,7 @@ restart:
 
 //make new saved sram (using XGB_SRAM contents)
 //this is to ensure that we have all info for this rom and can save it even after this rom is removed
+//returns 1, or if it doesn't fit minus the entry's size (the room the delete menu asks for)
 int save_new_sram(u8 *SRAM_SOURCE)
 {
 	int sramsize=0;
@@ -1907,7 +1907,7 @@ int save_new_sram(u8 *SRAM_SOURCE)
 	
 	compressstate(sramsize,SRAMSAVE,SRAM_SOURCE,compressed_save,lzo_workspace);
 	rtc_rec_add(current_save_file, 0);
-	int result = updatestates(65536,0,SRAMSAVE);
+	int result = updatestates(65536,0,SRAMSAVE) ? 1 : -current_save_file->size;
 	
 	lzo_workspace = NULL;
 	compressed_save = NULL;
@@ -1936,7 +1936,7 @@ int repack_this_sram(void)
 	i = findgame(SRAMSAVE, &sh);
 	if (i < 0)
 	{
-		return save_new_sram(XGB_SRAM);
+		return save_new_sram(XGB_SRAM) > 0;
 	}
 	lzo_workspace = sram_copy + 0xE000;
 	compressed_save = lzo_workspace + 0x10000;

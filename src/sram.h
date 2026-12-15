@@ -63,7 +63,7 @@ int using_flashcart(void);
 void quickload(void);
 void quicksave(void);
 int backup_gb_sram(int called_from);
-int save_new_sram(u8 *SRAM_SOURCE);
+int save_new_sram(u8 *SRAM_SOURCE);	//1, or minus the new entry's size if it doesn't fit
 int get_saved_sram(void);
 int repack_this_sram(void);	//clock menu: the cart RAM into this game's packed save
 void register_sram_owner(void);
