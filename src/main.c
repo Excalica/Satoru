@@ -809,6 +809,11 @@ u8 *findrom2(int n)
 {
 	return cache_location[0];
 }
+
+u8 *findrom2_next(u8 *p)
+{
+	return cache_location[0];
+}
 #else
 
 //returns the start address of the ROM (including TRIM header)
@@ -834,6 +839,30 @@ u8 *findrom2(int n)
 		p=skip_copier_header(p);
 		p+=gb_rom_size(p);
 #endif
+	}
+#if USETRIM
+	if (*((u32*)p)!=TRIM)
+#endif
+		p=skip_copier_header(p);
+	return p;
+}
+
+//the next ROM's start as findrom2 gives it, from one's (findrom2(n + 1) from findrom2(n)): for going
+//through all ROMs without walking from the first each time (sram.c rom_keys)
+u8 *findrom2_next(u8 *p)
+{
+#if POGOSHELL
+	if (pogoshell) return p;
+#endif
+#if USETRIM
+	if (*((u32*)p)==TRIM) //trimmed
+	{
+		p+=((u32*)p)[1];
+	}
+	else
+#endif
+	{
+		p+=gb_rom_size(p);	//(findrom2 has skipped its copier header)
 	}
 #if USETRIM
 	if (*((u32*)p)!=TRIM)
@@ -893,12 +922,19 @@ char *getcartname(u8 *rom_base)
 	return cartname;
 }
 
+//the Multi-Patcher's name for ROM n, or 0 (also sram.c: the save menus show it)
+const char *rom_listname(int n)
+{
+	if (romnames && n<(int)((u32*)romnames)[5] && romnames[24+n*24])
+		return (const char*)romnames+24+n*24;
+	return 0;
+}
+
 //the name the game list shows for ROM n: the Multi-Patcher's (romnames), else the header's
 static char *menuname(int n)
 {
-	if (romnames && n<(int)((u32*)romnames)[5] && romnames[24+n*24])
-		return (char*)romnames+24+n*24;
-	return getcartname(findrom(n));
+	const char *s = rom_listname(n);
+	return s ? (char*)s : getcartname(findrom(n));
 }
 
 //returns options for selected rom

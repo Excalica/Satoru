@@ -177,7 +177,9 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
   comprime il salvataggio non appena il gioco disattiva la RAM della cartuccia dopo averci scritto, come fa Pokémon dopo aver salvato.
 - Tutto viene tenuto nel salvataggio GBA: salvataggi di stato e la RAM della cartuccia di ogni gioco, compressi con LZO e
   riconosciuti tramite un checksum dei primi 16 KB della ROM e del suo titolo nell'header, così i giochi che differiscono
-  solo più avanti (Pokémon Oro e Argento) mantengono i propri salvataggi.
+  solo più avanti (Pokémon Oro e Argento) mantengono i propri salvataggi. I menu dei salvataggi mostrano ogni voce
+  con il nome del gioco nella lista dei giochi (altrimenti il suo titolo nell'header) e segnano con `*` quelle del
+  gioco in corso.
 
   | RAM della cartuccia del gioco | SRAM GBA da 64 KB | SRAM GBA da 32 KB |
   |---|---|---|

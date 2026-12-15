@@ -177,7 +177,9 @@ dans la sauvegarde. La police du menu n'a ni trémas ni accents, ils sont donc o
   dès que le jeu désactive sa RAM de cartouche après l'écriture, comme le fait Pokémon après avoir sauvegardé.
 - Tout est conservé dans la sauvegarde GBA : les états de sauvegarde et la RAM de cartouche de chaque jeu, compressés avec
   LZO et retrouvés grâce à une somme de contrôle des 16 premiers Ko de la ROM et de son titre dans l'en-tête : les jeux
-  qui ne diffèrent que plus loin (Pokémon Or et Argent) gardent chacun leurs sauvegardes.
+  qui ne diffèrent que plus loin (Pokémon Or et Argent) gardent chacun leurs sauvegardes. Les menus de sauvegarde
+  affichent chaque entrée sous le nom du jeu dans la liste des jeux (sinon son titre dans l'en-tête) et marquent d'un
+  `*` celles du jeu en cours.
 
   | RAM de cartouche du jeu | SRAM GBA de 64 Ko | SRAM GBA de 32 Ko |
   |---|---|---|

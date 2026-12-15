@@ -177,7 +177,8 @@ or accents, so they are written out (ae, oe, ue) or left off.
   cart RAM off after writing, as Pokémon does after saving.
 - Everything is kept in the GBA save: save states and every game's cart RAM, LZO-packed and found by a
   checksum of the ROM's first 16 KB and its header title, so games that differ only further on (Pokémon
-  Gold and Silver) keep their own saves.
+  Gold and Silver) keep their own saves. The save menus show each entry under the game's name in the game list
+  (else its header title) and mark the running game's entries with `*`.
 
   | Game's cart RAM | 64 KB GBA SRAM | 32 KB GBA SRAM |
   |---|---|---|

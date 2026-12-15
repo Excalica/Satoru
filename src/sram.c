@@ -757,6 +757,7 @@ static u32 checksum_mem_old(u8 *p)
 	return sum;
 }
 
+static u32 checksum_rom2_old(u8 *romBase);
 u32 checksum_romnum(int romNumber)
 {
 	return checksum_romnum_old(romNumber) ^ header_mix(findrom(romNumber));
@@ -764,7 +765,12 @@ u32 checksum_romnum(int romNumber)
 
 u32 checksum_romnum_old(int romNumber)
 {
-	u8 *romBase = findrom2(romNumber);
+	return checksum_rom2_old(findrom2(romNumber));
+}
+
+//checksum_romnum_old of the ROM at romBase (findrom2)
+static u32 checksum_rom2_old(u8 *romBase)
+{
 	u32 *rom32 = (u32*)romBase;
 	if (*rom32 == TRIM)
 	{
@@ -1066,20 +1072,39 @@ void getstatetimeandsize(char *s,int time,u32 size,u32 freespace)
 #define LASTLINE 16
 
 int find_rom_number_by_checksum(u32 sum);
-//A menu line for an entry into str: in the delete menu its kind first, in English in every language
-//("Save" cart RAM, "State" saved state), then
-//the title; a title that another game's entry has too (Pokemon Kristall and Crystal: PM_CRYSTAL)
-//gets the game's maker code ($013F-$0142: BYTD, BYTE), or the end of its checksum without the ROM.
-static void entry_line(const stateheader *sh, int menutype)
+const char *rom_listname(int n);	//main.c
+extern const u8 *romnames;	//main.c
+static const u32 *rom_keys(void);
+u8 *findrom2_next(u8 *p);	//main.c
+static int rom_of_entry(const stateheader *sh, const u32 *keys);
+static int title_is(const stateheader *sh, const u8 *rom);
+//A menu line for an entry into str: '*' in front of the running game's entries (key, or an older
+//version's key and its title: findgame), in the delete menu its kind, in English in every language
+//("Save" cart RAM, "State" saved state), then the game's name in the game list (the Multi-Patcher's,
+//for the ROM with the entry's key: keys from rom_keys) or else its title; a title that another game's
+//entry has too (Pokemon Kristall and Crystal: PM_CRYSTAL) gets the game's maker code ($013F-$0142:
+//BYTD, BYTE), or the end of its checksum without the ROM. cur, old: the running game's keys, or 0.
+static void entry_line(const stateheader *sh, int menutype, const u32 *keys, u32 cur, u32 old)
 {
 	const stateheader *o = (const stateheader*)(sram_copy + 4);
-	int n = 0, i, max, dup = 0;
+	const char *name = sh->title;
+	int n = 0, i, max, dup = 0, r = -1;
+	str[n++] = cur && (sh->checksum == cur || (sh->checksum == old && title_is(sh, romstart))) ? '*' : ' ';
 	if (menutype == DELETEMENU)
 	{
-		strcpy(str, sh->type == SRAMSAVE ? "Save  " : "State ");
+		strcpy(str + n, sh->type == SRAMSAVE ? "Save  " : "State ");
 		n = strlen(str);
 	}
-	for (; o->size; o = (const stateheader*)((const u8*)o + o->size))
+	if (keys)
+	{
+		r = rom_of_entry(sh, keys);
+		if (r >= 0 && rom_listname(r) && (sh->checksum == keys[2 * r]
+			|| !strncmp(sh->title, (const char*)findrom(r) + 0x134, 15)))	//not another game's older key
+		{
+			name = rom_listname(r);
+		}
+	}
+	for (; name == sh->title && o->size; o = (const stateheader*)((const u8*)o + o->size))
 	{
 		if (o != sh && o->type != CONFIGSAVE && o->checksum != sh->checksum && !strncmp(o->title, sh->title, 32))
 		{
@@ -1087,13 +1112,16 @@ static void entry_line(const stateheader *sh, int menutype)
 		}
 	}
 	max = 29 - (dup ? 5 : 0);
-	for (i = 0; i < 32 && n < max && sh->title[i] >= ' '; i++)
+	for (i = 0; i < 32 && n < max && name[i] >= ' '; i++)
 	{
-		str[n++] = sh->title[i];
+		str[n++] = name[i];
 	}
 	if (dup)
 	{
-		int r = find_rom_of_entry(sh);
+		if (!keys)
+		{
+			r = rom_of_entry(sh, rom_keys());
+		}
 		const u8 *maker = r >= 0 ? (const u8*)findrom(r) + 0x13F : 0;	//findrom: past a TRIM header
 		for (i = 0; maker && i < 4; i++)
 		{
@@ -1137,6 +1165,8 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	int time;
 	int selectedstatesize;
 	stateheader *sh=(stateheader*)(sram_copy + 4);
+	const u32 *keys = romnames ? rom_keys() : 0;	//the game list's names: entry_line
+	u32 cur = romstart ? checksum_this() : 0, old = romstart ? checksum_this_old() : 0;
 
 	type=(menutype==SRAMMENU)?SRAMSAVE:STATESAVE;
 
@@ -1161,15 +1191,8 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		size=sh->size;
 		if(sh->type==type || (menutype==DELETEMENU && sh->type!=CONFIGSAVE)  ) {
 			if(startline+statecount>=FIRSTLINE && startline+statecount<=LASTLINE) {
-				if (menutype == DELETEMENU || menutype == SRAMMENU)
-				{
-					entry_line(sh, menutype);
-					drawtext(32+startline+statecount,str,sel==statecount);
-				}
-				else
-				{
-					drawtext(32+startline+statecount,sh->title,sel==statecount);
-				}
+				entry_line(sh, menutype, keys, cur, old);
+				drawtext(32+startline+statecount,str,sel==statecount);
 			}
 			if(sel==statecount) {		//keep info for selected state
 				time=sh->framecount;
@@ -2025,6 +2048,51 @@ void setup_sram_after_loadstate() {
 	}
 }
 
+//The keys of the ROMs on the cart (checksum_romnum, checksum_romnum_old) for the save menus, worked
+//out once and kept in the LZO workspace (sram_copy + 0x10000, past a 64KB save's copy and the config
+//that writeconfig builds at + 0xE000), which no one uses while a menu is up: [0] roms, [1] a hash of
+//the rest, then the key and the older key of each ROM. Compressing or loading a state runs over it;
+//the hash then no longer fits and the keys are worked out again.
+static u32 rom_keys_hash(const u32 *k)
+{
+	u32 h = (u32)textstart ^ k[0];
+	int i;
+	for (i = 0; i < 2 * roms; i++)
+	{
+		h = (h << 5 | h >> 27) ^ k[2 + i];
+	}
+	return h;
+}
+
+static const u32 *rom_keys(void)
+{
+	u32 *k;
+	int i;
+	if (sram_copy == NULL)
+	{
+		getsram();
+	}
+	k = (u32*)(sram_copy + 0x10000);
+	if (k[0] != (u32)roms || k[1] != rom_keys_hash(k))
+	{
+		u8 *p = findrom2(0);
+		k[0] = roms;
+		for (i = 0; i < roms; i++, p = findrom2_next(p))
+		{
+			u32 old = checksum_rom2_old(p);
+#if USETRIM
+			const u8 *page0 = *(u32*)p == TRIM ? p + ((u32*)p)[2] : p;	//findrom
+#else
+			const u8 *page0 = p;
+#endif
+			k[2 + 2 * i] = old ^ header_mix(page0);	//checksum_romnum
+			k[3 + 2 * i] = old;
+		}
+		k[1] = rom_keys_hash(k);
+	}
+	return k + 2;
+}
+
 //returns a rom number, or -1 (sum: a key, or an older version's key)
 int find_rom_number_by_checksum(u32 sum)
 {
@@ -2042,21 +2110,32 @@ int find_rom_number_by_checksum(u32 sum)
 	return -1;
 }
 
-//the ROM of an entry, or -1: an older version's entry (keyed by checksum_romnum_old) by its title too
-int find_rom_of_entry(const stateheader *sh)
+//the ROM of an entry, or -1: an older version's entry (keyed by checksum_romnum_old) by its title too,
+//else by its key alone (keys: rom_keys)
+static int rom_of_entry(const stateheader *sh, const u32 *keys)
 {
 	int i;
 	for (i=0;i<roms;i++)
 	{
-		if(sh->checksum==checksum_romnum(i))
+		if(sh->checksum==keys[2*i])
 			return i;
 	}
 	for (i=0;i<roms;i++)
 	{
-		if(sh->checksum==checksum_romnum_old(i) && !strncmp(sh->title, (const char*)findrom(i) + 0x134, 15))
+		if(sh->checksum==keys[2*i+1] && !strncmp(sh->title, (const char*)findrom(i) + 0x134, 15))
 			return i;
 	}
-	return find_rom_number_by_checksum(sh->checksum);
+	for (i=0;i<roms;i++)
+	{
+		if(sh->checksum==keys[2*i+1])
+			return i;
+	}
+	return -1;
+}
+
+int find_rom_of_entry(const stateheader *sh)
+{
+	return rom_of_entry(sh, rom_keys());
 }
 
 
