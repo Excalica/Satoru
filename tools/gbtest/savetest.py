@@ -15,6 +15,10 @@ after their first 16KB, must keep their own cart RAM; and a save of a version be
 keyed by the first 16KB alone, sram.c checksum_this_old) must stay the game's whose title it has,
 whichever of the two starts first.
 
+"menu names": the two ROMs behind a game list with names (namestest.table), each with a saved state:
+the load state menu shows each entry under its ROM's name in the list and marks the running game's
+with '*'; an older version's entry too (found by its key and title); without names the titles.
+
 usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR      (exit status 1 on a failure)
 """
 import argparse, os, struct, sys
@@ -187,6 +191,7 @@ def run(emu, elf, out):
     for kind, sram_kb in (("mbc2", 32), ("mbc5_32k", 64)):
         results["%s %dK SRAM same 16KB" % (kind, sram_kb)] = run_same16k(emu, elf, logo, kind, sram_kb,
                                                                        os.path.join(out, "same16k_%s_%dk" % (kind, sram_kb)))
+    results["menu names"] = run_menu_names(emu, elf, logo, os.path.join(out, "menu_names"))
     return results
 
 
@@ -240,6 +245,56 @@ def run_same16k(emu, elf, logo, kind, sram_kb, out):
     res["older save"] = dict(entries_rekeyed=keyed, silver_boot=silver2, gold_boot=gold2, entries=keys)
     ok = ok and keyed == 1 and silver2 in (0, 15) and gold2 == 2 and keys == ["gold SAVETEST GOLD", "silver SAVETEST SLVR"]
     res["ok"] = ok
+    return res
+
+
+def run_menu_names(emu, elf, logo, out):
+    import namestest
+    os.makedirs(out, exist_ok=True)
+    roms, gbas = [], []
+    for title in (b"SAVETEST GOLD", b"SAVETEST SLVR"):
+        rom = os.path.join(out, title.decode().replace(" ", "_") + ".gb")
+        build_rom(rom, logo, "mbc2", title)
+        roms.append(open(rom, "rb").read())
+        gbas.append(rom[:-3] + ".gba")
+        open(gbas[-1], "wb").write(open(emu, "rb").read() + roms[-1])
+    sav = os.path.join(out, "states.sav")
+    if os.path.exists(sav):
+        os.remove(sav)
+    for g in (0, 1):                                   # a saved state of each
+        s = Session(gbas[g], elf, sav, 64); s.report(); s.report(); s.hotkey(KEY_SELECT); s.close()
+    older = os.path.join(out, "older.sav")             # gold's entries keyed as before 1.2
+    sv = satorusave.SatoruSave(open(sav, "rb").read())
+    new, old = satorusave.rom_checksum(roms[0]), satorusave.rom_checksum_old(roms[0])
+    for e in sv.entries:
+        if e.checksum == new:
+            struct.pack_into("<I", e.raw, 12, old)
+        if e.type == satorusave.CONFIGSAVE and e.owner == new:
+            struct.pack_into("<I", e.raw, 8, old)
+    open(older, "wb").write(sv.write())
+
+    def lines(names, save, game):
+        img = os.path.join(out, "list.gba")
+        open(img, "wb").write(open(emu, "rb").read() + (namestest.table(names) if names else b"") + b"".join(roms))
+        h = Harness(img, save=save, sram_kb=64)
+        h.frames(150)
+        for k, w in [(0x080, 20)] * game + [(KEY_A, 400)]:          # the game from the list
+            h.cmd("keys %x" % k); h.frames(4); h.cmd("keys 0"); h.frames(w)
+        h.cmd("keys %x" % KEY_L); h.frames(4)                      # menu, Load (the second tile)
+        h.cmd("keys %x" % (KEY_L | KEY_SELECT)); h.frames(6); h.cmd("keys 0"); h.frames(90)
+        for k, w in ((0x010, 14), (KEY_A, 90)):
+            h.cmd("keys %x" % k); h.frames(4); h.cmd("keys 0"); h.frames(w)
+        # the menu's first two entries (a space in this menu's text reads as the cell of '&')
+        got = [t.replace("&", " ") for _, t, _ in namestest.rows(h, 2, 2)]
+        h.close()
+        return got
+
+    named = ("Pokemon Gold named", "Silver")
+    res = {"gold": lines(named, sav, 0), "silver, older save": lines(named, older, 1),
+           "no names": lines(None, sav, 0)}
+    res["ok"] = (res["gold"] == ["*Pokemon Gold named", " Silver"]
+                 and res["silver, older save"] == [" Pokemon Gold named", "*Silver"]
+                 and res["no names"] == ["*SAVETEST GOLD", " SAVETEST SLVR"])
     return res
 
 
