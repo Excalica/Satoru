@@ -4,7 +4,7 @@
 <h1 align="center">Satoru</h1>
 <p align="center">
   <b>Émulateur Game Boy et Game Boy Color pour la Game Boy Advance</b><br>
-  Version 1.11 · tourne sur du vrai matériel depuis n'importe quel linker
+  Version 1.12 · tourne sur du vrai matériel depuis n'importe quel linker
 </p>
 <p align="center">
   <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Téléchargement</b></a> ·
@@ -21,7 +21,7 @@
 > **EverDrive GBA Pro :** pour l'instant, n'activez pas Tilt pour Satoru dans l'EverDrive. Cela endommagerait les sauvegardes. Un build séparé pour l'EverDrive GBA Pro suivra.
 
 > [!CAUTION]
-> **Mise à jour depuis v1.1 ou antérieure : sauvegardez d'abord votre fichier de sauvegarde GBA (.sav).** v1.11 range la sauvegarde de chaque jeu sous une nouvelle clé, pour que les jeux aux 16 premiers Ko identiques (Pokémon Or/Argent, Rouge/Bleu, Medarot Kabuto/Kuwagata …) aient chacun leur sauvegarde. Une sauvegarde existante est reprise au premier lancement de son jeu. Si deux de ces jeux partageaient une sauvegarde en v1.1 (multi-ROM ou Pogoshell), elle va au jeu dont le titre y est enregistré ; l'autre démarre sans sauvegarde. Après le premier lancement de v1.11, v1.1 ou antérieure ne retrouve plus ces sauvegardes : ne revenez pas en arrière. Pour importer ou exporter des sauvegardes, utilisez Satoru-Multi-Patcher 1.4 ou plus récent (1.3 ne trouve pas les sauvegardes de v1.11).
+> **Mise à jour depuis v1.1 ou antérieure : sauvegardez d'abord votre fichier de sauvegarde GBA (.sav).** Depuis v1.11, Satoru range la sauvegarde de chaque jeu sous une nouvelle clé, pour que les jeux aux 16 premiers Ko identiques (Pokémon Or/Argent, Rouge/Bleu, Medarot Kabuto/Kuwagata …) aient chacun leur sauvegarde. Une sauvegarde existante est reprise au premier lancement de son jeu. Si deux de ces jeux partageaient une sauvegarde en v1.1 (multi-ROM ou Pogoshell), elle va au jeu dont le titre y est enregistré ; l'autre démarre sans sauvegarde. Après le premier lancement de v1.11 ou plus récente, v1.1 ou antérieure ne retrouve plus ces sauvegardes : ne revenez pas en arrière. Pour importer ou exporter des sauvegardes, utilisez Satoru-Multi-Patcher 1.4 ou plus récent (1.3 ne trouve pas les sauvegardes de v1.11 et suivantes).
 
 L'objectif est une compatibilité élevée sans ralentir la GBA : chaque modification est mesurée en temps CPU.
 Un rendu parfait au pixel près n'est pas un objectif. Satoru repose sur Goomba, Goomba Color, Jagoomba Color et MiGoomba
@@ -39,13 +39,13 @@ Un rendu parfait au pixel près n'est pas un objectif. Satoru repose sur Goomba,
 
    | Fichier | Pour |
    |---|---|
-   | `satoru_v1.11.gba` | tous les linkers |
-   | `satoru_v1.11_everdrive.gba` | EverDrive GBA |
-   | `satoru_v1.11_ezo.gba` | EZ-Flash Omega |
-   | `satoru_v1.11_ezode.gba` | EZ-Flash Omega Definitive Edition (vibration via la cartouche) |
-   | `satoru_v1.11_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
-   | `satoru_v1.11_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile |
-   | `satoru_v1.11_superchis.gba` | SuperChis / SuperCard (SuperFW), build de test |
+   | `satoru_v1.12.gba` | tous les linkers |
+   | `satoru_v1.12_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.12_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v1.12_ezode.gba` | EZ-Flash Omega Definitive Edition (vibration via la cartouche) |
+   | `satoru_v1.12_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+   | `satoru_v1.12_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile |
+   | `satoru_v1.12_superchis.gba` | SuperChis / SuperCard (SuperFW), build de test |
 
 2. **Ajoutez votre jeu.** Satoru-Multi-Patcher (Windows, Linux, macOS ; dans les téléchargements de la version) crée la
    ROM jouable, aussi avec plusieurs jeux et un menu de sélection avec les noms de votre choix. Ou ajoutez le jeu vous-même :

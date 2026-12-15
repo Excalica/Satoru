@@ -8,6 +8,20 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v1.12 (2026-12-15)
+
+A fix release: Super Mario Land starts again on every flash cart, and its status bar is clean in full screen.
+
+> [!CAUTION]
+> **Updating from v1.1 or older:** back up your GBA save (.sav) first and read the notes of v1.11 below (new save key, Satoru-Multi-Patcher 1.4 or newer for saves).
+
+**Fixed**
+- Single-game ROMs (one game, no game list) could crash to a black screen at start with v1.11. Reported on a SuperChis Prime (SuperFW) with Super Mario Land and Super Pika Land; v1.1 was not affected. Before the game was loaded, v1.11 already looked up its save and clock as if the cursor had left an entry of the game list. That now happens only in the game list. The reporter confirmed the fix on the hardware.
+- Full screen: in Super Mario Land and its hacks the first text row of the status bar ("MARIO … WORLD TIME") came out garbled in 2 of every 8 frames while scrolling, since at least v1.02. The game sets the bar's horizontal scroll back only at the very start of line 1; the full screen now draws that line with it, as the normal picture already did. In a short test Wario Land II needed 1.5 % more GBA time in full screen.
+
+**Notes**
+- Test ROMs, the normal picture of the game collection and the speed in the normal picture are unchanged against v1.11.
+
 ### Satoru v1.11 (2026-12-15)
 
 Separate saves for games that share their first 16 KB, game clocks that stay, and a delete menu that works. Some fixes only matter when several games share one save file (multi-ROM compilations and Pogoshell); they are marked *(multi-ROM)*.
@@ -673,6 +687,20 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 ## Deutsch
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+
+### Satoru v1.12 (15.12.2026)
+
+Ein Korrektur-Release: Super Mario Land startet wieder auf jedem Flashmodul, und seine Punkteanzeige ist im Vollbild sauber.
+
+> [!CAUTION]
+> **Update von v1.1 oder älter:** vorher die GBA-Speicherdatei (.sav) sichern und die Notizen zu v1.11 unten lesen (neue Spielstand-Kennung, Satoru-Multi-Patcher 1.4 oder neuer für Spielstände).
+
+**Behoben**
+- ROMs mit nur einem Spiel (ohne Spieleliste) konnten mit v1.11 beim Start mit schwarzem Bild abstürzen. Gemeldet auf einem SuperChis Prime (SuperFW) mit Super Mario Land und Super Pika Land; v1.1 war nicht betroffen. v1.11 suchte schon vor dem Laden des Spiels nach dessen Spielstand und Uhr, als hätte der Cursor einen Eintrag der Spieleliste verlassen. Das geschieht jetzt nur noch in der Spieleliste. Der Melder hat die Korrektur auf der Hardware bestätigt.
+- Vollbild: In Super Mario Land und seinen Hacks war die erste Textzeile der Punkteanzeige („MARIO … WORLD TIME“) beim Scrollen in 2 von 8 Bildern verstümmelt, mindestens seit v1.02. Das Spiel setzt die waagrechte Verschiebung für die Anzeige erst ganz am Anfang von Zeile 1 zurück; das Vollbild zeichnet diese Zeile jetzt damit, wie es das normale Bild schon tat. In einem kurzen Test brauchte Wario Land II im Vollbild 1,5 % mehr GBA-Rechenzeit.
+
+**Hinweise**
+- Test-ROMs, das normale Bild der Spielesammlung und das Tempo im normalen Bild sind gegenüber v1.11 unverändert.
 
 ### Satoru v1.11 (15.12.2026)
 
@@ -1340,6 +1368,20 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v1.12 (15/12/2026)
+
+Una versión de correcciones: Super Mario Land vuelve a arrancar en cualquier flashcart y su barra de estado se ve limpia en pantalla completa.
+
+> [!CAUTION]
+> **Si actualizas desde v1.1 o anterior:** haz antes una copia de tu partida del GBA (.sav) y lee las notas de v1.11 más abajo (nueva clave de partidas, Satoru-Multi-Patcher 1.4 o posterior para las partidas).
+
+**Corregido**
+- Las ROM con un solo juego (sin lista de juegos) podían colgarse con la pantalla en negro al arrancar con v1.11. Se informó en un SuperChis Prime (SuperFW) con Super Mario Land y Super Pika Land; v1.1 no estaba afectada. Antes de cargar el juego, v1.11 ya buscaba su partida y su reloj como si el cursor hubiera dejado una entrada de la lista de juegos. Ahora eso solo ocurre en la lista de juegos. Quien lo informó confirmó la corrección en el hardware.
+- Pantalla completa: en Super Mario Land y sus hacks, la primera línea de texto de la barra de estado («MARIO … WORLD TIME») salía deformada en 2 de cada 8 imágenes al desplazarse, al menos desde v1.02. El juego devuelve el desplazamiento horizontal de la barra a su sitio justo al principio de la línea 1; la pantalla completa dibuja ahora esa línea con él, como ya hacía la imagen normal. En una prueba corta, Wario Land II necesitó un 1,5 % más de tiempo del GBA en pantalla completa.
+
+**Notas**
+- Las ROM de prueba, la imagen normal de la colección de juegos y la velocidad en la imagen normal no cambian respecto a v1.11.
+
 ### Satoru v1.11 (15/12/2026)
 
 Partidas separadas para juegos con los mismos primeros 16 KB, relojes de juego que se conservan y un menú de borrado que funciona. Algunas correcciones solo importan cuando varios juegos comparten un archivo de guardado (compilaciones multi-ROM y Pogoshell); van marcadas con *(multi-ROM)*.
@@ -2006,6 +2048,20 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v1.12 (15/12/2026)
+
+Une version de corrections : Super Mario Land démarre de nouveau sur tous les linkers, et sa barre d'état est propre en plein écran.
+
+> [!CAUTION]
+> **Mise à jour depuis v1.1 ou antérieure :** sauvegardez d'abord votre fichier de sauvegarde GBA (.sav) et lisez les notes de v1.11 ci-dessous (nouvelle clé de sauvegarde, Satoru-Multi-Patcher 1.4 ou plus récent pour les sauvegardes).
+
+**Corrigé**
+- Les ROM à un seul jeu (sans liste de jeux) pouvaient planter sur un écran noir au démarrage avec v1.11. Signalé sur un SuperChis Prime (SuperFW) avec Super Mario Land et Super Pika Land ; v1.1 n'était pas concernée. Avant même de charger le jeu, v1.11 cherchait sa sauvegarde et son horloge comme si le curseur avait quitté une entrée de la liste de jeux. Cela ne se fait plus que dans la liste de jeux. La personne qui l'a signalé a confirmé la correction sur le matériel.
+- Plein écran : dans Super Mario Land et ses hacks, la première ligne de texte de la barre d'état (« MARIO … WORLD TIME ») était déformée dans 2 images sur 8 pendant le défilement, au moins depuis v1.02. Le jeu ne remet le défilement horizontal de la barre à zéro qu'au tout début de la ligne 1 ; le plein écran dessine désormais cette ligne avec cette valeur, comme le faisait déjà l'image normale. Dans un court test, Wario Land II a demandé 1,5 % de temps GBA en plus en plein écran.
+
+**Remarques**
+- ROM de test, image normale de la collection de jeux et vitesse en image normale inchangées par rapport à v1.11.
+
 ### Satoru v1.11 (15/12/2026)
 
 Des sauvegardes séparées pour les jeux aux 16 premiers Ko identiques, des horloges de jeu qui tiennent, et un menu de suppression qui fonctionne. Certaines corrections ne concernent que les cas où plusieurs jeux partagent un fichier de sauvegarde (compilations multi-ROM et Pogoshell) ; elles sont marquées *(multi-ROM)*.
@@ -2671,6 +2727,20 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 ## Italiano
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+
+### Satoru v1.12 (15/12/2026)
+
+Una versione di correzioni: Super Mario Land riparte su qualsiasi flashcart e la sua barra di stato è pulita a schermo intero.
+
+> [!CAUTION]
+> **Aggiornamento da v1.1 o precedente:** fai prima una copia del salvataggio del GBA (.sav) e leggi le note di v1.11 qui sotto (nuova chiave dei salvataggi, Satoru-Multi-Patcher 1.4 o successivo per i salvataggi).
+
+**Corretto**
+- Le ROM con un solo gioco (senza elenco dei giochi) potevano bloccarsi con lo schermo nero all'avvio con v1.11. Segnalato su un SuperChis Prime (SuperFW) con Super Mario Land e Super Pika Land; v1.1 non era coinvolta. Prima ancora di caricare il gioco, v1.11 cercava il suo salvataggio e il suo orologio come se il cursore avesse lasciato una voce dell'elenco dei giochi. Ora questo avviene solo nell'elenco dei giochi. Chi l'ha segnalato ha confermato la correzione sull'hardware.
+- Schermo intero: in Super Mario Land e nei suoi hack la prima riga di testo della barra di stato («MARIO … WORLD TIME») usciva deformata in 2 immagini su 8 durante lo scorrimento, almeno da v1.02. Il gioco riporta a zero lo scorrimento orizzontale della barra solo all'inizio della riga 1; lo schermo intero ora disegna quella riga con questo valore, come già faceva l'immagine normale. In un breve test Wario Land II ha richiesto l'1,5 % di tempo GBA in più a schermo intero.
+
+**Note**
+- ROM di test, immagine normale della raccolta di giochi e velocità nell'immagine normale invariate rispetto a v1.11.
 
 ### Satoru v1.11 (15/12/2026)
 
