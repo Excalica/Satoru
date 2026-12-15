@@ -155,6 +155,8 @@ Behind a game list with names, the load state menu shows each copy's saved state
 the list and marks the running copy's with `*`, an older version's entry too.
 With GBA SRAM full of saved states, the menu that asks for room asks for what the save needs, Select
 there deletes the chosen entry and the save goes in; the running game's own cart RAM (`*`) is not deleted.
+Behind a game list, a game the cursor only passed over (the list runs it from its saved cart RAM) keeps
+its cart RAM as it was, though it wrote into it as it started; the chosen game keeps what it wrote.
 Prints OK or FAIL for each case; exit status 1 on a failure.
 `gbaharness ROM.gba SAVE.sav [64]` keeps the save file; 64 makes it 64KB of SRAM.
 

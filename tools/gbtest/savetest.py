@@ -24,6 +24,11 @@ packed: SELECT in the menu that comes up deletes the chosen entry, and the save 
 whose cart RAM is packed at the start); the running game's own cart RAM entry ('*', 32KB cart RAM
 packed from Satoru's menu on 32KB GBA SRAM, grown by bytes written into it) is not deleted.
 
+"game list": two ROMs behind the game list, which runs the one under the cursor from its saved cart RAM.
+The one the cursor only passes over writes its first value as it starts: its packed cart RAM must stay
+empty (Pokemon Prism wrote 4 bytes at each start; 64KB GBA SRAM packed them as the cursor moved on, 32KB
+by the auto save). The chosen one keeps what it wrote, in the list and in the game.
+
 usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR      (exit status 1 on a failure)
 """
 import argparse, os, struct, sys
@@ -198,6 +203,9 @@ def run(emu, elf, out):
                                                                        os.path.join(out, "same16k_%s_%dk" % (kind, sram_kb)))
     results["menu names"] = run_menu_names(emu, elf, logo, os.path.join(out, "menu_names"))
     results["delete menu"] = run_delete_menu(emu, elf, logo, os.path.join(out, "delete_menu"))
+    for kind, sram_kb in (("mbc2", 32), ("mbc5_32k", 64), ("mbc5_32k_close", 32)):
+        results["%s %dK SRAM game list" % (kind, sram_kb)] = run_rom_list(emu, elf, logo, kind, sram_kb,
+                                                                     os.path.join(out, "list_%s_%dk" % (kind, sram_kb)))
     return results
 
 
@@ -269,6 +277,47 @@ def run_delete_menu(emu, elf, logo, out):
                          ok=shown == menu and titles == want and boot == 2)
     res["ok"] = all(r["ok"] for r in res.values())
     return res
+
+
+def run_rom_list(emu, elf, logo, kind, sram_kb, out):
+    """Two ROMs behind the game list: the list runs the one under the cursor from its saved cart RAM.
+    The first, only passed over, writes 1 into its empty cart RAM as it starts: that isn't kept. The
+    second is chosen: what it wrote, in the list and then in the game (A presses), is kept."""
+    import namestest
+    os.makedirs(out, exist_ok=True)
+    roms = []
+    for title in (b"SAVETEST AAA", b"SAVETEST BBB"):
+        rom = os.path.join(out, title.decode()[-3:] + ".gb")
+        build_rom(rom, logo, kind, title)
+        roms.append(open(rom, "rb").read())
+    gba = os.path.join(out, "list.gba")
+    open(gba, "wb").write(open(emu, "rb").read() + b"".join(roms))
+    sav = os.path.join(out, "list.sav")
+    if os.path.exists(sav):
+        os.remove(sav)
+    at = 0 if kind == "mbc2" else 0x6000           # the counter: $A000 (MBC5: in RAM bank 3)
+
+    def tap(h, k, wait):
+        h.cmd("keys %x" % k); h.frames(4); h.cmd("keys 0"); h.frames(wait)
+    h = Harness(gba, save=sav, sram_kb=sram_kb)
+    h.frames(150); h.frames(120)                     # the list, AAA under the cursor (the auto save waits 30 frames)
+    first = [t for _, t, _ in namestest.rows(h, 4, 2)]
+    tap(h, 0x080, 150)                               # down: BBB
+    tap(h, KEY_A, 300)                               # chosen
+    tap(h, KEY_A, 100)                               # in the game: one more
+    played = Satoru(h, symbols(elf)).gb_read(0xA000, 1)[0] & 0x0F
+    h.close()
+    h = Harness(gba, save=sav, sram_kb=sram_kb)      # the next power-on packs BBB's cart RAM
+    h.frames(200)
+    h.close()
+    sv = satorusave.SatoruSave(open(sav, "rb").read())
+    got = []
+    for rom in roms:
+        e = sv.find(satorusave.SRAMSAVE, satorusave.rom_checksum(rom))
+        got.append(e[0].cart_ram()[at] & 0x0F if e else None)
+    return dict(list=first, counters=got, played=played,
+                ok=[t[2:] for t in first] == ["SAVETEST AAA", "SAVETEST BBB"]
+                and got[0] in (0, 15) and played >= 2 and got[1] == played)
 
 
 def run_same16k(emu, elf, logo, kind, sram_kb, out):
