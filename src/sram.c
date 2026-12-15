@@ -1078,6 +1078,7 @@ static const u32 *rom_keys(void);
 u8 *findrom2_next(u8 *p);	//main.c
 static int rom_of_entry(const stateheader *sh, const u32 *keys);
 static int title_is(const stateheader *sh, const u8 *rom);
+static int entry_is_this_game(const stateheader *sh);
 //A menu line for an entry into str: '*' in front of the running game's entries (key, or an older
 //version's key and its title: findgame), in the delete menu its kind, in English in every language
 //("Save" cart RAM, "State" saved state), then the game's name in the game list (the Multi-Patcher's,
@@ -1351,8 +1352,14 @@ void deletemenu(int statesize)
 		i=getmenuinput(menuitems);
 		if(i&SELECT)
 		{
-			updatestates(selected,1,-1);
-			if (selected==menuitems-1) selected--;
+			//any entry but the running game's cart RAM ('*'): that is the save that wants the room, and
+			//backup_gb_sram finds it again after this menu
+			stateheader *sh;
+			if (FindStateByIndex(selected, -1, &sh) && !(sh->type == SRAMSAVE && entry_is_this_game(sh)))
+			{
+				updatestates(selected,1,-1);
+				if (selected==menuitems-1) selected--;
+			}
 		}
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
 			drawstates(DELETEMENU,&menuitems,&offset,statesize);
@@ -1416,7 +1423,7 @@ int FindStateByIndex(int index, int type, stateheader **stateptr)
 	int foundstate = 0;
 	while (size != 0)
 	{
-		if (sh->type == type)
+		if (sh->type == type || (type == -1 && sh->type != CONFIGSAVE))	//-1: any entry (deletemenu)
 		{
 			if (index == i)
 			{
@@ -1484,6 +1491,13 @@ static int title_is(const stateheader *sh, const u8 *rom)
 	}
 #endif
 	return !strncmp(sh->title, (const char*)rom + 0x134, 15);
+}
+
+//an entry of the running game: its key, or an older version's key and its title (as findgame takes it)
+static int entry_is_this_game(const stateheader *sh)
+{
+	u32 cur = romstart ? checksum_this() : 0;
+	return cur && (sh->checksum == cur || (sh->checksum == checksum_this_old() && title_is(sh, romstart)));
 }
 
 //findstate for the running game: its entry, else an older version's entry with its title, which then
