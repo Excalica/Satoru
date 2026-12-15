@@ -4,7 +4,7 @@
 <h1 align="center">Satoru</h1>
 <p align="center">
   <b>Game-Boy- und Game-Boy-Color-Emulator für den Game Boy Advance</b><br>
-  Version 1.1 · läuft auf echter Hardware von jedem Flashmodul
+  Version 1.11 · läuft auf echter Hardware von jedem Flashmodul
 </p>
 <p align="center">
   <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Download</b></a> ·
@@ -19,6 +19,9 @@
 
 > [!CAUTION]
 > **EverDrive GBA Pro:** Tilt für Satoru im EverDrive vorerst nicht einschalten. Das würde Spielstände beschädigen. Ein eigener Build für das EverDrive GBA Pro folgt.
+
+> [!CAUTION]
+> **Update von v1.1 oder älter: vorher die GBA-Speicherdatei (.sav) sichern.** v1.11 legt jeden Spielstand unter einer neuen Kennung ab, damit Spiele mit gleichen ersten 16 KB (Pokémon Gold/Silber, Rot/Blau, Medarot Kabuto/Kuwagata …) eigene Spielstände haben. Ein vorhandener Spielstand wird beim ersten Start seines Spiels übernommen. Haben sich zwei solche Spiele in v1.1 einen Spielstand geteilt (Multi-ROM oder Pogoshell), geht er an das Spiel, dessen Titel darin steht; das andere Spiel startet ohne Spielstand. Nach dem ersten Start mit v1.11 findet v1.1 oder älter diese Spielstände nicht mehr, also nicht zurückwechseln. Zum Ein- und Auslesen von Spielständen Satoru-Multi-Patcher 1.4 oder neuer verwenden (1.3 findet Spielstände von v1.11 nicht).
 
 Ziel ist hohe Kompatibilität, ohne den GBA langsamer zu machen: Jede Änderung wird in Rechenzeit gemessen.
 Pixelgenaue Darstellung ist kein Ziel. Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf
@@ -36,13 +39,13 @@ Pixelgenaue Darstellung ist kein Ziel. Satoru baut auf Goomba, Goomba Color, Jag
 
    | Datei | Für |
    |---|---|
-   | `satoru_v1.1.gba` | alle Flashmodule |
-   | `satoru_v1.1_everdrive.gba` | EverDrive GBA |
-   | `satoru_v1.1_ezo.gba` | EZ-Flash Omega |
-   | `satoru_v1.1_ezode.gba` | EZ-Flash Omega Definitive Edition (Rumble über das Modul) |
-   | `satoru_v1.1_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
-   | `satoru_v1.1_batteryless_carts.gba` | Repro-Module mit SRAM, aber ohne Batterie |
-   | `satoru_v1.1_superchis.gba` | SuperChis / SuperCard (SuperFW), Testbuild |
+   | `satoru_v1.11.gba` | alle Flashmodule |
+   | `satoru_v1.11_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.11_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v1.11_ezode.gba` | EZ-Flash Omega Definitive Edition (Rumble über das Modul) |
+   | `satoru_v1.11_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+   | `satoru_v1.11_batteryless_carts.gba` | Repro-Module mit SRAM, aber ohne Batterie |
+   | `satoru_v1.11_superchis.gba` | SuperChis / SuperCard (SuperFW), Testbuild |
 
 2. **Füge dein Spiel hinzu.** Der Satoru-Multi-Patcher (Windows, Linux, macOS; bei den Release-Downloads) baut die
    spielbare ROM, auch mit mehreren Spielen und einem Auswahlmenü mit Namen nach deiner Wahl. Oder häng das Spiel selbst an:

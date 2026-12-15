@@ -4,7 +4,7 @@
 <h1 align="center">Satoru</h1>
 <p align="center">
   <b>Game Boy and Game Boy Color emulator for the Game Boy Advance</b><br>
-  Version 1.1 · runs on real hardware from any flash cart
+  Version 1.11 · runs on real hardware from any flash cart
 </p>
 <p align="center">
   <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Download</b></a> ·
@@ -19,6 +19,9 @@
 
 > [!CAUTION]
 > **EverDrive GBA Pro:** do not switch on Tilt for Satoru in the EverDrive for now. It would damage saves. A separate EverDrive GBA Pro build will follow.
+
+> [!CAUTION]
+> **Updating from v1.1 or older: back up your GBA save (.sav) first.** v1.11 stores every game's save under a new key, so that games with the same first 16 KB (Pokémon Gold/Silver, Red/Blue, Medarot Kabuto/Kuwagata …) keep their own saves. An existing save is taken over the first time its game starts. If two such games shared one save in v1.1 (multi-ROM or Pogoshell), it goes to the game whose title is stored in it; the other game starts without a save. Once v1.11 has run, v1.1 or older no longer finds these saves, so don't go back. To move saves in or out, use Satoru-Multi-Patcher 1.4 or newer (1.3 doesn't find v1.11 saves).
 
 The goal is high compatibility without making the GBA slower: every change is measured in CPU time.
 Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba
@@ -36,13 +39,13 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 
    | File | For |
    |---|---|
-   | `satoru_v1.1.gba` | all flash carts |
-   | `satoru_v1.1_everdrive.gba` | EverDrive GBA |
-   | `satoru_v1.1_ezo.gba` | EZ-Flash Omega |
-   | `satoru_v1.1_ezode.gba` | EZ-Flash Omega Definitive Edition (rumble through the cart) |
-   | `satoru_v1.1_rumble.gba` | carts with rumble on GPIO pin 3 |
-   | `satoru_v1.1_batteryless_carts.gba` | repro carts with SRAM but no save battery |
-   | `satoru_v1.1_superchis.gba` | SuperChis / SuperCard (SuperFW), test build |
+   | `satoru_v1.11.gba` | all flash carts |
+   | `satoru_v1.11_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.11_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v1.11_ezode.gba` | EZ-Flash Omega Definitive Edition (rumble through the cart) |
+   | `satoru_v1.11_rumble.gba` | carts with rumble on GPIO pin 3 |
+   | `satoru_v1.11_batteryless_carts.gba` | repro carts with SRAM but no save battery |
+   | `satoru_v1.11_superchis.gba` | SuperChis / SuperCard (SuperFW), test build |
 
 2. **Add your game.** Satoru-Multi-Patcher (Windows, Linux, macOS; in the release downloads) builds the
    playable ROM, also with several games and a selection menu that shows names you choose. Or append the game yourself:

@@ -8,6 +8,28 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v1.11 (2026-12-15)
+
+Separate saves for games that share their first 16 KB, game clocks that stay, and a delete menu that works. Some fixes only matter when several games share one save file (multi-ROM compilations and Pogoshell); they are marked *(multi-ROM)*.
+
+> [!CAUTION]
+> **Back up your GBA save (.sav) before the first start of v1.11.** Every game's save is now stored under a new key; an existing save is taken over the first time its game starts. If two games with the same first 16 KB shared one save in v1.1, it goes to the game whose title is stored in it and the other game starts without a save. After that, v1.1 or older no longer finds these saves, so don't go back. Use Satoru-Multi-Patcher 1.4 or newer for saves.
+
+**Fixed**
+- *(multi-ROM)* Games whose first 16 KB are identical now keep separate saves, for example Pokémon Gold/Silver, Red/Blue and Medarot Kabuto/Kuwagata. Before, a compilation with Pokémon Gold and Silver used one save for both games, so Silver loaded Gold's save. Saves from v1.1 are moved to the matching game automatically.
+- Game clocks (RTC) are kept more reliably:
+  - *(multi-ROM)* every game's save carries its own clock setting, so a compilation with several clock games (Pokémon Gold, Silver, Crystal, Prism …) keeps every clock;
+  - Prism, Crystal Clear and Polished Crystal start like a fresh battery;
+  - *(multi-ROM)* Pokémon Gold/Silver no longer lose their clock during the automatic SGB border start;
+  - *(multi-ROM)* one game no longer takes or overwrites another game's clock or hand-picked palette, e.g. Pokémon Silver no longer takes Gold's clock.
+- The delete menu that appears when the save memory is full now really deletes the selected entry. It shows the right number of bytes to free and never deletes the running game's own save.
+- *(multi-ROM)* Moving the cursor through the game list no longer changes any save or game clock, with 32 KB and 64 KB save memory. Before, merely passing over Pokémon Prism or Crystal could change their save or reset their clock.
+- Satoru-Multi-Patcher 1.4 reads and writes saves under the new key (1.3 doesn't find v1.11 saves); saves of older Satoru versions are still found.
+
+**New**
+- The save menus mark the running game's entries with "*". *(multi-ROM)* They also show the game names from the game list, so Pokémon Crystal US and Kristall DE can be told apart.
+- The delete menu shows whether an entry is a save or a savestate, always in English ("Save"/"State").
+
 ### Satoru v1.1 (2026-12-14)
 
 Faster in many games that wait in loops, names for the games of a compilation, a cleaner noise channel, and fixes found by testing the whole collection of 3,313 games again.
@@ -651,6 +673,28 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 ## Deutsch
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+
+### Satoru v1.11 (15.12.2026)
+
+Getrennte Spielstände für Spiele mit gleichen ersten 16 KB, Spieluhren, die erhalten bleiben, und ein Löschmenü, das funktioniert. Einige Korrekturen betreffen nur Module, auf denen sich mehrere Spiele eine Speicherdatei teilen (Multi-ROM-Kompilationen und Pogoshell); sie sind mit *(Multi-ROM)* markiert.
+
+> [!CAUTION]
+> **Vor dem ersten Start von v1.11 die GBA-Speicherdatei (.sav) sichern.** Jeder Spielstand liegt jetzt unter einer neuen Kennung; ein vorhandener Spielstand wird beim ersten Start seines Spiels übernommen. Haben sich zwei Spiele mit gleichen ersten 16 KB in v1.1 einen Spielstand geteilt, geht er an das Spiel, dessen Titel darin steht, und das andere Spiel startet ohne Spielstand. Danach findet v1.1 oder älter diese Spielstände nicht mehr, also nicht zurückwechseln. Für Spielstände Satoru-Multi-Patcher 1.4 oder neuer verwenden.
+
+**Behoben**
+- *(Multi-ROM)* Spiele mit gleichen ersten 16 KB haben jetzt getrennte Spielstände, zum Beispiel Pokémon Gold/Silber, Rot/Blau und Medarot Kabuto/Kuwagata. Bisher nutzten Pokémon Gold und Silber auf einem Modul denselben Spielstand, Silber lud also den Gold-Spielstand. Spielstände aus v1.1 werden automatisch dem richtigen Spiel zugeordnet.
+- Spieluhren (RTC) bleiben zuverlässiger erhalten:
+  - *(Multi-ROM)* jeder Spielstand trägt seine eigene Uhr, sodass auf einem Modul mit mehreren Uhr-Spielen (Pokémon Gold, Silber, Kristall, Prism …) jede Uhr erhalten bleibt;
+  - Prism, Crystal Clear und Polished Crystal starten wie mit neuer Batterie;
+  - *(Multi-ROM)* Pokémon Gold/Silber verlieren ihre Uhr nicht mehr beim automatischen SGB-Rahmen-Start;
+  - *(Multi-ROM)* ein Spiel übernimmt oder überschreibt nicht mehr die Uhr oder die von Hand gewählte Palette eines anderen Spiels, z. B. übernimmt Pokémon Silber nicht mehr die Uhr von Gold.
+- Das Löschmenü bei vollem Speicher löscht jetzt wirklich den gewählten Eintrag. Es zeigt die richtige Zahl freizumachender Bytes und löscht nie den Spielstand des laufenden Spiels.
+- *(Multi-ROM)* Das Bewegen des Cursors in der Spieleliste verändert keinen Spielstand und keine Spieluhr mehr, bei 32 KB und 64 KB Speicher. Bisher konnte schon das Überfahren von Pokémon Prism oder Kristall deren Spielstand verändern oder die Uhr zurücksetzen.
+- Satoru-Multi-Patcher 1.4 liest und schreibt Spielstände unter der neuen Kennung (1.3 findet Spielstände von v1.11 nicht); Spielstände älterer Satoru-Versionen werden weiter gefunden.
+
+**Neu**
+- Die Speichermenüs markieren die Einträge des laufenden Spiels mit „*“. *(Multi-ROM)* Außerdem zeigen sie die Spielnamen aus der Spieleliste, sodass sich z. B. Pokémon Crystal US und Kristall DE unterscheiden lassen.
+- Das Löschmenü zeigt, ob ein Eintrag ein Spielstand oder ein Savestate ist, immer auf Englisch („Save“/„State“).
 
 ### Satoru v1.1 (14.12.2026)
 
@@ -1296,6 +1340,28 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v1.11 (15/12/2026)
+
+Partidas separadas para juegos con los mismos primeros 16 KB, relojes de juego que se conservan y un menú de borrado que funciona. Algunas correcciones solo importan cuando varios juegos comparten un archivo de guardado (compilaciones multi-ROM y Pogoshell); van marcadas con *(multi-ROM)*.
+
+> [!CAUTION]
+> **Haz una copia de tu partida del GBA (.sav) antes del primer arranque de v1.11.** La partida de cada juego se guarda ahora con una clave nueva; una partida existente se adopta la primera vez que arranca su juego. Si dos juegos con los mismos primeros 16 KB compartían una partida en v1.1, pasa al juego cuyo título está guardado en ella y el otro empieza sin partida. Después, v1.1 o anterior ya no encuentra estas partidas, así que no vuelvas atrás. Usa Satoru-Multi-Patcher 1.4 o posterior para las partidas.
+
+**Corregido**
+- *(multi-ROM)* Los juegos con los mismos primeros 16 KB tienen ahora partidas separadas, por ejemplo Pokémon Oro/Plata, Rojo/Azul y Medarot Kabuto/Kuwagata. Antes, una compilación con Pokémon Oro y Plata usaba una sola partida para los dos, y Plata cargaba la partida de Oro. Las partidas de v1.1 pasan solas al juego correcto.
+- Los relojes de juego (RTC) se conservan mejor:
+  - *(multi-ROM)* la partida de cada juego lleva su propio reloj, así una compilación con varios juegos con reloj (Pokémon Oro, Plata, Cristal, Prism …) conserva todos los relojes;
+  - Prism, Crystal Clear y Polished Crystal arrancan como con una pila nueva;
+  - *(multi-ROM)* Pokémon Oro/Plata ya no pierden el reloj durante el arranque automático con marco de SGB;
+  - *(multi-ROM)* un juego ya no toma ni sobrescribe el reloj o la paleta elegida a mano de otro juego, p. ej. Pokémon Plata ya no toma el reloj de Oro.
+- El menú de borrado que aparece cuando la memoria de guardado está llena ahora borra de verdad la entrada elegida. Muestra la cantidad correcta de bytes que hay que liberar y nunca borra la partida del juego en marcha.
+- *(multi-ROM)* Mover el cursor por la lista de juegos ya no cambia ninguna partida ni reloj, con 32 KB y 64 KB de memoria de guardado. Antes, con solo pasar por Pokémon Prism o Cristal podía cambiar su partida o reiniciarse su reloj.
+- Satoru-Multi-Patcher 1.4 lee y escribe las partidas con la clave nueva (1.3 no encuentra las partidas de v1.11); las partidas de versiones anteriores de Satoru se siguen encontrando.
+
+**Nuevo**
+- Los menús de guardado marcan con "*" las entradas del juego en marcha. *(multi-ROM)* Además muestran los nombres de la lista de juegos, para distinguir p. ej. Pokémon Crystal US y Kristall DE.
+- El menú de borrado indica si una entrada es una partida o un estado guardado, siempre en inglés ("Save"/"State").
+
 ### Satoru v1.1 (14/12/2026)
 
 Más rápido en muchos juegos que esperan en bucles, nombres para los juegos de una compilación, un canal de ruido más limpio y correcciones encontradas al probar de nuevo toda la colección de 3.313 juegos.
@@ -1940,6 +2006,28 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v1.11 (15/12/2026)
+
+Des sauvegardes séparées pour les jeux aux 16 premiers Ko identiques, des horloges de jeu qui tiennent, et un menu de suppression qui fonctionne. Certaines corrections ne concernent que les cas où plusieurs jeux partagent un fichier de sauvegarde (compilations multi-ROM et Pogoshell) ; elles sont marquées *(multi-ROM)*.
+
+> [!CAUTION]
+> **Sauvegardez votre fichier de sauvegarde GBA (.sav) avant le premier lancement de v1.11.** La sauvegarde de chaque jeu est désormais rangée sous une nouvelle clé ; une sauvegarde existante est reprise au premier lancement de son jeu. Si deux jeux aux 16 premiers Ko identiques partageaient une sauvegarde en v1.1, elle va au jeu dont le titre y est enregistré et l'autre démarre sans sauvegarde. Ensuite, v1.1 ou antérieure ne retrouve plus ces sauvegardes : ne revenez pas en arrière. Utilisez Satoru-Multi-Patcher 1.4 ou plus récent pour les sauvegardes.
+
+**Corrigé**
+- *(multi-ROM)* Les jeux aux 16 premiers Ko identiques ont désormais des sauvegardes séparées, par exemple Pokémon Or/Argent, Rouge/Bleu et Medarot Kabuto/Kuwagata. Avant, une compilation avec Pokémon Or et Argent utilisait une seule sauvegarde pour les deux : Argent chargeait la sauvegarde d'Or. Les sauvegardes de v1.1 sont attribuées automatiquement au bon jeu.
+- Les horloges de jeu (RTC) sont mieux conservées :
+  - *(multi-ROM)* la sauvegarde de chaque jeu garde sa propre horloge, donc une compilation avec plusieurs jeux à horloge (Pokémon Or, Argent, Cristal, Prism …) garde toutes les horloges ;
+  - Prism, Crystal Clear et Polished Crystal démarrent comme avec une pile neuve ;
+  - *(multi-ROM)* Pokémon Or/Argent ne perdent plus leur horloge lors du démarrage automatique avec bordure SGB ;
+  - *(multi-ROM)* un jeu ne prend plus ni n'écrase l'horloge ou la palette choisie à la main d'un autre jeu, p. ex. Pokémon Argent ne prend plus l'horloge d'Or.
+- Le menu de suppression qui apparaît quand la mémoire de sauvegarde est pleine supprime maintenant vraiment l'entrée choisie. Il indique le bon nombre d'octets à libérer et ne supprime jamais la sauvegarde du jeu en cours.
+- *(multi-ROM)* Déplacer le curseur dans la liste des jeux ne modifie plus aucune sauvegarde ni horloge, avec 32 Ko et 64 Ko de mémoire de sauvegarde. Avant, le simple passage sur Pokémon Prism ou Cristal pouvait modifier leur sauvegarde ou remettre leur horloge à zéro.
+- Satoru-Multi-Patcher 1.4 lit et écrit les sauvegardes sous la nouvelle clé (1.3 ne trouve pas les sauvegardes de v1.11) ; les sauvegardes des anciennes versions de Satoru sont toujours trouvées.
+
+**Nouveau**
+- Les menus de sauvegarde marquent d'un « * » les entrées du jeu en cours. *(multi-ROM)* Ils affichent aussi les noms de la liste des jeux, pour distinguer p. ex. Pokémon Crystal US et Kristall DE.
+- Le menu de suppression indique si une entrée est une sauvegarde ou un état sauvegardé, toujours en anglais (« Save »/« State »).
+
 ### Satoru v1.1 (14/12/2026)
 
 Plus rapide dans beaucoup de jeux qui attendent dans des boucles, des noms pour les jeux d'une compilation, un canal de bruit plus propre et des corrections trouvées en testant à nouveau toute la collection de 3 313 jeux.
@@ -2583,6 +2671,28 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 ## Italiano
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+
+### Satoru v1.11 (15/12/2026)
+
+Salvataggi separati per i giochi con gli stessi primi 16 KB, orologi di gioco che restano e un menu di cancellazione che funziona. Alcune correzioni contano solo quando più giochi condividono un file di salvataggio (compilation multi-ROM e Pogoshell); sono indicate con *(multi-ROM)*.
+
+> [!CAUTION]
+> **Fai una copia del salvataggio del GBA (.sav) prima del primo avvio di v1.11.** Il salvataggio di ogni gioco è ora memorizzato con una nuova chiave; un salvataggio esistente viene ripreso al primo avvio del suo gioco. Se due giochi con gli stessi primi 16 KB condividevano un salvataggio in v1.1, va al gioco il cui titolo vi è registrato e l'altro parte senza salvataggio. Dopo, v1.1 o precedente non trova più questi salvataggi, quindi non tornare indietro. Usa Satoru-Multi-Patcher 1.4 o successivo per i salvataggi.
+
+**Corretto**
+- *(multi-ROM)* I giochi con gli stessi primi 16 KB hanno ora salvataggi separati, per esempio Pokémon Oro/Argento, Rosso/Blu e Medarot Kabuto/Kuwagata. Prima, una compilation con Pokémon Oro e Argento usava un solo salvataggio per entrambi, e Argento caricava il salvataggio di Oro. I salvataggi di v1.1 vanno da soli al gioco giusto.
+- Gli orologi di gioco (RTC) si conservano meglio:
+  - *(multi-ROM)* il salvataggio di ogni gioco porta il proprio orologio, così una compilation con più giochi con orologio (Pokémon Oro, Argento, Cristallo, Prism …) conserva tutti gli orologi;
+  - Prism, Crystal Clear e Polished Crystal partono come con una batteria nuova;
+  - *(multi-ROM)* Pokémon Oro/Argento non perdono più l'orologio durante l'avvio automatico con cornice SGB;
+  - *(multi-ROM)* un gioco non prende né sovrascrive più l'orologio o la tavolozza scelta a mano di un altro gioco, p. es. Pokémon Argento non prende più l'orologio di Oro.
+- Il menu di cancellazione che compare quando la memoria di salvataggio è piena ora cancella davvero la voce scelta. Mostra il numero giusto di byte da liberare e non cancella mai il salvataggio del gioco in corso.
+- *(multi-ROM)* Spostare il cursore nella lista dei giochi non cambia più nessun salvataggio né orologio, con 32 KB e 64 KB di memoria di salvataggio. Prima, anche solo passare su Pokémon Prism o Cristallo poteva cambiarne il salvataggio o azzerarne l'orologio.
+- Satoru-Multi-Patcher 1.4 legge e scrive i salvataggi con la nuova chiave (1.3 non trova i salvataggi di v1.11); i salvataggi delle versioni precedenti di Satoru vengono ancora trovati.
+
+**Novità**
+- I menu di salvataggio segnano con "*" le voci del gioco in corso. *(multi-ROM)* Mostrano anche i nomi della lista dei giochi, per distinguere p. es. Pokémon Crystal US e Kristall DE.
+- Il menu di cancellazione indica se una voce è un salvataggio o uno stato salvato, sempre in inglese ("Save"/"State").
 
 ### Satoru v1.1 (14/12/2026)
 
