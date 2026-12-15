@@ -27,7 +27,7 @@ packed from Satoru's menu on 32KB GBA SRAM, grown by bytes written into it) is n
 "game list": two ROMs behind the game list, which runs the one under the cursor from its saved cart RAM.
 The one the cursor only passes over writes its first value as it starts: its packed cart RAM must stay
 empty (Pokemon Prism wrote 4 bytes at each start; 64KB GBA SRAM packed them as the cursor moved on, 32KB
-by the auto save). The chosen one keeps what it wrote, in the list and in the game.
+by the auto save). The chosen one keeps what it wrote in the list, though it writes nothing after it.
 
 usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR      (exit status 1 on a failure)
 """
@@ -282,7 +282,8 @@ def run_delete_menu(emu, elf, logo, out):
 def run_rom_list(emu, elf, logo, kind, sram_kb, out):
     """Two ROMs behind the game list: the list runs the one under the cursor from its saved cart RAM.
     The first, only passed over, writes 1 into its empty cart RAM as it starts: that isn't kept. The
-    second is chosen: what it wrote, in the list and then in the game (A presses), is kept."""
+    second is chosen with Start and writes nothing after its start: the 1 it wrote in the list is kept
+    (with 32KB GBA SRAM it is packed as it is chosen)."""
     import namestest
     os.makedirs(out, exist_ok=True)
     roms = []
@@ -303,8 +304,7 @@ def run_rom_list(emu, elf, logo, kind, sram_kb, out):
     h.frames(150); h.frames(120)                     # the list, AAA under the cursor (the auto save waits 30 frames)
     first = [t for _, t, _ in namestest.rows(h, 4, 2)]
     tap(h, 0x080, 150)                               # down: BBB
-    tap(h, KEY_A, 300)                               # chosen
-    tap(h, KEY_A, 100)                               # in the game: one more
+    tap(h, KEY_START, 300)                           # chosen (A would count one more in the game)
     played = Satoru(h, symbols(elf)).gb_read(0xA000, 1)[0] & 0x0F
     h.close()
     h = Harness(gba, save=sav, sram_kb=sram_kb)      # the next power-on packs BBB's cart RAM
@@ -317,7 +317,7 @@ def run_rom_list(emu, elf, logo, kind, sram_kb, out):
         got.append(e[0].cart_ram()[at] & 0x0F if e else None)
     return dict(list=first, counters=got, played=played,
                 ok=[t[2:] for t in first] == ["SAVETEST AAA", "SAVETEST BBB"]
-                and got[0] in (0, 15) and played >= 2 and got[1] == played)
+                and got[0] in (0, 15) and played == 1 and got[1] == played)
 
 
 def run_same16k(emu, elf, logo, kind, sram_kb, out):
