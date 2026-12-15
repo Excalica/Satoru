@@ -595,7 +595,7 @@ func savNote(path string, rom []byte) string {
 	}
 	note := fmt.Sprintf(tt.sHolds, len(s.data)>>10, s.used()*100/s.saveStart)
 	if g, err := gameROM(rom); err == nil {
-		if s.find(sramSave, romChecksum(g)) != nil {
+		if s.lastGame(sramSave, g) != nil {
 			note += tt.sHoldsYes
 		} else {
 			note += tt.sHoldsNot

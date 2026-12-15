@@ -11,6 +11,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -20,11 +21,14 @@ const (
 	entryHeader                           = 48     // size, type, uncompressed size, frame, checksum, title[32]
 	live32Start                           = 0x8000 // a 32KB game's live cart RAM (64KB GBA SRAM, config live_sram)
 	cfgRTC, rtcSlot                       = 20, 13 // config: two clock settings: checksum, GBA seconds since 2000 (+1), S M H DL DH
+	rtcRecSize                            = 16     // at the end of a cart RAM entry (sram.c rtc_rec): seconds, S M H DL DH, 0 0 0, "RTC1"
 	defaultPaletteBank, defaultMisc       = 1, 2 << 2
 	epoch2000                       int64 = 946684800 // 2000-01-01 00:00:00 UTC as a Unix time
 )
 
 var le = binary.LittleEndian
+
+var rtcRecID = []byte("\x00\x00\x00RTC1")
 
 // Errors of the save functions; the caller words them for the user.
 var (
@@ -293,8 +297,22 @@ func lzoCompress(data []byte) []byte {
 
 // --- Satoru's GBA save
 
-// romChecksum: Satoru's checksum_this/checksum_mem: 128 words, every 128 bytes of the first 16KB.
-func romChecksum(rom []byte) uint32 {
+// headerMix: sram.c header_mix: the header's title, maker code and CGB flag (0x134-0x143).
+func headerMix(rom []byte) uint32 {
+	var h uint32
+	for _, b := range rom[0x134:0x144] {
+		h = (h<<5 | h>>27) ^ uint32(b)
+	}
+	return h
+}
+
+// romChecksum: Satoru's key for a game (sram.c checksum_this): the 16KB part mixed with the header,
+// so that games with the same first 16KB (Pokemon Gold/Silver) have their own saves.
+func romChecksum(rom []byte) uint32 { return romChecksumOld(rom) ^ headerMix(rom) }
+
+// romChecksumOld: the key of versions before 1.2 (checksum_this_old): 128 words, every 128 bytes
+// of the first 16KB.
+func romChecksumOld(rom []byte) uint32 {
 	if len(rom) > 0x4000 {
 		rom = rom[:0x4000]
 	} else if len(rom) < 0x4000 {
@@ -375,10 +393,11 @@ func (e *entry) owner() uint32     { return le.Uint32(e.raw[8:]) }
 func (e *entry) slot(i int) []byte { return e.raw[cfgRTC+i*rtcSlot : cfgRTC+(i+1)*rtcSlot] }
 
 // rtcGet: the game's kept clock setting: GBA seconds since 2000 + 1 (0: none) and the registers.
-func (e *entry) rtcGet(checksum uint32) (then uint32, regs [5]int, ok bool) {
+// checksums: the game's key, and its older key if it has one (rtc.c key_is_this).
+func (e *entry) rtcGet(checksums ...uint32) (then uint32, regs [5]int, ok bool) {
 	for i := 0; i < 2; i++ {
 		s := e.slot(i)
-		if chk := le.Uint32(s); chk == checksum && chk != 0 {
+		if chk := le.Uint32(s); chk != 0 && slices.Contains(checksums, chk) {
 			for j := range regs {
 				regs[j] = int(s[8+j])
 			}
@@ -388,10 +407,29 @@ func (e *entry) rtcGet(checksum uint32) (then uint32, regs [5]int, ok bool) {
 	return 0, regs, false
 }
 
-// rtcPut keeps a game's clock setting, as the newest of the two (rtc.c rtc_persist).
-func (e *entry) rtcPut(checksum, then uint32, regs [5]int) {
+// rtcSetting: the game's setting in the slots as 9 bytes (seconds, registers), or nil.
+func (e *entry) rtcSetting(checksum uint32) []byte {
+	then, regs, ok := e.rtcGet(checksum)
+	if !ok {
+		return nil
+	}
+	return recBytes(then, regs)
+}
+
+func recBytes(then uint32, regs [5]int) []byte {
+	rec := le.AppendUint32(nil, then)
+	for _, v := range regs {
+		rec = append(rec, byte(v))
+	}
+	return rec
+}
+
+// rtcPut keeps a game's clock setting, as the newest of the two (rtc.c rtc_persist); a slot under
+// its older key (old, satoruSave.oldKey) goes.
+func (e *entry) rtcPut(checksum, then uint32, regs [5]int, old ...uint32) {
+	drop := append([]uint32{checksum}, old...)
 	other := append([]byte(nil), e.slot(0)...)
-	if le.Uint32(other) == checksum {
+	if slices.Contains(drop, le.Uint32(other)) {
 		other = append([]byte(nil), e.slot(1)...)
 	}
 	s := e.slot(0)
@@ -401,6 +439,15 @@ func (e *entry) rtcPut(checksum, then uint32, regs [5]int) {
 		s[8+j] = byte(v)
 	}
 	copy(e.slot(1), other)
+}
+
+// rtcRec: a cart RAM entry's clock setting (sram.c rtc_rec): 9 bytes, seconds and registers, or nil.
+func (e *entry) rtcRec() []byte {
+	n := e.size()
+	if n < entryHeader+rtcRecSize || n > len(e.raw) || !bytes.Equal(e.raw[n-7:n], rtcRecID) {
+		return nil
+	}
+	return append([]byte(nil), e.raw[n-rtcRecSize:n-7]...)
 }
 
 func (e *entry) cartRAM() ([]byte, error) {
@@ -414,11 +461,19 @@ func (e *entry) cartRAM() ([]byte, error) {
 	return ram, nil
 }
 
-// makeSRAMEntry: a cart RAM entry; an old entry's header (title, frame count) is kept, like Satoru does.
-func makeSRAMEntry(ram []byte, checksum uint32, title []byte, old *entry) *entry {
+// makeSRAMEntry: a cart RAM entry; an old entry's header (title, frame count) is kept, like Satoru
+// does, and the clock setting rec (9 bytes), else the old entry's (sram.c rtc_rec_add).
+func makeSRAMEntry(ram []byte, checksum uint32, title []byte, old *entry, rec []byte) *entry {
 	packed := lzoCompress(ram)
 	size := (entryHeader + len(packed) + 3) &^ 3
-	raw := make([]byte, size)
+	if rec == nil && old != nil {
+		rec = old.rtcRec()
+	}
+	full := size
+	if rec != nil {
+		full += rtcRecSize
+	}
+	raw := make([]byte, full)
 	if old != nil {
 		copy(raw, old.raw[:entryHeader])
 	} else {
@@ -427,11 +482,15 @@ func makeSRAMEntry(ram []byte, checksum uint32, title []byte, old *entry) *entry
 		}
 		copy(raw[16:], title)
 	}
-	le.PutUint16(raw, uint16(size))
+	le.PutUint16(raw, uint16(full))
 	le.PutUint16(raw[2:], sramSave)
 	le.PutUint32(raw[4:], uint32(len(ram)))
 	le.PutUint32(raw[12:], checksum)
 	copy(raw[entryHeader:], packed)
+	if rec != nil {
+		copy(raw[size:], rec)
+		copy(raw[size+9:], rtcRecID)
+	}
 	return &entry{raw}
 }
 
@@ -507,13 +566,62 @@ func (s *satoruSave) find(kind int, checksum uint32) *entry {
 	return nil
 }
 
-func (s *satoruSave) count(kind int, checksum uint32) (n int) {
-	for _, e := range s.entries {
-		if e.kind() == kind && e.checksum() == checksum {
-			n++
+// findGame: the game's entries of a kind; else an older version's, keyed by romChecksumOld, with
+// the game's title (sram.c findgame).
+func (s *satoruSave) findGame(kind int, rom []byte) []*entry {
+	var ents []*entry
+	match := func(chk uint32, title bool) {
+		for _, e := range s.entries {
+			if e.kind() == kind && e.checksum() == chk && (!title || e.title() == romTitle(rom)) {
+				ents = append(ents, e)
+			}
 		}
 	}
-	return n
+	match(romChecksum(rom), false)
+	if len(ents) == 0 && romChecksumOld(rom) != romChecksum(rom) {
+		match(romChecksumOld(rom), true)
+	}
+	return ents
+}
+
+// lastGame: the newest of the game's entries of a kind (findGame), or nil.
+func (s *satoruSave) lastGame(kind int, rom []byte) *entry {
+	if ents := s.findGame(kind, rom); len(ents) > 0 {
+		return ents[len(ents)-1]
+	}
+	return nil
+}
+
+// oldKey: the game's older key (romChecksumOld) for its clock slot; none when an entry under that
+// key has another title: then the key is another game's with the same first 16KB (sram.c
+// old_key_is_this), whose slot stays.
+func (s *satoruSave) oldKey(rom []byte) []uint32 {
+	old, title := romChecksumOld(rom), romTitle(rom)
+	for _, e := range s.entries {
+		if t := []rune(e.title()); e.kind() != configSave && e.checksum() == old && string(t[:min(len(t), 15)]) != title {
+			return nil
+		}
+	}
+	return []uint32{old}
+}
+
+// clock: the game's kept clock setting: from the config's slots (its key or its older key), else
+// the one kept with its cart RAM entry (the slots hold other games).
+func (s *satoruSave) clock(rom []byte) (then uint32, regs [5]int, ok bool) {
+	if cfg := s.config(false); cfg != nil {
+		if then, regs, ok = cfg.rtcGet(append([]uint32{romChecksum(rom)}, s.oldKey(rom)...)...); ok {
+			return
+		}
+	}
+	if e := s.lastGame(sramSave, rom); e != nil {
+		if rec := e.rtcRec(); rec != nil {
+			for j := range regs {
+				regs[j] = int(rec[4+j])
+			}
+			return le.Uint32(rec), regs, true
+		}
+	}
+	return 0, regs, false
 }
 
 // live: the game that owns the live cart RAM area, and the area; ok false: nobody does.
@@ -529,12 +637,12 @@ func (s *satoruSave) live() (owner uint32, area []byte, ok bool) {
 }
 
 // cartRAM: the game's cart RAM: its live copy if it owns it (newer), else its packed entry.
-func (s *satoruSave) cartRAM(checksum uint32) ([]byte, error) {
-	e := s.find(sramSave, checksum)
+func (s *satoruSave) cartRAM(rom []byte) ([]byte, error) {
+	e := s.lastGame(sramSave, rom)
 	if e == nil {
 		return nil, errNotInSave
 	}
-	if owner, area, ok := s.live(); ok && owner == checksum {
+	if owner, area, ok := s.live(); ok && (owner == e.checksum() || owner == romChecksum(rom)) {
 		if n := e.unpacked(); n < len(area) {
 			area = area[:n]
 		}
@@ -553,7 +661,7 @@ func (s *satoruSave) settle() {
 		if n := old.unpacked(); n < len(area) {
 			area = area[:n]
 		}
-		fresh := makeSRAMEntry(area, old.checksum(), nil, old)
+		fresh := makeSRAMEntry(area, old.checksum(), nil, old, s.config(false).rtcSetting(old.checksum()))
 		for i, e := range s.entries {
 			if e == old {
 				s.entries[i] = fresh
@@ -641,8 +749,7 @@ func exportSave(file, rom []byte, withClock bool, now time.Time) (exported, erro
 	if err != nil {
 		return x, err
 	}
-	chk := romChecksum(rom)
-	ram, err := s.cartRAM(chk)
+	ram, err := s.cartRAM(rom)
 	if err != nil {
 		return x, err
 	}
@@ -653,12 +760,10 @@ func exportSave(file, rom []byte, withClock bool, now time.Time) (exported, erro
 	if cartHasClock(rom) && withClock {
 		regs, unix := clockFromGBATime(now), now.Unix()
 		x.clock = 2
-		if cfg := s.config(false); cfg != nil {
-			if then, kept, ok := cfg.rtcGet(chk); ok {
-				regs, x.clock = kept, 1
-				if then != 0 { // the setting as of then (GBA cart clock, local time)
-					unix = int64(then) - 1 + epoch2000 - zoneOffset(now)
-				}
+		if then, kept, ok := s.clock(rom); ok {
+			regs, x.clock = kept, 1
+			if then != 0 { // the setting as of then (GBA cart clock, local time)
+				unix = int64(then) - 1 + epoch2000 - zoneOffset(now)
 			}
 		}
 		ram = append(ram, rtcBlock(regs, unix)...)
@@ -742,12 +847,12 @@ func importSave(file, rom, source []byte, opt importOptions, now time.Time) (imp
 		if err != nil {
 			return m, err
 		}
-		if ram, err = from.cartRAM(chk); err != nil {
+		if ram, err = from.cartRAM(rom); err != nil {
 			return m, err
 		}
 		m.fromSatoru = true
-		if cfg := from.config(false); cfg != nil && cartHasClock(rom) {
-			if t, r, ok := cfg.rtcGet(chk); ok {
+		if cartHasClock(rom) {
+			if t, r, ok := from.clock(rom); ok {
 				then, regs, m.clock = t, r, opt.clock
 				m.clockDropped = !opt.clock
 			}
@@ -779,8 +884,12 @@ func importSave(file, rom, source []byte, opt importOptions, now time.Time) (imp
 	m.ramSize, m.regs = size, regs
 
 	s.settle()
-	old := s.find(sramSave, chk)
-	fresh := makeSRAMEntry(ram, chk, titleBytes(rom), old)
+	old := s.lastGame(sramSave, rom)
+	var rec []byte
+	if m.clock {
+		rec = recBytes(then, regs)
+	}
+	fresh := makeSRAMEntry(ram, chk, titleBytes(rom), old, rec)
 	if old == nil {
 		s.entries = append(s.entries, fresh)
 	} else {
@@ -791,13 +900,14 @@ func importSave(file, rom, source []byte, opt importOptions, now time.Time) (imp
 		}
 	}
 	if m.clock {
-		s.config(true).rtcPut(chk, then, regs)
+		s.config(true).rtcPut(chk, then, regs, s.oldKey(rom)...)
 	}
-	m.states = s.count(stateSave, chk)
+	states := s.findGame(stateSave, rom)
+	m.states = len(states)
 	if opt.deleteStates && m.states > 0 {
 		keep := s.entries[:0]
 		for _, e := range s.entries {
-			if e.kind() != stateSave || e.checksum() != chk {
+			if !slices.Contains(states, e) {
 				keep = append(keep, e)
 			}
 		}

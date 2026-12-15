@@ -1,6 +1,6 @@
 # Satoru-Multi-Patcher
 
-The program that was called ROM builder, with its own version number (1.3 now).
+The program that was called ROM builder, with its own version number (1.4 now).
 
 Makes a playable GBA ROM: a Satoru build followed by one or more Game Boy ROMs, each padded or cut to
 the size its header declares, as `make game.gbc` does (see "Making a playable ROM" in the main README).
@@ -138,7 +138,10 @@ Moves a game's battery save between Satoru's GBA save (the .sav beside the Sator
 cart, 32 KB or 64 KB, which holds every game's save packed) and a plain save as emulators, the
 EverDrive GB and cartridge readers use (.sav, .srm). It is `tools/satorusave.py` (which comes from
 MiGoomba's `goombasave.py`) in the window: the game's ROM is needed in both directions, as Satoru
-finds a game's save by a checksum of its ROM.
+finds a game's save by a checksum of its ROM, mixed with the header's title so that games with the
+same start (Pokémon Gold and Silver) have their own. Saves of an older Satoru, under the checksum
+alone, are found by it and the title, and move to the new checksum when the game's save comes in;
+the clock setting of a game goes along under either.
 
 - Into Satoru: a GBA save that does not exist yet is created (64 KB); an existing one is kept as
   `.bak`. The plain save may be exactly the cart's RAM, that with a 44- or 48-byte clock block

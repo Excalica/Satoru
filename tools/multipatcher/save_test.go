@@ -396,6 +396,127 @@ func TestStatesAndRoom(t *testing.T) {
 	}
 }
 
+// twins: two games whose first 16KB differ only in the header's title, like Pokemon Gold and
+// Silver: one key before Satoru 1.2 (romChecksumOld), two since.
+func twins() (gold, silver []byte) {
+	gold = saveGame(0x10, 3, "GOLD")
+	silver = append([]byte(nil), gold...)
+	copy(silver[0x134:0x143], make([]byte, 15))
+	copy(silver[0x134:0x143], "SILVER")
+	fixHeader(silver)
+	return
+}
+
+// oldSave: a GBA save as Satoru before 1.2 wrote it: Gold's cart RAM, a saved state and a clock
+// setting, all under the old key.
+func oldSave(t *testing.T, gold []byte, ram []byte, regs [5]int) []byte {
+	s, _ := parseSave(make([]byte, 0x10000))
+	old := makeSRAMEntry(ram, romChecksumOld(gold), titleBytes(gold), nil, nil)
+	state := make([]byte, 0x400)
+	le.PutUint16(state, 0x400)
+	le.PutUint16(state[2:], stateSave)
+	le.PutUint32(state[12:], romChecksumOld(gold))
+	copy(state[16:], "GOLD")
+	s.entries = append(s.entries, old, &entry{state})
+	s.config(true).rtcPut(romChecksumOld(gold), 1000, regs)
+	f, err := s.file()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+func TestOldKey(t *testing.T) {
+	gold, silver := twins()
+	if romChecksumOld(gold) != romChecksumOld(silver) || romChecksum(gold) == romChecksum(silver) {
+		t.Fatal("twins: the keys")
+	}
+	ramG, ramS, ramG2 := pattern(0x8000, 40), pattern(0x8000, 41), pattern(0x8000, 42)
+	regsG := [5]int{1, 2, 3, 4, 0}
+	file := oldSave(t, gold, ramG, regsG)
+
+	// Gold finds its older entry and its clock under the old key; Silver finds neither
+	x, err := exportSave(file, gold, true, noon)
+	if err != nil || !bytes.Equal(x.plain[:0x8000], ramG) || x.clock != 1 || !bytes.Equal(x.plain[0x8000:0x8000+20], rtcBlock(regsG, 0)[:20]) {
+		t.Fatalf("Gold from the old save: %v %d", err, x.clock)
+	}
+	if _, err := exportSave(file, silver, false, noon); err != errNotInSave {
+		t.Errorf("Silver from the old save: %v", err)
+	}
+
+	// Silver in, with its clock: a new entry; Gold's slot under the old key stays (another title has it)
+	regsS := [5]int{5, 6, 7, 8, 0}
+	m, err := importSave(file, silver, append(append([]byte(nil), ramS...), rtcBlock(regsS, noon.Unix())...), importOptions{clock: true}, noon)
+	if err != nil || m.states != 0 {
+		t.Fatalf("Silver in: %v %+v", err, m)
+	}
+	if x, _ := exportSave(m.file, gold, true, noon); !bytes.Equal(x.plain[:0x8000], ramG) || x.clock != 1 || !bytes.Equal(x.plain[0x8000:0x8000+20], rtcBlock(regsG, 0)[:20]) {
+		t.Error("Gold after Silver came in")
+	}
+	if x, _ := exportSave(m.file, silver, true, noon); !bytes.Equal(x.plain[:0x8000], ramS) || x.clock != 1 || !bytes.Equal(x.plain[0x8000:0x8000+20], rtcBlock(regsS, 0)[:20]) {
+		t.Error("Silver after it came in")
+	}
+
+	// Gold in: its older entry is replaced under the new key, title and state count as Gold's
+	regsG2 := [5]int{9, 10, 11, 12, 0}
+	m, err = importSave(m.file, gold, append(append([]byte(nil), ramG2...), rtcBlock(regsG2, noon.Unix())...), importOptions{clock: true, deleteStates: true}, noon)
+	if err != nil || m.states != 1 {
+		t.Fatalf("Gold in: %v %+v", err, m)
+	}
+	s, _ := parseSave(m.file)
+	for _, e := range s.entries {
+		if e.kind() != configSave && e.checksum() == romChecksumOld(gold) {
+			t.Errorf("an entry under the old key is left: %d %q", e.kind(), e.title())
+		}
+	}
+	cfg := s.config(false)
+	for i := 0; i < 2; i++ {
+		if le.Uint32(cfg.slot(i)) == romChecksumOld(gold) {
+			t.Error("Gold's slot under the old key is left")
+		}
+	}
+	if e := s.find(sramSave, romChecksum(gold)); e == nil || e.title() != "GOLD" || e.rtcRec() == nil {
+		t.Fatal("Gold's new entry")
+	}
+	if x, _ := exportSave(m.file, gold, true, noon); !bytes.Equal(x.plain[:0x8000], ramG2) || !bytes.Equal(x.plain[0x8000:0x8000+20], rtcBlock(m.regs, 0)[:20]) {
+		t.Error("Gold after it came in")
+	}
+	if x, _ := exportSave(m.file, silver, true, noon); !bytes.Equal(x.plain[:0x8000], ramS) || !bytes.Equal(x.plain[0x8000:0x8000+20], rtcBlock(regsS, 0)[:20]) {
+		t.Error("Silver after Gold came in")
+	}
+
+	// both slots taken by other games: the clock kept with the cart RAM entry
+	cfg.rtcPut(0x1111, 5, [5]int{})
+	cfg.rtcPut(0x2222, 5, [5]int{})
+	f, _ := s.file()
+	if x, _ := exportSave(f, silver, true, noon); x.clock != 1 || !bytes.Equal(x.plain[0x8000:0x8000+20], rtcBlock(regsS, 0)[:20]) {
+		t.Errorf("Silver's clock from its entry: %d", x.clock)
+	}
+	// and from one GBA save to another the same way
+	if m, err := importSave(nil, silver, f, importOptions{clock: true}, noon); err != nil || !m.clock || m.regs != regsS {
+		t.Errorf("Silver's clock via a GBA save: %v %+v", err, m)
+	}
+
+	// the live owner settled: its entry keeps the clock setting of its slot
+	s, _ = parseSave(m.file)
+	le.PutUint32(s.config(false).raw[8:], romChecksum(silver)) // Silver's 32KB live at 0x8000
+	s.config(false).raw[7] = 1
+	ramS, _ = s.cartRAM(silver)
+	if f, _ = s.file(); s.used() > live32Start {
+		t.Fatal(s.used())
+	}
+	copy(f[live32Start:], ramS)
+	f[live32Start] ^= 0xFF
+	m, err = importSave(f, saveGame(0x1B, 2, "OTHER"), pattern(0x2000, 43), importOptions{}, noon)
+	s, _ = parseSave(m.file)
+	if x, _ := exportSave(m.file, silver, false, noon); !bytes.Equal(x.plain[1:], ramS[1:]) || x.plain[0] != ramS[0]^0xFF {
+		t.Error("Silver's live copy not settled")
+	}
+	if e := s.find(sramSave, romChecksum(silver)); err != nil || e == nil || e.rtcRec() == nil || !bytes.Equal(e.rtcRec(), s.config(false).rtcSetting(romChecksum(silver))) {
+		t.Error("Silver settled without its clock")
+	}
+}
+
 // TestAgainstPython: the same imports and exports through tools/satorusave.py, which is tested with
 // Satoru itself (tools/gbtest/satorusave_test.py), give the same files byte for byte.
 func TestAgainstPython(t *testing.T) {
@@ -477,5 +598,19 @@ func TestAgainstPython(t *testing.T) {
 		if err != nil || !bytes.Equal(m.file, read(theirs)) {
 			t.Errorf("%dKB: an owned save settles differently, %v", size>>10, err)
 		}
+	}
+	// a save of Satoru before 1.2 (TestOldKey): Silver, then Gold over Gold's older entry
+	gold, silver := twins()
+	mine := oldSave(t, gold, pattern(0x8000, 50), [5]int{1, 2, 3, 4, 0})
+	theirs := path("old.sav", mine)
+	for i, g := range [][]byte{silver, gold} {
+		ram := pattern(0x8000, 51+int64(i))
+		ram[0] = 0
+		py("import", theirs, path("rom.gb", g), path("plain.sav", ram))
+		m, err := importSave(mine, g, ram, importOptions{}, noon)
+		if err != nil || !bytes.Equal(m.file, read(theirs)) {
+			t.Fatalf("old save, game %d: the GBA saves differ, %v", i, err)
+		}
+		mine = m.file
 	}
 }
