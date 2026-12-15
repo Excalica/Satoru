@@ -19,6 +19,11 @@ whichever of the two starts first.
 the load state menu shows each entry under its ROM's name in the list and marks the running game's
 with '*'; an older version's entry too (found by its key and title); without names the titles.
 
+"delete menu": GBA SRAM filled by two saved states, so that the game's cart RAM doesn't fit when it is
+packed: SELECT in the menu that comes up deletes the chosen entry, and the save then goes in (MBC2,
+whose cart RAM is packed at the start); the running game's own cart RAM entry ('*', 32KB cart RAM
+packed from Satoru's menu on 32KB GBA SRAM, grown by bytes written into it) is not deleted.
+
 usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR      (exit status 1 on a failure)
 """
 import argparse, os, struct, sys
@@ -192,7 +197,73 @@ def run(emu, elf, out):
         results["%s %dK SRAM same 16KB" % (kind, sram_kb)] = run_same16k(emu, elf, logo, kind, sram_kb,
                                                                        os.path.join(out, "same16k_%s_%dk" % (kind, sram_kb)))
     results["menu names"] = run_menu_names(emu, elf, logo, os.path.join(out, "menu_names"))
+    results["delete menu"] = run_delete_menu(emu, elf, logo, os.path.join(out, "delete_menu"))
     return results
+
+
+def run_delete_menu(emu, elf, logo, out):
+    import random, namestest
+    os.makedirs(out, exist_ok=True)
+    res = {}
+    for kind in ("mbc2", "mbc5_32k"):
+        rom = os.path.join(out, "%s.gb" % kind)
+        build_rom(rom, logo, kind)
+        gba = rom[:-3] + ".gba"
+        open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+        sav = os.path.join(out, "%s.sav" % kind)
+        if os.path.exists(sav):
+            os.remove(sav)
+        s = Session(gba, elf, sav, 32); s.report(); s.report(); s.press_a(); s.menu(); s.close()   # 2, packed
+        sv = satorusave.SatoruSave(open(sav, "rb").read())
+        if kind == "mbc2":     # the owner's cart RAM only live: packed at the start, as a new entry
+            sv.entries = [e for e in sv.entries if e.type != satorusave.SRAMSAVE]
+        free = sv.save_start - 8 - sum(e.size for e in sv.entries) - 16     # 16 bytes stay free
+        for title, size, key in ((b"FILLER ONE", 300, 0x11111111), (b"FILLER TWO", (free - 300) & ~3, 0x22222222)):
+            raw = bytearray(size)
+            struct.pack_into("<HHIII", raw, 0, size, satorusave.STATESAVE, 0, 0, key)
+            raw[16:16 + len(title)] = title
+            sv.entries.append(satorusave.Entry(bytes(raw)))
+        open(sav, "wb").write(sv.write())
+        h = Harness(gba, save=sav, sram_kb=32)     # mbc2: the delete menu comes before the game runs
+
+        def tap(k, wait=40):
+            h.cmd("keys %x" % k); h.frames(4); h.cmd("keys 0"); h.frames(wait)
+
+        def lines():                                   # the menu's entries (a space reads as '&')
+            return [t.replace("&", " ") for _, t, _ in namestest.rows(h, 0, 20)
+                    if "FILLER" in t or "SAVETEST" in t]
+        if kind == "mbc2":
+            h.frames(400)                              # the delete menu: FILLER ONE, FILLER TWO
+            shown = lines()
+            tap(0x080); tap(KEY_SELECT)                # FILLER TWO goes
+        else:
+            g = Satoru(h, symbols(elf))
+            g.boot()
+            h.frames(200)
+            random.seed(1)                             # the cart RAM after the counter: it packs bigger
+            bank = h.u32(g.g + g.OFF_MEMMAP + 0xA * 4)     # $A000: the game keeps bank 3 in
+            for at in range(0xA100, 0xA300, 0x100):      # the harness takes 449 bytes per write
+                h.write((bank + at) & 0xFFFFFFFF, bytes(random.randrange(256) for _ in range(256)))
+            h.cmd("keys %x" % KEY_L); h.frames(4)      # Satoru's menu: the delete menu comes up
+            h.cmd("keys %x" % (KEY_L | KEY_SELECT)); h.frames(6); h.cmd("keys 0"); h.frames(200)
+            shown = lines()
+            tap(KEY_SELECT)                            # on '*': the game's own entry stays
+        tap(KEY_B, 200)                                # the save is tried again
+        h.frames(100)
+        h.close()
+        titles = sorted("%d %s" % (e.type, e.title) for e in satorusave.SatoruSave(open(sav, "rb").read()).entries
+                        if e.type != satorusave.CONFIGSAVE)
+        try:
+            s = Session(gba, elf, sav, 32); boot = s.report(); s.close()
+        except RuntimeError:                           # the game doesn't start: the delete menu again
+            boot = None
+        want = (["0 FILLER ONE", "1 SAVETEST"] if kind == "mbc2" else ["0 FILLER ONE", "0 FILLER TWO", "1 SAVETEST"])
+        menu = ([" State FILLER ONE", " State FILLER TWO"] if kind == "mbc2"
+                else ["*Save  SAVETEST", " State FILLER ONE", " State FILLER TWO"])
+        res[kind] = dict(menu=shown, entries=titles, next_boot=boot,
+                         ok=shown == menu and titles == want and boot == 2)
+    res["ok"] = all(r["ok"] for r in res.values())
+    return res
 
 
 def run_same16k(emu, elf, logo, kind, sram_kb, out):

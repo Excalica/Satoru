@@ -10,7 +10,9 @@ days) set their clocks in turn: the config keeps two, so the first game's settin
 its packed cart RAM (sram.c rtc_rec). Again with 32KB of cart RAM on 32KB of GBA SRAM, where cart RAM
 the game did not change is not packed again: the setting must reach it at the next game's start
 (rtc_recs_sync). A save of a version before 1.2 (its clock slot, cart RAM and owner keyed by the
-first 16KB alone, sram.c checksum_this_old) must give the setting back too. Then a round trip through
+first 16KB alone, sram.c checksum_this_old) must give the setting back too, and stays that game's
+when another game with the same first 16KB and another title (as Pokemon Gold and Silver) starts
+first: that one must not get the setting nor replace its slot (sram.c old_key_is_this). Then a round trip through
 satorusave.py: a plain save with a clock block in, Satoru's clock, the block out, and mGBA's GB core
 reading it.
 
@@ -126,6 +128,7 @@ def run(emu, elf, out):
         results["3 games %dK" % sram_kb] = three_games(emu, elf, logo, out, sram_kb)
     results["3 games 32KB RAM 32K"] = three_games(emu, elf, logo, out, 32, 0x03)
     results["older save 32K"] = older_save(gba, elf, rom, out)
+    results["older save, same 16KB"] = older_same16k(emu, elf, logo, out)
     results["satorusave"] = satorusave_round_trip(gba, elf, rom, out)
     return results
 
@@ -186,6 +189,58 @@ def older_save(gba, elf, rom, out):
     clock = boot_clock(s)
     s.h.close()
     return dict(keys_changed=changed, boot=clock, ok=changed >= 2 and clock[:2] == [100, 12])
+
+
+def older_same16k(emu, elf, logo, out):
+    gbas, roms = [], []
+    for title in (b"RTCTEST GOLD", b"RTCTEST SLVR"):
+        path = os.path.join(out, "same16k_%s.gb" % title[8:].decode().lower())
+        build_rom(path, logo)
+        rom = bytearray(open(path, "rb").read())
+        rom[0x134:0x134 + len(title)] = title
+        rom[0x14D] = (-sum(rom[0x134:0x14D]) - 25) & 0xFF
+        open(path, "wb").write(rom)
+        roms.append(bytes(rom))
+        gbas.append(path[:-3] + ".gba")
+        open(gbas[-1], "wb").write(open(emu, "rb").read() + bytes(rom))
+    sav = os.path.join(out, "same16k.sav")
+    if os.path.exists(sav):
+        os.remove(sav)
+    s = Session(gbas[0], elf, sav, 32)                # gold: day 100, 12:00
+    boot_clock(s)
+    s.h.frames(60)
+    s.h.cmd("keys %x" % KEY_A)
+    marker = s.report(120)
+    s.h.cmd("keys 0")
+    s.g.run_gb_frames(120)
+    s.h.close()
+    new, old = satorusave.rom_checksum(roms[0]), satorusave.rom_checksum_old(roms[0])
+    sv = satorusave.SatoruSave(open(sav, "rb").read())
+    changed = 0
+    for e in sv.entries:                              # gold's keys as before 1.2
+        if e.checksum == new:
+            struct.pack_into("<I", e.raw, 12, old)
+            changed += 1
+        if e.type == satorusave.CONFIGSAVE:
+            if e.owner == new:
+                struct.pack_into("<I", e.raw, 8, old)
+            for k in range(2):
+                at = satorusave.CFG_RTC + k * satorusave.RTC_SLOT
+                if struct.unpack_from("<I", e.raw, at)[0] == new:
+                    struct.pack_into("<I", e.raw, at, old)
+                    changed += 1
+    open(sav, "wb").write(sv.write())
+    s = Session(gbas[1], elf, sav, 32)                # silver first, 75 seconds: a minute's keeping
+    silver = boot_clock(s)
+    s.g.run_gb_frames(75 * 60)
+    s.h.close()
+    cfg = satorusave.SatoruSave(open(sav, "rb").read()).config()
+    kept = cfg is not None and old in [struct.unpack_from("<I", x)[0] for x in cfg.rtc_slots()]
+    s = Session(gbas[0], elf, sav, 32)
+    gold = boot_clock(s)
+    s.h.close()
+    return dict(set=marker, keys_changed=changed, silver_boot=silver, gold_slot_kept=kept, gold_boot=gold,
+                ok=marker == 0xAA and changed >= 2 and silver[:2] != [100, 12] and kept and gold[:2] == [100, 12])
 
 
 def satorusave_round_trip(gba, elf, rom, out):

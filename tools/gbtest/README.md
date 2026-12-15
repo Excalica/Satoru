@@ -153,6 +153,8 @@ Two copies that differ only in their header title, as Pokemon Gold and Silver di
 stays with the copy whose title it has, whichever starts first.
 Behind a game list with names, the load state menu shows each copy's saved state under its name in
 the list and marks the running copy's with `*`, an older version's entry too.
+With GBA SRAM full of saved states, Select in the menu that asks for room deletes the chosen entry and
+the save goes in; the running game's own cart RAM (`*`) is not deleted.
 Prints OK or FAIL for each case; exit status 1 on a failure.
 `gbaharness ROM.gba SAVE.sav [64]` keeps the save file; 64 makes it 64KB of SRAM.
 
@@ -178,7 +180,8 @@ with A, and runs it across power-ons: the setting comes back as it was set and t
 kept (the harness has no GBA cart clock). Three copies with other checksums set their clocks in turn:
 the config keeps two settings, so the first game's must come back from its packed cart RAM, which
 keeps its own (`sram.c` `rtc_rec`, 16 bytes at the end of the entry). A save of a version before 1.2,
-whose keys were the checksum of the first 16KB alone, gives the setting back too. Then a round trip through
+whose keys were the checksum of the first 16KB alone, gives the setting back too, and keeps it for that
+copy when another one with the same first 16KB and another title starts first. Then a round trip through
 `tools/satorusave.py`: a plain save with a clock block in, Satoru's clock, the block out, and mGBA's GB
 core reading it. Exit status 1 on a failure.
 
