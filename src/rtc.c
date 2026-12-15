@@ -166,11 +166,12 @@ static const u32 rtc_fresh_games[] = {	//checksum_this_old (sram.c)
 };
 static void rtc_fresh_battery(u32 sum);
 
-//a slot of the running game: keyed by its key, or by an older version's (checksum_this_old, sram.c),
-//which slot_store then replaces
+//a slot of the running game: keyed by its key, or by an older version's (checksum_this_old, sram.c)
+//if no other game's entry has that key (old_key_is_this), which slot_store then replaces
+int old_key_is_this(void);	//sram.c
 static __attribute__((noinline)) int key_is_this(u32 k)
 {
-	return k != 0 && (k == checksum_this() || k == checksum_this_old());
+	return k != 0 && (k == checksum_this() || (k == checksum_this_old() && old_key_is_this()));
 }
 
 static inline __attribute__((always_inline)) void rtc_restore(void)	//first access since start

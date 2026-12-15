@@ -458,6 +458,55 @@ static u8 *cfg_rtc_bytes(u8 *base, u32 limit)	//the config's clock bytes
 static u32 get32le(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
 int palette_count(void);	//ui.c
 int GetAutoPaletteNumber(u8 *rom);	//gbcgamedetect.c
+//An older version's key (checksum_this_old) stands for the running game in the clock slots (rtc.c
+//key_is_this) and the palettes chosen by hand, unless an entry with that key has another game's title:
+//games with the same first 16KB had one key (Pokemon Gold and Silver), and while Gold's save from an
+//older version is there, Silver neither takes nor replaces Gold's clock or palette. Once Gold has taken
+//its save (findgame) no entry tells, and the key counts as Silver's too, as it did then. Byte reads:
+//GBA SRAM.
+static int sram_title_is(const u8 *title, const u8 *name, int n)	//strncmp == 0, title in GBA SRAM
+{
+	int i;
+	for (i = 0; i < n && (title[i] || name[i]); i++)
+	{
+		if (title[i] != name[i])
+		{
+			return 0;
+		}
+	}
+	return 1;
+}
+
+int old_key_is_this(void)
+{
+	u8 *base = MEM_SRAM, *p = base + 4;
+	u32 old = checksum_this_old();
+	u32 id = base[0] | base[1] << 8 | base[2] << 16 | base[3] << 24;
+	if (id != STATEID && id != STATEID2)
+	{
+		return 1;
+	}
+	while (p + sizeof(stateheader) <= base + save_start)
+	{
+		u32 size = p[0] | p[1] << 8, type = p[2] | p[3] << 8;
+		if (size == 0)
+		{
+			break;
+		}
+		if (type != CONFIGSAVE && get32le(p + 12) == old	//stateheader.checksum, .title as title_is
+			&& !sram_title_is(p + 16, romstart + 0x134, 15)
+#if POGOSHELL
+			&& !(pogoshell && sram_title_is(p + 16, (const u8*)pogoshell_romname, 32))
+#endif
+			)
+		{
+			return 0;
+		}
+		p += size;
+	}
+	return 1;
+}
+
 int GetGamePaletteNumber(u8 *rom)	//GFX_reset: this game's palette chosen by hand, else the automatic one
 {
 	if (using_flashcart() && !mbc30_raw)
@@ -466,11 +515,11 @@ int GetGamePaletteNumber(u8 *rom)	//GFX_reset: this game's palette chosen by han
 		if (p && (p[0] | p[1] << 8) >= CFG_GAMEPAL_OFFSET + GAME_PAL_SLOTS * 5)
 		{
 			u32 sum = checksum_this(), old = checksum_this_old();
-			int i;
+			int i, oldok = old_key_is_this();
 			for (i = 0; i < GAME_PAL_SLOTS; i++)
 			{
 				const u8 *e = p + CFG_GAMEPAL_OFFSET + i * 5;
-				if (sum != 0 && (get32le(e) == sum || get32le(e) == old) && e[4] < palette_count())
+				if (sum != 0 && (get32le(e) == sum || (oldok && get32le(e) == old)) && e[4] < palette_count())
 				{
 					return e[4];
 				}
@@ -561,6 +610,10 @@ static void note_game_palette(configdata *cfg)	//writeconfig: the running game's
 	if (sum == 0)
 	{
 		return;
+	}
+	if (!old_key_is_this())
+	{
+		old = sum;	//another game's (old_key_is_this): its slot stays
 	}
 	for (i = 0; i < GAME_PAL_SLOTS; i++)
 	{

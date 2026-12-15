@@ -335,7 +335,7 @@ class Entry:
 
     def rtc_put(self, checksum, then, regs, old=None):
         """Keep a game's clock setting, as the newest of the two (rtc.c rtc_persist); a slot under
-        its older key (old) goes."""
+        its older key (old, SatoruSave.old_key) goes."""
         slots = [s for s in self.rtc_slots() if struct.unpack_from("<I", s)[0] not in (checksum, old)]
         new = struct.pack("<II", checksum, then) + bytes(regs)
         self.raw[CFG_RTC:CFG_RTC + 2 * RTC_SLOT] = new + slots[0]
@@ -406,6 +406,15 @@ class SatoruSave:
             title = rom_title(rom).decode("latin-1")
             ents = [e for e in self.find(type_, rom_checksum_old(rom)) if e.title == title]
         return ents
+
+    def old_key(self, rom):
+        """The game's older key (rom_checksum_old) for its clock slot, or None when an entry under
+        that key has another title: then the key is another game's with the same first 16KB
+        (sram.c old_key_is_this), whose slot stays."""
+        old, title = rom_checksum_old(rom), rom_title(rom).decode("latin-1")
+        if any(e.type != CONFIGSAVE and e.checksum == old and e.title[:15] != title for e in self.entries):
+            return None
+        return old
 
     def live(self):
         """(owner checksum, its live cart RAM area) or None."""
@@ -488,7 +497,7 @@ def cmd_export(a):
     if cart_has_clock(rom) and not a.no_clock:
         now = int(time.time())
         cfg = sav.config()
-        kept = cfg.rtc_get(rom_checksum(rom), rom_checksum_old(rom)) if cfg else None
+        kept = cfg.rtc_get(rom_checksum(rom), sav.old_key(rom)) if cfg else None
         ents = sav.find_game(SRAMSAVE, rom)
         rec = ents[-1].rtc_rec() if ents and not kept else None
         if rec:                         # the slots hold other games: the one kept with the cart RAM
@@ -544,7 +553,7 @@ def cmd_import(a):
         sav.entries.append(new)
     if clock:
         regs, then = clock
-        sav.config(create=True).rtc_put(chk, then, regs, rom_checksum_old(rom))
+        sav.config(create=True).rtc_put(chk, then, regs, sav.old_key(rom))
         print("clock: day %d, %02d:%02d:%02d%s" % (regs[3] | (regs[4] & 1) << 8, regs[2], regs[1], regs[0],
               " (halted)" if regs[4] & 0x40 else ""))
     states = sav.find_game(STATESAVE, rom)
