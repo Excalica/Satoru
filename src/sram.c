@@ -73,7 +73,7 @@ EWRAM_BSS stateheader *current_save_file = NULL;
 //EWRAM_BSS u8 *buffer2;
 //EWRAM_BSS u8 *buffer3;
 
-EWRAM_BSS bool doNotLoadSram;
+EWRAM_BSS u8 doNotLoadSram;	//(a byte: rom_preview shares its word)
 
 /*
 #if LITTLESOUNDDJ
@@ -303,6 +303,7 @@ void getsram()	//copy GBA sram to sram_copy
 //Satoru's own save system stays off (using_flashcart() is 0, and every writer to GBA SRAM checks
 //mbc30_raw as well): no config, saved states or packed saves. The GBA save is the plain cart RAM.
 EWRAM_BSS u8 mbc30_raw;
+EWRAM_BSS u8 rom_preview;	//the ROM menu runs the game under its cursor (main.c rommenu): no auto save
 
 static int sram_is_64k(void)	//writable, and not mirrored at $8000. Byte 0 is put back.
 {
@@ -413,9 +414,9 @@ static void auto_save_writer(void)
 void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirty_flag set
 {
 	sram_dirty_flag = 0;
-	if (g_sramsize != 3 || sram_live32 || !using_flashcart())
+	if (g_sramsize != 3 || sram_live32 || !using_flashcart() || rom_preview)
 	{
-		return;	//written through already: packing now would release the live area
+		return;	//written through already: packing now would release the live area; or a preview
 	}
 	backup_gb_sram(1);
 }
@@ -732,6 +733,18 @@ static void rtc_recs_sync(void)
 		updatestates(i, 0, SRAMSAVE);	//no room: the entry stays as it was
 		current_save_file = NULL;
 		cleanup_ewram();
+	}
+}
+
+//ROM menu: the cursor leaves the game it ran as a preview. What the game wrote into its cart RAM
+//meanwhile is not kept (Pokemon Prism writes 4 bytes at every start, different ones each time): its
+//packed cart RAM stays as it was, as a game that wasn't chosen should. With 32KB GBA SRAM the auto
+//save is off in the menu (rom_preview). An owner the game under the cursor isn't stays (no cart RAM).
+void sram_preview_leave(void)
+{
+	if (sram_owner && sram_owner == checksum_this())
+	{
+		no_sram_owner();
 	}
 }
 

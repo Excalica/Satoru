@@ -732,6 +732,9 @@ void rommenu(void)
 		oldinput=AGBinput=~REG_P1;
 
 		if(romz>1){
+#if CARTSRAM
+			rom_preview=1;	//the games under the cursor only run as a preview
+#endif
 			i=drawmenu(sel);
 			loadcart(sel,i|(g_emuflags&0x300));  //(keep old gfxmode)
 //#if CARTSRAM
@@ -763,6 +766,9 @@ void rommenu(void)
 			selectedrom=sel%=romz;
 			if(lastselected!=sel) {
 				i=drawmenu(sel);
+#if CARTSRAM
+				sram_preview_leave();	//what the last one wrote isn't kept
+#endif
 				loadcart(sel,i|(g_emuflags&0x300));  //(keep old gfxmode)
 //#if CARTSRAM
 //				get_saved_sram();
@@ -771,6 +777,9 @@ void rommenu(void)
 			}
 			run(0);
 		} while(romz>1 && !(key&(A_BTN+B_BTN+START)));
+#if CARTSRAM
+		rom_preview=0;	//chosen: it keeps running as the game
+#endif
 		for(i=1;i<9;i++)
 		{
 			setdarkness(_autoborderstate == 1 ? 16 : 8-i);	//Lighten screen (not for the dry run)
