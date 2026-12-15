@@ -413,10 +413,14 @@ static void auto_save_writer(void)
 
 void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirty_flag set
 {
-	sram_dirty_flag = 0;
-	if (g_sramsize != 3 || sram_live32 || !using_flashcart() || rom_preview)
+	if (rom_preview)
 	{
-		return;	//written through already: packing now would release the live area; or a preview
+		return;	//the flag stays: packed if the game is chosen (sram_preview_end)
+	}
+	sram_dirty_flag = 0;
+	if (g_sramsize != 3 || sram_live32 || !using_flashcart())
+	{
+		return;	//written through already: packing now would release the live area
 	}
 	backup_gb_sram(1);
 }
@@ -742,9 +746,22 @@ static void rtc_recs_sync(void)
 //save is off in the menu (rom_preview). An owner the game under the cursor isn't stays (no cart RAM).
 void sram_preview_leave(void)
 {
+	sram_dirty_flag = 0;
 	if (sram_owner && sram_owner == checksum_this())
 	{
 		no_sram_owner();
+	}
+}
+
+//ROM menu: the game under the cursor is chosen and keeps running. What it wrote in the menu is its
+//own: with 32KB GBA SRAM it is packed now (Pokemon Prism writes only as it starts, so no later
+//auto save would take it)
+void sram_preview_end(void)
+{
+	rom_preview = 0;
+	if (sram_dirty_flag)
+	{
+		auto_save_sram_hook();
 	}
 }
 

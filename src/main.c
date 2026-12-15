@@ -778,7 +778,7 @@ void rommenu(void)
 			run(0);
 		} while(romz>1 && !(key&(A_BTN+B_BTN+START)));
 #if CARTSRAM
-		rom_preview=0;	//chosen: it keeps running as the game
+		sram_preview_end();	//chosen: it keeps running as the game
 #endif
 		for(i=1;i<9;i++)
 		{
