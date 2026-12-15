@@ -153,8 +153,8 @@ Two copies that differ only in their header title, as Pokemon Gold and Silver di
 stays with the copy whose title it has, whichever starts first.
 Behind a game list with names, the load state menu shows each copy's saved state under its name in
 the list and marks the running copy's with `*`, an older version's entry too.
-With GBA SRAM full of saved states, Select in the menu that asks for room deletes the chosen entry and
-the save goes in; the running game's own cart RAM (`*`) is not deleted.
+With GBA SRAM full of saved states, the menu that asks for room asks for what the save needs, Select
+there deletes the chosen entry and the save goes in; the running game's own cart RAM (`*`) is not deleted.
 Prints OK or FAIL for each case; exit status 1 on a failure.
 `gbaharness ROM.gba SAVE.sav [64]` keeps the save file; 64 makes it 64KB of SRAM.
 

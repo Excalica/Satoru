@@ -230,8 +230,8 @@ def run_delete_menu(emu, elf, logo, out):
             h.cmd("keys %x" % k); h.frames(4); h.cmd("keys 0"); h.frames(wait)
 
         def lines():                                   # the menu's entries (a space reads as '&')
-            return [t.replace("&", " ") for _, t, _ in namestest.rows(h, 0, 20)
-                    if "FILLER" in t or "SAVETEST" in t]
+            return [t for t in (r.replace("&", " ") for _, r, _ in namestest.rows(h, -11, 31))
+                    if "FILLER" in t or "SAVETEST" in t or "free up" in t]
         if kind == "mbc2":
             h.frames(400)                              # the delete menu: FILLER ONE, FILLER TWO
             shown = lines()
@@ -258,8 +258,13 @@ def run_delete_menu(emu, elf, logo, out):
         except RuntimeError:                           # the game doesn't start: the delete menu again
             boot = None
         want = (["0 FILLER ONE", "1 SAVETEST"] if kind == "mbc2" else ["0 FILLER ONE", "0 FILLER TWO", "1 SAVETEST"])
-        menu = ([" State FILLER ONE", " State FILLER TWO"] if kind == "mbc2"
-                else ["*Save  SAVETEST", " State FILLER ONE", " State FILLER TWO"])
+        game = [e.size for e in satorusave.SatoruSave(open(sav, "rb").read()).entries if e.type == satorusave.SRAMSAVE]
+        # the room asked for: the new entry (MBC2) less the 16 bytes free, and 4 (sram.c drawstates);
+        # for the grown entry it is the growth, which the failed save doesn't show
+        ask = ("Please free up %d bytes" % (game[0] + 4 - 16) if kind == "mbc2" and game
+               else next((x for x in shown if "free up" in x), "?"))
+        menu = ([ask, " State FILLER ONE", " State FILLER TWO"] if kind == "mbc2"
+                else [ask, "*Save  SAVETEST", " State FILLER ONE", " State FILLER TWO"])
         res[kind] = dict(menu=shown, entries=titles, next_boot=boot,
                          ok=shown == menu and titles == want and boot == 2)
     res["ok"] = all(r["ok"] for r in res.values())
