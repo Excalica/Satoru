@@ -185,7 +185,8 @@ keeps its own (`sram.c` `rtc_rec`, 16 bytes at the end of the entry). A save of 
 whose keys were the checksum of the first 16KB alone, gives the setting back too, and keeps it for that
 copy when another one with the same first 16KB and another title starts first. Then a round trip through
 `tools/satorusave.py`: a plain save with a clock block in, Satoru's clock, the block out, and mGBA's GB
-core reading it. Exit status 1 on a failure.
+core reading it. Behind a game list, a copy that sets its clock as it starts (as Pokemon Crystal without a
+saved game) keeps its setting when the cursor only passes over it. Exit status 1 on a failure.
 
 ## Menu and screen modes
 

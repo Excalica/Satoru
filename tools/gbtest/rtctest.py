@@ -14,7 +14,9 @@ first 16KB alone, sram.c checksum_this_old) must give the setting back too, and 
 when another game with the same first 16KB and another title (as Pokemon Gold and Silver) starts
 first: that one must not get the setting nor replace its slot (sram.c old_key_is_this). Then a round trip through
 satorusave.py: a plain save with a clock block in, Satoru's clock, the block out, and mGBA's GB core
-reading it.
+reading it. Last, behind the game list, which runs the game under the cursor: a game that sets its clock
+as it starts (as Pokemon Crystal without a saved game) keeps the setting it had when the cursor only
+passes over it (sram.c sram_preview_leave).
 
 usage: rtctest.py --emu satoru.gba --elf satoru.elf --out DIR
 """
@@ -23,12 +25,15 @@ import argparse, os, struct, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from savetest import Session, KEY_A
+from harness import Harness
 SATORUSAVE = os.path.join(HERE, "..", "satorusave.py")
 sys.path.insert(0, os.path.join(HERE, ".."))
 import satorusave
 
 
-def build_rom(path, logo_source, day=100, tag=0, ram=0x02):
+def build_rom(path, logo_source, day=100, tag=0, ram=0x02, boot_day=None):
+    """boot_day: after its first report, the ROM sets the clock to that day, 0:00:00, at every start,
+    as Pokemon Crystal does without a saved game."""
     code, labels, fixups = bytearray(), {}, []
 
     def emit(*b): code.extend(b)
@@ -45,6 +50,11 @@ def build_rom(path, logo_source, day=100, tag=0, ram=0x02):
     for reg in (0x0B, 0x0A, 0x09):                 # day low, hours, minutes
         emit(0x3E, reg); call("readreg")
         emit(0x57, 0x40)                           # ld d,a / ld b,b
+    if boot_day is not None:
+        write_reg(0x0C, 0)
+        write_reg(0x0B, boot_day)
+        for reg in (0x0A, 0x09, 0x08):
+            write_reg(reg, 0)
     label("loop")
     emit(0x3E, 0x10, 0xE0, 0x00, 0xF0, 0x00, 0xCB, 0x47)   # select buttons, bit 0 (A, 0 = pressed)
     jr(0x28, "set")
@@ -130,7 +140,52 @@ def run(emu, elf, out):
     results["older save 32K"] = older_save(gba, elf, rom, out)
     results["older save, same 16KB"] = older_same16k(emu, elf, logo, out)
     results["satorusave"] = satorusave_round_trip(gba, elf, rom, out)
+    for sram_kb in (32, 64):
+        results["game list %dK" % sram_kb] = game_list(emu, elf, logo, out, sram_kb)
     return results
+
+
+def game_list(emu, elf, logo, out, sram_kb):
+    """Two ROMs behind the game list; the second sets its clock to day 7 at every start. Chosen, it is
+    set to day 100, 12:00 with A. At the next power-on the list runs it as the cursor passes over it
+    (day 7 again) and the first is chosen: the second's setting, in the slots and kept with its cart
+    RAM, must still be day 100."""
+    import namestest
+    roms = []
+    for k, boot_day in ((0, None), (1, 7)):
+        rom = os.path.join(out, "list%d_%dk.gb" % (k, sram_kb))
+        build_rom(rom, logo, 100, 5 + k, 0x02, boot_day)
+        roms.append(open(rom, "rb").read())
+    gba = os.path.join(out, "list_%dk.gba" % sram_kb)
+    open(gba, "wb").write(open(emu, "rb").read() + b"".join(roms))
+    sav = os.path.join(out, "list_%dk.sav" % sram_kb)
+    if os.path.exists(sav):
+        os.remove(sav)
+
+    def tap(h, k, wait):
+        h.cmd("keys %x" % k); h.frames(4); h.cmd("keys 0"); h.frames(wait)
+    h = Harness(gba, save=sav, sram_kb=sram_kb)
+    h.frames(200)
+    tap(h, 0x080, 150)                              # down: the second
+    tap(h, 0x008, 300)                              # chosen with Start
+    tap(h, KEY_A, 200)                              # day 100, 12:00
+    h.close()
+    h = Harness(gba, save=sav, sram_kb=sram_kb)
+    h.frames(200)
+    at = [m for m, _, _ in namestest.rows(h, 4, 2)].index(">")
+    if at == 0:
+        tap(h, 0x080, 150)                          # down: over the second
+    tap(h, 0x040, 150)                              # up: the first
+    tap(h, 0x008, 300)                              # chosen
+    h.close()
+    sv = satorusave.SatoruSave(open(sav, "rb").read())
+    key = satorusave.rom_checksum(roms[1])
+    kept = sv.config().rtc_get(key)
+    e = sv.find(satorusave.SRAMSAVE, key)
+    rec = e[0].rtc_rec() if e else None
+    slot_day = kept[1][3] if kept else None
+    rec_day = rec[7] if rec else None
+    return dict(start_at=at, slot_day=slot_day, rec_day=rec_day, ok=slot_day == 100 and rec_day == 100)
 
 
 def three_games(emu, elf, logo, out, sram_kb, ram=0x02):
