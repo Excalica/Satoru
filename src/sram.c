@@ -744,8 +744,19 @@ static void rtc_recs_sync(void)
 //meanwhile is not kept (Pokemon Prism writes 4 bytes at every start, different ones each time): its
 //packed cart RAM stays as it was, as a game that wasn't chosen should. With 32KB GBA SRAM the auto
 //save is off in the menu (rom_preview). An owner the game under the cursor isn't stays (no cart RAM).
+//Its clock setting goes back to the one kept with its cart RAM, which rtc_recs_sync brought up to date
+//as it started (Pokemon Crystal without a saved game sets its clock to 0 as it starts: it lost the
+//setting). Without one, a setting the game made stays (as Prism's first, rtc_fresh_games).
 void sram_preview_leave(void)
 {
+	u8 *slot = (u8*)rtc_slot_this();
+	stateheader *sh;
+	const u8 *rec;
+	if (slot && findgame(SRAMSAVE, &sh) >= 0 && (rec = rtc_rec(sh)) != 0 && memcmp(slot + 4, rec, 9))
+	{
+		memcpy(slot + 4, rec, 9);
+		rtc_store_config();
+	}
 	sram_dirty_flag = 0;
 	if (sram_owner && sram_owner == checksum_this())
 	{
