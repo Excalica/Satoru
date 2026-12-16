@@ -114,7 +114,7 @@ la partida. La fuente del menú no tiene diéresis ni acentos, así que se escri
 |---|---|
 | Paleta | para juegos de Game Boy: automática, o elegida a mano y guardada por juego; Izquierda/Derecha pasan de página; *Propia 1-3* son tuyas (A las edita: fondo, sprites 1, sprites 2, cuatro colores cada uno) |
 | Gamma | brillo de los colores |
-| Colores GBC: GBA / LCD GBC | vivos, o como los muestra la pantalla de la GBC |
+| Colores GBC: GBA / LCD GBC | vivos, o como los muestra la pantalla de la GBC. En los juegos que cambian sus colores de fondo dentro de la imagen (Lucky Luke, imágenes hi-colour), LCD GBC solo cambia los sprites: es a propósito, convertir los colores de cada línea costaría demasiado tiempo del GBA |
 | Imagen: Normal / Completa / Completa 4:3 / Completa 10:9 | 160x144, 240x160, 213x160 o 177x160 |
 | Completa, fps: Auto / 60 / 30 / 20 / 15 | cada cuánto dibuja un fotograma la pantalla completa; Auto: uno de cada 2, uno de cada 4 cuando el juego se retrasa |
 | Completa, pal./linea: SI / NO | paletas que cambian de una línea a otra, también en pantalla completa (imágenes de alto color) |

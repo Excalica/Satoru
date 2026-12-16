@@ -114,7 +114,7 @@ or accents, so they are written out (ae, oe, ue) or left off.
 |---|---|
 | Palette | for Game Boy games: automatic, or chosen by hand and kept per game; Left/Right turn the page; *Custom 1-3* are your own (A edits them: background, sprites 1, sprites 2, four colours each) |
 | Gamma | brightness of the colours |
-| GBC colors: GBA / GBC LCD | vivid, or as the GBC's screen shows them |
+| GBC colors: GBA / GBC LCD | vivid, or as the GBC's screen shows them. In games that change their background colours within the picture (Lucky Luke, hi-colour pictures) GBC LCD changes only the sprites: on purpose, converting the colours of every line would cost too much GBA time |
 | Screen: Normal / Full / Full 4:3 / Full 10:9 | 160x144, 240x160, 213x160 or 177x160 |
 | Full screen fps: Auto / 60 / 30 / 20 / 15 | how often full screen draws a frame; Auto: every 2nd frame, every 4th while the game is behind |
 | Full screen line pal.: ON / OFF | palettes that change from line to line, also in full screen (hi-colour screens) |

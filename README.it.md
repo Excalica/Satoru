@@ -114,7 +114,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 |---|---|
 | Tavolozza | per i giochi Game Boy: automatica, o scelta a mano e conservata per gioco; Sinistra/Destra cambiano pagina; *Personale 1-3* sono tue (A le modifica: sfondo, sprite 1, sprite 2, quattro colori ciascuno) |
 | Gamma | luminosità dei colori |
-| Colori GBC: GBA / LCD GBC | vivaci, o come li mostra lo schermo del GBC |
+| Colori GBC: GBA / LCD GBC | vivaci, o come li mostra lo schermo del GBC. Nei giochi che cambiano i colori di sfondo all'interno dell'immagine (Lucky Luke, immagini hi-colour) LCD GBC cambia solo gli sprite: è voluto, convertire i colori di ogni riga costerebbe troppo tempo del GBA |
 | Immagine: Normale / Intera / Intera 4:3 / Intera 10:9 | 160x144, 240x160, 213x160 o 177x160 |
 | Intera, fps: Auto / 60 / 30 / 20 / 15 | ogni quanto lo schermo intero disegna un fotogramma; Auto: uno ogni 2, uno ogni 4 quando il gioco è in ritardo |
 | Intera, pal./riga: SI / NO | palette che cambiano da una linea all'altra, anche a schermo intero (immagini ad alto colore) |

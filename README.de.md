@@ -114,7 +114,7 @@ gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgesch
 |---|---|
 | Palette | für Game-Boy-Spiele: automatisch oder von Hand gewählt und pro Spiel gespeichert; Links/Rechts blättert um; *Eigene 1-3* gehören dir (A bearbeitet sie: Hintergrund, Sprites 1, Sprites 2, je vier Farben) |
 | Gamma | Helligkeit der Farben |
-| GBC-Farben: GBA / GBC-LCD | kräftig oder wie auf dem GBC-Bildschirm |
+| GBC-Farben: GBA / GBC-LCD | kräftig oder wie auf dem GBC-Bildschirm. In Spielen, die ihre Hintergrundfarben innerhalb des Bildes wechseln (Lucky Luke, Hi-Colour-Bilder), ändert GBC-LCD nur die Sprites: Absicht, die Farben jeder Zeile umzurechnen würde zu viel GBA-Rechenzeit kosten |
 | Bild: Normal / Vollbild / Vollbild 4:3 / Vollbild 10:9 | 160x144, 240x160, 213x160 oder 177x160 |
 | Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15 | wie oft das Vollbild ein Bild zeichnet; Auto: jedes 2. Bild, jedes 4., wenn das Spiel zurückliegt |
 | Vollbild, Zeilenpal.: AN / AUS | Paletten, die sich von Zeile zu Zeile ändern, auch im Vollbild (Hi-Colour-Bilder) |
