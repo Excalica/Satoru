@@ -8,6 +8,22 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v1.13 (2026-12-17)
+
+A fix release: the hero of Lucky Luke and of Bugs Bunny & Lola Bunny no longer tears apart for a frame while running and jumping.
+
+> [!CAUTION]
+> **Updating from v1.1 or older:** back up your GBA save (.sav) first and read the notes of v1.11 below (new save key, Satoru-Multi-Patcher 1.4 or newer for saves).
+
+**Fixed**
+- Lucky Luke (GB and GBC): while running and jumping, the hero was torn apart for a single frame every now and then, with parts of two poses. Seen on a GBA SP with v1.12. The game writes the hero's new tiles late in the frame and copies the sprite positions for them a little later, at a line that changes with the scene. Satoru already held the tiles back for one such line; now it does so for all of them. In a run-and-jump test of 2400 frames the GB game went from 18 torn frames to 0 and the GBC game from 3 to 0. Confirmed on the hardware.
+- Bugs Bunny & Lola Bunny: Operation Carrot Patch / Carrot Crazy (GBC): the same tear, upper and lower body from different poses, is gone. The game runs on the same engine and gets the same treatment.
+- The Smurfs' Nightmare (GB and GBC) runs on that engine too and gets the same treatment as a precaution; no tear was seen in it before.
+
+**Notes**
+- These three games need about 0.4 % more GBA time in the normal picture; full screen is unchanged. Test ROMs, the picture of the game collection and the speed of all other games are unchanged against v1.12.
+- README: the GBC LCD colour setting changes only the sprites in games that change their background colours within the picture (Lucky Luke on the GBC, hi-colour pictures). That is on purpose: converting the colours of every line would cost too much GBA time.
+
 ### Satoru v1.12 (2026-12-15)
 
 A fix release: Super Mario Land starts again on every flash cart, and its status bar is clean in full screen.
@@ -687,6 +703,22 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 ## Deutsch
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+
+### Satoru v1.13 (17.12.2026)
+
+Ein Korrektur-Release: Die Figur in Lucky Luke und in Bugs Bunny & Lola Bunny zerreisst beim Rennen und Springen nicht mehr für ein Bild.
+
+> [!CAUTION]
+> **Update von v1.1 oder älter:** vorher die GBA-Speicherdatei (.sav) sichern und die Notizen zu v1.11 unten lesen (neue Spielstand-Kennung, Satoru-Multi-Patcher 1.4 oder neuer für Spielstände).
+
+**Behoben**
+- Lucky Luke (GB und GBC): Beim Rennen und Springen war die Figur ab und zu für ein einzelnes Bild zerrissen, mit Teilen aus zwei Posen. Gesehen auf einem GBA SP mit v1.12. Das Spiel schreibt die neuen Kacheln der Figur spät im Bild und kopiert die Sprite-Positionen dazu etwas später, in einer Zeile, die je nach Szene wechselt. Satoru hielt die Kacheln bisher nur für eine dieser Zeilen zurück, jetzt für alle. In einem Renn-und-Sprung-Test über 2400 Bilder ging das GB-Spiel von 18 zerrissenen Bildern auf 0 und das GBC-Spiel von 3 auf 0. Auf der Hardware bestätigt.
+- Bugs Bunny & Lola Bunny: Operation Carrot Patch / Carrot Crazy (GBC): Derselbe Riss, Ober- und Unterkörper aus verschiedenen Posen, ist weg. Das Spiel läuft auf derselben Engine und wird gleich behandelt.
+- Die Schlümpfe: Smurfs' Nightmare (GB und GBC) läuft ebenfalls auf dieser Engine und wird vorsorglich gleich behandelt; ein Riss war dort vorher nicht zu sehen.
+
+**Hinweise**
+- Diese drei Spiele brauchen im normalen Bild etwa 0,4 % mehr GBA-Rechenzeit; das Vollbild ist unverändert. Test-ROMs, das Bild der Spielesammlung und das Tempo aller anderen Spiele sind gegenüber v1.12 unverändert.
+- README: Die Farbeinstellung GBC LCD ändert in Spielen, die ihre Hintergrundfarben innerhalb des Bildes wechseln (Lucky Luke auf dem GBC, Hi-Colour-Bilder), nur die Sprites. Das ist Absicht: Die Farben jeder Zeile umzurechnen würde zu viel GBA-Rechenzeit kosten.
 
 ### Satoru v1.12 (15.12.2026)
 
@@ -1368,6 +1400,22 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v1.13 (17/12/2026)
+
+Una versión de correcciones: el protagonista de Lucky Luke y de Bugs Bunny & Lola Bunny ya no se rompe durante una imagen al correr y saltar.
+
+> [!CAUTION]
+> **Si actualizas desde v1.1 o anterior:** haz antes una copia de tu partida del GBA (.sav) y lee las notas de v1.11 más abajo (nueva clave de partidas, Satoru-Multi-Patcher 1.4 o posterior para las partidas).
+
+**Corregido**
+- Lucky Luke (GB y GBC): al correr y saltar, el protagonista aparecía de vez en cuando roto durante una sola imagen, con partes de dos poses. Visto en un GBA SP con v1.12. El juego escribe los nuevos tiles del protagonista al final de la imagen y copia las posiciones de los sprites un poco después, en una línea que cambia según la escena. Satoru ya retenía los tiles para una de esas líneas; ahora lo hace para todas. En una prueba de correr y saltar de 2400 imágenes, el juego de GB pasó de 18 imágenes rotas a 0 y el de GBC de 3 a 0. Confirmado en el hardware.
+- Bugs Bunny & Lola Bunny: Operation Carrot Patch / Carrot Crazy (GBC): el mismo fallo, con el cuerpo superior e inferior de poses distintas, ha desaparecido. El juego usa el mismo motor y recibe el mismo tratamiento.
+- Los Pitufos: Smurfs' Nightmare (GB y GBC) también usa ese motor y recibe el mismo tratamiento por precaución; antes no se había visto el fallo en él.
+
+**Notas**
+- Estos tres juegos necesitan alrededor de un 0,4 % más de tiempo del GBA en la imagen normal; la pantalla completa no cambia. Las ROM de prueba, la imagen de la colección de juegos y la velocidad de los demás juegos no cambian respecto a v1.12.
+- README: el ajuste de color GBC LCD solo cambia los sprites en los juegos que cambian los colores del fondo dentro de la imagen (Lucky Luke en GBC, imágenes hi-colour). Es intencionado: convertir los colores de cada línea costaría demasiado tiempo del GBA.
+
 ### Satoru v1.12 (15/12/2026)
 
 Una versión de correcciones: Super Mario Land vuelve a arrancar en cualquier flashcart y su barra de estado se ve limpia en pantalla completa.
@@ -2048,6 +2096,22 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v1.13 (17/12/2026)
+
+Une version de corrections : le héros de Lucky Luke et de Bugs Bunny & Lola Bunny ne se déchire plus le temps d'une image en courant et en sautant.
+
+> [!CAUTION]
+> **Mise à jour depuis v1.1 ou antérieure :** sauvegardez d'abord votre fichier de sauvegarde GBA (.sav) et lisez les notes de v1.11 ci-dessous (nouvelle clé de sauvegarde, Satoru-Multi-Patcher 1.4 ou plus récent pour les sauvegardes).
+
+**Corrigé**
+- Lucky Luke (GB et GBC) : en courant et en sautant, le héros apparaissait de temps en temps déchiré pendant une seule image, avec des morceaux de deux poses. Vu sur un GBA SP avec v1.12. Le jeu écrit les nouvelles tuiles du héros tard dans l'image et copie les positions des sprites un peu après, à une ligne qui change selon la scène. Satoru retenait déjà les tuiles pour l'une de ces lignes ; il le fait maintenant pour toutes. Dans un test de course et de saut de 2400 images, le jeu GB est passé de 18 images déchirées à 0 et le jeu GBC de 3 à 0. Confirmé sur le matériel.
+- Bugs Bunny & Lola Bunny : Operation Carrot Patch / Carrot Crazy (GBC) : le même défaut, haut et bas du corps issus de poses différentes, a disparu. Le jeu utilise le même moteur et reçoit le même traitement.
+- Les Schtroumpfs : Smurfs' Nightmare (GB et GBC) utilise aussi ce moteur et reçoit le même traitement par précaution ; aucun défaut n'y avait été vu auparavant.
+
+**Remarques**
+- Ces trois jeux demandent environ 0,4 % de temps GBA en plus en image normale ; le plein écran est inchangé. ROM de test, image de la collection de jeux et vitesse de tous les autres jeux inchangées par rapport à v1.12.
+- README : le réglage de couleurs GBC LCD ne modifie que les sprites dans les jeux qui changent les couleurs du fond à l'intérieur de l'image (Lucky Luke sur GBC, images hi-colour). C'est voulu : convertir les couleurs de chaque ligne coûterait trop de temps GBA.
+
 ### Satoru v1.12 (15/12/2026)
 
 Une version de corrections : Super Mario Land démarre de nouveau sur tous les linkers, et sa barre d'état est propre en plein écran.
@@ -2727,6 +2791,22 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 ## Italiano
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+
+### Satoru v1.13 (17/12/2026)
+
+Una versione di correzioni: il protagonista di Lucky Luke e di Bugs Bunny & Lola Bunny non si spezza più per un'immagine mentre corre e salta.
+
+> [!CAUTION]
+> **Aggiornamento da v1.1 o precedente:** fai prima una copia del salvataggio del GBA (.sav) e leggi le note di v1.11 qui sotto (nuova chiave dei salvataggi, Satoru-Multi-Patcher 1.4 o successivo per i salvataggi).
+
+**Corretto**
+- Lucky Luke (GB e GBC): correndo e saltando, il protagonista appariva ogni tanto spezzato per una sola immagine, con parti di due pose. Visto su un GBA SP con v1.12. Il gioco scrive i nuovi tile del protagonista tardi nell'immagine e copia le posizioni degli sprite poco dopo, a una riga che cambia con la scena. Satoru tratteneva già i tile per una di queste righe; ora lo fa per tutte. In una prova di corsa e salto di 2400 immagini, il gioco per GB è passato da 18 immagini spezzate a 0 e quello per GBC da 3 a 0. Confermato sull'hardware.
+- Bugs Bunny & Lola Bunny: Operation Carrot Patch / Carrot Crazy (GBC): lo stesso difetto, parte superiore e inferiore del corpo da pose diverse, è sparito. Il gioco usa lo stesso motore e riceve lo stesso trattamento.
+- I Puffi: Smurfs' Nightmare (GB e GBC) usa anch'esso quel motore e riceve lo stesso trattamento per precauzione; prima non vi era stato visto alcun difetto.
+
+**Note**
+- Questi tre giochi richiedono circa lo 0,4 % di tempo GBA in più nell'immagine normale; lo schermo intero è invariato. ROM di test, immagine della collezione di giochi e velocità di tutti gli altri giochi invariate rispetto a v1.12.
+- README: l'impostazione dei colori GBC LCD cambia solo gli sprite nei giochi che cambiano i colori dello sfondo all'interno dell'immagine (Lucky Luke su GBC, immagini hi-colour). È voluto: convertire i colori di ogni riga costerebbe troppo tempo GBA.
 
 ### Satoru v1.12 (15/12/2026)
 
