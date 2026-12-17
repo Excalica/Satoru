@@ -923,6 +923,8 @@ hack_table:
 	.word hack_chongwu		@chong wu xiao jing ling (unl)
 	.word hack_nodelay		@shengui diguo zhi emo cheng (unl)
 	.word hack_oaml0		@lucky luke (gb, gbc e/u)
+	.word hack_oaml0		@smurfs' nightmare (gb, gbc e/u)
+	.word hack_oaml0_cgb		@bugs bunny & lola bunny - operation carrot patch / carrot crazy (gbc)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -977,6 +979,8 @@ hack_game_names:
 	.asciz "DIGIMON"		@Chong Wu Xiao Jing Ling: its mapper check at the start (hack_chongwu)
 	.asciz "EMO  -by WS    "	@Shengui Diguo Zhi Emo Cheng: sums bank 0, so no delay loop patch (hack_nodelay)
 	.asciz "LUCKY LUKE"		@hero's tiles at lines 127-140, its OAM at line 0 of the next frame (hack_oaml0)
+	.asciz "THE SMURFS 3"		@the same engine: hero's tiles at lines 120-143 (GBC: HBlank DMA from line 126), OAM at line 0
+	.asciz "BUGS BUNNY"		@the same engine (GBC only: Crazy Castle (U) for the GB has this title too)
 	.byte 0
 	.align 2
 	
@@ -1863,6 +1867,13 @@ hack_oaml0:	@Lucky Luke: the tiles written in a frame wait for the sprite DMA at
 	ldr r1,=oaml0_on
 	mov r0,#1
 	strb r0,[r1]
+	b hack_done
+
+hack_oaml0_cgb:	@hack_oaml0 for a GBC game only (CGB flag at $0143)
+	ldr_ r1,memmap_tbl+0
+	ldrb r0,[r1,#0x143]
+	tst r0,#0x80
+	bne hack_oaml0
 	b hack_done
 
 hack_halt_flag:	@only the HALT flag counts as halted in checkIRQDelayed (Star Wars Episode I)
