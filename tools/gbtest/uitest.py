@@ -54,7 +54,7 @@ class UI:
 
     def menu_open(self):
         self.h.cmd("keys %x" % L); self.h.frames(4)
-        self.h.cmd("keys %x" % (L | SELECT)); self.h.frames(6)
+        self.h.cmd("keys %x" % (L | 0x100 | SELECT)); self.h.frames(6)   # L+R (L+Select if chosen, and in older builds)
         self.h.cmd("keys 0"); self.h.frames(90)
 
     def menu_close(self): self.tap(B, 150)

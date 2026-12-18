@@ -39,6 +39,7 @@ from harness import Harness, Satoru, symbols
 import satorusave
 
 KEY_A, KEY_B, KEY_SELECT, KEY_START, KEY_R, KEY_L = 0x001, 0x002, 0x004, 0x008, 0x100, 0x200
+KEY_MENU = KEY_L | KEY_R | KEY_SELECT     # with L held first: opens the menu (L+R; L+Select if chosen, and in older builds)
 
 
 def build_rom(path, logo_source, kind, title=b"SAVETEST"):
@@ -158,11 +159,11 @@ class Session:
         return d
 
     def menu(self):
-        """Open Satoru's menu (hold L, then Select) and close it again (B)."""
+        """Open Satoru's menu (hold L, then R and Select with it) and close it again (B)."""
         self.h.frames(60)
         self.h.cmd("keys %x" % KEY_L)
         self.h.frames(4)
-        self.press(KEY_L | KEY_SELECT, hold=6, after=90)
+        self.press(KEY_MENU, hold=6, after=90)
         self.press(KEY_B, hold=6, after=90)
 
     def quick_keys_on(self):
@@ -262,7 +263,7 @@ def run_delete_menu(emu, elf, logo, out):
             for at in range(0xA100, 0xA300, 0x100):      # the harness takes 449 bytes per write
                 h.write((bank + at) & 0xFFFFFFFF, bytes(random.randrange(256) for _ in range(256)))
             h.cmd("keys %x" % KEY_L); h.frames(4)      # Satoru's menu: the delete menu comes up
-            h.cmd("keys %x" % (KEY_L | KEY_SELECT)); h.frames(6); h.cmd("keys 0"); h.frames(200)
+            h.cmd("keys %x" % KEY_MENU); h.frames(6); h.cmd("keys 0"); h.frames(200)
             shown = lines()
             tap(KEY_SELECT)                            # on '*': the game's own entry stays
         tap(KEY_B, 200)                                # the save is tried again
@@ -415,7 +416,7 @@ def run_menu_names(emu, elf, logo, out):
         for k, w in [(0x080, 20)] * game + [(KEY_A, 400)]:          # the game from the list
             h.cmd("keys %x" % k); h.frames(4); h.cmd("keys 0"); h.frames(w)
         h.cmd("keys %x" % KEY_L); h.frames(4)                      # menu, Load (the second tile)
-        h.cmd("keys %x" % (KEY_L | KEY_SELECT)); h.frames(6); h.cmd("keys 0"); h.frames(90)
+        h.cmd("keys %x" % KEY_MENU); h.frames(6); h.cmd("keys 0"); h.frames(90)
         for k, w in ((0x010, 14), (KEY_A, 90)):
             h.cmd("keys %x" % k); h.frames(4); h.cmd("keys 0"); h.frames(w)
         # the menu's first two entries (a space in this menu's text reads as the cell of '&')
