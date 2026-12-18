@@ -200,6 +200,12 @@ RECENT_TILENUM_SIZE = 128
  perline_state = Next - PERLINE_STATE_SIZE
  Next = perline_state
 
+@OBJ palettes changed during the lines (lcd.s opl_state). Save code may run over it: only display
+@data, cleared by bgp_reset
+ OPL_STATE_SIZE = 232
+ OPL_STATE = Next - OPL_STATE_SIZE
+ Next = OPL_STATE
+
 @GBC colour correction (lcd.s copy_gbc_palette): the CGB palettes last converted. Save code may
 @run over it: cleanup_ewram marks it stale (colorcorrect = 1)
  COLOR_CACHE = Next - 128

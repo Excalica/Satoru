@@ -616,7 +616,18 @@ PaletteTxAll:@		also called from UI.c
 	bx lr
 
 copy_gbc_palette:	@once a GB frame: the CGB palettes transfer_palette_ shows (r0-r2 changed)
-	ldr r1,=colorcorrect
+	ldr pc,=copy_gbc_palette_t
+
+	.pushsection .text
+copy_gbc_palette_t:
+	ldr r1,=opl_state		@OBJ palettes changed in the lines, or second sets on screen
+	ldr r0,[r1]
+	bics r0,r0,#0xFF000000
+	beq 0f
+	str lr,[sp,#-4]!
+	bl_long opl_frame_end
+	ldr lr,[sp],#4
+0:	ldr r1,=colorcorrect
 	ldrb r1,[r1]
 	ldrb_ r0,gbcmode
 	cmp r0,#0
@@ -626,8 +637,7 @@ copy_gbc_palette:	@once a GB frame: the CGB palettes transfer_palette_ shows (r0
 	mov r2,#128
 	beq_long memcpy32
 	b_long copy_gbc_palette_cc
-
-	.pushsection .text
+	.ltorg
 	.macro cc_colour c, t1, t2, t3, t4	@in: \c = CGB colour; out: \c = as the GBC's LCD shows it
 	and \t1,\c,#0x1F		@r
 	mov \t2,\c,lsr#5
@@ -3420,7 +3430,14 @@ OAMfinish:@		transfer OAM from GB to GBA
 	mvneq r7,#0
 	mvnne r7,#1
 	obj_front r0
-	ldr pc,=dm_conv
+	ldr r0,=opl_state
+	ldrb r0,[r0,#OPL_SHOW]
+	cmp r0,#0
+	ldreq pc,=dm_conv
+	str lr,[sp,#-4]!
+	bl_long dm_conv
+	ldr lr,[sp],#4
+	ldr pc,=opl_sprites		@OBJ palettes with two sets (FF6B_W)
 	.ltorg
 	.popsection
 dm_conv:	@display_sprites, ob_show, ob_split_conv: addy = GB OAM entries, r9 = their end, r2 = GBA OAM, r5-r7 as there
@@ -6196,8 +6213,10 @@ FF47_W_:
 
 bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM where this
 	@state lives: per-line palettes off. r0-r2=?
-	mov r0,#0			@no run of palette writes known (_02h)
-	adrl_ r1,pr_from
+	mov r0,#0
+	ldr r1,=opl_state		@no OBJ palette with two sets
+	str r0,[r1]
+	adrl_ r1,pr_from		@no run of palette writes known (_02h)
 	mov r2,#8
 0:	str r0,[r1],#4
 	subs r2,r2,#1
@@ -7103,6 +7122,16 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	bl_long dm_conv
 	b 6f
 5:	bl_long ob_split_conv
+6:	ldr r0,=opl_state		@OBJ palettes with a second set (FF6B_W)
+	ldrb r0,[r0,#OPL_SHOW]
+	cmp r0,#0
+	beq 6f
+	ldr r9,=oband_state
+	add r9,r9,#OB_SENT
+	mov r2,#AGB_OAM
+	add r2,r2,#40*8
+	mov r3,r8
+	bl_long opl_sprites_n
 6:	ldr r9,=oband_state
 3:	ldrb r1,[r9,#OB_SHOWN]		@hide the rest shown last time
 	strb r8,[r9,#OB_SHOWN]
@@ -7288,6 +7317,23 @@ objl_off:
  OB_SENT	= OB_ENT + OB_MAX*4	@the frame on screen
  OB_SIZE	= OB_SENT + OB_MAX*4
  oband_state = objl_state + OL_SIZE
+@OBJ palettes changed during the lines (opl_write): GBC, a palette at a time. A round goes from
+@one copy_gbc_palette (line 75) to the next
+ OPL_MID	= 0		@palettes changed in the lines in this round (a bit each)
+ OPL_CLOSED	= 1		@those changed a second time: OPL_LOW holds what the first change left
+ OPL_SHOW	= 2		@palettes with a second set of colours on screen
+ OPL_LINE	= 8		@line of the first change, per palette
+ OPL_LINE2	= 16		@line of the second
+ OPL_SLINE	= 24		@both for the palettes on screen
+ OPL_SLINE2	= 32
+ OPL_TOP	= 40		@8 x 8 bytes: the palettes before their first change
+ OPL_LOW	= 104		@and after it (OPL_CLOSED)
+ OPL_GBA	= 168		@the second sets as GBA colours, for OBJ palettes 8-15
+ OPL_SIZE	= 232
+ opl_state = OPL_STATE		@its own EWRAM block (equates.h), cleared by bgp_reset
+	.if OPL_SIZE > OPL_STATE_SIZE
+	.error "opl_state does not fit OPL_STATE_SIZE"
+	.endif
 	.if BGP_SIZE + CP_SIZE + OL_SIZE + OB_SIZE > PERLINE_STATE_SIZE
 	.error "per-line palette and sprite state does not fit PERLINE_STATE_SIZE"
 	.endif
@@ -8384,7 +8430,14 @@ FF6B_W:	@OCPD - OBJ Color Palette Data
 	ldrb_ r1,OCPS_index
 	and r2,r1,#0x3F
 	ldr addy,=gbc_palette+64
+	ldrb r1,[addy,r2]
+	cmp r1,r0
+	ldrneb_ r1,scanline
+	cmpne r1,#144
+	ldrcc pc,=opl_write		@a colour changes during the lines (ROM; comes back)
+FF6B_W_back:
 	strb r0,[addy,r2]
+	ldrb_ r1,OCPS_index
 	tst r1,#0x80
 	addne r1,r1,#1
     @ Minucce's tweaks
@@ -8393,6 +8446,188 @@ FF6B_W:	@OCPD - OBJ Color Palette Data
     
 	strneb_ r1,OCPS_index
 	bx lr
+	.pushsection .text
+opl_write:	@FF6B_W: an OBJ palette byte changes at lines 0-143. in: r0 = value, r2 = index, addy =
+	@gbc_palette+64 (all kept), r1 = ?. Halloween Racer gives OBJ palette 0 other colours at line 53
+	@(the racers) and its first ones back at line 140 (the lap and place numbers at the top): with
+	@one set a frame, the one of line 75, the numbers had the racers' grey. The palette before its
+	@first change in a round is kept (OPL_TOP), and what that change left when the palette changes
+	@again two lines or more away (OPL_LOW). If it then has its first colours again, opl_frame_end
+	@makes those in between the palette's second set, GBA OBJ palette 8 + n, which opl_sprites
+	@gives the sprites between the two lines
+	tst cycles,#CYC_LCD_ENABLED
+	ldrneb_ r1,gbcmode
+	cmpne r1,#0
+	ldreq pc,=FF6B_W_back
+	stmfd sp!,{r3-r7}
+	ldrb_ r1,scanline
+	ldr_ r3,scanline_oam_position
+	cmp cycles,r3
+	addmi r1,r1,#1			@(in HBlank: for the next line)
+	sub r3,r1,#1
+	cmp r3,#143
+	bhs 9f
+	ldr r3,=opl_state
+	mov r4,r2,lsr#3
+	mov r5,#1
+	mov r5,r5,lsl r4
+	ldrb r6,[r3,#OPL_MID]
+	tst r6,r5
+	bne 1f
+	orr r6,r6,r5
+	strb r6,[r3,#OPL_MID]
+	add r6,r3,#OPL_LINE
+	strb r1,[r6,r4]
+	add r6,r3,#OPL_TOP
+	b 2f
+1:	ldrb r6,[r3,#OPL_CLOSED]
+	tst r6,r5
+	bne 9f
+	add r7,r3,#OPL_LINE
+	ldrb r7,[r7,r4]
+	sub r7,r1,r7
+	and r7,r7,#0xFF
+	cmp r7,#2
+	blo 9f
+	orr r6,r6,r5
+	strb r6,[r3,#OPL_CLOSED]
+	add r6,r3,#OPL_LINE2
+	strb r1,[r6,r4]
+	add r6,r3,#OPL_LOW
+2:	add r6,r6,r4,lsl#3
+	add r7,addy,r4,lsl#3
+	ldmia r7,{r1,r5}
+	stmia r6,{r1,r5}
+9:	ldmfd sp!,{r3-r7}
+	ldr pc,=FF6B_W_back
+
+opl_frame_end:	@copy_gbc_palette, a palette having changed in this round's lines or second sets being
+	@on screen. r0-r2 = ?
+	stmfd sp!,{r3-r9,r12,lr}
+	ldr r12,=opl_state
+	ldrb r8,[r12,#OPL_MID]
+	ldrb r9,[r12,#OPL_CLOSED]
+	and r8,r8,r9			@changed twice
+	mov r4,#0
+0:	mov r0,#1
+	mov r0,r0,lsl r4
+	tst r8,r0
+	beq 3f
+	add r5,r12,#OPL_TOP
+	add r5,r5,r4,lsl#3
+	ldmia r5,{r1,r2}
+	ldr r6,=gbc_palette+64
+	add r6,r6,r4,lsl#3
+	ldmia r6,{r6,r7}
+	cmp r1,r6
+	cmpeq r2,r7
+	bicne r8,r8,r0			@and back to its first colours: those are the ones shown
+	bne 3f
+	add r5,r12,#OPL_LOW
+	add r5,r5,r4,lsl#3
+	ldmia r5,{r1,r2}
+	add r5,r12,#OPL_GBA
+	add r5,r5,r4,lsl#3
+	stmia r5,{r1,r2}
+	bl opl_conv
+	add r5,r12,#OPL_LINE
+	ldrb r0,[r5,r4]
+	add r5,r12,#OPL_SLINE
+	strb r0,[r5,r4]
+	add r5,r12,#OPL_LINE2
+	ldrb r0,[r5,r4]
+	add r5,r12,#OPL_SLINE2
+	strb r0,[r5,r4]
+3:	add r4,r4,#1
+	cmp r4,#8
+	blt 0b
+	mov r0,#0
+	strb r0,[r12,#OPL_MID]
+	strb r0,[r12,#OPL_CLOSED]
+	strb r8,[r12,#OPL_SHOW]
+	ldmfd sp!,{r3-r9,r12,pc}
+opl_conv:	@r5 = 4 GBC colours (kept) -> as transfer_palette_ shows them: the GBC's LCD, gamma. r0-r2,r6,r7 = ?
+	stmfd sp!,{r3,r4,r8,r9,lr}
+	ldr r0,=colorcorrect
+	ldrb r0,[r0]
+	cmp r0,#0
+	beq 2f
+	mov r8,#4
+	mov r4,r5
+1:	ldrh r0,[r4]
+	cc_colour r0, r1, r2, r3, r6
+	strh r0,[r4],#2
+	subs r8,r8,#1
+	bne 1b
+2:	ldrb_ r1,_gammavalue
+	movs r1,r1
+	beq 4f
+	mov r4,r5
+	mov r9,r5
+	mov r8,#4
+3:	bl_long gamma_convert_one	@[r5]+ -> [r4]+, gamma in r1
+	subs r8,r8,#1
+	bne 3b
+	mov r5,r9
+4:	ldmfd sp!,{r3,r4,r8,r9,pc}
+
+opl_sprites:	@OAMfinish, behind dm_conv, OPL_SHOW not 0: the sprites between a palette's two lines
+	@(from the first on to the second, around the frame's end if the first is the lower one) get
+	@its second set (GBA OBJ palette 8 + n: bit 15 of attribute 2), by the middle line of each;
+	@the sets go to the GBA's palettes. r0-r3,r5-r7,r9,addy = ?
+	ldr_ r9,gb_oam_buffer_screen
+	mov r2,#AGB_OAM
+	mov r3,#40
+opl_sprites_n:	@ob_show: r9 = GB OAM entries, r2 = their GBA ones, r3 = how many (not 0)
+	str lr,[sp,#-4]!
+	ldr r12,=opl_state
+	ldrb r5,[r12,#OPL_SHOW]
+	ldrb_ r0,lcdctrl0frame
+	tst r0,#4
+	moveq r7,#12			@Y - 16 + half the height
+	movne r7,#8
+1:	ldr r0,[r9],#4
+	mov r1,r0,lsr#24
+	and r1,r1,#7
+	mov lr,#1
+	mov lr,lr,lsl r1
+	tst r5,lr
+	beq 2f
+	and r0,r0,#0xFF
+	sub r0,r0,r7
+	add r1,r12,r1
+	ldrb lr,[r1,#OPL_SLINE2]
+	ldrb r1,[r1,#OPL_SLINE]
+	cmp r1,lr
+	bgt 4f
+	cmp r0,r1			@first line above the second: from the one to the other
+	blt 2f
+	cmp r0,lr
+	bge 2f
+	b 5f
+4:	cmp r0,r1			@below it: not from the second to the first
+	bge 5f
+	cmp r0,lr
+	bge 2f
+5:	ldrh r0,[r2,#4]
+	orr r0,r0,#0x8000
+	strh r0,[r2,#4]
+2:	add r2,r2,#8
+	subs r3,r3,#1
+	bne 1b
+	ldr r2,=PALETTE_BASE+0x200+8*32
+	add r3,r12,#OPL_GBA
+	mov r6,#8
+3:	movs r5,r5,lsr#1
+	ldmcsia r3,{r0,r1}
+	stmcsia r2,{r0,r1}
+	add r3,r3,#8
+	add r2,r2,#32
+	subs r6,r6,#1
+	bne 3b
+	ldr pc,[sp],#4
+	.ltorg
+	.popsection
 @FF6B_W	;OCPD - OBJ Color Palette Data
 @	ldrb r1,OCPS_index
 @	and r2,r1,#0x3F
