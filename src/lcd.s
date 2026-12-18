@@ -3004,7 +3004,7 @@ FF46_W_wait_done:
 	bne_long ob_dma			@during the lines: sprite bands, or uploaded early
 	ldr r2,=oaml0_on		@in VBlank or at line 0 with oaml0_hold on (Lucky Luke): note it
 	ldrb r12,[r2]
-	cmp r12,#0
+	tst r12,#1
 	beq 4f
 	tst cycles,#CYC_LCD_ENABLED
 	beq 4f
@@ -3062,7 +3062,7 @@ mode3_count:	.word 0		@sprites of the band mode3_sprites is set for (0 after upd
 mode3_bands:	.skip 20	@sprites on each 8-line band (lines 0-143: 18), at the last OAM DMA
 mode3_banded:	.byte 0		@1: the bands differ, mode3_band_hook follows them line by line
 mode3_band_on:	.byte 0		@1: count the bands at each OAM DMA (set per game in gamespecific.s)
-oaml0_on:	.byte 0		@1: oaml0_hold (set per game in gamespecific.s); the next byte: frames
+oaml0_on:	.byte 0		@bit 0: oaml0_hold, bit 1: objoff_snap (set per game in gamespecific.s); the next byte: frames
 	.byte 0			@left since a sprite DMA at line 0, bit 7 = tiles held
 	.align 2
 mode3_band_hook:	@from the line handlers (timeout.s mode3_hook_a/b, Pocket Love 2), r1 = the line (kept):
@@ -3089,7 +3089,7 @@ oaml0_hold:	@newframe_vblank at line 144 (normal screen), r0 = vblank_happened (
 	@reenable_vblank. On for the game in gamespecific.s (oaml0_on).
 	ldr r2,=oaml0_on
 	ldrb r1,[r2]
-	cmp r1,#0
+	tst r1,#1
 	beq 8f
 	ldrb r1,[r2,#1]
 	tst r1,#0x3F			@(on:) the ones let go at the last line 144 still wait, no
@@ -3134,7 +3134,7 @@ oaml0_vbl:	@vbl_display (normal screen), after consume_recent_tiles: while oaml0
 	@tiles go to the recent tiles, held until the next line 144 (when none are held or waiting).
 	ldr r2,=oaml0_on
 	ldrb r1,[r2]
-	cmp r1,#0
+	tst r1,#1
 	bxeq lr
 	ldrb r1,[r2,#1]
 	tst r1,#0x3F			@(frames left)
@@ -4238,6 +4238,39 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	ldmfd sp!,{r1}
 	ldr pc,=FF40_W_onoff_done
 FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
+	tst r2,#0x02		@sprites switched off during the lines, objoff_snap on (The Smurfs 2): the
+	beq 4f			@game hides the sprites at line 128 and writes the hero's tiles from there
+	tst r0,#0x02		@to line 144, every 8th frame on to line 150, after the vblank that takes the
+	bne 4f			@dirty tiles: the hero had half his new tiles for a frame. The tiles as they
+				@are at the switch (the batch before, complete) go to the recent tiles and
+	stmfd sp!,{r0-r3,r12,lr}	@to the screen at the vblank (consume_buffer 2, as upload_sprites_early);
+	ldr r3,=oaml0_on	@what is written from here on waits for the next switch
+	ldrb r3,[r3]
+	tst r3,#2
+	beq 5f
+	tst r0,#0x80
+	beq 5f
+	ldrb_ r3,scanline
+	sub r3,r3,#1
+	cmp r3,#143
+	bhs 5f
+	ldrb_ r3,consume_buffer
+	cmp r3,#0
+	bne 5f
+	ldrb_ r3,dmamode
+	cmp r3,#2
+	beq 5f
+	ldr_ r3,scanlinehook		@(not in full screen, which reads the tiles' dirty bits itself)
+	ldr r12,=full_line_hook
+	cmp r3,r12
+	ldrne r12,=fs_idle_hook
+	cmpne r3,r12
+	beq 5f
+	bl_long store_recent_tiles
+	mov r0,#2
+	strb_ r0,consume_buffer
+5:	ldmfd sp!,{r0-r3,r12,lr}
+4:
 	tst r2,#0x04		@sprite size switched while lines are drawn: Donkey Kong 2001's map has 8x8
 	beq 3f			@sprites down to line 20 (the place's name) and 8x16 below. The GBA's
 	tst r2,#0x80		@sprites get their size once a frame, from the LCDC of the frame's end:
@@ -4297,6 +4330,7 @@ FF40W_entry:
 	orrne cycles,#CYC_LCD_ENABLED
 	biceq cycles,#CYC_LCD_ENABLED
 	eor r2,r1,r0
+ff40_mask:		@(hack_objsnap makes it #0xDE: sprites switched too)
 	tst r2,#0xDC		@LCD turned on or off, BG/window map, tile data or sprite size switched? (ROM)
 	ldrne pc,=FF40_W_rare
 FF40_W_onoff_done:
