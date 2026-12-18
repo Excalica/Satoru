@@ -202,7 +202,7 @@ RECENT_TILENUM_SIZE = 128
 
 @OBJ palettes changed during the lines (lcd.s opl_state). Save code may run over it: only display
 @data, cleared by bgp_reset
- OPL_STATE_SIZE = 232
+ OPL_STATE_SIZE = 2308
  OPL_STATE = Next - OPL_STATE_SIZE
  Next = OPL_STATE
 

@@ -620,9 +620,11 @@ copy_gbc_palette:	@once a GB frame: the CGB palettes transfer_palette_ shows (r0
 
 	.pushsection .text
 copy_gbc_palette_t:
-	ldr r1,=opl_state		@OBJ palettes changed in the lines, or second sets on screen
+	ldr r1,=opl_state		@OBJ palettes selected in the lines, or rows on screen
 	ldr r0,[r1]
-	cmp r0,#0
+	bic r0,r0,#0xFF000000
+	ldrb r2,[r1,#OPL_OFF]
+	orrs r0,r0,r2
 	beq 0f
 	str lr,[sp,#-4]!
 	bl_long opl_frame_end
@@ -3431,7 +3433,7 @@ OAMfinish:@		transfer OAM from GB to GBA
 	mvnne r7,#1
 	obj_front r0
 	ldr r0,=opl_state
-	ldrb r0,[r0,#OPL_SHOW]
+	ldrb r0,[r0,#OPL_MASK]
 	cmp r0,#0
 	ldreq pc,=dm_conv
 	str lr,[sp,#-4]!
@@ -6214,11 +6216,12 @@ FF47_W_:
 bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM where this
 	@state lives: per-line palettes off. r0-r2=?
 	mov r0,#0
-	ldr r1,=opl_state		@no OBJ palette with two sets
+	ldr r1,=opl_state		@no OBJ palette with other sets, FF6A_W as it is
 	str r0,[r1]
-	ldr r1,=opl_vec
-	ldr r2,=opl_write
-	str r2,[r1]
+	str r0,[r1,#OPL_OFF]
+	ldr r1,=io_write_tbl
+	ldr r2,=FF6A_W
+	str r2,[r1,#0x6A*4]
 	adrl_ r1,pr_from		@no run of palette writes known (_02h)
 	mov r2,#8
 0:	str r0,[r1],#4
@@ -7126,7 +7129,7 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	b 6f
 5:	bl_long ob_split_conv
 6:	ldr r0,=opl_state		@OBJ palettes with a second set (FF6B_W)
-	ldrb r0,[r0,#OPL_SHOW]
+	ldrb r0,[r0,#OPL_MASK]
 	cmp r0,#0
 	beq 6f
 	ldr r9,=oband_state
@@ -7134,6 +7137,7 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	mov r2,#AGB_OAM
 	add r2,r2,#40*8
 	mov r3,r8
+	mov r1,#4
 	bl_long opl_sprites_n
 6:	ldr r9,=oband_state
 3:	ldrb r1,[r9,#OB_SHOWN]		@hide the rest shown last time
@@ -7320,22 +7324,32 @@ objl_off:
  OB_SENT	= OB_ENT + OB_MAX*4	@the frame on screen
  OB_SIZE	= OB_SENT + OB_MAX*4
  oband_state = objl_state + OL_SIZE
-@OBJ palettes changed during the lines (opl_write): GBC, a palette at a time. A round goes from
-@one copy_gbc_palette (line 75) to the next
- OPL_MID	= 0		@palettes changed in the lines in this round (a bit each)
- OPL_CLOSED	= 1		@those changed a second time: OPL_LOW holds what the first change left
- OPL_SHOW	= 2		@palettes with a second set of colours on screen
- OPL_CNT	= 3		@changes seen in this round; from OPL_MAX on FF6B_W leaves opl_write out
- OPL_MAX	= 16		@(opl_vec) for the rest of the round: Le Mans changes colours on every
-				@other line, 100 a frame, each some 480 cycles through here
- OPL_LINE	= 8		@line of the first change, per palette
- OPL_LINE2	= 16		@line of the second
- OPL_SLINE	= 24		@both for the palettes on screen
- OPL_SLINE2	= 32
- OPL_TOP	= 40		@8 x 8 bytes: the palettes before their first change
- OPL_LOW	= 104		@and after it (OPL_CLOSED)
- OPL_GBA	= 168		@the second sets as GBA colours, for OBJ palettes 8-15
- OPL_SIZE	= 232
+@OBJ palettes changed during the lines (opl_ocps): GBC. A round goes from one copy_gbc_palette
+@(line 75) to the next; a line's key counts from there (line 75: 0, line 74: 153)
+ OPL_N		= 0		@entries of this round
+ OPL_SN		= 1		@not 0: the rows are valid, sprites get their palettes from them
+ OPL_MASK	= 2		@the palettes that have a row
+ OPL_NEXT	= 3		@GBA OBJ palettes 8 on in use; bit 7: opl_sprites gives them anew (new
+				@rows, and every 64th frame: sets no sprite has any more make room)
+ OPL_SUM	= 4		@checksum of the entries the rows were made from
+ OPL_RSUM	= 8		@and of this round's
+ OPL_CF		= 12		@the GB frames the two lists of OPL_CACHE are of
+ OPL_MAXN	= 48
+ OPL_KEY	= 20		@per entry: the key of the line OCPS was written at,
+ OPL_P		= OPL_KEY + OPL_MAXN	@the palette it selects,
+ OPL_COL	= OPL_P + OPL_MAXN	@and that palette's colours before (8 bytes)
+ OPL_SCOL	= OPL_COL + OPL_MAXN*8	@the colours of the entries the rows were made from
+ OPL_SLOT	= OPL_SCOL + OPL_MAXN*8	@per entry + 1: its GBA OBJ palette, 0 none yet (52 bytes)
+ OPL_SLOTID	= OPL_SLOT + 52		@per GBA OBJ palette 8 on: its entry + 1
+ OPL_GBA	= OPL_SLOTID + 8	@and its colours,
+ OPL_VRAW	= OPL_GBA + 64		@and those as the game wrote them
+ OPL_CACHE	= OPL_VRAW + 64		@per sprite (40 of the OAM, 40 of the bands): its GBA palette, or 0
+ OPL_ROWS	= OPL_CACHE + 80	@8 x 144: per palette and line, 0 (the current colours) or entry + 1
+ OPL_OFF	= OPL_ROWS + 8*144	@not 0: FF6A_W leaves opl_ocps out for this many more frames
+ OPL_QUIET	= OPL_OFF + 1		@rounds in a row whose entries all had the current colours: from
+				@the 4th on 64 frames off (Croc 2 and Mega Man Xtreme write OCPS in
+				@the lines and change nothing: 3 to 5 % for nothing)
+ OPL_SIZE	= OPL_OFF + 4
  opl_state = OPL_STATE		@its own EWRAM block (equates.h), cleared by bgp_reset
 	.if OPL_SIZE > OPL_STATE_SIZE
 	.error "opl_state does not fit OPL_STATE_SIZE"
@@ -8436,14 +8450,7 @@ FF6B_W:	@OCPD - OBJ Color Palette Data
 	ldrb_ r1,OCPS_index
 	and r2,r1,#0x3F
 	ldr addy,=gbc_palette+64
-	ldrb r1,[addy,r2]
-	cmp r1,r0
-	ldrneb_ r1,scanline
-	cmpne r1,#144
-	ldrcc pc,opl_vec		@a colour changes during the lines (ROM; comes back)
-FF6B_W_back:
 	strb r0,[addy,r2]
-	ldrb_ r1,OCPS_index
 	tst r1,#0x80
 	addne r1,r1,#1
     @ Minucce's tweaks
@@ -8452,118 +8459,272 @@ FF6B_W_back:
     
 	strneb_ r1,OCPS_index
 	bx lr
-opl_vec:	.word opl_write		@or FF6B_W_back (OPL_MAX)
 	.pushsection .text
-opl_write:	@FF6B_W: an OBJ palette byte changes at lines 0-143. in: r0 = value, r2 = index, addy =
-	@gbc_palette+64 (all kept), r1 = ?. Halloween Racer gives OBJ palette 0 other colours at line 53
-	@(the racers) and its first ones back at line 140 (the lap and place numbers at the top): with
-	@one set a frame, the one of line 75, the numbers had the racers' grey. The palette before its
-	@first change in a round is kept (OPL_TOP), and what that change left when the palette changes
-	@again two lines or more away (OPL_LOW). If it then has its first colours again, opl_frame_end
-	@makes those in between the palette's second set, GBA OBJ palette 8 + n, which opl_sprites
-	@gives the sprites between the two lines
+opl_ocps:	@FF6A_W at lines 0-143: r0 = OCPS (kept), r1,r2,addy = ?. Games give an OBJ palette other
+	@colours during the lines: Halloween Racer at line 53 (the racers) and back at line 140 (the
+	@numbers, pumpkins and the skull at the top); Test Drive Le Mans on every other line of its
+	@instruments; Suzuki Alstare for each row of its start lights. With one set a frame, the one
+	@of line 75, those sprites had the wrong colours. Each OCPS write in the lines makes an entry:
+	@the line, the palette selected and its colours before the game writes new ones. At line 75
+	@opl_frame_end makes a row per palette that says for each line which entry's colours it has
+	@(or the current ones); opl_sprites gives each sprite the colours of its middle line, in a GBA
+	@OBJ palette from 8 on (eight at a time)
 	tst cycles,#CYC_LCD_ENABLED
 	ldrneb_ r1,gbcmode
 	cmpne r1,#0
-	ldreq pc,=FF6B_W_back
-	stmfd sp!,{r3-r7}
+	beq 9f
 	ldrb_ r1,scanline
-	ldr_ r3,scanline_oam_position
-	cmp cycles,r3
+	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
 	addmi r1,r1,#1			@(in HBlank: for the next line)
-	sub r3,r1,#1
-	cmp r3,#143
+	cmp r1,#144
 	bhs 9f
-	ldr r3,=opl_state
-	ldrb r6,[r3,#OPL_CNT]
-	add r6,r6,#1
-	strb r6,[r3,#OPL_CNT]
-	cmp r6,#OPL_MAX
-	ldrhs r6,=FF6B_W_back
-	ldrhs r7,=opl_vec
-	strhs r6,[r7]
-	mov r4,r2,lsr#3
-	mov r5,#1
-	mov r5,r5,lsl r4
-	ldrb r6,[r3,#OPL_MID]
-	tst r6,r5
+	cmp r1,#75
+	subhs r1,r1,#75
+	addlo r1,r1,#79			@key
+	ldr r12,=opl_state
+	ldrb r2,[r12,#OPL_N]
+	cmp r2,#OPL_MAXN
+	bhs 9f
+	stmfd sp!,{r3,r4}
+	and r3,r0,#0x38
+	mov r3,r3,lsr#3
+	cmp r2,#0			@the same palette on the same line again: one entry
+	beq 1f
+	add r4,r12,#OPL_KEY-1
+	ldrb r4,[r4,r2]
+	cmp r4,r1
 	bne 1f
-	orr r6,r6,r5
-	strb r6,[r3,#OPL_MID]
-	add r6,r3,#OPL_LINE
-	strb r1,[r6,r4]
-	add r6,r3,#OPL_TOP
-	b 2f
-1:	ldrb r6,[r3,#OPL_CLOSED]
-	tst r6,r5
-	bne 9f
-	add r7,r3,#OPL_LINE
-	ldrb r7,[r7,r4]
-	sub r7,r1,r7
-	and r7,r7,#0xFF
-	cmp r7,#2
-	blo 9f
-	orr r6,r6,r5
-	strb r6,[r3,#OPL_CLOSED]
-	add r6,r3,#OPL_LINE2
-	strb r1,[r6,r4]
-	add r6,r3,#OPL_LOW
-2:	add r6,r6,r4,lsl#3
-	add r7,addy,r4,lsl#3
-	ldmia r7,{r1,r5}
-	stmia r6,{r1,r5}
-9:	ldmfd sp!,{r3-r7}
-	ldr pc,=FF6B_W_back
+	add r4,r12,#OPL_P-1
+	ldrb r4,[r4,r2]
+	cmp r4,r3
+	beq 8f
+1:	add r4,r12,#OPL_KEY
+	strb r1,[r4,r2]
+	add r4,r12,#OPL_P
+	strb r3,[r4,r2]
+	orr r1,r1,r3,lsl#8
+	ldr r4,[r12,#OPL_RSUM]
+	add r4,r4,r1
+	ldr r1,=gbc_palette+64
+	add r1,r1,r3,lsl#3
+	ldmia r1,{r1,r3}
+	eor r4,r4,r1
+	add r4,r4,r3,ror#7
+	mov r4,r4,ror#5
+	str r4,[r12,#OPL_RSUM]
+	add r4,r12,#OPL_COL
+	add r4,r4,r2,lsl#3
+	stmia r4,{r1,r3}
+	add r2,r2,#1
+	strb r2,[r12,#OPL_N]
+8:	ldmfd sp!,{r3,r4}
+9:	strb_ r0,OCPS_index
+	bx lr
 
-opl_frame_end:	@copy_gbc_palette, a palette having changed in this round's lines or second sets being
-	@on screen. r0-r2 = ?
+opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines or rows being on
+	@screen. r0-r2 = ?
 	stmfd sp!,{r3-r9,r12,lr}
 	ldr r12,=opl_state
-	ldr r0,=opl_write
-	ldr r1,=opl_vec
-	str r0,[r1]
-	ldrb r8,[r12,#OPL_MID]
-	ldrb r9,[r12,#OPL_CLOSED]
-	and r8,r8,r9			@changed twice
+	ldrb r0,[r12,#OPL_OFF]
+	cmp r0,#0
+	beq 1f
+	subs r0,r0,#1			@off: back on when the frames are over
+	strb r0,[r12,#OPL_OFF]
+	ldreq r1,=io_write_tbl
+	ldreq r2,=FF6A_W
+	streq r2,[r1,#0x6A*4]
+	ldmfd sp!,{r3-r9,r12,pc}
+1:	ldrb r8,[r12,#OPL_N]
+	ldr r0,[r12,#OPL_RSUM]
+	mov r1,#0
+	str r1,[r12,#OPL_RSUM]
+	strb r1,[r12,#OPL_N]
+	cmp r8,#0
+	streqb r8,[r12,#OPL_SN]		@none: one set again
+	streqb r8,[r12,#OPL_MASK]
+	beq 0f
+	add r0,r0,r8			@the same entries and current colours as the rows were made
+	ldr r5,=gbc_palette+64		@from (a checksum): nothing to do
+	mov r4,#16
+1:	ldr r1,[r5],#4
+	eor r0,r0,r1
+	mov r0,r0,ror#3
+	subs r4,r4,#1
+	bne 1b
+	ldrb r2,[r12,#OPL_SN]
+	cmp r2,#0
+	beq 1f
+	ldr r1,[r12,#OPL_SUM]
+	cmp r0,r1
+	beq 9f
+1:	str r0,[r12,#OPL_SUM]
+	mov r0,#0			@per palette: the key its last entry ended at
+	str r0,[sp,#-4]!
+	str r0,[sp,#-4]!
+	mov r7,#0			@palettes with a row
 	mov r4,#0
-0:	mov r0,#1
-	mov r0,r0,lsl r4
-	tst r8,r0
-	beq 3f
-	add r5,r12,#OPL_TOP
+2:	add r5,r12,#OPL_P
+	ldrb r6,[r5,r4]
+	add r5,r12,#OPL_COL
 	add r5,r5,r4,lsl#3
-	ldmia r5,{r1,r2}
-	ldr r6,=gbc_palette+64
-	add r6,r6,r4,lsl#3
-	ldmia r6,{r6,r7}
-	cmp r1,r6
-	cmpeq r2,r7
-	bicne r8,r8,r0			@and back to its first colours: those are the ones shown
-	bne 3f
-	add r5,r12,#OPL_LOW
-	add r5,r5,r4,lsl#3
-	ldmia r5,{r1,r2}
-	add r5,r12,#OPL_GBA
+	ldmia r5,{r1,r2}		@the colours up to this entry's line
+	add r5,r12,#OPL_SCOL
 	add r5,r5,r4,lsl#3
 	stmia r5,{r1,r2}
-	bl opl_conv
-	add r5,r12,#OPL_LINE
-	ldrb r0,[r5,r4]
-	add r5,r12,#OPL_SLINE
-	strb r0,[r5,r4]
-	add r5,r12,#OPL_LINE2
-	ldrb r0,[r5,r4]
-	add r5,r12,#OPL_SLINE2
-	strb r0,[r5,r4]
-3:	add r4,r4,#1
-	cmp r4,#8
-	blt 0b
-	mov r0,#0
-	strb r0,[r12,#OPL_MID]
-	strb r0,[r12,#OPL_CLOSED]
-	strb r0,[r12,#OPL_CNT]
-	strb r8,[r12,#OPL_SHOW]
+	ldr r5,=gbc_palette+64
+	add r5,r5,r6,lsl#3
+	ldmia r5,{r0,lr}
+	add r3,r4,#1
+	cmp r0,r1			@(the current ones: 0)
+	cmpeq lr,r2
+	moveq r3,#0
+	movne r0,#1
+	orrne r7,r7,r0,lsl r6
+	add r5,r12,#OPL_KEY
+	ldrb r1,[r5,r4]
+	ldrb r0,[sp,r6]
+	strb r1,[sp,r6]
+	add r5,r12,#OPL_ROWS
+	add r2,r6,r6,lsl#3
+	add r5,r5,r2,lsl#4
+	bl opl_fill
+	add r4,r4,#1
+	cmp r4,r8
+	blt 2b
+	mov r6,#0			@from a palette's last entry to the round's end: the current ones
+6:	mov r0,#1
+	tst r7,r0,lsl r6
+	beq 7f
+	ldrb r0,[sp,r6]
+	mov r1,#154
+	mov r3,#0
+	add r5,r12,#OPL_ROWS
+	add r2,r6,r6,lsl#3
+	add r5,r5,r2,lsl#4
+	bl opl_fill
+7:	add r6,r6,#1
+	cmp r6,#8
+	blt 6b
+	add sp,sp,#8
+	strb r7,[r12,#OPL_MASK]
+	mov r0,#0x80			@the GBA palettes are given anew
+	strb r0,[r12,#OPL_NEXT]
+	mov r0,#1
+	strb r0,[r12,#OPL_SN]
+9:	ldrb r0,[r12,#OPL_MASK]		@nothing but the current colours?
+	ldrb r1,[r12,#OPL_QUIET]
+	cmp r0,#0
+	addeq r1,r1,#1
+	movne r1,#0
+	cmp r1,#4
+	blo 1f
+	mov r1,#0
+	strb r1,[r12,#OPL_SN]
+	mov r0,#64
+	strb r0,[r12,#OPL_OFF]
+	ldr r0,=io_write_tbl
+	ldr r2,=FF6A_W_plain
+	str r2,[r0,#0x6A*4]
+1:	strb r1,[r12,#OPL_QUIET]
+0:	ldr_ r0,frame
+	tst r0,#63
+	moveq r0,#0x80
+	streqb r0,[r12,#OPL_NEXT]
 	ldmfd sp!,{r3-r9,r12,pc}
+opl_fill:	@r5 = a palette's row, r3 = what its lines with keys r0 to r1-1 get. r0,r2 = ?
+	stmfd sp!,{r1,lr}
+	cmp r1,#69			@keys 0-68: lines 75-143
+	movhi r1,#69
+	subs r2,r1,r0
+	ble 2f
+	add lr,r5,#75
+	add lr,lr,r0
+1:	strb r3,[lr],#1
+	subs r2,r2,#1
+	bne 1b
+2:	ldmfd sp!,{r1,lr}
+	cmp r0,#79			@keys 79-153: lines 0-74
+	movlo r0,#79
+	subs r2,r1,r0
+	bxle lr
+	add r0,r5,r0
+	sub r0,r0,#79
+1:	strb r3,[r0],#1
+	subs r2,r2,#1
+	bne 1b
+	bx lr
+opl_assign:	@opl_sprites: r1 = an entry + 1 that has no GBA palette yet. out: r0 = its palette (one
+	@that has the same colours already, or the next; all eight taken: the one whose colours are
+	@nearest, Le Mans' instruments need nine). r1,lr = ?
+	stmfd sp!,{r2,r3,r5-r7,lr}
+	add r5,r12,#OPL_SCOL-8
+	add r5,r5,r1,lsl#3
+	ldmia r5,{r6,r7}
+	ldrb r3,[r12,#OPL_NEXT]
+	and r3,r3,#0x0F
+	add r5,r12,#OPL_VRAW
+	mov r0,#0
+1:	cmp r0,r3
+	bhs 2f
+	ldmia r5!,{r2,lr}
+	cmp r2,r6
+	cmpeq lr,r7
+	addne r0,r0,#1
+	bne 1b
+	add r0,r0,#8
+	b 3f
+2:	cmp r3,#8
+	blo 2f
+	bl opl_near
+	b 3f
+2:	ldrb r0,[r12,#OPL_NEXT]
+	add r0,r0,#1
+	strb r0,[r12,#OPL_NEXT]
+	add r5,r12,#OPL_VRAW
+	add r5,r5,r3,lsl#3
+	stmia r5,{r6,r7}
+	add r5,r12,#OPL_GBA
+	add r5,r5,r3,lsl#3
+	stmia r5,{r6,r7}
+	add r3,r3,#8
+	stmfd sp!,{r1,r3}
+	bl opl_conv
+	ldmfd sp!,{r1,r3}
+	mov r0,r3
+3:	add r2,r12,#OPL_SLOT
+	strb r0,[r2,r1]
+	ldmfd sp!,{r2,r3,r5-r7,pc}
+	.macro opl_cmp a, b, sh
+	mov r1,\a,lsr#\sh
+	and r1,r1,#31
+	mov lr,\b,lsr#\sh
+	and lr,lr,#31
+	subs r1,r1,lr
+	rsbmi r1,r1,#0
+	add r0,r0,r1
+	.endm
+opl_near:	@opl_assign: r6,r7 = 4 colours. out: r0 = the GBA palette of the eight (OPL_VRAW) that
+	@differs least from them (sum over red, green and blue). r2,r3,r5 = ?
+	stmfd sp!,{r1,r4,r8,r9,lr}
+	add r5,r12,#OPL_VRAW
+	mov r9,#0x10000
+	mov r8,#0
+	mov r4,#0
+1:	ldmia r5!,{r2,r3}
+	mov r0,#0
+	.irp sh,0,5,10,16,21,26
+	opl_cmp r2,r6,\sh
+	opl_cmp r3,r7,\sh
+	.endr
+	cmp r0,r9
+	movlo r9,r0
+	movlo r8,r4
+	add r4,r4,#1
+	cmp r4,#8
+	blt 1b
+	add r0,r8,#8
+	ldmfd sp!,{r1,r4,r8,r9,pc}
 opl_conv:	@r5 = 4 GBC colours (kept) -> as transfer_palette_ shows them: the GBC's LCD, gamma. r0-r2,r6,r7 = ?
 	stmfd sp!,{r3,r4,r8,r9,lr}
 	ldr r0,=colorcorrect
@@ -8589,60 +8750,98 @@ opl_conv:	@r5 = 4 GBC colours (kept) -> as transfer_palette_ shows them: the GBC
 	mov r5,r9
 4:	ldmfd sp!,{r3,r4,r8,r9,pc}
 
-opl_sprites:	@OAMfinish, behind dm_conv, OPL_SHOW not 0: the sprites between a palette's two lines
-	@(from the first on to the second, around the frame's end if the first is the lower one) get
-	@its second set (GBA OBJ palette 8 + n: bit 15 of attribute 2), by the middle line of each;
-	@the sets go to the GBA's palettes. r0-r3,r5-r7,r9,addy = ?
+opl_sprites:	@OAMfinish, behind dm_conv, OPL_MASK not 0: each sprite of a palette with a row gets the
+	@colours its middle line has there, in a GBA OBJ palette from 8 on (attribute 2, bits 12-15);
+	@those go to the GBA's palettes. r0-r3,r5-r7,r9,addy = ?
 	ldr_ r9,gb_oam_buffer_screen
 	mov r2,#AGB_OAM
 	mov r3,#40
-opl_sprites_n:	@ob_show: r9 = GB OAM entries, r2 = their GBA ones, r3 = how many (not 0)
+	mov r1,#0
+opl_sprites_n:	@ob_show: r9 = GB OAM entries, r2 = their GBA ones, r3 = how many (not 0), r1 = 4
+	@(their list; the OAM's: 0)
 	str lr,[sp,#-4]!
 	ldr r12,=opl_state
-	ldrb r5,[r12,#OPL_SHOW]
+	add r6,r12,#OPL_CF
+	add r6,r6,r1			@the list's frame, and its palettes
+	add r7,r12,#OPL_CACHE
+	add r7,r7,r1,lsl#3
+	add r7,r7,r1,lsl#1
+	ldrb r0,[r12,#OPL_NEXT]
+	tst r0,#0x80
+	beq 1f
+	mov r0,#0			@new rows, or the eight palettes were not enough: from none
+	strb r0,[r12,#OPL_NEXT]
+	add r1,r12,#OPL_SLOT
+	mov r5,#13
+0:	str r0,[r1],#4
+	subs r5,r5,#1
+	bne 0b
+	mvn r0,#0
+	str r0,[r12,#OPL_CF]
+	str r0,[r12,#OPL_CF+4]
+1:	ldr r0,[r6]
+	ldr_ r1,frame
+	cmp r0,r1
+	beq 5f				@the same GB frame as last time: its palettes again
+	str r1,[r6]
+	ldrb r5,[r12,#OPL_MASK]
+	add r6,r12,#OPL_ROWS
 	ldrb_ r0,lcdctrl0frame
 	tst r0,#4
-	moveq r7,#12			@Y - 16 + half the height
-	movne r7,#8
+	moveq r0,#12			@Y - 16 + half the height
+	movne r0,#8
+	str r0,[sp,#-4]!
 1:	ldr r0,[r9],#4
 	mov r1,r0,lsr#24
 	and r1,r1,#7
-	mov lr,#1
-	mov lr,lr,lsl r1
-	tst r5,lr
+	mov lr,r5,lsr r1
+	tst lr,#1
+	moveq r0,#0
 	beq 2f
 	and r0,r0,#0xFF
-	sub r0,r0,r7
-	add r1,r12,r1
-	ldrb lr,[r1,#OPL_SLINE2]
-	ldrb r1,[r1,#OPL_SLINE]
-	cmp r1,lr
-	bgt 4f
-	cmp r0,r1			@first line above the second: from the one to the other
-	blt 2f
-	cmp r0,lr
-	bge 2f
-	b 5f
-4:	cmp r0,r1			@below it: not from the second to the first
-	bge 5f
-	cmp r0,lr
-	bge 2f
-5:	ldrh r0,[r2,#4]
-	orr r0,r0,#0x8000
-	strh r0,[r2,#4]
-2:	add r2,r2,#8
+	ldr lr,[sp]
+	subs r0,r0,lr
+	movmi r0,#0
+	cmp r0,#143
+	movhi r0,#143
+	add r1,r1,r1,lsl#3
+	add r1,r6,r1,lsl#4
+	ldrb r1,[r1,r0]
+	movs r0,r1
+	beq 2f
+	add lr,r12,#OPL_SLOT
+	ldrb r0,[lr,r1]
+	cmp r0,#0
+	bleq opl_assign
+	cmp r0,#0
+	ldrneh r1,[r2,#4]
+	bicne r1,r1,#0xF000
+	orrne r1,r1,r0,lsl#12
+	strneh r1,[r2,#4]
+2:	strb r0,[r7],#1
+	add r2,r2,#8
 	subs r3,r3,#1
 	bne 1b
+	add sp,sp,#4
+	b 6f
+5:	ldrb r0,[r7],#1
+	cmp r0,#0
+	ldrneh r1,[r2,#4]
+	bicne r1,r1,#0xF000
+	orrne r1,r1,r0,lsl#12
+	strneh r1,[r2,#4]
+	add r2,r2,#8
+	subs r3,r3,#1
+	bne 5b
+6:	ldrb r5,[r12,#OPL_NEXT]
+	and r5,r5,#0x0F
 	ldr r2,=PALETTE_BASE+0x200+8*32
 	add r3,r12,#OPL_GBA
-	mov r6,#8
-3:	movs r5,r5,lsr#1
-	ldmcsia r3,{r0,r1}
-	stmcsia r2,{r0,r1}
-	add r3,r3,#8
-	add r2,r2,#32
-	subs r6,r6,#1
-	bne 3b
+3:	subs r5,r5,#1
+	ldmplia r3!,{r0,r1}
+	stmplia r2,{r0,r1}
+	addpl r2,r2,#32
+	bpl 3b
 	ldr pc,[sp],#4
 	.ltorg
 	.popsection
@@ -8854,6 +9053,10 @@ FF68_W:	@BCPS - BG Color Palette Specification
 	strb_ r0,BCPS_index
 	bx lr
 FF6A_W:	@OCPS - OBJ Color Palette Specification
+	ldrb_ r1,scanline
+	cmp r1,#144
+	ldrlo pc,=opl_ocps		@during the lines (ROM)
+FF6A_W_plain:
 	strb_ r0,OCPS_index
 	bx lr
 
