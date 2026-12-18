@@ -1048,7 +1048,7 @@ void brightset()
 }
 
 //Credits (main menu): the people and projects Satoru builds on, as in the README's list
-//(Satoru's own author is in the menu header).
+//(Satoru's own author is in the menu header), then the special thanks and who gave test carts.
 //Pages of up to 16 lines, separated by 0; names and project names are not translated. No #, $, %,
 //[, ], _ or &: menu tiles in this font (pocketnes_text.c)
 static const char *const credits_text[] = {
@@ -1079,6 +1079,14 @@ static const char *const credits_text[] = {
 	"c-sp - game-boy-test-roms",
 	"aaaaaa123456789 - rtc3test",
 	"pret - pokecrystal",
+	0,
+	"Special thanks:",
+	"Eric, Xaver, Cori, Angos,",
+	"Leon, Isabella, Chantal",
+	"",
+	"chiscart - test carts:",
+	"   Chisflash 1.0G, 1.0V, 1.1,",
+	"   Super Chis",
 	0,
 };
 
