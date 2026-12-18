@@ -622,7 +622,7 @@ copy_gbc_palette:	@once a GB frame: the CGB palettes transfer_palette_ shows (r0
 copy_gbc_palette_t:
 	ldr r1,=opl_state		@OBJ palettes changed in the lines, or second sets on screen
 	ldr r0,[r1]
-	bics r0,r0,#0xFF000000
+	cmp r0,#0
 	beq 0f
 	str lr,[sp,#-4]!
 	bl_long opl_frame_end
@@ -6216,6 +6216,9 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	mov r0,#0
 	ldr r1,=opl_state		@no OBJ palette with two sets
 	str r0,[r1]
+	ldr r1,=opl_vec
+	ldr r2,=opl_write
+	str r2,[r1]
 	adrl_ r1,pr_from		@no run of palette writes known (_02h)
 	mov r2,#8
 0:	str r0,[r1],#4
@@ -7322,6 +7325,9 @@ objl_off:
  OPL_MID	= 0		@palettes changed in the lines in this round (a bit each)
  OPL_CLOSED	= 1		@those changed a second time: OPL_LOW holds what the first change left
  OPL_SHOW	= 2		@palettes with a second set of colours on screen
+ OPL_CNT	= 3		@changes seen in this round; from OPL_MAX on FF6B_W leaves opl_write out
+ OPL_MAX	= 16		@(opl_vec) for the rest of the round: Le Mans changes colours on every
+				@other line, 100 a frame, each some 480 cycles through here
  OPL_LINE	= 8		@line of the first change, per palette
  OPL_LINE2	= 16		@line of the second
  OPL_SLINE	= 24		@both for the palettes on screen
@@ -8434,7 +8440,7 @@ FF6B_W:	@OCPD - OBJ Color Palette Data
 	cmp r1,r0
 	ldrneb_ r1,scanline
 	cmpne r1,#144
-	ldrcc pc,=opl_write		@a colour changes during the lines (ROM; comes back)
+	ldrcc pc,opl_vec		@a colour changes during the lines (ROM; comes back)
 FF6B_W_back:
 	strb r0,[addy,r2]
 	ldrb_ r1,OCPS_index
@@ -8446,6 +8452,7 @@ FF6B_W_back:
     
 	strneb_ r1,OCPS_index
 	bx lr
+opl_vec:	.word opl_write		@or FF6B_W_back (OPL_MAX)
 	.pushsection .text
 opl_write:	@FF6B_W: an OBJ palette byte changes at lines 0-143. in: r0 = value, r2 = index, addy =
 	@gbc_palette+64 (all kept), r1 = ?. Halloween Racer gives OBJ palette 0 other colours at line 53
@@ -8468,6 +8475,13 @@ opl_write:	@FF6B_W: an OBJ palette byte changes at lines 0-143. in: r0 = value, 
 	cmp r3,#143
 	bhs 9f
 	ldr r3,=opl_state
+	ldrb r6,[r3,#OPL_CNT]
+	add r6,r6,#1
+	strb r6,[r3,#OPL_CNT]
+	cmp r6,#OPL_MAX
+	ldrhs r6,=FF6B_W_back
+	ldrhs r7,=opl_vec
+	strhs r6,[r7]
 	mov r4,r2,lsr#3
 	mov r5,#1
 	mov r5,r5,lsl r4
@@ -8505,6 +8519,9 @@ opl_frame_end:	@copy_gbc_palette, a palette having changed in this round's lines
 	@on screen. r0-r2 = ?
 	stmfd sp!,{r3-r9,r12,lr}
 	ldr r12,=opl_state
+	ldr r0,=opl_write
+	ldr r1,=opl_vec
+	str r0,[r1]
 	ldrb r8,[r12,#OPL_MID]
 	ldrb r9,[r12,#OPL_CLOSED]
 	and r8,r8,r9			@changed twice
@@ -8544,6 +8561,7 @@ opl_frame_end:	@copy_gbc_palette, a palette having changed in this round's lines
 	mov r0,#0
 	strb r0,[r12,#OPL_MID]
 	strb r0,[r12,#OPL_CLOSED]
+	strb r0,[r12,#OPL_CNT]
 	strb r8,[r12,#OPL_SHOW]
 	ldmfd sp!,{r3-r9,r12,pc}
 opl_conv:	@r5 = 4 GBC colours (kept) -> as transfer_palette_ shows them: the GBC's LCD, gamma. r0-r2,r6,r7 = ?
