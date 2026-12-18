@@ -3053,12 +3053,9 @@ after_upload_sprites_early:
 	bne 0b
 	add sp,sp,#24
 	ldmfd sp!,{r3,r4,lr}
-	ldr r1,mode3_count
-	cmp r0,r1
-	bxeq lr
-	str r0,mode3_count
-	b_long mode3_sprites
-mode3_count:	.word 0		@sprites of the band mode3_sprites is set for (0 after updatespeed)
+	b_long mode3_set
+mode3_count:	.word 0		@byte 0: sprites of the band mode3_sprites is set for (0 after updatespeed, and
+				@while LCDC has the sprites off); byte 1: those of the last OAM DMA (mode3_set)
 mode3_bands:	.skip 20	@sprites on each 8-line band (lines 0-143: 18), at the last OAM DMA
 mode3_banded:	.byte 0		@1: the bands differ, mode3_band_hook follows them line by line
 mode3_band_on:	.byte 0		@1: count the bands at each OAM DMA (set per game in gamespecific.s)
@@ -3322,6 +3319,23 @@ mode3_band_next:	@r1 = a line (kept): mode3_sprites for its band if that differs
 .popsection
 
 	.pushsection .text
+mode3_set:	@after_upload_sprites_early: r0 = sprites in the busiest 8-line band of this OAM DMA
+	ldr r2,=mode3_count
+	strb r0,[r2,#1]
+	ldrb_ r1,lcdctrl
+mode3_obj:	@FF40_W_rare: r1 = LCDC, its sprite bit having changed. With the sprites switched off
+	@mode 3 is as short as without any (as on hardware and in mGBA): Rainbow Islands' title has LCDC
+	@$80 on lines 0-57 with ten sprites in a band of its OAM, waits for mode 0 and writes 32 palette
+	@bytes from there into the next line's mode 2. With mode 0 seen 52 dots late the last bytes came
+	@in mode 3 and were dropped: wrong colours in the logo, a black bar below it. r0-r2 = ?
+	ldr r2,=mode3_count
+	ldrb r0,[r2,#1]
+	tst r1,#0x02
+	moveq r0,#0
+	ldrb r1,[r2]
+	cmp r0,r1
+	bxeq lr
+	strb r0,[r2]
 mode3_sprites:	@sprites make mode 3 longer (about 6 dots each, up to 10 a line). Approximated
 	@for all lines from the busiest 8-line band at the last OAM DMA: STAT reads see mode 0
 	@later. Turok 3 compares STAT samples taken with and without sprites (an emulator
@@ -4238,13 +4252,22 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	ldmfd sp!,{r1}
 	ldr pc,=FF40_W_onoff_done
 FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
-	tst r2,#0x02		@sprites switched off during the lines, objoff_snap on (The Smurfs 2): the
-	beq 4f			@game hides the sprites at line 128 and writes the hero's tiles from there
-	tst r0,#0x02		@to line 144, every 8th frame on to line 150, after the vblank that takes the
-	bne 4f			@dirty tiles: the hero had half his new tiles for a frame. The tiles as they
-				@are at the switch (the batch before, complete) go to the recent tiles and
-	stmfd sp!,{r0-r3,r12,lr}	@to the screen at the vblank (consume_buffer 2, as upload_sprites_early);
-	ldr r3,=oaml0_on	@what is written from here on waits for the next switch
+	tst r2,#0x02		@sprites switched: mode 3 gets shorter or longer (mode3_obj)
+	beq 4f
+	stmfd sp!,{r0-r3,r12,lr}
+	ldr r3,=mode3_band_on	@(not with the bands of Pocket Love 2, which set the word)
+	ldrb r3,[r3]
+	cmp r3,#0
+	moveq r1,r0
+	bleq mode3_obj
+	ldr r0,[sp]
+	tst r0,#0x02		@switched off during the lines, objoff_snap on (The Smurfs 2): the game hides
+	bne 5f			@the sprites at line 128 and writes the hero's tiles from there to line 144,
+				@every 8th frame on to line 150, after the vblank that takes the dirty tiles:
+				@the hero had half his new tiles for a frame. The tiles as they are at the
+				@switch (the batch before, complete) go to the recent tiles and to the screen
+				@at the vblank (consume_buffer 2, as upload_sprites_early); what is written
+	ldr r3,=oaml0_on	@from here on waits for the next switch
 	ldrb r3,[r3]
 	tst r3,#2
 	beq 5f
@@ -4330,8 +4353,7 @@ FF40W_entry:
 	orrne cycles,#CYC_LCD_ENABLED
 	biceq cycles,#CYC_LCD_ENABLED
 	eor r2,r1,r0
-ff40_mask:		@(hack_objsnap makes it #0xDE: sprites switched too)
-	tst r2,#0xDC		@LCD turned on or off, BG/window map, tile data or sprite size switched? (ROM)
+	tst r2,#0xDE		@LCD turned on or off, BG/window map, tile data, sprites or their size switched? (ROM)
 	ldrne pc,=FF40_W_rare
 FF40_W_onoff_done:
 	stmfd sp!,{r0,lr}

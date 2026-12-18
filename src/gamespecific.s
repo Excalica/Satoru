@@ -827,10 +827,6 @@ game_specific_hacks_reset:
 	ldr r1,=oaml0_on		@no tiles held for a sprite DMA at line 0 (lcd.s oaml0_hold)
 	strb r0,[r1]
 	strb r0,[r1,#1]
-	ldr r1,=ff40_mask		@and FF40_W as it was (hack_objsnap)
-	ldr r2,[r1]
-	bic r2,r2,#0x02
-	str r2,[r1]
 	ldr r1,=mode3_hook_a		@the line handlers: no mode3_band_hook
 	ldr r2,=0xE1A00000		@mov r0,r0
 	str r2,[r1]
@@ -995,10 +991,6 @@ hack_objsnap:	@The Smurfs 2: the tiles go to the screen as they are when the gam
 	ldr r1,=oaml0_on
 	mov r0,#2
 	strb r0,[r1]
-	ldr r1,=ff40_mask		@FF40_W: a write that switches the sprites goes to FF40_W_rare too
-	ldr r0,[r1]
-	orr r0,r0,#0x02
-	str r0,[r1]
 	b hack_done
 
 hack_get_game_number:
