@@ -1320,8 +1320,8 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		}
 	}
 	
-	if(statecount)
-		drawtext(32+19,LANG->selectdel,0);
+	if(statecount && !((menutype==SAVEMENU || menutype==LOADMENU) && sel==statecount+(menutype==SAVEMENU)))
+		drawtext(32+19,LANG->selectdel,0);	//(not on the quick key line, the last one)
 	if(menutype==SAVEMENU) {
 		if(startline+statecount<=LASTLINE)
 			drawtext(32+startline+statecount,LANG->new,sel==statecount);
@@ -2379,7 +2379,7 @@ void writeconfig()
 	cfg->sram_checksum=sram_owner;
 	cfg->live_sram=sram_live32;
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
-	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate | (joycfg & 0x800) >> 4;	//full screen frame rate (0 in older saves: auto); bit 7: the menu opens with L+R (ui.c menukeyset)
+	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate | (joycfg & 0x800) >> 4;	//full screen frame rate (0 in older saves: auto); bit 7: the menu opens with L+Select, not L+R (ui.c menukeyset)
 	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0xF8);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
 	if(i<0) {	//create new config (or replace an older, smaller one)
 		updatestates(0,0,CONFIGSAVE);
@@ -2414,7 +2414,7 @@ void readconfig() {
 		memcpy(rtc_slots, cfg->reserved4 + 4, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 		fs_rate = cfg->reserved4[4 + RTC_SLOTS_SIZE] & 0x7F;	//full screen frame rate
 		if (fs_rate > 4) fs_rate = 0;
-		joycfg = (joycfg & ~0x800) | (cfg->reserved4[4 + RTC_SLOTS_SIZE] & 0x80) << 4;	//the menu opens with L+R
+		joycfg = (joycfg & ~0x800) | (cfg->reserved4[4 + RTC_SLOTS_SIZE] & 0x80) << 4;	//the menu opens with L+Select (0, as in older saves: L+R)
 		fs_linepal_off = cfg->reserved4[5 + RTC_SLOTS_SIZE] & 1;
 		rtc = (rtc & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 2);	//GBA clock switched off (rtc.c rtc_present)
 		g_satoru_border = (g_satoru_border & 2) | ((cfg->reserved4[5 + RTC_SLOTS_SIZE] >> 2) & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 0xF8) | (cfg->display & 2) << 1;	//(bit 7, and display bit 1: the quick load and quick save keys, ui.h QUICKKEY_ON)	//and the menu design (ui.c design_colours: one it does not have is 0)

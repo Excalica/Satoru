@@ -50,7 +50,7 @@ La salida perfecta al píxel no es un objetivo. Satoru se basa en Goomba, Goomba
 2. **Añade tu juego.** Satoru-Multi-Patcher (Windows, Linux, macOS; en las descargas de la versión) crea la
    ROM jugable, también con varios juegos y un menú de selección con los nombres que elijas. O añade el juego tú mismo:
    `copy /b satoru.gba + game.gbc game.gba` (Windows) o `cat satoru.gba game.gbc > game.gba`.
-3. **Juega.** Select+L abre el menú (primero mantén L, así el juego no ve Select).
+3. **Juega.** L+R abre el menú.
 
 <p align="center">
   <img src="docs/multipatcher_build.png" alt="Satoru-Multi-Patcher: crear ROM" width="260">
@@ -76,7 +76,7 @@ La salida perfecta al píxel no es un objetivo. Satoru se basa en Goomba, Goomba
 
 | Botones en un juego | |
 |---|---|
-| Select+L | abre el menú (B lo cierra); L+R en su lugar si se elige en el menú *Botones* |
+| L+R | abre el menú (B lo cierra); L+Select en su lugar si se elige en el menú *Botones* |
 | R+Select / R+Start | guardado rápido / carga rápida: desactivados hasta activarlos en el menú *Guardar* / *Cargar* (última línea) |
 | Select+Derecha / Select+Izquierda | modo de pantalla siguiente / anterior (Normal, Completa, Completa 4:3, Completa 10:9) |
 
@@ -99,7 +99,7 @@ la partida. La fuente del menú no tiene diéresis ni acentos, así que se escri
 | Guardar, Cargar | estados guardados (varios por juego, en el guardado de la GBA) |
 | Imagen | pantalla, colores y paletas, ver abajo |
 | Paleta | la lista de paletas, abierta directamente |
-| Botones | disparo automático para A y B (siempre o solo manteniendo R), intercambiar A y B; los botones que abren el menú (L+Select o L+R) |
+| Botones | disparo automático para A y B (siempre o solo manteniendo R), intercambiar A y B; los botones que abren el menú (L+R o L+Select) |
 | Opcion | otros ajustes, ver abajo |
 | Rapidez | trucos de velocidad, ver abajo |
 | Idioma | English, Deutsch, Espanol, Francais, Italiano |

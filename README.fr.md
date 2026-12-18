@@ -50,7 +50,7 @@ Un rendu parfait au pixel près n'est pas un objectif. Satoru repose sur Goomba,
 2. **Ajoutez votre jeu.** Satoru-Multi-Patcher (Windows, Linux, macOS ; dans les téléchargements de la version) crée la
    ROM jouable, aussi avec plusieurs jeux et un menu de sélection avec les noms de votre choix. Ou ajoutez le jeu vous-même :
    `copy /b satoru.gba + game.gbc game.gba` (Windows) ou `cat satoru.gba game.gbc > game.gba`.
-3. **Jouez.** Select+L ouvre le menu (maintenez d'abord L, ainsi le jeu ne voit pas Select).
+3. **Jouez.** L+R ouvre le menu.
 
 <p align="center">
   <img src="docs/multipatcher_build.png" alt="Satoru-Multi-Patcher : créer la ROM" width="260">
@@ -76,7 +76,7 @@ Un rendu parfait au pixel près n'est pas un objectif. Satoru repose sur Goomba,
 
 | Boutons en jeu | |
 |---|---|
-| Select+L | ouvre le menu (B le ferme) ; L+R à la place si choisi dans le menu *Boutons* |
+| L+R | ouvre le menu (B le ferme) ; L+Select à la place si choisi dans le menu *Boutons* |
 | R+Select / R+Start | sauvegarde rapide / chargement rapide : désactivés tant qu'ils ne sont pas activés dans le menu *Sauver* / *Charger* (dernière ligne) |
 | Select+Droite / Select+Gauche | mode d'écran suivant / précédent (Normal, Plein ecran, Plein ecr. 4:3, Plein ecr. 10:9) |
 
@@ -99,7 +99,7 @@ dans la sauvegarde. La police du menu n'a ni trémas ni accents, ils sont donc o
 | Sauver, Charger | états de sauvegarde (plusieurs par jeu, dans la sauvegarde GBA) |
 | Ecran | écran, couleurs et palettes, voir ci-dessous |
 | Palette | la liste des palettes, ouverte directement |
-| Boutons | tir automatique pour A et B (toujours ou seulement avec R maintenu), inverser A et B ; les boutons qui ouvrent le menu (L+Select ou L+R) |
+| Boutons | tir automatique pour A et B (toujours ou seulement avec R maintenu), inverser A et B ; les boutons qui ouvrent le menu (L+R ou L+Select) |
 | Config | autres réglages, voir ci-dessous |
 | Vitesse | hacks de vitesse, voir ci-dessous |
 | Langue | English, Deutsch, Espanol, Francais, Italiano |

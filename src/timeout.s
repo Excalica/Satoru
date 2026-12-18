@@ -35,11 +35,11 @@ line0:
 
 	adr lr,line0x		@return here after doing L/R + SEL/START
 
-	ldr r2,=joycfg		@the keys that open the menu: L+SELECT, or L+R (Keys menu, joycfg bit 11)
+	ldr r2,=joycfg		@the keys that open the menu: L+R, or L+SELECT (Keys menu, joycfg bit 11)
 	ldr r2,[r2]
 	tst r2,#0x800
-	moveq r3,#0x204
-	movne r3,#0x300
+	moveq r3,#0x300
+	movne r3,#0x204
 	and r2,r0,r3
 	cmp r2,r3		@both are held (C set, Z set)..
 	tsteq r1,r3		@and one of them was pressed now (Z clear)

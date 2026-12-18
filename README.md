@@ -50,7 +50,7 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 2. **Add your game.** Satoru-Multi-Patcher (Windows, Linux, macOS; in the release downloads) builds the
    playable ROM, also with several games and a selection menu that shows names you choose. Or append the game yourself:
    `copy /b satoru.gba + game.gbc game.gba` (Windows) or `cat satoru.gba game.gbc > game.gba`.
-3. **Play.** Select+L opens the menu (hold L first, so the game doesn't see Select).
+3. **Play.** L+R opens the menu.
 
 <p align="center">
   <img src="docs/multipatcher_build.png" alt="Satoru-Multi-Patcher: Create ROM" width="260">
@@ -76,7 +76,7 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 
 | Buttons in a game | |
 |---|---|
-| Select+L | open the menu (B closes it); L+R instead if chosen in the *Keys* menu |
+| L+R | open the menu (B closes it); L+Select instead if chosen in the *Keys* menu |
 | R+Select / R+Start | quick save / quick load: off until switched on in the *Save* / *Load* menu (its last line) |
 | Select+Right / Select+Left | next / previous screen mode (Normal, Full, Full 4:3, Full 10:9) |
 
@@ -99,7 +99,7 @@ or accents, so they are written out (ae, oe, ue) or left off.
 | Save, Load | save states (several per game, in the GBA save) |
 | Display | screen, colours and palettes, see below |
 | Palette | the palette list, opened directly |
-| Keys | autofire for A and B (always or only with R held), swap A and B; the keys that open the menu (L+Select or L+R) |
+| Keys | autofire for A and B (always or only with R held), swap A and B; the keys that open the menu (L+R or L+Select) |
 | Options | other settings, see below |
 | Speed | speed hacks, see below |
 | Lang | English, Deutsch, Espanol, Francais, Italiano |

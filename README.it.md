@@ -50,7 +50,7 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
 2. **Aggiungi il tuo gioco.** Satoru-Multi-Patcher (Windows, Linux, macOS; tra i download della versione) crea la
    ROM giocabile, anche con più giochi e un menu di selezione con i nomi che scegli. Oppure aggiungi il gioco da te:
    `copy /b satoru.gba + game.gbc game.gba` (Windows) o `cat satoru.gba game.gbc > game.gba`.
-3. **Gioca.** Select+L apre il menu (prima tieni premuto L, così il gioco non vede Select).
+3. **Gioca.** L+R apre il menu.
 
 <p align="center">
   <img src="docs/multipatcher_build.png" alt="Satoru-Multi-Patcher: crea ROM" width="260">
@@ -76,7 +76,7 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
 
 | Tasti in gioco | |
 |---|---|
-| Select+L | apre il menu (B lo chiude); L+R al suo posto se scelto nel menu *Tasti* |
+| L+R | apre il menu (B lo chiude); L+Select al suo posto se scelto nel menu *Tasti* |
 | R+Select / R+Start | salvataggio rapido / caricamento rapido: disattivati finché non li attivi nel menu *Salva* / *Carica* (ultima riga) |
 | Select+Destra / Select+Sinistra | modalità schermo successiva / precedente (Normale, Intera, Intera 4:3, Intera 10:9) |
 
@@ -99,7 +99,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 | Salva, Carica | salvataggi di stato (più d'uno per gioco, nel salvataggio GBA) |
 | Schermo | immagine, colori e palette, vedi sotto |
 | Colori | l'elenco delle palette, aperto direttamente |
-| Tasti | fuoco automatico per A e B (sempre o solo tenendo premuto R), scambiare A e B; i tasti che aprono il menu (L+Select o L+R) |
+| Tasti | fuoco automatico per A e B (sempre o solo tenendo premuto R), scambiare A e B; i tasti che aprono il menu (L+R o L+Select) |
 | Opzioni | altre impostazioni, vedi sotto |
 | Rapido | hack di velocità, vedi sotto |
 | Lingua | English, Deutsch, Espanol, Francais, Italiano |

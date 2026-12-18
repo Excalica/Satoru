@@ -50,7 +50,7 @@ Pixelgenaue Darstellung ist kein Ziel. Satoru baut auf Goomba, Goomba Color, Jag
 2. **Füge dein Spiel hinzu.** Der Satoru-Multi-Patcher (Windows, Linux, macOS; bei den Release-Downloads) baut die
    spielbare ROM, auch mit mehreren Spielen und einem Auswahlmenü mit Namen nach deiner Wahl. Oder häng das Spiel selbst an:
    `copy /b satoru.gba + game.gbc game.gba` (Windows) oder `cat satoru.gba game.gbc > game.gba`.
-3. **Spiele.** Select+L öffnet das Menü (zuerst L halten, dann sieht das Spiel kein Select).
+3. **Spiele.** L+R öffnet das Menü.
 
 <p align="center">
   <img src="docs/multipatcher_build_de.png" alt="Satoru-Multi-Patcher: ROM erstellen" width="260">
@@ -76,7 +76,7 @@ Pixelgenaue Darstellung ist kein Ziel. Satoru baut auf Goomba, Goomba Color, Jag
 
 | Tasten im Spiel | |
 |---|---|
-| Select+L | öffnet das Menü (B schließt es); stattdessen L+R, wenn im Menü *Tasten* gewählt |
+| L+R | öffnet das Menü (B schließt es); stattdessen L+Select, wenn im Menü *Tasten* gewählt |
 | R+Select / R+Start | Quicksave / Quickload: aus, bis sie im Menü *Sichern* / *Laden* (letzte Zeile) eingeschaltet werden |
 | Select+Rechts / Select+Links | nächster / vorheriger Bildmodus (Normal, Vollbild, Vollbild 4:3, Vollbild 10:9) |
 
@@ -99,7 +99,7 @@ gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgesch
 | Sichern, Laden | Savestates (mehrere pro Spiel, in der GBA-Speicherdatei) |
 | Anzeige | Bild, Farben und Paletten, siehe unten |
 | Palette | die Palettenliste, direkt geöffnet |
-| Tasten | Dauerfeuer für A und B (immer oder nur mit gehaltenem R), A und B tauschen; die Tasten, die das Menü öffnen (L+Select oder L+R) |
+| Tasten | Dauerfeuer für A und B (immer oder nur mit gehaltenem R), A und B tauschen; die Tasten, die das Menü öffnen (L+R oder L+Select) |
 | Option | weitere Einstellungen, siehe unten |
 | Tempo | Tempo-Hacks, siehe unten |
 | Sprache | English, Deutsch, Espanol, Francais, Italiano |

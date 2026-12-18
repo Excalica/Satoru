@@ -896,7 +896,7 @@ void drawui5()
 	print_2(L->bauto,L->onoff[autoB]);
 	print_2(L->aauto,L->onoff[autoA]);
 	print_2(L->swapab,L->onoff[(joycfg>>10)&1]);
-	print_2(L->menukey,(joycfg&0x800)?"L+R":"L+Select");
+	print_2(L->menukey,(joycfg&0x800)?"L+Select":"L+R");
 }
 
 void drawui2()
@@ -1221,7 +1221,7 @@ void swapAB()
 	joycfg^=0x400;
 }
 
-void menukeyset()	//the keys that open the menu in a game: L+Select or L+R (timeout.s line0; kept in the config)
+void menukeyset()	//the keys that open the menu in a game: L+R or L+Select (timeout.s line0; kept in the config)
 {
 	joycfg^=0x800;
 }
