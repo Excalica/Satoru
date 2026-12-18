@@ -579,6 +579,7 @@ void C_entry()
 				//(IPS screen/LED mods) the keys can't wake the GBA from sleep
 #if CARTSRAM
 	readconfig();
+	loadfontpal();		//the saved menu design's colours (the ROM menu, its logo and chips, the loading screen)
 #endif
 	sleepapply();
 

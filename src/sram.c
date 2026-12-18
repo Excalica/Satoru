@@ -1287,7 +1287,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		if(sh->type==type || (menutype==DELETEMENU && sh->type!=CONFIGSAVE)  ) {
 			if(startline+statecount>=FIRSTLINE && startline+statecount<=LASTLINE) {
 				entry_line(sh, menutype, keys, cur, old);
-				drawtext(32+startline+statecount,str,sel==statecount);
+				chipline(32+startline+statecount,str,sel==statecount);
 			}
 			if(sel==statecount) {		//keep info for selected state
 				time=sh->framecount;
@@ -1324,7 +1324,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		drawtext(32+19,LANG->selectdel,0);	//(not on the quick key line, the last one)
 	if(menutype==SAVEMENU) {
 		if(startline+statecount<=LASTLINE)
-			drawtext(32+startline+statecount,LANG->new,sel==statecount);
+			chipline(32+startline+statecount,LANG->new,sel==statecount);
 		drawtext(32,LANG->statesave,0);
 		statecount++;	//include <NEW> as a menuitem
 	} else if(menutype==LOADMENU) {
@@ -1334,7 +1334,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		if(startline+statecount<=LASTLINE) {
 			strcpy(str,LANG->quickkey[menutype==LOADMENU]);
 			strcat(str,LANG->onoff[QUICKKEY_ON(menutype==LOADMENU)]);
-			drawtext(32+startline+statecount,str,sel==statecount);
+			chipline(32+startline+statecount,str,sel==statecount);
 		}
 		statecount++;
 	}

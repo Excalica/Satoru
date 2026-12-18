@@ -58,7 +58,7 @@ int text1_str(int row)
 }
 int text2_str(int row)
 {
-	drawtext(35+row+2,str,selected==row);
+	chipline(35+row+2,str,selected==row);
 	return row+1;
 }
 
@@ -69,11 +69,19 @@ int text2_str(int row)
 #define L LANG
 
 //submenu title: its menu tile and name, in the accent colour
+//A list menu's title (a menu tile and the name) and, top right, the small S logo of the ROM menu:
+//3x5 menu tiles in the design's two logo colours
 static void title2(const char *tile, const char *name)
 {
+	static const char *const logo[5] = { "###", "#  ", "###", "  $", "$$$" };
+	int r;
 	strcpy(str, tile);
 	strcat(str, name);
 	drawtext(33, str, -2);
+	for (r = 0; r < 5; r++)
+	{
+		drawtextat(32 + r, 26, logo[r], 0);
+	}
 }
 
 void langset()
@@ -358,13 +366,14 @@ static void draw_design_list(void)
 	title2(" # ", head);
 	for (k = 0; k < DESIGN_COUNT; k++)
 	{
-		drawtext(35 + k, design_names[k], selected == k);
+		chipline(35 + k, design_names[k], selected == k);
 	}
 }
 void designset(void)
 {
 	static const u8 shown[4] = { T_SAVE, T_DISPLAY, T_OPTIONS, T_LANG };
 	int key, k, from = DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0;
+	setdarkness(16);		//black behind the list, also while a preview of the game was fading
 	icons_take();
 	for (k = 0; k < 4; k++)
 	{
@@ -634,7 +643,7 @@ void subui(int menunr)
 			oldsel=selected;
 			fnlistX[menunr][selected]();
 			selected=oldsel;
-			show=PREVIEW_FRAMES;
+			show=(menunr==3 && oldsel==7) ? 0 : PREVIEW_FRAMES;	//(a design changes nothing in the game)
 		}
 		if(menunr==3) display_preview(&show);
 		if(key&(A_BTN+UP+DOWN+LEFT+RIGHT+L_BTN+R_BTN)) {
@@ -669,7 +678,7 @@ int text(int row,char *str) {
 	return row+1;
 }
 int text2(int row,char *str) {
-	drawtext(35+row+2,str,selected==row);
+	chipline(35+row+2,str,selected==row);
 	return row+1;
 }
 
@@ -1287,7 +1296,7 @@ void draw_palette_list()
 	{
 		item=first+row;
 		if (item>=num_pals) break;
-		drawtext(34+row,palette_name(item,head),selected==item);
+		chipline(34+row,palette_name(item,head),selected==item);
 	}
 }
 

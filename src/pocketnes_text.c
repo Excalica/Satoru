@@ -302,6 +302,16 @@ void make_ui_visible()
 				t[y] = 0x11111111;	//colour 1: black
 			}
 		}
+		{	//the chip in front of a list menu's lines (ui.c chipline), as the ROM menu's: 7x7,
+			//corners cut, the lowest two rows darker (colours 10 and 11), on black
+			static const u32 chip[8] = { 0x11AAAAA1, 0x1AAAAAAA, 0x1AAAAAAA, 0x1AAAAAAA,
+				0x1AAAAAAA, 0x1BBBBBBB, 0x11BBBBB1, 0x11111111 };
+			u32 *t = (u32*)((u8*)MEM_VRAM + FONT_CHAR_PAGE*16384) + lookup_character(MENU_CHIP_CHAR) * 8;
+			for (y = 0; y < 8; y++)
+			{
+				t[y] = chip[y];
+			}
+		}
 	}
 	//cls(3);
 	move_ui();
@@ -366,6 +376,37 @@ void drawtile(int row, int col, int c, int pal)
 		u16 *here=SCREENBASE+(row&0x1F)*32;
 		here[col] = lookup_character(c) + 0x1000 * (FONT_PALETTE_NUMBER + pal);
 	}
+}
+//A piece of text at a column of a row, in font palette hi (0 normal, 1 highlighted); the rest of the
+//row stays. On the page on screen or, as drawtextl, in the text buffer of the one that is not.
+void drawtextat(int row, int col, const char *s, int hi)
+{
+	extern int main_ui_selection;
+	if ((row >= 32 && (ui_x & 256)) || (row <32 && !(ui_x&256)))
+	{
+		u16 *here=SCREENBASE+(row&0x1F)*32+col;
+		for (; *s >= ' '; s++)
+		{
+			*here++ = (*s == ' ' && main_ui_selection >= 0) ? lookup_character(BLACK_SPACE_CHAR) + 0x1000 * FONT_PALETTE_NUMBER
+				: lookup_character(*s) + 0x1000 * (FONT_PALETTE_NUMBER + hi);
+		}
+	}
+	else
+	{
+		u8 *dest=&TEXTMEM[row&0x1F][col];
+		for (; *s >= ' '; s++)
+		{
+			*dest++ = (*s == ' ' && main_ui_selection >= 0) ? BLACK_SPACE_CHAR : *s + (hi ? 0x80 : 0);
+		}
+	}
+}
+//A line of a list menu, as the ROM menu's: a chip in the marker's column (MENU_CHIP_CHAR, in the
+//design's two logo colours), lit up with the text on the selected line
+void chipline(int row, const char *s, int sel)
+{
+	static const char chip[2] = { MENU_CHIP_CHAR, 0 };
+	drawtext(row, s, sel);
+	drawtextat(row, 0, chip, sel);
 }
 void drawswatch(int row, int col, int n)
 {
