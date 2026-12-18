@@ -76,12 +76,12 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
 
 | Tasti in gioco | |
 |---|---|
-| Select+L | apre il menu (B lo chiude) |
-| R+Select / R+Start | salvataggio rapido / caricamento rapido |
-| L+Sinistra | modalità schermo successiva (Normale, Intera, Intera 4:3, Intera 10:9) |
-| L+Start | velocità: normale, senza limite di fotogrammi, rallentatore |
+| Select+L | apre il menu (B lo chiude); L+R al suo posto se scelto nel menu *Tasti* |
+| R+Select / R+Start | salvataggio rapido / caricamento rapido: disattivati finché non li attivi nel menu *Salva* / *Carica* (ultima riga) |
+| Select+Destra / Select+Sinistra | modalità schermo successiva / precedente (Normale, Intera, Intera 4:3, Intera 10:9) |
 
-Finché è premuto solo L o solo R, il gioco non vede Select e Start; finché è premuto L, non vede Sinistra.
+Finché è premuto solo L o solo R, il gioco non vede Select e Start. La velocità (normale, senza limite di
+fotogrammi, rallentatore) si cambia con *VSync* nel menu Opzioni.
 
 Il menu principale è fatto di due pagine di tessere: Sinistra/Destra e Su/Giù si spostano, A apre una tessera. Negli
 elenchi dietro di esse, A o Destra portano un'impostazione al valore successivo, Sinistra a quello precedente. Le
@@ -99,7 +99,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 | Salva, Carica | salvataggi di stato (più d'uno per gioco, nel salvataggio GBA) |
 | Schermo | immagine, colori e palette, vedi sotto |
 | Colori | l'elenco delle palette, aperto direttamente |
-| Tasti | fuoco automatico per A e B (sempre o solo tenendo premuto R), scambiare A e B |
+| Tasti | fuoco automatico per A e B (sempre o solo tenendo premuto R), scambiare A e B; i tasti che aprono il menu (L+Select o L+R) |
 | Opzioni | altre impostazioni, vedi sotto |
 | Rapido | hack di velocità, vedi sotto |
 | Lingua | English, Deutsch, Espanol, Francais, Italiano |
@@ -283,7 +283,7 @@ una temporizzazione esatta al ciclo all'interno di una linea, che Satoru tralasc
   Xin Feng Shen Bang (si ferma su «TEST SRAM ERROR»), Mary-Kate & Ashley Pocket Planner (una riga di disturbo in una
   foto hi-colour a schermo intero).
 - **Impostazioni**: un gioco che sembra rotto o lento spesso ha solo un'impostazione diversa da quella predefinita.
-  Controlla *Intera, fps* (Auto), *VSync* (SI, si cambia anche con L+Start), *Doppia velocita* (Piena), *Hack righe
+  Controlla *Intera, fps* (Auto), *VSync* (SI), *Doppia velocita* (Piena), *Hack righe
   LCD* (NO) ed *EWRAM* (Normale; Veloce si blocca su GB Micro e DS).
 - **Hardware reale**: non tutto è stato ancora provato su tutte le console e cartucce. Se compare un errore,
   segnalalo in una [issue di GitHub](https://github.com/Excalica/Satoru/issues).

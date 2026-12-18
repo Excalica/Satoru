@@ -107,7 +107,7 @@ autodetect_speedhack,
 #endif
 timermode,changelcdhack,ewramset,romspeedset}; //,changedmamode};
 
-const fptr fnlist5[]={autoBset,autoAset,swapAB};	//buttons (a tile of the icon menu)
+const fptr fnlist5[]={autoBset,autoAset,swapAB,menukeyset};	//buttons (a tile of the icon menu)
 
 const fptr *const fnlistX[]={fnlist1,multifnlist,fnlist2,fnlist3,fnlist4,fnlist5};
 
@@ -132,7 +132,7 @@ static const u8 vals4[]={
 0,
 #endif
 2,4,2,2};
-static const u8 vals5[]={3,3,2};
+static const u8 vals5[]={3,3,2,2};
 static const u8 *const valsX[]={vals1,vals_multi,vals2,vals3,vals4,vals5};
 
 //Left/Right on a value entry: the previous/next value. Returns 1 when something changed.
@@ -896,6 +896,7 @@ void drawui5()
 	print_2(L->bauto,L->onoff[autoB]);
 	print_2(L->aauto,L->onoff[autoA]);
 	print_2(L->swapab,L->onoff[(joycfg>>10)&1]);
+	print_2(L->menukey,(joycfg&0x800)?"L+R":"L+Select");
 }
 
 void drawui2()
@@ -1220,6 +1221,11 @@ void swapAB()
 	joycfg^=0x400;
 }
 
+void menukeyset()	//the keys that open the menu in a game: L+Select or L+R (timeout.s line0; kept in the config)
+{
+	joycfg^=0x800;
+}
+
 void autostateset()
 {
 	autostate = (autostate^1)&1;
@@ -1504,9 +1510,10 @@ void colorset()
 	color_correct_refresh();
 	transfer_palette();				//make new palette visible
 }
-void display_hotkey()	//L+Left in a game (timeout.s): the next screen mode, at once. Between full
-{				//screen modes only the scaling changes (full_vblank sets it every frame)
-	stretchmode = (stretchmode + 1) % 4;
+void display_hotkey(u32 keys)	//Select+Right or Select+Left in a game (timeout.s; keys: the GBA's keys): the next
+{				//screen mode or the one before, at once. Between full screen modes only the
+				//scaling changes (full_vblank sets it every frame)
+	stretchmode = (stretchmode + ((keys & RIGHT) ? 1 : 3)) % 4;
 	if (stretchmode == 0)
 		full_leave();		//back to the tile display
 }

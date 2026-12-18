@@ -35,19 +35,22 @@ line0:
 
 	adr lr,line0x		@return here after doing L/R + SEL/START
 
-	tst r1,#0x204		@if L or SELECT was pressed
-	tstne r0,#0x200
-	tstne r0,#0x004		@and both L+SELECT are held..
-	ldrne r1,=ui
-	bxne r1			@do menu
+	ldr r2,=joycfg		@the keys that open the menu: L+SELECT, or L+R (Keys menu, joycfg bit 11)
+	ldr r2,[r2]
+	tst r2,#0x800
+	moveq r3,#0x204
+	movne r3,#0x300
+	and r2,r0,r3
+	cmp r2,r3		@both are held (C set, Z set)..
+	tsteq r1,r3		@and one of them was pressed now (Z clear)
+	ldrhi r1,=ui
+	bxhi r1			@do menu
 
-	tst r1,#0x20		@LEFT pressed while L is held:
-	tstne r0,#0x200
-	ldrne r1,=display_hotkey	@next screen mode (ui.c)
+	tst r1,#0x30		@LEFT or RIGHT pressed while SELECT is held:
+	tstne r0,#0x004
+	ldrne r1,=display_hotkey	@the screen mode before or the next one (ui.c; r0 = the keys)
 	bxne r1
 
-	tst r0,#0x200
-	bicne r0,r0,#0x20		@L: hide LEFT (L+LEFT: screen mode)
 	ands r3,r0,#0x300		@if either L or R is pressed (not both)
 	eornes r3,r3,#0x300
 	bicne r0,r0,#0x0c		@	hide sel,start from NES
@@ -60,22 +63,16 @@ line0:
 @	addne r2,r2,#1
 @	strne r2,adjustblend
 
-	tst r0,#0x200		@L?
-	tstne r1,#8		@START?
-	ldrb_ r2,novblankwait_	@0=Normal, 1=No wait, 2=Slomo
-	addne r2,r2,#1
-	cmp r2,#3
-	moveq r2,#0
-	strb_ r2,novblankwait_
+	@(L+START no longer switches the speed: only the menu's VSync entry does)
 
 	tst r0,#0x100		@R?
 	tstne r1,#8		@START:
-	ldrne r1,=quickload
+	ldrne r1,=quickload_key	@(sram.c: if switched on in the Load menu)
 	bxne r1
 
 	tst r0,#0x100		@R?
 	tstne r1,#4		@SELECT:
-	ldrne r1,=quicksave
+	ldrne r1,=quicksave_key	@(sram.c: if switched on in the Save menu)
 	bxne r1
 line0x:
 	bl_long refreshNESjoypads	@Z=1 if communication ok

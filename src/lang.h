@@ -27,6 +27,8 @@ typedef struct {
 	const char *tile[16];		//icon menu: a tile's name (ui.c tile ids). At most 7 characters, and 26
 					//for 4 tiles that can share a row (ui.c tiles_cart, tiles_multi)
 	const char *buttons;		//title of the buttons menu (autofire, swap A-B)
+	const char *menukey;		//buttons menu: the keys that open the menu (ui.c menukeyset)
+	const char *quickkey[2];	//Save and Load menus: the line that switches R+Select / R+Start on or off (sram.c)
 	const char *clock[CT_COUNT];	//clock menu (ui.c rtc_menu)
 } lang_t;
 extern const lang_t langs[LANG_COUNT];

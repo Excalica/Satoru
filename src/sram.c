@@ -1302,11 +1302,11 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 
 	freespace=save_start-total;
 
-	if(sel!=statecount) {//not <NEW>
+	if(sel<statecount) {//not <NEW> (nor the quick key line)
 		getstatetimeandsize(s,time,selectedstatesize,freespace);
 		drawtext(32+18,s,0);
 	}
-	else
+	else if(sel==statecount && menutype==SAVEMENU)
 	{
 		//show data for the state to be created
 		sh=current_save_file;
@@ -1329,7 +1329,16 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		statecount++;	//include <NEW> as a menuitem
 	} else if(menutype==LOADMENU) {
 		drawtext(32,LANG->stateload,0);
-	} else if(menutype==SRAMMENU) {
+	}
+	if(menutype==SAVEMENU || menutype==LOADMENU) {	//the last line: quick save (R+Select) or quick load (R+Start) on or off
+		if(startline+statecount<=LASTLINE) {
+			strcpy(str,LANG->quickkey[menutype==LOADMENU]);
+			strcat(str,LANG->onoff[QUICKKEY_ON(menutype==LOADMENU)]);
+			drawtext(32+startline+statecount,str,sel==statecount);
+		}
+		statecount++;
+	}
+	if(menutype==SRAMMENU) {
 		drawtext(32,LANG->erase,0);
 	} else if(menutype==DELETEMENU) {
 		//needed_size: how much the entries grow. updatestates also wants the 4 bytes in front of
@@ -1494,12 +1503,23 @@ void savestatemenu() {
 	scrolll(0);
 	do {
 		i=getmenuinput(menuitems);
-		if(i&(A_BTN)) {
-			if(!updatestates(selected,0,STATESAVE))
-				writeerror();
+		if(selected==menuitems-1) {		//the quick save line: A switches it, and the menu stays
+			if(i&A_BTN) {
+				g_satoru_border^=QUICKKEY_BIT(0);
+				writeconfig();
+				getsram();
+				i=(i&~A_BTN)|SELECT;	//(drawn again below)
+			} else {
+				i&=~SELECT;
+			}
+		} else {
+			if(i&(A_BTN)) {
+				if(!updatestates(selected,0,STATESAVE))
+					writeerror();
+			}
+			if(i&SELECT)
+				updatestates(selected,1,STATESAVE);
 		}
-		if(i&SELECT)
-			updatestates(selected,1,STATESAVE);
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
 			drawstates(SAVEMENU,&menuitems,&offset,0);
 	} while(!(i&(L_BTN+R_BTN+A_BTN+B_BTN)));
@@ -1651,6 +1671,23 @@ int using_flashcart() {
 #endif
 
 	return (u32)textstart&0x8000000;
+}
+
+//R+Select and R+Start in a game (timeout.s line0): only if switched on in the Save / Load menu
+//(QUICKKEY_ON, ui.h; off in a new config)
+void quicksave_key(void)
+{
+	if (QUICKKEY_ON(0))
+	{
+		quicksave();
+	}
+}
+void quickload_key(void)
+{
+	if (QUICKKEY_ON(1))
+	{
+		quickload();
+	}
 }
 
 void quickload() {
@@ -2263,14 +2300,21 @@ void loadstatemenu() {
 	getsram();
 
 	selected=0;
-	sh=drawstates(LOADMENU,&menuitems,&offset,0);
-	if(!menuitems)
-		return;		//nothing to load!
+	sh=drawstates(LOADMENU,&menuitems,&offset,0);	//(always one item: the quick load line)
 
 	scrolll(0);
 	do {
 		key=getmenuinput(menuitems);
-		if(key&(A_BTN)) {
+		if(selected==menuitems-1) {		//the quick load line: A switches it, and the menu stays
+			if(key&A_BTN) {
+				g_satoru_border^=QUICKKEY_BIT(1);
+				writeconfig();
+				getsram();
+				key=(key&~A_BTN)|SELECT;	//(drawn again below)
+			} else {
+				key&=~SELECT;
+			}
+		} else if(key&(A_BTN)) {
 			i=find_rom_of_entry(sh);
 			if(i>=0) {
 				loadstate2(i,sh);
@@ -2281,8 +2325,7 @@ void loadstatemenu() {
 					waitframe();
 			}
 		} else if(key&SELECT) {
-			updatestates(selected,1,STATESAVE);
-			if(selected==menuitems-1) selected--;	//deleted last entry? move up one
+			updatestates(selected,1,STATESAVE);	//(the cursor stays: on the next entry, or the quick load line)
 		}
 		if(key&(SELECT+UP+DOWN+LEFT+RIGHT))
 			sh=drawstates(LOADMENU,&menuitems,&offset,0);
@@ -2332,12 +2375,12 @@ void writeconfig()
 	j |= (autostate & 0x1)<<4;					//store current autostate setting
 	j |= (gammavalue & 0x7)<<5;					//store current gamma setting
 	cfg->misc = j;
-	cfg->display = (colorcorrect != 0) | (language << 2) | ((stretchmode != 0) << 5) | ((stretchmode == 2) << 6) | ((stretchmode == 3) << 7);	//store GBC colour, screen (bit 5 full, bit 6 4:3, bit 7 10:9; bit 1 was stretched) and menu language settings
+	cfg->display = (colorcorrect != 0) | QUICKKEY_ON(0) << 1 | (language << 2) | ((stretchmode != 0) << 5) | ((stretchmode == 2) << 6) | ((stretchmode == 3) << 7);	//store GBC colour, screen (bit 5 full, bit 6 4:3, bit 7 10:9; bit 1 was stretched) and menu language settings
 	cfg->sram_checksum=sram_owner;
 	cfg->live_sram=sram_live32;
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
-	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate;	//full screen frame rate (0 in older saves: auto)
-	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0x78);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
+	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate | (joycfg & 0x800) >> 4;	//full screen frame rate (0 in older saves: auto); bit 7: the menu opens with L+R (ui.c menukeyset)
+	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0xF8);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
 	if(i<0) {	//create new config (or replace an older, smaller one)
 		updatestates(0,0,CONFIGSAVE);
 	} else {		//config already exists, update sram directly (faster)
@@ -2369,11 +2412,12 @@ void readconfig() {
 		language = (cfg->display >> 2) & 7;	//restore menu language (lang.c)
 		if (language >= LANG_COUNT) language = 0;
 		memcpy(rtc_slots, cfg->reserved4 + 4, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
-		fs_rate = cfg->reserved4[4 + RTC_SLOTS_SIZE];	//full screen frame rate
+		fs_rate = cfg->reserved4[4 + RTC_SLOTS_SIZE] & 0x7F;	//full screen frame rate
 		if (fs_rate > 4) fs_rate = 0;
+		joycfg = (joycfg & ~0x800) | (cfg->reserved4[4 + RTC_SLOTS_SIZE] & 0x80) << 4;	//the menu opens with L+R
 		fs_linepal_off = cfg->reserved4[5 + RTC_SLOTS_SIZE] & 1;
 		rtc = (rtc & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 2);	//GBA clock switched off (rtc.c rtc_present)
-		g_satoru_border = (g_satoru_border & 2) | ((cfg->reserved4[5 + RTC_SLOTS_SIZE] >> 2) & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 0x78);	//and the menu design (ui.c design_colours: one it does not have is 0)
+		g_satoru_border = (g_satoru_border & 2) | ((cfg->reserved4[5 + RTC_SLOTS_SIZE] >> 2) & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 0xF8) | (cfg->display & 2) << 1;	//(bit 7, and display bit 1: the quick load and quick save keys, ui.h QUICKKEY_ON)	//and the menu design (ui.c design_colours: one it does not have is 0)
 		sram_owner=cfg->sram_checksum;
 	}
 }

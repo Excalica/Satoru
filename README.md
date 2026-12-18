@@ -76,12 +76,12 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 
 | Buttons in a game | |
 |---|---|
-| Select+L | open the menu (B closes it) |
-| R+Select / R+Start | quick save / quick load |
-| L+Left | next screen mode (Normal, Full, Full 4:3, Full 10:9) |
-| L+Start | speed: normal, no frame limit, slow motion |
+| Select+L | open the menu (B closes it); L+R instead if chosen in the *Keys* menu |
+| R+Select / R+Start | quick save / quick load: off until switched on in the *Save* / *Load* menu (its last line) |
+| Select+Right / Select+Left | next / previous screen mode (Normal, Full, Full 4:3, Full 10:9) |
 
-While L or R is held alone, the game doesn't see Select and Start; while L is held, it doesn't see Left.
+While L or R is held alone, the game doesn't see Select and Start. The speed (normal, no frame limit, slow
+motion) is switched with *VSync* in the *Options* menu.
 
 The main menu is two pages of tiles: Left/Right and Up/Down move, A opens a tile. In the lists behind them,
 A or Right steps a setting forward, Left back. Settings are kept in the save. The menu font has no umlauts
@@ -99,7 +99,7 @@ or accents, so they are written out (ae, oe, ue) or left off.
 | Save, Load | save states (several per game, in the GBA save) |
 | Display | screen, colours and palettes, see below |
 | Palette | the palette list, opened directly |
-| Keys | autofire for A and B (always or only with R held), swap A and B |
+| Keys | autofire for A and B (always or only with R held), swap A and B; the keys that open the menu (L+Select or L+R) |
 | Options | other settings, see below |
 | Speed | speed hacks, see below |
 | Lang | English, Deutsch, Espanol, Francais, Italiano |
@@ -280,7 +280,7 @@ within a line, which Satoru leaves out in favour of speed.
   Xin Feng Shen Bang (stops at "TEST SRAM ERROR"), Mary-Kate & Ashley Pocket Planner (a noise line in a
   hi-colour photo in full screen).
 - **Settings**: a game that looks broken or slow often only has a setting away from its default. Check
-  *Full screen fps* (Auto), *VSync* (ON, also switched by L+Start), *Double Speed* (Full), *LCD scanline
+  *Full screen fps* (Auto), *VSync* (ON), *Double Speed* (Full), *LCD scanline
   hack* (OFF) and *EWRAM* (Normal; Fast crashes on GB Micro and DS).
 - **Real hardware**: not everything has been tested on every console and flash cart yet. If a fault
   shows up, please report it in a [GitHub issue](https://github.com/Excalica/Satoru/issues).

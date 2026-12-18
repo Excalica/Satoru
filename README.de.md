@@ -76,12 +76,12 @@ Pixelgenaue Darstellung ist kein Ziel. Satoru baut auf Goomba, Goomba Color, Jag
 
 | Tasten im Spiel | |
 |---|---|
-| Select+L | öffnet das Menü (B schließt es) |
-| R+Select / R+Start | Quicksave / Quickload |
-| L+Links | nächster Bildmodus (Normal, Vollbild, Vollbild 4:3, Vollbild 10:9) |
-| L+Start | Tempo: normal, ohne Bildbremse, Zeitlupe |
+| Select+L | öffnet das Menü (B schließt es); stattdessen L+R, wenn im Menü *Tasten* gewählt |
+| R+Select / R+Start | Quicksave / Quickload: aus, bis sie im Menü *Sichern* / *Laden* (letzte Zeile) eingeschaltet werden |
+| Select+Rechts / Select+Links | nächster / vorheriger Bildmodus (Normal, Vollbild, Vollbild 4:3, Vollbild 10:9) |
 
-Solange nur L oder nur R gehalten wird, sieht das Spiel kein Select und Start; solange L gehalten wird, kein Links.
+Solange nur L oder nur R gehalten wird, sieht das Spiel kein Select und Start. Das Tempo (normal, ohne
+Bildbremse, Zeitlupe) wird mit *VSync* im Menü *Option* umgeschaltet.
 
 Das Hauptmenü besteht aus zwei Seiten mit Kacheln: Links/Rechts und Hoch/Runter bewegen, A öffnet eine Kachel. In den
 Listen dahinter schaltet A oder Rechts eine Einstellung weiter, Links zurück. Einstellungen werden im Spielstand
@@ -99,7 +99,7 @@ gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgesch
 | Sichern, Laden | Savestates (mehrere pro Spiel, in der GBA-Speicherdatei) |
 | Anzeige | Bild, Farben und Paletten, siehe unten |
 | Palette | die Palettenliste, direkt geöffnet |
-| Tasten | Dauerfeuer für A und B (immer oder nur mit gehaltenem R), A und B tauschen |
+| Tasten | Dauerfeuer für A und B (immer oder nur mit gehaltenem R), A und B tauschen; die Tasten, die das Menü öffnen (L+Select oder L+R) |
 | Option | weitere Einstellungen, siehe unten |
 | Tempo | Tempo-Hacks, siehe unten |
 | Sprache | English, Deutsch, Espanol, Francais, Italiano |
@@ -281,7 +281,7 @@ Timing innerhalb einer Zeile, das Satoru zugunsten der Geschwindigkeit weglässt
   Shen Bang (bleibt bei „TEST SRAM ERROR“ stehen), Mary-Kate & Ashley Pocket Planner (eine Störzeile in einem
   Hi-Colour-Foto im Vollbild).
 - **Einstellungen**: Ein Spiel, das kaputt oder langsam aussieht, hat oft nur eine Einstellung abseits des Standards.
-  Prüfen: *Vollbild, Bilder/s* (Auto), *VSync* (AN, auch per L+Start umgeschaltet), *Doppeltempo* (Voll),
+  Prüfen: *Vollbild, Bilder/s* (Auto), *VSync* (AN), *Doppeltempo* (Voll),
   *LCD-Zeilen-Hack* (AUS) und *EWRAM* (Normal; Schnell stürzt auf GB Micro und DS ab).
 - **Echte Hardware**: Noch ist nicht alles auf allen Konsolen und Modulen getestet. Tritt ein Fehler auf,
   melde ihn bitte in einem [GitHub-Issue](https://github.com/Excalica/Satoru/issues).

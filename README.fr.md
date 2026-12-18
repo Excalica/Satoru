@@ -76,12 +76,12 @@ Un rendu parfait au pixel près n'est pas un objectif. Satoru repose sur Goomba,
 
 | Boutons en jeu | |
 |---|---|
-| Select+L | ouvre le menu (B le ferme) |
-| R+Select / R+Start | sauvegarde rapide / chargement rapide |
-| L+Gauche | mode d'écran suivant (Normal, Plein ecran, Plein ecr. 4:3, Plein ecr. 10:9) |
-| L+Start | vitesse : normale, sans limite d'images, ralenti |
+| Select+L | ouvre le menu (B le ferme) ; L+R à la place si choisi dans le menu *Boutons* |
+| R+Select / R+Start | sauvegarde rapide / chargement rapide : désactivés tant qu'ils ne sont pas activés dans le menu *Sauver* / *Charger* (dernière ligne) |
+| Select+Droite / Select+Gauche | mode d'écran suivant / précédent (Normal, Plein ecran, Plein ecr. 4:3, Plein ecr. 10:9) |
 
-Tant que seul L ou seul R est maintenu, le jeu ne voit ni Select ni Start ; tant que L est maintenu, il ne voit pas Gauche.
+Tant que seul L ou seul R est maintenu, le jeu ne voit ni Select ni Start. La vitesse (normale, sans limite
+d'images, ralenti) se change avec *VSync* dans le menu Options.
 
 Le menu principal se compose de deux pages de tuiles : Gauche/Droite et Haut/Bas déplacent, A ouvre une tuile. Dans les
 listes derrière elles, A ou Droite passe un réglage à la valeur suivante, Gauche à la précédente. Les réglages sont conservés
@@ -99,7 +99,7 @@ dans la sauvegarde. La police du menu n'a ni trémas ni accents, ils sont donc o
 | Sauver, Charger | états de sauvegarde (plusieurs par jeu, dans la sauvegarde GBA) |
 | Ecran | écran, couleurs et palettes, voir ci-dessous |
 | Palette | la liste des palettes, ouverte directement |
-| Boutons | tir automatique pour A et B (toujours ou seulement avec R maintenu), inverser A et B |
+| Boutons | tir automatique pour A et B (toujours ou seulement avec R maintenu), inverser A et B ; les boutons qui ouvrent le menu (L+Select ou L+R) |
 | Config | autres réglages, voir ci-dessous |
 | Vitesse | hacks de vitesse, voir ci-dessous |
 | Langue | English, Deutsch, Espanol, Francais, Italiano |
@@ -283,7 +283,7 @@ synchronisation exacte au cycle près à l'intérieur d'une ligne, que Satoru la
   Xin Feng Shen Bang (s'arrête sur « TEST SRAM ERROR »), Mary-Kate & Ashley Pocket Planner (une ligne parasite dans
   une photo hi-colour en plein écran).
 - **Réglages** : un jeu qui semble cassé ou lent n'a souvent qu'un réglage différent de sa valeur par défaut. Vérifiez
-  *Plein ecran, ips* (Auto), *VSync* (OUI, aussi changé par L+Start), *Double vitesse* (Pleine), *Hack lignes
+  *Plein ecran, ips* (Auto), *VSync* (OUI), *Double vitesse* (Pleine), *Hack lignes
   LCD* (NON) et *EWRAM* (Normal ; Rapide plante sur GB Micro et DS).
 - **Matériel réel** : tout n'a pas encore été testé sur toutes les consoles et cartouches. Si une erreur
   apparaît, signalez-la dans une [issue GitHub](https://github.com/Excalica/Satoru/issues).
