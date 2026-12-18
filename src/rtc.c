@@ -247,16 +247,19 @@ static int bcd(int v)
 
 //the GBA cart clock as gettime leaves it in mapperdata+24 (year, month, day, weekday, hours,
 //minutes, seconds; BCD): days since 2000-01-01, and the time of day in seconds
-static u32 gba_days(const u8 *t)
+static u32 days_ymd(int y, int m, int d)	//year 0-99 (2000-2099), month 1-12, day 1-31
 {
 	static const u16 month_days[12] = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 };
-	int y = bcd(t[0]), m = bcd(t[1] & 0x1F), d = bcd(t[2] & 0x3F);
 	u32 days;
 	if (m < 1 || m > 12) m = 1;
 	if (d < 1) d = 1;
 	days = y * 365 + (y + 3) / 4 + month_days[m - 1] + d - 1;
 	if (m > 2 && (y & 3) == 0) days++;
 	return days;
+}
+static u32 gba_days(const u8 *t)
+{
+	return days_ymd(bcd(t[0]), bcd(t[1] & 0x1F), bcd(t[2] & 0x3F));
 }
 
 static u32 gba_seconds(const u8 *t)	//since 2000-01-01, +1 so that 0 means no clock
@@ -483,6 +486,60 @@ void clock_set(const gclock_t *c)
 	}
 }
 
+//Pokemon Gold, Silver, Crystal and the hacks built on them (Crystal Clear, Polished Crystal, Prism)
+//don't show the cart's clock: they add a start time kept in the save (wStartDay, wStartHour,
+//wStartMinute, wStartSecond) to it, so the GBA's time in the clock came out as another time in the
+//game. FixTime in ROM bank 0 does the sum; its hour step
+//	ld c,a / ld a,(wStartHour) / adc c / sub 24 / jr nc,+2 / add 24 / ldh (hHours),a
+//is the same in all of them and gives wStartHour's address, with the minute and second steps before
+//it (wStartHour+1, +2). Returns the start time (day, hours, minutes, seconds) as the game has it in
+//WRAM bank 1 now, or 0 for another game; *week: 1: the day step adds wStartDay to the day counter
+//for the weekday; 2: Prism, which counts a date from the day the game was started on (wStartDay: its
+//day of the month 0-30, then the year less 2000 and the month 0-11 at wStartDay+4 and +5).
+static const u8 *poke_start(int *week)
+{
+	static const u8 sig[8] = { 0x89, 0xD6, 0x18, 0x30, 0x02, 0xC6, 0x18, 0xE0 };
+	const u8 *rom = INSTANT_PAGES[0];
+	int i, k, a, found;
+	for (i = 0x150 + 32; i < 0x4000 - 24; i++)
+	{
+		if (rom[i] != 0x4F || rom[i + 1] != 0xFA || memcmp(rom + i + 4, sig, 8))
+		{
+			continue;
+		}
+		a = rom[i + 2] | rom[i + 3] << 8;
+		if (a < 0xC001 || a > 0xDFFD)
+		{
+			continue;
+		}
+		found = 0;
+		for (k = i - 32; k < i; k++)		//ld a,(wStartMinute) / adc c, ld a,(wStartSecond) / add c
+		{
+			if (rom[k] == 0xFA && (rom[k + 1] | rom[k + 2] << 8) == a + 1 && rom[k + 3] == 0x89) found |= 1;
+			if (rom[k] == 0xFA && (rom[k + 1] | rom[k + 2] << 8) == a + 2 && rom[k + 3] == 0x81) found |= 2;
+		}
+		if (found != 3)
+		{
+			continue;
+		}
+		*week = 0;
+		for (k = i + 12; k < i + 20; k++)	//ld a,(wStartDay) / adc c / ld (wCurDay),a
+		{
+			if (rom[k] == 0xFA && (rom[k + 1] | rom[k + 2] << 8) == a - 1 && rom[k + 3] == 0x89 && rom[k + 4] == 0xEA) *week = 1;
+		}
+		for (k = i + 12; k < i + 36; k++)	//ld a,(wStartDay+4) / ld d,a / ld a,(wStartDay+5) / ld e,a
+		{
+			if (rom[k] == 0xFA && (rom[k + 1] | rom[k + 2] << 8) == a + 3 && rom[k + 3] == 0x57
+				&& rom[k + 4] == 0xFA && (rom[k + 5] | rom[k + 6] << 8) == a + 4 && rom[k + 7] == 0x5F) *week = 2;
+		}
+		return XGB_RAM + (a - 1 - 0xC000);
+	}
+	return 0;
+}
+
+//c from the GBA cart's clock. 0: there is none, 1: done, 2 + hours << 8 + minutes << 16: done so
+//that the game shows the GBA's time, which is that (poke_start), -1: such a game with no start time
+//yet (no save loaded, or the time not set in the game): nothing done.
 int clock_from_gba(gclock_t *c)
 {
 	u8 t[8];
@@ -492,6 +549,63 @@ int clock_from_gba(gclock_t *c)
 		return 0;
 	}
 	days = gba_days(t);
+	if (c->kind == CLK_MBC3)
+	{
+		int week;
+		const u8 *st = poke_start(&week);
+		if (st)
+		{
+			s32 start, real, old, now, day;
+			if ((st[0] | st[1] | st[2] | st[3] | (week == 2 ? st[4] | st[5] : 0)) == 0
+				|| st[1] > 23 || st[2] > 59 || st[3] > 59 || (week == 1 && st[0] > 6))
+			{
+				return -1;
+			}
+			start = st[1] * 3600 + st[2] * 60 + st[3];
+			real = (bcd(t[4] & 0x3F) % 24) * 3600 + (bcd(t[5] & 0x7F) % 60) * 60 + bcd(t[6] & 0x7F) % 60;
+			old = c->h * 3600 + c->m * 60 + c->s;
+			now = real - start;		//the clock: the GBA's time less the start time
+			if (now < 0)
+			{
+				now += 86400;		//(the game's sum then carries into its day)
+			}
+			day = c->days;
+			if (week == 1)			//the game's day (day counter + wStartDay + carry) mod 7:
+			{				//0 is Sunday; 2000-01-01 was a Saturday. Up to 6 days on.
+				s32 want = (days + 6) % 7 - st[0] - (now + start >= 86400);
+				day += ((want - day) % 7 + 7) % 7;
+				if (day > 511)
+				{
+					day -= 7;
+				}
+			}
+			else				//a date: the days from the game's start date to the GBA's, if
+			{				//the counter can hold them (0-511); else the day it shows stays
+				s32 n = -1;
+				if (week == 2 && st[4] < 100 && st[5] < 12 && st[0] <= 30)
+				{
+					n = (s32)days - (s32)days_ymd(st[4], st[5] + 1, st[0] + 1) - (now + start >= 86400);
+				}
+				if (n >= 0 && n <= 511)
+				{
+					day = n;
+				}
+				else
+				{
+					day += (old + start >= 86400) - (now + start >= 86400);
+					if (day < 0) day = 0;
+					if (day > 511) day = 511;
+				}
+			}
+			c->h = now / 3600;
+			c->m = now / 60 % 60;
+			c->s = now % 60;
+			c->days = day;
+			c->stopped = 0;
+			c->carry = 0;
+			return 2 | real / 3600 << 8 | real / 60 % 60 << 16;
+		}
+	}
 	c->h = bcd(t[4] & 0x3F) % 24;
 	c->m = bcd(t[5] & 0x7F) % 60;
 	c->s = bcd(t[6] & 0x7F) % 60;

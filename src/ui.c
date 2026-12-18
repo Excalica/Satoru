@@ -1993,7 +1993,14 @@ static void draw_clock_menu(const gclock_t *c, const u8 *it, int n, int sel, int
 			}
 		}
 	}
-	drawtext(51, L->clock[msg], -1);
+	strcpy(str, L->clock[msg & 0xFF]);
+	if ((msg & 0xFF) == CT_GAMETIME)	//the time the game shows once the clock is saved (hours << 8, minutes << 16)
+	{
+		char *e = ck_num(str + strlen(str), msg >> 8 & 0xFF, 2);
+		*e++ = ':';
+		ck_num(e, msg >> 16 & 0xFF, 2);
+	}
+	drawtext(51, str, -1);
 }
 //Left/Right on a field: d = -1 or +1, step: 1, or 10 (held for a while) for the long ranges
 static void clock_step(gclock_t *c, int f, int d, int step)
@@ -2147,8 +2154,16 @@ static void rtc_menu(void)
 				redo = 1;
 				break;
 			case CM_GBA:
-				if (clock_from_gba(&c)) dirty = redo = 1;
-				else msg = CT_NOGBA;
+				{
+					int r = clock_from_gba(&c);
+					if (r == 0) msg = CT_NOGBA;
+					else if (r < 0) msg = CT_LOADSAVE;	//Pokemon Gold/Silver/Crystal and hacks (rtc.c)
+					else
+					{
+						if (r > 1) msg = CT_GAMETIME | (r & ~0xFF);	//with the time the game then shows
+						dirty = redo = 1;
+					}
+				}
 				break;
 			case CM_SAVE:
 				clock_set(&c);

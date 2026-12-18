@@ -217,6 +217,11 @@ la partida. La fuente del menú no tiene diéresis ni acentos, así que se escri
 - **Reloj MBC3** (Pokémon Oro, Plata, Cristal, hacks como Prism): se puede ajustar y detener, con los acarreos del
   hardware real, contador de días de 9 bits y bit de desbordamiento; funciona con el tiempo emulado y arranca desde
   el reloj del cartucho de GBA. Lo que un juego ajusta se conserva en la partida, más el tiempo transcurrido.
+- **Pokémon Oro, Plata, Cristal** y los hacks basados en ellos (Crystal Clear, Polished Crystal, Prism) suman al
+  reloj una hora de inicio guardada en su partida. *Tomar el reloj del GBA* en el menú del reloj la tiene en
+  cuenta: el juego muestra después la hora y el día de la semana del GBA (el contador de días avanza hasta 6
+  días). Úsalo dentro del juego, con la partida cargada. Prism muestra una fecha: también coincide si la fecha
+  del GBA es posterior al día en que se empezó la partida y como mucho 511 días después; si no, solo la hora.
 - **HuC-3** y **TAMA5** (Tamagotchi 3) con sus relojes.
 - **Mappers**: MBC1 (modo 1, MBC1M), MBC2 con RAM integrada, MBC3, MBC30, MBC5 (también más de 4 MB), HuC-1,
   HuC-3, TAMA5, multicartuchos de Sachen (4B-001 a 4B-009, 8-in-1, 31-in-1; inician su propio menú), Rocman X

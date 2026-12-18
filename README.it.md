@@ -217,6 +217,12 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 - **Orologio MBC3** (Pokémon Oro, Argento, Cristallo, hack come Prism): si può impostare e fermare, con i riporti
   dell'hardware reale, contatore dei giorni a 9 bit e bit di overflow; funziona sul tempo emulato e parte dall'orologio
   della cartuccia GBA. Quello che un gioco imposta da sé viene conservato nel salvataggio, più il tempo trascorso.
+- **Pokémon Oro, Argento, Cristallo** e gli hack basati su di essi (Crystal Clear, Polished Crystal, Prism)
+  sommano all'orologio un'ora di partenza tenuta nel salvataggio. *Usa l'orologio GBA* nel menu dell'orologio ne
+  tiene conto: il gioco mostra poi l'ora e il giorno della settimana del GBA (il contatore dei giorni avanza
+  fino a 6 giorni). Usalo nel gioco, con il salvataggio caricato. Prism mostra una data: segue anch'essa se la
+  data del GBA è successiva al giorno in cui la partita è iniziata e al massimo 511 giorni dopo; altrimenti è
+  giusta solo l'ora.
 - **HuC-3** e **TAMA5** (Tamagotchi 3) con i loro orologi.
 - **Mapper**: MBC1 (modo 1, MBC1M), MBC2 con RAM integrata, MBC3, MBC30, MBC5 (anche oltre 4 MB), HuC-1,
   HuC-3, TAMA5, multicartucce Sachen (da 4B-001 a 4B-009, 8-in-1, 31-in-1; avviano il proprio menu), Rocman X

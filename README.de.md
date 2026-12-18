@@ -217,6 +217,11 @@ gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgesch
 - **MBC3-Uhr** (Pokémon Gold, Silber, Kristall, Hacks wie Prism): stellbar und anhaltbar, mit den Überträgen echter
   Hardware, 9-Bit-Tageszähler und Überlauf-Bit; läuft auf emulierter Zeit und startet aus der Uhr des
   GBA-Moduls. Was ein Spiel selbst einstellt, wird im Spielstand gespeichert, samt der vergangenen Zeit.
+- **Pokémon Gold, Silber, Kristall** und darauf aufbauende Hacks (Crystal Clear, Polished Crystal, Prism) zählen
+  zur Uhr eine Startzeit aus ihrem Spielstand dazu. *GBA-Uhr übernehmen* im Uhrmenü rechnet sie ein, das Spiel
+  zeigt danach Uhrzeit und Wochentag des GBA (der Tageszähler geht dafür bis zu 6 Tage vor). Im Spiel mit
+  geladenem Spielstand ausführen. Prism zeigt ein Datum: Es stimmt ebenfalls, wenn das GBA-Datum nach dem Tag
+  liegt, an dem der Spielstand begonnen wurde, und höchstens 511 Tage danach; sonst stimmt nur die Uhrzeit.
 - **HuC-3** und **TAMA5** (Tamagotchi 3) mit ihren Uhren.
 - **Mapper**: MBC1 (Mode 1, MBC1M), MBC2 mit eingebautem RAM, MBC3, MBC30, MBC5 (auch über 4 MB), HuC-1,
   HuC-3, TAMA5, Sachen-Multicarts (4B-001 bis 4B-009, 8-in-1, 31-in-1; sie starten ihr eigenes Menü), Rocman X

@@ -216,6 +216,11 @@ or accents, so they are written out (ae, oe, ue) or left off.
 - **MBC3 clock** (Pokémon Gold, Silver, Crystal, hacks such as Prism): can be set and halted, with real
   hardware's carries, 9-bit day counter and overflow bit; runs on emulated time and starts from the GBA
   cart's clock. What a game sets itself is kept in the save, plus the time that has passed.
+- **Pokémon Gold, Silver, Crystal** and hacks built on them (Crystal Clear, Polished Crystal, Prism) add a start
+  time kept in their save to the clock. *Take the GBA clock* in the clock menu allows for it, so the game then
+  shows the GBA's time and weekday (the day counter moves on by up to 6 days). Use it with the save loaded, in
+  the game. Prism shows a date: it follows too if the GBA's date is after the day the save was started on and
+  at most 511 days later; otherwise only the time of day is right.
 - **HuC-3** and **TAMA5** (Tamagotchi 3) with their clocks.
 - **Mappers**: MBC1 (mode 1, MBC1M), MBC2 with built-in RAM, MBC3, MBC30, MBC5 (also over 4 MB), HuC-1,
   HuC-3, TAMA5, Sachen multicarts (4B-001 to 4B-009, 8-in-1, 31-in-1; they start their own menu), Rocman X Gold,
