@@ -120,7 +120,8 @@ class Session:
         self.h = Harness(gba, save=sav, sram_kb=sram_kb)
         if stepall:
             self.h.stepall()
-        self.g = Satoru(self.h, symbols(elf))
+        self.elf_symbols = symbols(elf)
+        self.g = Satoru(self.h, self.elf_symbols)
         self.g.boot()
         self.last = None
 
@@ -164,8 +165,16 @@ class Session:
         self.press(KEY_L | KEY_SELECT, hold=6, after=90)
         self.press(KEY_B, hold=6, after=90)
 
+    def quick_keys_on(self):
+        """Switch the quick save and quick load keys on, as their lines in the Save and Load menus do
+        (bits 2 and 7 of satoru_border; off in a new config)."""
+        a = self.elf_symbols.get("g_satoru_border")
+        if a:
+            self.h.write(a, bytes([self.h.read(a, 1)[0] | 0x84]))
+
     def hotkey(self, second, shot=None):
         """Satoru hotkeys: hold R, then press SELECT (quick save) or START (quick load)."""
+        self.quick_keys_on()
         self.h.frames(60)
         self.h.cmd("keys %x" % KEY_R)
         self.h.frames(4)

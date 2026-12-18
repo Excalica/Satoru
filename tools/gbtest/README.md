@@ -204,8 +204,8 @@ fails; a few seconds.
 | pages | Right goes through every tile and round to the first page |
 | submenus | Display, Options, Speed, Keys: while the list shows, the tiles' sprites are gone and the game's sprite cells are back; B returns to the tiles |
 | language | the Lang tile steps through the 5 languages and back, each drawing other names |
-| modes | L+Left through Full, 4:3, 10:9 and back to Normal: Normal as before, the 16 one-colour tiles and the menu font's VRAM (both under full screen's memory) as before |
-| menu-full | the menu opened from full screen: tiles complete; closed: full screen as before; L+Left back to Normal as before |
+| modes | Select+Right through Full, 4:3, 10:9 and back to Normal: Normal as before, the 16 one-colour tiles and the menu font's VRAM (both under full screen's memory) as before |
+| menu-full | the menu opened from full screen: tiles complete; closed: full screen as before; Select+Right back to Normal as before |
 | screen-setting | Display -> Screen to Full and back to Normal with the menu: as with L+Left |
 
 Run it after any change to ui.c, fullscreen.s' enter/leave code, the sprite or window registers in

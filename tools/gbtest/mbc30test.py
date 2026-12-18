@@ -108,6 +108,7 @@ def run(emu, elf, out):
     s = Session(gba, elf, sav, 64)
     second = boot(s)
     before = open(sav, "rb").read()
+    s.quick_keys_on()
     s.h.frames(60)                              # Satoru's quick save, and the menu's state saving
     s.h.cmd("keys %x" % KEY_R)
     s.h.frames(4)
