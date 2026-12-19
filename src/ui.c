@@ -70,14 +70,19 @@ int text2_str(int row)
 
 //submenu title: its menu tile and name, in the accent colour
 //A list menu's title (a menu tile and the name) and, top right, the small S logo of the ROM menu:
-//3x5 menu tiles in the design's two logo colours
+//3x5 menu tiles in the design's two logo colours. title3: without the logo (Display, where the
+//game shows through behind the menu, and its design list, which has the icon tiles there)
+static void title3(const char *tile, const char *name)
+{
+	strcpy(str, tile);
+	strcat(str, name);
+	drawtext(33, str, -2);
+}
 static void title2(const char *tile, const char *name)
 {
 	static const char *const logo[5] = { "###", "#  ", "###", "  $", "$$$" };
 	int r;
-	strcpy(str, tile);
-	strcat(str, name);
-	drawtext(33, str, -2);
+	title3(tile, name);
 	for (r = 0; r < 5; r++)
 	{
 		drawtextat(32 + r, 26, logo[r], 0);
@@ -363,7 +368,7 @@ static void draw_design_list(void)
 	strcpy(head, L->design);
 	for (k = 0; head[k] && head[k] != ':'; k++);
 	head[k] = 0;
-	title2(" # ", head);
+	title3(" # ", head);
 	for (k = 0; k < DESIGN_COUNT; k++)
 	{
 		chipline(35 + k, design_names[k], selected == k);
@@ -928,7 +933,7 @@ void drawui3()
 {
 	int row=0;
 	cls(2);
-	title2(" # ",L->display);
+	title3(" # ",L->display);
 	{
 		char name[24];
 		print_2(L->palette,palette_name(palettebank,name));
