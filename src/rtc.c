@@ -475,12 +475,26 @@ void clock_get(gclock_t *c)
 	}
 }
 
+static int known_start_set(u32 y, u32 m, u32 day, s32 secs);
 void clock_set(const gclock_t *c)
 {
 	u8 t[8];
 	switch (c->kind)
 	{
-	case CLK_MBC3: rtc_menu_set(c, gba_now(t)); break;
+	case CLK_MBC3:
+		if (c->wday & 0x80)		//clock_from_gba: the game's own start time becomes this time,
+		{				//the clock counts from 0 (plus the days added in the menu)
+			gclock_t z = *c;
+			if (known_start_set(c->year, c->month, c->day, c->h * 3600 + c->m * 60 + c->s))
+			{
+				z.h = z.m = 0;
+				z.s = c->s & 1;
+				rtc_menu_set(&z, gba_now(t));
+				break;
+			}
+		}
+		rtc_menu_set(c, gba_now(t));
+		break;
 	case CLK_HUC3: huc3_menu_set(c, gba_now(t)); break;
 	case CLK_TAMA5: tama5_menu_set(c); break;
 	}
@@ -533,6 +547,58 @@ static const u8 *poke_start(int *week)
 				&& rom[k + 4] == 0xFA && (rom[k + 5] | rom[k + 6] << 8) == a + 4 && rom[k + 7] == 0x5F) *week = 2;
 		}
 		return XGB_RAM + (a - 1 - 0xC000);
+	}
+	return 0;
+}
+
+//Games that keep a date and time of their own in the save and use the cart's clock only as a counter
+//of the time gone by since (they clear it when the time is set in the game): the game's time is that
+//start time plus the clock. "Take the GBA clock" sets the clock to the GBA's time less the start
+//time; where the clock cannot hold that (the game's date is after the GBA's, or more than 511 days
+//before it), a game whose start time can be written gets the GBA's time there and the clock at 0.
+//known_start: 1 and the start time (days since 2000-01-01, seconds of the day) of the game loaded,
+//-1 if it has none yet (time not set in the game, no save), 0 for a game that is not in the list.
+//known_start_set writes it (returns 0 where that is not done).
+//- Mary-Kate & Ashley Pocket Planner (title MKAPP): cart RAM $C8 = the date ((year - 1900) << 9 |
+//  month 0-11 << 5 | day), $CA = the seconds of the day / 2, both little endian. Every 2 seconds
+//  the game adds the clock to them and clears the clock; no checksum.
+static int known_game(void)
+{
+	const u8 *h = INSTANT_PAGES[0] + 0x134;
+	if (memcmp(h, "MKAPP", 6) == 0 && h[0x13] == 0x10) return 1;
+	return 0;
+}
+static int known_start(u32 *days, s32 *secs)
+{
+	const u8 *ram = (const u8*)XGB_SRAM;
+	switch (known_game())
+	{
+	case 1:
+		{
+			u32 d = ram[0xC8] | ram[0xC9] << 8, t = ram[0xCA] | ram[0xCB] << 8;
+			u32 y = d >> 9, m = (d >> 5) & 15, day = d & 31;
+			if (y < 100 || m > 11 || day < 1 || t >= 43200) return -1;
+			*days = days_ymd(y - 100, m + 1, day);
+			*secs = t * 2;
+			return 1;
+		}
+	}
+	return 0;
+}
+static int known_start_set(u32 y, u32 m, u32 day, s32 secs)	//year 0-99, month 1-12, day 1-31
+{
+	u8 *ram = (u8*)XGB_SRAM;
+	switch (known_game())
+	{
+	case 1:
+		if (y > 27) return 0;		//(7 bits of years from 1900)
+		{
+			u32 d = (y + 100) << 9 | (m - 1) << 5 | day, t = secs / 2;
+			ram[0xC8] = d; ram[0xC9] = d >> 8;
+			ram[0xCA] = t; ram[0xCB] = t >> 8;
+			cartram_menu_store(0xC8, 4);	//(the menu's exit loads the saved cart RAM)
+			return 1;
+		}
 	}
 	return 0;
 }
@@ -604,6 +670,42 @@ int clock_from_gba(gclock_t *c)
 			c->stopped = 0;
 			c->carry = 0;
 			return 2 | real / 3600 << 8 | real / 60 % 60 << 16;
+		}
+		else
+		{
+			u32 sd;
+			s32 ss, real, dd, r = known_start(&sd, &ss);
+			if (r < 0)
+			{
+				return -1;
+			}
+			if (r > 0)
+			{
+				real = (bcd(t[4] & 0x3F) % 24) * 3600 + (bcd(t[5] & 0x7F) % 60) * 60 + bcd(t[6] & 0x7F) % 60;
+				dd = (s32)days - (s32)sd;
+				ss = real - ss;
+				if (ss < 0)
+				{
+					ss += 86400;
+					dd--;
+				}
+				if (dd < 0 || dd > 511)		//the clock cannot hold it: Save writes the start time
+				{				//(clock_set; year, month, day and bit 7 of wday are
+					c->year = bcd(t[0]) % 100;	//free in an MBC3 clock) and the clock shows the
+					c->month = bcd(t[1] & 0x1F);	//time of day meanwhile
+					c->day = bcd(t[2] & 0x3F);
+					c->wday = 0x80;
+					dd = 0;
+					ss = real;
+				}
+				c->h = ss / 3600;
+				c->m = ss / 60 % 60;
+				c->s = ss % 60;
+				c->days = dd;
+				c->stopped = 0;
+				c->carry = 0;
+				return 2 | real / 3600 << 8 | real / 60 % 60 << 16;
+			}
 		}
 	}
 	c->h = bcd(t[4] & 0x3F) % 24;

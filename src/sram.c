@@ -16,6 +16,7 @@ int savestate2(void);
 #if !CARTSRAM
 #if !MOVIEPLAYER
 int repack_this_sram(void) { return 1; }
+void cartram_menu_store(int off, int n) {}
 int get_saved_sram(void)
 {
 	return 0;
@@ -1991,6 +1992,21 @@ int save_new_sram(u8 *SRAM_SOURCE)
 	compressed_save = NULL;
 	current_save_file = NULL;
 	return result;
+}
+
+//Clock menu (rtc.c known_start_set): n bytes of cart RAM at off were changed in the menu. Written
+//through to the live copy in GBA SRAM where this game owns it, as the game's own writes are, else
+//into its packed save (repack_this_sram).
+void cartram_menu_store(int off, int n)
+{
+	if (sram_owner != 0 && sram_owner == checksum_this())
+	{
+		bytecopy(MEM_SRAM + (sram_live32 ? LIVE32_START : save_start) + off, (u8*)XGB_SRAM + off, n);
+	}
+	else
+	{
+		repack_this_sram();
+	}
 }
 
 //Clock menu (tama5.c, whose clock lives in cart RAM): the menu packed the cart RAM when it opened
