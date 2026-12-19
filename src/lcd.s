@@ -7329,8 +7329,10 @@ objl_off:
  OPL_N		= 0		@entries of this round
  OPL_SN		= 1		@not 0: the rows are valid, sprites get their palettes from them
  OPL_MASK	= 2		@the palettes that have a row
- OPL_NEXT	= 3		@GBA OBJ palettes 8 on in use; bit 7: opl_sprites gives them anew (new
-				@rows, and every 64th frame: sets no sprite has any more make room)
+ OPL_NEXT	= 3		@GBA OBJ palettes 8 on in use (0-8); bit 7: new rows, the entries' palettes
+				@are looked up again (opl_newslots; the same colours get the same one);
+				@bit 6: and all eight are free again (with new rows, and every 64th
+				@frame; in full screen, whose bitmap holds them, only when all are taken)
  OPL_SUM	= 4		@checksum of the entries the rows were made from
  OPL_RSUM	= 8		@and of this round's
  OPL_CF		= 12		@the GB frames the two lists of OPL_CACHE are of
@@ -8608,8 +8610,15 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	blt 6b
 	add sp,sp,#8
 	strb r7,[r12,#OPL_MASK]
-	mov r0,#0x80			@the GBA palettes are given anew
-	strb r0,[r12,#OPL_NEXT]
+	bl_long fs_hooked		@new rows: the palettes are given anew. In full screen, whose
+	ldrb r0,[r12,#OPL_NEXT]		@bitmap holds them, they stay while there is room (the same
+	orr r0,r0,#0x80			@colours get the same one again); a fade's colours of the frame
+	orrne r0,r0,#0x40		@before would be the nearest ones else (Driver, Croc 2)
+	bne 1f
+	and r1,r0,#0x0F
+	cmp r1,#8
+	orrhs r0,r0,#0x40
+1:	strb r0,[r12,#OPL_NEXT]
 	mov r0,#1
 	strb r0,[r12,#OPL_SN]
 9:	ldrb r0,[r12,#OPL_MASK]		@nothing but the current colours?
@@ -8627,11 +8636,32 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	ldr r2,=FF6A_W_plain
 	str r2,[r0,#0x6A*4]
 1:	strb r1,[r12,#OPL_QUIET]
-0:	ldr_ r0,frame
-	tst r0,#63
-	moveq r0,#0x80
-	streqb r0,[r12,#OPL_NEXT]
-	ldmfd sp!,{r3-r9,r12,pc}
+0:	bl_long fs_opl_patch		@full screen: its sprites as well, or no more (ne: not that mode)
+	ldrne_ r0,frame
+	tstne r0,#63
+	bne 1f
+	bl_long fs_hooked
+	ldrneb r0,[r12,#OPL_NEXT]
+	orrne r0,r0,#0xC0
+	strneb r0,[r12,#OPL_NEXT]
+1:	ldmfd sp!,{r3-r9,r12,pc}
+opl_newslots:	@OPL_NEXT's bit 6 or 7 is set: no entry has a palette (and with bit 6 no palette
+	@is taken); the sprite lists are made again. r12 = opl_state. r0,r1,r5 = ?
+	ldrb r0,[r12,#OPL_NEXT]
+	tst r0,#0x40
+	and r0,r0,#0x0F
+	movne r0,#0
+	strb r0,[r12,#OPL_NEXT]
+	mov r0,#0
+	add r1,r12,#OPL_SLOT
+	mov r5,#13
+0:	str r0,[r1],#4
+	subs r5,r5,#1
+	bne 0b
+	mvn r0,#0
+	str r0,[r12,#OPL_CF]
+	str r0,[r12,#OPL_CF+4]
+	bx lr
 opl_fill:	@r5 = a palette's row, r3 = what its lines with keys r0 to r1-1 get. r0,r2 = ?
 	stmfd sp!,{r1,lr}
 	cmp r1,#69			@keys 0-68: lines 75-143
@@ -8767,19 +8797,9 @@ opl_sprites_n:	@ob_show: r9 = GB OAM entries, r2 = their GBA ones, r3 = how many
 	add r7,r7,r1,lsl#3
 	add r7,r7,r1,lsl#1
 	ldrb r0,[r12,#OPL_NEXT]
-	tst r0,#0x80
-	beq 1f
-	mov r0,#0			@new rows, or the eight palettes were not enough: from none
-	strb r0,[r12,#OPL_NEXT]
-	add r1,r12,#OPL_SLOT
-	mov r5,#13
-0:	str r0,[r1],#4
-	subs r5,r5,#1
-	bne 0b
-	mvn r0,#0
-	str r0,[r12,#OPL_CF]
-	str r0,[r12,#OPL_CF+4]
-1:	ldr r0,[r6]
+	tst r0,#0xC0
+	blne opl_newslots
+	ldr r0,[r6]
 	ldr_ r1,frame
 	cmp r0,r1
 	beq 5f				@the same GB frame as last time: its palettes again

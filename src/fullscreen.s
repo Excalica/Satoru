@@ -2286,8 +2286,7 @@ fs_sprite:	@one sprite on the line. in: r0 = its OAM entry. Uses r0-r2,r12
 	sub r12,r1,#12			@SGB: palette 2n/2n+1 of the cell under the centre
 	tst r9,#4			@(as sgb_attr_sprites)
 	addne r12,r12,#4
-	cmp r12,#0
-	movlt r12,#0
+	bic r12,r12,r12,asr#31		@(below 0: 0)
 	cmp r12,#143
 	movgt r12,#143
 	mov r12,r12,lsr#3
@@ -2302,18 +2301,19 @@ fs_sprite:	@one sprite on the line. in: r0 = its OAM entry. Uses r0-r2,r12
 	ldrb r12,[lr,r12]
 	add r5,r5,r12,lsl#1
 5:	mov r5,r5,lsl#4
-	add r5,r5,#0x84
+fs_opl_ins:
+	add r5,r5,#0x84			@(fs_opl_patch: b fs_opl_tramp while OBJ palettes have other sets)
+fs_opl_back:
 	@the row
 	sub r1,r11,r1
 	add r1,r1,#16
 	tst r9,#4
-	moveq r6,#8
-	movne r6,#16
+	moveq r6,#7			@height - 1
+	movne r6,#15
+	bicne r2,r2,#1
 	tst r3,#0x40
 	rsbne r1,r1,r6
-	subne r1,r1,#1
 	tst r9,#4
-	bicne r2,r2,#1
 	addne r2,r2,r1,lsr#3
 	and r1,r1,#7
 	ldr r6,=XGB_VRAM
@@ -2367,6 +2367,9 @@ fs_sprite:	@one sprite on the line. in: r0 = its OAM entry. Uses r0-r2,r12
 	mov lr,pc
 	ldr pc,=fs_spr_put
 0:	ldmfd sp!,{r3-r9,r11,pc}
+fs_opl_tramp:
+	ldr pc,fs_opl_adr
+fs_opl_adr:	.word fs_opl
 
 @----------------------------------------------------------------------------
 fs_palline:	@per-line palettes at the start of line r1 (1-143): the palettes of the line above,
@@ -3103,6 +3106,20 @@ fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses 
 	add r0,r0,#32
 	subs r3,r3,#1
 	bne 1b
+	ldr r12,=opl_state		@OBJ palettes with other sets on some lines (fs_opl): those at
+	ldrb r3,[r12,#OPL_MASK]		@entries 12-15 of the banks from 8 on
+	cmp r3,#0
+	beq 2f
+	ldrb r3,[r12,#OPL_NEXT]
+	and r3,r3,#0x0F
+	add r12,r12,#OPL_GBA
+	ldr r0,=AGB_PALETTE+0x100+24
+1:	subs r3,r3,#1
+	ldmplia r12!,{r1,r2}
+	stmplia r0,{r1,r2}
+	addpl r0,r0,#32
+	bpl 1b
+2:
 	ldr r12,=FS_STATE		@per-line palettes (fs_palrec): the frame's entries for the
 	mov r0,#0			@HBlank interrupts, with the GBA line of their GB line
 	str r0,[r12,#FS_NSHOW]		@(ceil(g*256/231), BG2PD), as the game wrote them (no gamma)
@@ -3290,6 +3307,78 @@ fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
 	streq r1,[r0,#0x55*4]
 	bx lr
 
+fs_opl:	@fs_sprite (fs_opl_ins patched): r5 = the sprite's palette << 4, r3 = its attributes, r11 = the
+	@line, r7 = FS_FLAGS. out: r5 = its colour base: entries 4-7 of bank 8 + palette, or, where
+	@lcd.s' rows (opl_frame_end) give the palette other colours on this line, entries 12-15 of
+	@the bank 8 + n that holds them (n: the GBA OBJ palette 8 + n of the normal picture). Test
+	@Drive Le Mans' instruments and car, Wacky Races' driver and numbers had one set a frame
+	@here. r6,r12,lr = ?
+	add r5,r5,#0x84
+	tst r7,#1
+	beq 9f
+	ldr r12,=opl_state
+	ldrb r6,[r12,#OPL_MASK]
+	and lr,r3,#7
+	mov r6,r6,lsr lr
+	tst r6,#1
+	beq 9f
+	ldrb r6,[r12,#OPL_NEXT]
+	tst r6,#0xC0
+	beq 1f
+	stmfd sp!,{r0,r1,r5,lr}
+	tst r6,#0x40			@all free again: the bitmap may hold their entries, every
+	ldrne r0,=FS_VCHG_ADDR		@line is drawn again
+	strne r0,[r0]
+	bl_long opl_newslots
+	ldmfd sp!,{r0,r1,r5,lr}
+1:	add r6,lr,lr,lsl#3
+	add r6,r12,r6,lsl#4
+	add r6,r6,#OPL_ROWS
+	ldrb r6,[r6,r11]
+	cmp r6,#0
+	beq 9f
+	add lr,r12,#OPL_SLOT
+	ldrb lr,[lr,r6]
+	cmp lr,#0
+	bne 2f
+	stmfd sp!,{r0,r1}
+	mov r1,r6
+	bl_long opl_assign
+	movs lr,r0
+	subne r0,r0,#8			@its colours to the palette now: the lines are drawn after
+	addne r1,r12,#OPL_GBA		@fs_present
+	addne r1,r1,r0,lsl#3
+	ldrne r6,=AGB_PALETTE+0x100+24
+	addne r6,r6,r0,lsl#5
+	ldmneia r1,{r0,r1}
+	stmneia r6,{r0,r1}
+	ldmfd sp!,{r0,r1}
+	cmp lr,#0
+	beq 9f
+2:	sub lr,lr,#8
+	mov r5,lr,lsl#4
+	add r5,r5,#0x8C
+9:	ldr pc,=fs_opl_back
+fs_opl_patch:	@opl_frame_end: fs_sprite goes through fs_opl while a palette has a row (OPL_MASK),
+	@else not. out: ne if the full screen is not on. r0-r2 = ?
+	str lr,[sp,#-4]!
+	bl fs_hooked
+	ldrne pc,[sp],#4
+	ldr r0,=opl_state
+	ldrb r0,[r0,#OPL_MASK]
+	ldr r1,=fs_opl_ins
+	cmp r0,#0
+	ldreq r0,fs_opl_orig
+	ldrne r0,=fs_opl_tramp
+	subne r0,r0,r1
+	subne r0,r0,#8
+	movne r0,r0,lsl#6
+	movne r0,r0,lsr#8
+	orrne r0,r0,#0xEA000000
+	str r0,[r1]
+	cmp r0,r0			@(eq)
+	ldr pc,[sp],#4
+fs_opl_orig:	add r5,r5,#0x84
 fs_hooked:	@the mode is set up (one of its scanline hooks is on)? eq: yes. r0,r1=?
 	ldr_ r0,scanlinehook
 	ldr r1,=full_line_hook
