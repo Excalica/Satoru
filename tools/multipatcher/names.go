@@ -44,9 +44,12 @@ var plainLetters = map[rune]string{
 	// nine characters of ASCII whose places in Satoru's font hold others (pocketnes_text.c
 	// lookup_character: ! " # $ % & ' ( ) are drawn with them)
 	';': ",", '`': "'", '{': "(", '}': ")", '|': "/", '\\': "/", '~': "-", '^': "", '@': "",
+	// '=' is the chip in front of the lines of Satoru's in-game list menus (pocketnes_text.h
+	// MENU_CHIP_CHAR): a name with it showed a chip in the save menus
+	'=': "-",
 }
 
-// cleanName: a name as the table holds it: the characters Satoru's font has ($20-$7E without nine
+// cleanName: a name as the table holds it: the characters Satoru's font has ($20-$7E without ten
 // of them; accented letters as plain ones, anything else left out), single spaces and none at its
 // ends, at most nameMax long (a letter that became two is not cut in half).
 func cleanName(s string) string {

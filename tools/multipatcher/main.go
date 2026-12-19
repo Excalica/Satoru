@@ -23,7 +23,7 @@ import (
 
 // version is the program's own version, not the emulator's: build.sh reads it from this line for the
 // file names and the details Windows shows.
-var version = "1.4"
+var version = "1.5"
 
 type texts struct {
 	title, pickEmu, pickGames, pickOut                           string
