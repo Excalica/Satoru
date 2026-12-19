@@ -6797,7 +6797,7 @@ objl_band:	@band mode (Test Drive Off-Road 3: it sets the priority bit of its tr
 	ldr r2,=oband_state
 	ldrb r1,[r2,#OB_FIRST]
 	cmp r1,#0
-	bxne lr				@this frame has its band (or DMA bands)
+	bne 8f				@this frame has its band (or DMA bands)
 	mov r1,#1			@a band from line 0 (the 40 hidden from line 1 on), as
 	strb r1,[r2,#OB_FIRST]		@ob_dma after a DMA in VBlank
 	mov r1,#0
@@ -6811,12 +6811,20 @@ objl_band:	@band mode (Test Drive Off-Road 3: it sets the priority bit of its tr
 	ldrne r1,=OBJL_LEARN_OFF	@the frame's other writes go straight to the OAM; line0_work
 	strne r1,[r12]			@hooks the next frame's again
 	ldrne pc,=ob_collect
-	ldr r1,=fs_oam_W		@full screen: through fs_oam_W, which notes them for the lines
+7:	ldr r1,=fs_oam_W		@full screen: through fs_oam_W, which notes them for the lines
 	str r1,[r12,#12]		@below (objl_learn_lit; line0_work puts objl_learn_W back)
 	stmfd sp!,{r0,r2,lr}
 	bl_long fs_oam_mark
 	ldmfd sp!,{r0,r2,lr}
 	b_long ob_collect
+8:	ldr_ r1,scanlinehook		@a band already, from a sprite DMA during the lines: in full screen
+	ldr r12,=full_line_hook		@the lines from this write on show the OAM with what is written
+	cmp r1,r12			@now, as after the first write of a frame without one (OB_START,
+	ldrne r12,=fs_idle_hook		@fs_line144, and fs_oam_W for lines drawn as they start). NBA Jam
+	cmpne r1,r12			@2001 runs late in every third frame: its sprite DMA comes at
+	bxne lr				@line 2 and the players' sprites from line 14 on, and full screen
+	ldr r12,=objl_learning		@showed those frames without the players
+	b 7b
 
 objl_note:	@objl_learn_W: note the sprites written while lines are drawn.
 	@in: r0=value, r2=OAM offset. r1=?
