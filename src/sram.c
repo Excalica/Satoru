@@ -2454,6 +2454,8 @@ void clean_gb_sram() {
 int savestate2()
 {
 	//if successful, updates compressed_save and current_save_file
+	bgp_reset();	//per-line palettes off before the EWRAM their state is in gets the data below
+			//(the interrupts leave it alone once it is run over: lcd.s bgp_line7)
 	sram_copy = NULL;
 	lzo_workspace = ewram_start;
 	uncompressed_save = ewram_start + 0x10000;

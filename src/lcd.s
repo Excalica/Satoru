@@ -6407,6 +6407,16 @@ bgp_frame_end:	@called at line 144 after the line buffers are swapped
 	ldmfd sp!,{r4-r9,pc}
 
 bgp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kept)
+	@Not while save code has its data here: savestate2 packs a large state (Test Drive Le Mans':
+	@23 KB) into the EWRAM from below OPL_STATE up into bgp_state and cgbp_state, over several
+	@frames, and this interrupt took the bytes passing through for a table to show and wrote
+	@BGP_SHOW and BGP_CP (cgbp_line7: CP_SHOW, CP_NEXT, CP_PAL) into them: the state saved could
+	@not be unpacked. OPL_MAGIC, below this state, is gone by then
+	ldr r0,=OPL_STATE
+	ldr r0,[r0]
+	ldr r1,=OPL_MAGIC
+	cmp r0,r1
+	bxne lr
 	ldr r0,=bgp_state
 	ldr r1,[r0,#BGP_DISPLAY]
 	str r1,[r0,#BGP_SHOW]
@@ -6644,6 +6654,11 @@ cgbp_same_as_shown:	@cgbp_frame_end: r4=this frame's buffer, r3=its entries (CP_
 	.popsection
 
 cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kept), r12 kept
+	ldr r0,=OPL_STATE		@(not while save code has its data here: bgp_line7)
+	ldr r0,[r0]
+	ldr r1,=OPL_MAGIC
+	cmp r0,r1
+	bxne lr
 	ldr r0,=cgbp_state
 	ldr r1,[r0,#CP_DISPLAY]
 	str r1,[r0,#CP_SHOW]
@@ -7170,6 +7185,11 @@ display_sprites_lines:	@vblank: GB sprites, then the per-line ones of the frame 
 	stmfd sp!,{lr}
 	bl_long display_sprites
 	bl sgb_attr_sprites
+	ldr r0,=OPL_STATE		@(not while save code has its data here: bgp_line7; ob_show and
+	ldr r0,[r0]			@objl_show write their state)
+	ldr r1,=OPL_MAGIC
+	cmp r0,r1
+	ldmnefd sp!,{pc}
 	ldr r0,=oband_state		@sprite bands, on screen or shown last time?
 	ldr r0,[r0,#OB_SFIRST]
 	cmp r0,#0
