@@ -369,7 +369,7 @@ static void draw_design_list(void)
 	for (k = 0; head[k] && head[k] != ':'; k++);
 	head[k] = 0;
 	title3(" # ", head);
-	for (k = 0; k < DESIGN_COUNT; k++)
+	for (k = 0; k < DESIGN_COUNT - !egg_seen; k++)
 	{
 		chipline(35 + k, design_names[k], selected == k);
 	}
@@ -377,7 +377,7 @@ static void draw_design_list(void)
 void designset(void)
 {
 	static const u8 shown[4] = { T_SAVE, T_DISPLAY, T_OPTIONS, T_LANG };
-	int key, k, from = DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0;
+	int key, k, from = DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0, count = DESIGN_COUNT - !egg_seen;
 	setdarkness(16);		//black behind the list, also while a preview of the game was fading
 	icons_take();
 	for (k = 0; k < 4; k++)
@@ -392,7 +392,7 @@ void designset(void)
 		key = getmenuinput(0);
 		if (key & (UP + DOWN))
 		{
-			selected = (selected + (key & UP ? DESIGN_COUNT - 1 : 1)) % DESIGN_COUNT;
+			selected = (selected + (key & UP ? count - 1 : 1)) % count;
 			draw_design_list();
 		}
 	} while (!(key & (A_BTN + B_BTN + R_BTN + L_BTN)));
@@ -532,6 +532,7 @@ void ui()
 			}
 			if(egg==8) {
 				egg=pend=0;
+				rtc|=4;		//egg_seen: the design list now has "Easteregg"
 				logo3d();
 				drawui1();
 				icons_load(selected/TILES_PAGE);
@@ -806,7 +807,7 @@ EWRAM_BSS u8 fs_linepal_off;	//full screen: 1 = no per-line palettes (fullscreen
 //The menu's design (Display > Design): the colours of the icon tiles, texts, menu tiles and the 3D
 //logo, 160 bytes each in designs.bin (tools/menuicons/make_designs.py, same order as the names)
 extern const u8 designs_bin[];
-const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic"};
+const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic", "Easteregg"};
 const u8 *design_colours(void)	//icon palettes (64 bytes), font palettes (64), 3D logo palette (32)
 {
 	int d = DESIGN_NOW;

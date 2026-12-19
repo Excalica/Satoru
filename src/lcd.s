@@ -2524,16 +2524,20 @@ _add_ui_border_3:
 	.pushsection .text
 _add_ui_border_2:
 	beq 0f
-	tst r2,#0x80	@if set the MSBit, brightness up instead of down
-
-	@Set BLDMOD
-	moveq r2,#0x00FF	@brightness down, all layers + obj + backdrop (the SGB border's
-			@transparent pixels show the backdrop)
-	orreq r2,r2,#0x3F00	@all of them second targets too: the icon menu's sprites (ui.c) are
-	orreq r2,r2,#0x00100000	@semi-transparent ones, which blend with BLDALPHA (here 16:0, all
+	tst r2,#0x80	@if set the MSBit, brightness up instead of down, all layers + obj + backdrop
+	movne r2,#0x00BF
+	bne 0f
+	@Set BLDMOD: brightness down, all layers + obj + backdrop (the SGB border's transparent
+	@pixels show the backdrop). The menu design "Easteregg" (ui.h DESIGN_EGG, bits 3-6 of
+	@satoru_border) is white: brightness up instead
+	ldrb_ r2,satoru_border
+	and r2,r2,#0x78
+	cmp r2,#10<<3
+	moveq r2,#0x00BF
+	movne r2,#0x00FF
+	orr r2,r2,#0x3F00	@all of them second targets too: the icon menu's sprites (ui.c) are
+	orr r2,r2,#0x00100000	@semi-transparent ones, which blend with BLDALPHA (here 16:0, all
 			@sprite and nothing of what is below) instead of being darkened
-	movne r2,#0x00BF	@brightness up, all layers+obj+backdrop
-	bne 0f			@brightness up applies to all layers
 	cmp r12,#3	@UI and Border visible?
 	biceq r2,r2,#0x0004 @no dark for BG2
 	cmp r12,#1	@only UI visible?

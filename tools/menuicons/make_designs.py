@@ -59,6 +59,13 @@ DESIGNS = [
     ("Classic", design(                 # the first Game Boy: greens, grey, magenta buttons
         [(90, 130, 60), (150, 40, 100), (110, 150, 70), (60, 100, 50), (130, 130, 140), (70, 110, 70)],
         [(160, 190, 60), (60, 110, 60)], (170, 200, 90))),
+    # the white one, in the list once the hidden picture was seen (ui.c egg_seen): the menu's
+    # background is white (lcd.s brightens what is behind it instead of darkening it), the text dark,
+    # the tiles silver and the chosen one gold
+    ("Easteregg", dict(white=True, text=(48, 44, 40), accent=(160, 118, 40), chosen=(196, 152, 56),
+        hues=[(206, 204, 200), (190, 188, 184), (214, 212, 208), (180, 178, 174), (198, 196, 192), (170, 168, 164)],
+        tiles=[(200, 160, 70), (120, 116, 110), (214, 190, 120), (170, 166, 160), (190, 150, 60), (100, 96, 90)],
+        logo=[(226, 228, 232), (196, 152, 56)])),
 ]
 
 def rgb15(c, f=1.0): return (int(min(255, c[0] * f)) >> 3) | (int(min(255, c[1] * f)) >> 3) << 5 | (int(min(255, c[2] * f)) >> 3) << 10
@@ -71,6 +78,25 @@ def icon_pals(hues):                    # as make_icons.py palettes()
         for h in hues: p += [rgb15(h, f), rgb15(h, f * 0.68)]
         return p + [rgb15((200, 205, 215), f)]
     return struct.pack("<16H", *pal(0.62)) + struct.pack("<16H", *pal(1.0))
+
+def white_icon_pals(d):               # light tiles that are not dimmed; the selected one in one colour
+    def pal(hues, outline, edge):
+        p = [0, rgb15((255, 255, 255)), rgb15(outline)]
+        for h in hues: p += [rgb15(h), rgb15(h, 0.80)]
+        return struct.pack("<16H", *(p + [rgb15(edge)]))
+    return pal(d["hues"], (120, 126, 140), (150, 156, 170)) + pal([d["chosen"]] * 6, (20, 22, 30), (230, 232, 238))
+
+def white_font_pals(d, base):           # white cells; the glyphs' 8 shades from white to the text colour
+    W = (255, 255, 255)
+    fp = list(struct.unpack("<32H", base))
+    fp[1] = fp[17] = rgb15(W)
+    for i in range(8):
+        fp[2 + i] = rgb15(mix(W, d["text"], (i + 1) / 8))
+        fp[18 + i] = rgb15(mix(W, d["accent"], (i + 1) / 8))
+    for i, c in enumerate(d["tiles"]):
+        fp[10 + i] = rgb15(c)
+        fp[26 + i] = rgb15(mix(c, (0, 0, 0), 0.35))
+    return struct.pack("<32H", *fp)
 
 def font_pals(d, base):
     fp = list(struct.unpack("<32H", base))
@@ -117,6 +143,8 @@ def main():
     for name, d in DESIGNS:
         if d is None:
             out += icons + font + logo
+        elif d.get("white"):
+            out += white_icon_pals(d) + white_font_pals(d, font) + logo_pal(d["logo"], idx, logo)
         else:
             out += icon_pals(d["hues"]) + font_pals(d, font) + logo_pal(d["logo"], idx, logo)
     assert len(out) == 160 * len(DESIGNS)
