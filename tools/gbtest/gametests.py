@@ -179,6 +179,14 @@ def run_game(rom, sha, entry, emu, elf, out, cache):
         h = Harness(gba)
         g = Satoru(h, syms)
         g.boot()
+        # SGB border dry run (CGB games with the SGB flag): Satoru runs the game as SGB first, behind a
+        # loading screen and without keys, then starts it again as GBC with the frame counter at 0.
+        # The script and the reference start with that second run
+        dry = h.read(syms["_autoborderstate"], 1)[0] == 1
+        for _ in range(4000 if dry else 0):
+            if h.read(syms["_autoborderstate"], 1)[0] != 1 and g.gb_frame() < 8:
+                break
+            h.stepframes(1)
         h.stats()
         f0 = g.gb_frame()
         shots = os.path.join(out, "shots")
