@@ -626,6 +626,10 @@ copy_gbc_palette_t:
 	ldrb r2,[r1,#OPL_OFF]
 	orrs r0,r0,r2
 	beq 0f
+	ldr r0,[r1,#-4]			@(and the state is intact: OPL_MAGIC)
+	ldr r2,=OPL_MAGIC
+	cmp r0,r2
+	bne 0f
 	str lr,[sp,#-4]!
 	bl_long opl_frame_end
 	ldr lr,[sp],#4
@@ -3433,8 +3437,12 @@ OAMfinish:@		transfer OAM from GB to GBA
 	mvnne r7,#1
 	obj_front r0
 	ldr r0,=opl_state
-	ldrb r0,[r0,#OPL_MASK]
-	cmp r0,#0
+	ldrb r1,[r0,#OPL_MASK]
+	ldr r0,[r0,#-4]
+	ldr r3,=OPL_MAGIC
+	cmp r0,r3
+	movne r1,#0
+	cmp r1,#0
 	ldreq pc,=dm_conv
 	str lr,[sp,#-4]!
 	bl_long dm_conv
@@ -6219,6 +6227,8 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	ldr r1,=opl_state		@no OBJ palette with other sets, FF6A_W as it is
 	str r0,[r1]
 	str r0,[r1,#OPL_OFF]
+	ldr r2,=OPL_MAGIC
+	str r2,[r1,#-4]
 	ldr r1,=io_write_tbl
 	ldr r2,=FF6A_W
 	str r2,[r1,#0x6A*4]
@@ -7128,9 +7138,13 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	bl_long dm_conv
 	b 6f
 5:	bl_long ob_split_conv
-6:	ldr r0,=opl_state		@OBJ palettes with a second set (FF6B_W)
-	ldrb r0,[r0,#OPL_MASK]
-	cmp r0,#0
+6:	ldr r0,=opl_state		@OBJ palettes with other sets (FF6A_W), the state intact
+	ldrb r1,[r0,#OPL_MASK]
+	ldr r0,[r0,#-4]
+	ldr r3,=OPL_MAGIC
+	cmp r0,r3
+	movne r1,#0
+	cmp r1,#0
 	beq 6f
 	ldr r9,=oband_state
 	add r9,r9,#OB_SENT
@@ -7352,8 +7366,12 @@ objl_off:
 				@the 4th on 64 frames off (Croc 2 and Mega Man Xtreme write OCPS in
 				@the lines and change nothing: 3 to 5 % for nothing)
  OPL_SIZE	= OPL_OFF + 4
- opl_state = OPL_STATE		@its own EWRAM block (equates.h), cleared by bgp_reset
-	.if OPL_SIZE > OPL_STATE_SIZE
+ opl_state = OPL_STATE + 4	@its own EWRAM block (equates.h), cleared by bgp_reset. Its first
+ OPL_MAGIC	= 0x314C504F	@word is OPL_MAGIC while it is intact: save code runs over the block
+				@from below (a large state: Test Drive Le Mans'), and the vblank
+				@interrupt, which comes during a save too, must not give palettes
+				@then (opl_assign writes here: the state saved was damaged)
+	.if OPL_SIZE + 4 > OPL_STATE_SIZE
 	.error "opl_state does not fit OPL_STATE_SIZE"
 	.endif
 	.if BGP_SIZE + CP_SIZE + OL_SIZE + OB_SIZE > PERLINE_STATE_SIZE
@@ -8542,6 +8560,8 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	mov r1,#0
 	str r1,[r12,#OPL_RSUM]
 	strb r1,[r12,#OPL_N]
+	cmp r8,#OPL_MAXN		@(save code may have run over the state)
+	movhi r8,#OPL_MAXN
 	cmp r8,#0
 	streqb r8,[r12,#OPL_SN]		@none: one set again
 	streqb r8,[r12,#OPL_MASK]
