@@ -5,56 +5,56 @@
    "file": "3-D Ultra Pinball - Thrillride (USA) (Rumble Version).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 138858,
+   "busy_per_frame": 127834,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "e9384cfbb570568ac3c2aebd7d59ffbaf1bda592",
+     "satoru": "b1ca39038aaa16f411935894db0047c2118698c2",
      "reference": "b1ca39038aaa16f411935894db0047c2118698c2",
-     "ref_diff": 57,
+     "ref_diff": 0,
      "colours": 10
     },
     {
      "frame": 600,
-     "satoru": "17c3e26cb751a109eb1fb9a8333b7472852990ea",
+     "satoru": "90082777ad7acf750b6cc19770351c50d64a31ec",
      "reference": "90082777ad7acf750b6cc19770351c50d64a31ec",
-     "ref_diff": 1296,
+     "ref_diff": 0,
      "colours": 10
     },
     {
      "frame": 900,
-     "satoru": "8de96252d77e5ab688008a28c6b3091ad088f8ba",
+     "satoru": "dc412c7ec22a1476c76e68dc005e2721e3cd917a",
      "reference": "aa91c59609532b0cbde78f55132c676680630363",
-     "ref_diff": 3957,
-     "colours": 14
+     "ref_diff": 73,
+     "colours": 16
     },
     {
      "frame": 1200,
-     "satoru": "835d509785396d8b4b29c056b59409292c47b735",
+     "satoru": "8b852718d4dc36820e51f3b8c91e3eac606296c9",
      "reference": "8b852718d4dc36820e51f3b8c91e3eac606296c9",
-     "ref_diff": 22277,
-     "colours": 16
+     "ref_diff": 0,
+     "colours": 17
     },
     {
      "frame": 1500,
-     "satoru": "0655cd95057d700be19bfb25d4b71b923af91552",
+     "satoru": "b5531c354448652e1c8a17ff8be13f13e10047e0",
      "reference": "5e70778347004c80214b62c3dd9ac6508e8e2a1d",
-     "ref_diff": 10643,
-     "colours": 16
+     "ref_diff": 115,
+     "colours": 14
     },
     {
      "frame": 1800,
-     "satoru": "db55b78b1117c076f495ca8575644296712047cd",
+     "satoru": "07e42affabd54aff432b827ce47f6e095266e4d3",
      "reference": "f79736d56511aa997a0317af8e305ea47b3cb958",
-     "ref_diff": 3134,
+     "ref_diff": 100,
      "colours": 15
     },
     {
      "frame": 2400,
-     "satoru": "3decda3cbe0d30b55a448c714b39f5ebb423b4bc",
+     "satoru": "65f55760978cf5dac766c4a9f95915f170602a79",
      "reference": "d2a8da94d8f07e322703851b9877b5601e7fdfd6",
-     "ref_diff": 3188,
-     "colours": 13
+     "ref_diff": 131,
+     "colours": 15
     }
    ]
   },
@@ -63,56 +63,56 @@
    "file": "Adventures of Lolo (Europe) (SGB Enhanced).gb",
    "script": "start-a",
    "model": "SGB",
-   "busy_per_frame": 114610,
+   "busy_per_frame": 81069,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "8471f4885be040f17e94c917647b44ac34ddb1ec",
+     "satoru": "0fde157e9655d9c490551e170f2ba5106687aa44",
      "reference": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
      "ref_diff": 9666,
-     "colours": 4
+     "colours": 10
     },
     {
      "frame": 600,
-     "satoru": "c5acd7a1ea9e4e52910722e02ee8c199a3daa659",
+     "satoru": "7733b2c9173b0e613d0bb16d981ffe04fb07db33",
      "reference": "b123d25ed8bb8ee1c7f2172d547a41aa15a8ff7f",
      "ref_diff": 40,
      "colours": 3
     },
     {
      "frame": 900,
-     "satoru": "374a4b5702adba1d592797e347513a6586e2d30f",
+     "satoru": "8fe490dae31a06752cce6c884969f63b08f8e9c6",
      "reference": "8fe490dae31a06752cce6c884969f63b08f8e9c6",
-     "ref_diff": 1198,
-     "colours": 4
+     "ref_diff": 0,
+     "colours": 5
     },
     {
      "frame": 1200,
-     "satoru": "74019a4433f065ea4dfab12221fb242ac31e4685",
+     "satoru": "04fe5dfd85feb8068d4e40bd18e878d40148cdbe",
      "reference": "04fe5dfd85feb8068d4e40bd18e878d40148cdbe",
-     "ref_diff": 1060,
-     "colours": 4
+     "ref_diff": 0,
+     "colours": 5
     },
     {
      "frame": 1500,
-     "satoru": "6b2d7406f7c3a50791b4f492b42c01d028261309",
+     "satoru": "5e1e5b39a7bf34c6dac8b09286b23fea3d5bcf27",
      "reference": "5e1e5b39a7bf34c6dac8b09286b23fea3d5bcf27",
-     "ref_diff": 806,
-     "colours": 4
+     "ref_diff": 0,
+     "colours": 5
     },
     {
      "frame": 1800,
-     "satoru": "debb7cf652afaa218420df2f2574c17127745258",
+     "satoru": "0fe959b7aabcbb14cf57e6368e54f0fbfb610bf5",
      "reference": "0fe959b7aabcbb14cf57e6368e54f0fbfb610bf5",
-     "ref_diff": 1217,
-     "colours": 4
+     "ref_diff": 0,
+     "colours": 5
     },
     {
      "frame": 2400,
-     "satoru": "debb7cf652afaa218420df2f2574c17127745258",
+     "satoru": "0fe959b7aabcbb14cf57e6368e54f0fbfb610bf5",
      "reference": "0fe959b7aabcbb14cf57e6368e54f0fbfb610bf5",
-     "ref_diff": 1217,
-     "colours": 4
+     "ref_diff": 0,
+     "colours": 5
     }
    ]
   },
@@ -121,7 +121,7 @@
    "file": "Alfred's Adventure (Europe) (En,Fr,De,Es,It).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 392678,
+   "busy_per_frame": 292772,
    "checkpoints": [
     {
      "frame": 300,
@@ -146,10 +146,10 @@
     },
     {
      "frame": 1200,
-     "satoru": "fc2423301e3b985883c59d4322250d3c77cba935",
+     "satoru": "f31b69855a238eba1c63a394c0132906b1e2efb7",
      "reference": "f31b69855a238eba1c63a394c0132906b1e2efb7",
-     "ref_diff": 311,
-     "colours": 610
+     "ref_diff": 0,
+     "colours": 612
     },
     {
      "frame": 1500,
@@ -160,16 +160,16 @@
     },
     {
      "frame": 1800,
-     "satoru": "a51f1a9cd7ecca2b92081e73439dcce9e18dd46d",
+     "satoru": "87ebbb83ea4b2fd0e4f17764fa33c0a1814510a0",
      "reference": "8ca8ac5d02e0531e45b877942b66b821b1c86d60",
-     "ref_diff": 554,
+     "ref_diff": 210,
      "colours": 25
     },
     {
      "frame": 2400,
-     "satoru": "e45b1dcf0ccbd2599db505b74253ed0492d3bfa2",
+     "satoru": "619e366b8192bf5907e8da605a0dd8795f7d6529",
      "reference": "d7f503c8f9cc6d0592e6d97e1e1200f800c709c9",
-     "ref_diff": 437,
+     "ref_diff": 80,
      "colours": 25
     }
    ]
@@ -179,7 +179,7 @@
    "file": "Alone in the Dark - The New Nightmare (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 281791,
+   "busy_per_frame": 175104,
    "checkpoints": [
     {
      "frame": 300,
@@ -237,7 +237,7 @@
    "file": "Asterix - Search for Dogmatix (Europe).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 110232,
+   "busy_per_frame": 97653,
    "checkpoints": [
     {
      "frame": 300,
@@ -295,7 +295,7 @@
    "file": "Baby Felix - Halloween (Europe) (En,Fr,De,Es,It,Nl).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 115259,
+   "busy_per_frame": 103218,
    "checkpoints": [
     {
      "frame": 300,
@@ -320,9 +320,9 @@
     },
     {
      "frame": 1200,
-     "satoru": "866c66424c51b3e666d3c296526379d865f73493",
+     "satoru": "44e24c05ef4aa49c417fe248031548b852879200",
      "reference": "edf8a189a88296912608a4b1066c0f5f62dd7541",
-     "ref_diff": 1395,
+     "ref_diff": 1184,
      "colours": 16
     },
     {
@@ -353,7 +353,7 @@
    "file": "Beatmania GB - Gotcha Mix 2 (Japan).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 96284,
+   "busy_per_frame": 90138,
    "checkpoints": [
     {
      "frame": 300,
@@ -411,53 +411,53 @@
    "file": "Beavis and Butt-Head (USA).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 79881,
+   "busy_per_frame": 65979,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "ae8cc38c1ddd25a83a568f5a56326b980f880771",
+     "satoru": "e285d908cff240e48bbb12af5297b54c6c28c5e4",
      "reference": "ae8cc38c1ddd25a83a568f5a56326b980f880771",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "5e0119bec605dda8fc37f7382035a61a094ccc60",
+     "satoru": "6dc5ece149cb729c266aaa06b83d02de3cd74d68",
      "reference": "5e0119bec605dda8fc37f7382035a61a094ccc60",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "fed6258c3da30c9817b55de4d88922b92fb1e65e",
+     "satoru": "c9dd5a6b4a4a28942f29226019a8e65641a5121c",
      "reference": "fed6258c3da30c9817b55de4d88922b92fb1e65e",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "0dca9dd987976f9f03dac9f07f3a3f62bdda5389",
+     "satoru": "520157d08efbc7942047eb4379ba4013824f4af2",
      "reference": "0dca9dd987976f9f03dac9f07f3a3f62bdda5389",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "cc078283a0a3cb304e5757124de4abdb5d8d4658",
+     "satoru": "03e5bb3d372924877a0a084c98c663a9e1d4c953",
      "reference": "cc078283a0a3cb304e5757124de4abdb5d8d4658",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "a512f26bee9afb79bb2e868e07618c4145112d4d",
+     "satoru": "95f3a6cdd53c8b4c656dc106108efbc6372ecff5",
      "reference": "a512f26bee9afb79bb2e868e07618c4145112d4d",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "0736beff31812b0c2efb44e6b5c7bcd14346d686",
+     "satoru": "86b831e8b732b59022ead2d3f9b8749fbddf8401",
      "reference": "0736beff31812b0c2efb44e6b5c7bcd14346d686",
      "ref_diff": 0,
      "colours": 4
@@ -469,11 +469,11 @@
    "file": "Bionic Commando - Elite Forces (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 178801,
+   "busy_per_frame": 170129,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "5c68fafa405780ef5463b105d3dc413799831511",
+     "satoru": "10910285ea05ec48db9eb18965d70d35d2058af5",
      "reference": "5c68fafa405780ef5463b105d3dc413799831511",
      "ref_diff": 0,
      "colours": 3
@@ -494,30 +494,30 @@
     },
     {
      "frame": 1200,
-     "satoru": "c01da9bb36035590fdc227c3d3505bb4d1a6cc83",
+     "satoru": "f5b9167588c24c2c16d5cc9d9c7245caa6e256b5",
      "reference": "2d78eb31e260b6c215a9496c53869b2a4802b76b",
      "ref_diff": 0,
      "colours": 9
     },
     {
      "frame": 1500,
-     "satoru": "bb0f06e86511a4f98729c46fcdcc55c2ad9bc27a",
+     "satoru": "72e947255a5ec2e4cbb7ef237869d39fcf4e7022",
      "reference": "6c569fd974d50c8abd870fbfa4ec0fe286c64eff",
-     "ref_diff": 7,
+     "ref_diff": 1,
      "colours": 17
     },
     {
      "frame": 1800,
-     "satoru": "a1236f43bc59302be0d59873a903e5a08303fd25",
+     "satoru": "1ab780a76b84f7e94185c29f351e97c7dceb8382",
      "reference": "9215f1b172958debd9e41367f8ff319847fdfb2e",
-     "ref_diff": 53,
+     "ref_diff": 47,
      "colours": 16
     },
     {
      "frame": 2400,
-     "satoru": "a1236f43bc59302be0d59873a903e5a08303fd25",
+     "satoru": "1ab780a76b84f7e94185c29f351e97c7dceb8382",
      "reference": "9215f1b172958debd9e41367f8ff319847fdfb2e",
-     "ref_diff": 53,
+     "ref_diff": 47,
      "colours": 16
     }
    ]
@@ -527,13 +527,13 @@
    "file": "Bomberman Selection (Korea).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 81883,
+   "busy_per_frame": 78540,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "a7aecca39c7f581a816ba76f347d6a9ba2a6e27b",
+     "satoru": "954a882d9b55f2eaf8331e863e4cd3524cf1c94b",
      "reference": "954a882d9b55f2eaf8331e863e4cd3524cf1c94b",
-     "ref_diff": 10,
+     "ref_diff": 0,
      "colours": 9
     },
     {
@@ -545,16 +545,16 @@
     },
     {
      "frame": 900,
-     "satoru": "7c4d807ee3224a713f0181d6b6931197171f3722",
+     "satoru": "9238aba77600e949e968753cc3b90094e58a41ef",
      "reference": "7e084a4dfdfa419db293b773f952e1c860579cd6",
-     "ref_diff": 5398,
+     "ref_diff": 5444,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "613742899c7ca184bb23045d32f0128b54ed1e39",
+     "satoru": "93c8dbe65afa8742c338309918380473d1f33c9c",
      "reference": "9e3376a529e6308a513dd5411cbda56ce52783fd",
-     "ref_diff": 12681,
+     "ref_diff": 4808,
      "colours": 5
     },
     {
@@ -585,7 +585,7 @@
    "file": "Cannon Fodder (Europe) (En,Fr,De,Es,It).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 196278,
+   "busy_per_frame": 176203,
    "checkpoints": [
     {
      "frame": 300,
@@ -617,16 +617,16 @@
     },
     {
      "frame": 1500,
-     "satoru": "fc028bb08bc1d75f38d98eda68745fa97600f518",
+     "satoru": "215c1e9d83bb821445453e2620f32fc2a9d940d2",
      "reference": "215c1e9d83bb821445453e2620f32fc2a9d940d2",
-     "ref_diff": 62,
+     "ref_diff": 0,
      "colours": 11
     },
     {
      "frame": 1800,
-     "satoru": "028790e7f94fec1d68097fd2638ee59555cb0d29",
+     "satoru": "265c1703d230da5e71f278dc1bf9043576421785",
      "reference": "a3961230d59867e8086f1a1349f12a8dec875a80",
-     "ref_diff": 100,
+     "ref_diff": 92,
      "colours": 11
     },
     {
@@ -643,7 +643,7 @@
    "file": "Carmageddon - Carpocalypse Now (USA, Europe) (En,Fr,Es,It).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 197079,
+   "busy_per_frame": 144122,
    "checkpoints": [
     {
      "frame": 300,
@@ -654,16 +654,16 @@
     },
     {
      "frame": 600,
-     "satoru": "90e3885413b64f6691cb9472f3a9377640ba7170",
+     "satoru": "359b40714f66509fe337423628232ff5f5afae9e",
      "reference": "90e3885413b64f6691cb9472f3a9377640ba7170",
-     "ref_diff": 0,
+     "ref_diff": 163,
      "colours": 8
     },
     {
      "frame": 900,
-     "satoru": "a635a3763fe5c4b25d030214be5f6ee8eca9453c",
+     "satoru": "0eecf2c19f8e98121fd2069141c2c91b60cde798",
      "reference": "a635a3763fe5c4b25d030214be5f6ee8eca9453c",
-     "ref_diff": 0,
+     "ref_diff": 180,
      "colours": 25
     },
     {
@@ -701,7 +701,7 @@
    "file": "Chee-Chai Alien (Japan) (Rumble Version).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 93913,
+   "busy_per_frame": 88049,
    "checkpoints": [
     {
      "frame": 300,
@@ -712,44 +712,44 @@
     },
     {
      "frame": 600,
-     "satoru": "4ee10856a38b9e8158edca808b08a9c58055e053",
+     "satoru": "4fb146aa41d7e409b95dafb2d9b1fb6b699e1492",
      "reference": "2415288e87c7902f2087a44f54fafb498eea4306",
-     "ref_diff": 728,
+     "ref_diff": 128,
      "colours": 14
     },
     {
      "frame": 900,
-     "satoru": "ee422bc670b8c85006ffcf1bb0e35b438eafd92b",
+     "satoru": "3b147a13d489242990aa8291bbe11594dff0b3c1",
      "reference": "c385aa313c965399202c3037102b3f7b059a4895",
-     "ref_diff": 179,
+     "ref_diff": 182,
      "colours": 15
     },
     {
      "frame": 1200,
-     "satoru": "9115bb4c9478e8f25caf2cffb22320dd644eb5c6",
+     "satoru": "f435fada2151bd3b15db558e2cc2dd4cfef9c02c",
      "reference": "be26fc810b5ebf19ae2b6b30a7e2f8a4ab3109f2",
-     "ref_diff": 165,
+     "ref_diff": 114,
      "colours": 15
     },
     {
      "frame": 1500,
-     "satoru": "365ddb037d4f552c204fa66da9bf26a93d98b599",
+     "satoru": "9437014b1bdaa18f5c2ed1e0d7f7f9d440c5ff16",
      "reference": "7308761c525d57674a5599899432204c68cd3905",
-     "ref_diff": 756,
+     "ref_diff": 144,
      "colours": 15
     },
     {
      "frame": 1800,
-     "satoru": "31da8d380a865df5c4d192b70d13d613808201fb",
+     "satoru": "8ff2df01cd10e59eaa7b51ad822f6a89773e7e18",
      "reference": "7931f17e9e776f34113a323e197ab1c4060de475",
-     "ref_diff": 195,
+     "ref_diff": 198,
      "colours": 15
     },
     {
      "frame": 2400,
-     "satoru": "85b44d7ee391c8b72e75c234115ce7566b594c89",
+     "satoru": "ffb1eafb20a3ceca93f4b8cb32aa12c798441c45",
      "reference": "f82e7865a4de1abddd3f66e31847d8701b21efd7",
-     "ref_diff": 195,
+     "ref_diff": 198,
      "colours": 15
     }
    ]
@@ -759,53 +759,53 @@
    "file": "Choplifter III (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 77367,
+   "busy_per_frame": 67448,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
+     "satoru": "d3856515124fe255ea867dc6cd3c82a7a745dce5",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 600,
-     "satoru": "06fff0818a138f93ee26fe706f544b4f5073523f",
+     "satoru": "8b8252a898828a28b9f5c38873acd5d6e3c727d7",
      "reference": "06fff0818a138f93ee26fe706f544b4f5073523f",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "609dd2a6092d2d5bf0f58e58161035ac03679676",
+     "satoru": "12d7da4c3304bc6ef4b7bf10a3c82a26d297b98a",
      "reference": "609dd2a6092d2d5bf0f58e58161035ac03679676",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "60eac51f564f90f64db74da99fb4f0ab2d001b4b",
+     "satoru": "0f7c22aad77f70383ec5088c7cbe261ffed5e69b",
      "reference": "60eac51f564f90f64db74da99fb4f0ab2d001b4b",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "5d0c8a5f91561e95ca770845ad6b7a816c154317",
+     "satoru": "0338b1c121d1bbe2bb396d23b4a89881a5b2919d",
      "reference": "5d0c8a5f91561e95ca770845ad6b7a816c154317",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "5d0c8a5f91561e95ca770845ad6b7a816c154317",
+     "satoru": "0338b1c121d1bbe2bb396d23b4a89881a5b2919d",
      "reference": "5d0c8a5f91561e95ca770845ad6b7a816c154317",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "5d0c8a5f91561e95ca770845ad6b7a816c154317",
+     "satoru": "0338b1c121d1bbe2bb396d23b4a89881a5b2919d",
      "reference": "5d0c8a5f91561e95ca770845ad6b7a816c154317",
      "ref_diff": 0,
      "colours": 4
@@ -817,7 +817,7 @@
    "file": "Croc 2 (USA, Europe).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 91357,
+   "busy_per_frame": 85516,
    "checkpoints": [
     {
      "frame": 300,
@@ -842,9 +842,9 @@
     },
     {
      "frame": 1200,
-     "satoru": "13d319c2e3c88ec2cab9e792acc548fdbb742b26",
+     "satoru": "80c3406a689d18af03bf30ff068d057935550f65",
      "reference": "f85641c681f80f07b35949b9db18b888e0426127",
-     "ref_diff": 14387,
+     "ref_diff": 3799,
      "colours": 7
     },
     {
@@ -875,7 +875,7 @@
    "file": "Dance Dance Revolution GB (Japan).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 126729,
+   "busy_per_frame": 118635,
    "checkpoints": [
     {
      "frame": 300,
@@ -933,7 +933,7 @@
    "file": "Densha de Go! 2 (Japan).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 99425,
+   "busy_per_frame": 227230,
    "checkpoints": [
     {
      "frame": 300,
@@ -951,38 +951,38 @@
     },
     {
      "frame": 900,
-     "satoru": "297c0935e675b3d14ad8fef67f4707149ab30885",
+     "satoru": "e8ead63cf61f72e1dad103ef5237d23a35b8bfd8",
      "reference": "87833d786f1ee2900342473514a29398f0caeb10",
-     "ref_diff": 464,
+     "ref_diff": 444,
      "colours": 24
     },
     {
      "frame": 1200,
-     "satoru": "76d9a13a817c50d93d909bffa5a1222cb927bc22",
+     "satoru": "67482bd6e71dfcc2e24c7a750cc8f1dd6a979c0a",
      "reference": "67482bd6e71dfcc2e24c7a750cc8f1dd6a979c0a",
-     "ref_diff": 728,
+     "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "8f84c079a9830448888a950f143e5f111de9a218",
      "reference": "8f84c079a9830448888a950f143e5f111de9a218",
-     "ref_diff": 14663,
-     "colours": 1
+     "ref_diff": 0,
+     "colours": 43
     },
     {
      "frame": 1800,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "42880b33791117db12786cd1f90932ef7458e7eb",
      "reference": "42880b33791117db12786cd1f90932ef7458e7eb",
-     "ref_diff": 15050,
-     "colours": 1
+     "ref_diff": 0,
+     "colours": 45
     },
     {
      "frame": 2400,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "aed14d0780a1e728a273d5448c271eacd0aede48",
      "reference": "aed14d0780a1e728a273d5448c271eacd0aede48",
-     "ref_diff": 15053,
-     "colours": 1
+     "ref_diff": 0,
+     "colours": 47
     }
    ]
   },
@@ -991,7 +991,7 @@
    "file": "Donkey Kong Country (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 163206,
+   "busy_per_frame": 151447,
    "checkpoints": [
     {
      "frame": 300,
@@ -1009,9 +1009,9 @@
     },
     {
      "frame": 900,
-     "satoru": "6160cd193791f64767068038f4dac6503b782fbf",
+     "satoru": "03c9994d0e31f12596bb1d8e894fb529a3d24e6e",
      "reference": "213b9be6b429e0d04fad3b5b9c9268feaca2515c",
-     "ref_diff": 8904,
+     "ref_diff": 8917,
      "colours": 13
     },
     {
@@ -1023,23 +1023,23 @@
     },
     {
      "frame": 1500,
-     "satoru": "a12fb42b4c6b912b24730156c6fb150401de6576",
+     "satoru": "81d33255f601bf9cb3d0534e7f030ddd2566a41f",
      "reference": "81d33255f601bf9cb3d0534e7f030ddd2566a41f",
-     "ref_diff": 3553,
+     "ref_diff": 0,
      "colours": 39
     },
     {
      "frame": 1800,
-     "satoru": "9ae89780f30ec2916074a7b5332a1a1ff74ef511",
+     "satoru": "c36aac9b8d0a3300521c0f0a15b19920a86b669c",
      "reference": "c36aac9b8d0a3300521c0f0a15b19920a86b669c",
-     "ref_diff": 542,
+     "ref_diff": 0,
      "colours": 19
     },
     {
      "frame": 2400,
-     "satoru": "d7bbfe8a557afa9948624519a0468374a0f6e739",
+     "satoru": "ece2aef4a3fa62bd5ce2e3dbd4cf269a9b2643df",
      "reference": "ece2aef4a3fa62bd5ce2e3dbd4cf269a9b2643df",
-     "ref_diff": 542,
+     "ref_diff": 0,
      "colours": 19
     }
    ]
@@ -1049,7 +1049,7 @@
    "file": "Donkey Kong Land (USA) (SGB Enhanced).gb",
    "script": "start-a",
    "model": "SGB",
-   "busy_per_frame": 113218,
+   "busy_per_frame": 110818,
    "checkpoints": [
     {
      "frame": 300,
@@ -1107,7 +1107,7 @@
    "file": "Dragon Ball Z - Guerreros de Leyenda (Spain).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 87324,
+   "busy_per_frame": 80158,
    "checkpoints": [
     {
      "frame": 300,
@@ -1125,10 +1125,10 @@
     },
     {
      "frame": 900,
-     "satoru": "56fac89edebbb65d2923ec0f3cac19628688c68e",
+     "satoru": "fae053428e0917c92e3fd6edc0a72e90e9fc993f",
      "reference": "008a4b8d24e29c695406483a4e2f1ba0330f8433",
-     "ref_diff": 546,
-     "colours": 7
+     "ref_diff": 0,
+     "colours": 9
     },
     {
      "frame": 1200,
@@ -1165,7 +1165,7 @@
    "file": "Dragon Ball Z - I Leggendari Super Guerrieri (Italy).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 87411,
+   "busy_per_frame": 80244,
    "checkpoints": [
     {
      "frame": 300,
@@ -1183,10 +1183,10 @@
     },
     {
      "frame": 900,
-     "satoru": "56fac89edebbb65d2923ec0f3cac19628688c68e",
+     "satoru": "fae053428e0917c92e3fd6edc0a72e90e9fc993f",
      "reference": "008a4b8d24e29c695406483a4e2f1ba0330f8433",
-     "ref_diff": 546,
-     "colours": 7
+     "ref_diff": 0,
+     "colours": 9
     },
     {
      "frame": 1200,
@@ -1223,7 +1223,7 @@
    "file": "Dragon Warrior III (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 145875,
+   "busy_per_frame": 104685,
    "checkpoints": [
     {
      "frame": 300,
@@ -1269,9 +1269,9 @@
     },
     {
      "frame": 2400,
-     "satoru": "faf88dbb020f97c3cd559349f179985704ed9a5b",
+     "satoru": "a7103782f3b2be142f2574be0b15d5d4e267dca0",
      "reference": "a7103782f3b2be142f2574be0b15d5d4e267dca0",
-     "ref_diff": 23,
+     "ref_diff": 0,
      "colours": 3
     }
    ]
@@ -1281,7 +1281,7 @@
    "file": "Driver (Europe) (En,Fr,De,Es,It).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 154866,
+   "busy_per_frame": 135621,
    "checkpoints": [
     {
      "frame": 300,
@@ -1313,10 +1313,10 @@
     },
     {
      "frame": 1500,
-     "satoru": "1b4fbc7ea9948621e09b33b3c62f612153a413f5",
+     "satoru": "13660a73e5ba8574a0850867862aad673e0ec9b0",
      "reference": "77e0dd66e3e92f248f8318f667f741ce997dbfbe",
-     "ref_diff": 4595,
-     "colours": 6
+     "ref_diff": 4565,
+     "colours": 5
     },
     {
      "frame": 1800,
@@ -1339,14 +1339,14 @@
    "file": "F1 Championship Season 2000 (Brazil) (En,Fr,De,Es,It).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 282076,
+   "busy_per_frame": 162327,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "27a8c94ee87c536fb471d339d383ec6a711a9300",
      "reference": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
-     "ref_diff": 0,
-     "colours": 1
+     "ref_diff": 2325,
+     "colours": 4
     },
     {
      "frame": 600,
@@ -1364,9 +1364,9 @@
     },
     {
      "frame": 1200,
-     "satoru": "31bf35f4bf81ab8b07a8f9cb07b9bb069135a711",
+     "satoru": "d1847316bf56419ff2cc3d3648196265f73056b4",
      "reference": "2a04b1e96617b1ceb42cba9419b4b78bd7c9d0e6",
-     "ref_diff": 2774,
+     "ref_diff": 717,
      "colours": 15
     },
     {
@@ -1397,53 +1397,53 @@
    "file": "Faceball 2000 (USA).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 151947,
+   "busy_per_frame": 142747,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "6922a094ff9c7d274cc378849f720870d2faafd0",
+     "satoru": "04e010a3e17edfbb39a13bb1cbcfe01b8b9dacac",
      "reference": "6922a094ff9c7d274cc378849f720870d2faafd0",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "f659bb182dadf69f6c76e32bb70a97012f50d6e3",
+     "satoru": "1eecadef352cb4dab9b904190e8456d3253c7401",
      "reference": "f659bb182dadf69f6c76e32bb70a97012f50d6e3",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 900,
-     "satoru": "cee9713a854d386c8a42fff0228c9556fdd5c47f",
+     "satoru": "6cf711bd22876fb7dc0416ccd2ec7c9cbfa23840",
      "reference": "cee9713a854d386c8a42fff0228c9556fdd5c47f",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "06ff99ccd5c42bb77942fe5b5b792ca7251af1ad",
+     "satoru": "3fba89e88b9c66c9a1406a01a6840ee746149a5b",
      "reference": "06ff99ccd5c42bb77942fe5b5b792ca7251af1ad",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
+     "satoru": "d3856515124fe255ea867dc6cd3c82a7a745dce5",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 1800,
-     "satoru": "0c32f582e9d36fa6c3dcd235453189f2352f850b",
+     "satoru": "98d1da4a2dae5c4a1fac43e969312d4795064fb1",
      "reference": "0c32f582e9d36fa6c3dcd235453189f2352f850b",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "0c32f582e9d36fa6c3dcd235453189f2352f850b",
+     "satoru": "98d1da4a2dae5c4a1fac43e969312d4795064fb1",
      "reference": "0c32f582e9d36fa6c3dcd235453189f2352f850b",
      "ref_diff": 0,
      "colours": 4
@@ -1455,21 +1455,21 @@
    "file": "FIFA 98 - Road to World Cup (Europe) (Rev-A) (SGB Enhanced).gb",
    "script": "start-a",
    "model": "SGB",
-   "busy_per_frame": 70613,
+   "busy_per_frame": 62962,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "a3433497b9ad8a730008f3ab4fc3c68bbc224e10",
+     "satoru": "b2fce8091115c40e42b936855349329c32fa5f83",
      "reference": "abeed5f33cd6960122cb597d1e9ccad5fa284a94",
-     "ref_diff": 4984,
-     "colours": 4
+     "ref_diff": 5007,
+     "colours": 8
     },
     {
      "frame": 600,
-     "satoru": "a3433497b9ad8a730008f3ab4fc3c68bbc224e10",
+     "satoru": "b2fce8091115c40e42b936855349329c32fa5f83",
      "reference": "81f3dc26c5813e2cbecd45af69c8214c92f60286",
      "ref_diff": 4448,
-     "colours": 4
+     "colours": 8
     },
     {
      "frame": 900,
@@ -1487,10 +1487,10 @@
     },
     {
      "frame": 1500,
-     "satoru": "f213cdeb9825c7f212c6c35e9614330b5c95286f",
+     "satoru": "81f3dc26c5813e2cbecd45af69c8214c92f60286",
      "reference": "81f3dc26c5813e2cbecd45af69c8214c92f60286",
-     "ref_diff": 5730,
-     "colours": 3
+     "ref_diff": 0,
+     "colours": 1
     },
     {
      "frame": 1800,
@@ -1513,53 +1513,53 @@
    "file": "Final Fantasy Adventure (USA).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 87914,
+   "busy_per_frame": 83677,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "a86069ab83520bca45aad26234b559b997ea08db",
+     "satoru": "ce4cc3c50728dc8a6df929c5401cb30b3724ab6c",
      "reference": "a86069ab83520bca45aad26234b559b997ea08db",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "dd50374a7431ffaf1568fd3ef6a63643adaef217",
+     "satoru": "15deaf700bca0229ac06bca9f4a39fdbacdc94a9",
      "reference": "dd50374a7431ffaf1568fd3ef6a63643adaef217",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "7b2971728cc0694eafa1f1df368772069a84790a",
+     "satoru": "0b6ba29fdaa76593ace5de4e2baa5652987f735f",
      "reference": "7b2971728cc0694eafa1f1df368772069a84790a",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "87db92bbc6f42597723f4d91b9f0402cc2c2bed5",
+     "satoru": "06d33b0fda1f1d750d4d084ad1b19cfcf5e2c2c3",
      "reference": "87db92bbc6f42597723f4d91b9f0402cc2c2bed5",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "a8ed2ca6dd15efc5661328c522b58005d6ab2a15",
+     "satoru": "40f9931f55a91cb57b105e70a72e49ece4c674d5",
      "reference": "ac08c173eaa2ebb872ded8f90640fc9660a3e082",
      "ref_diff": 2384,
      "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "6b2af0c41bb12a58c91fc500a446c7a48c1ed959",
+     "satoru": "da731be40d637bda554e90687fc3caa3398c7420",
      "reference": "6b2af0c41bb12a58c91fc500a446c7a48c1ed959",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "e3e71087b9b2e678e8b4b5765863cd0db94a7a7c",
+     "satoru": "9c5259c4a7aeecfeba32ac6341a31aa7ad8b0749",
      "reference": "e3e71087b9b2e678e8b4b5765863cd0db94a7a7c",
      "ref_diff": 0,
      "colours": 4
@@ -1571,53 +1571,53 @@
    "file": "Gradius - The Interstellar Assault (USA).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 113625,
+   "busy_per_frame": 107124,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "7ac4a70e53e594863722b9dbd30e17baac703f12",
+     "satoru": "66e2541ea81b50029a213673051de25e12955105",
      "reference": "7ac4a70e53e594863722b9dbd30e17baac703f12",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 600,
-     "satoru": "f04f7022773652374e647b610d51df93d498e367",
+     "satoru": "b10cc4c0b8bd717b482da217b185280ab1efc2f4",
      "reference": "f04f7022773652374e647b610d51df93d498e367",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
+     "satoru": "0260278c038602a0611ebadf091a076a64f9d1e2",
      "reference": "1db5a48295a37415ed2b725ba3b6ddd5aaca2bf8",
-     "ref_diff": 491,
-     "colours": 1
+     "ref_diff": 509,
+     "colours": 2
     },
     {
      "frame": 1200,
-     "satoru": "7cc2fedbecfd0aca9b8a35dbca5000220671d04a",
+     "satoru": "b79a0428251a55649382e9f8175e70ad752e033f",
      "reference": "00df00462f4f64682592c349070db0f5dbf80450",
-     "ref_diff": 3387,
+     "ref_diff": 400,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
+     "satoru": "d3856515124fe255ea867dc6cd3c82a7a745dce5",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 1800,
-     "satoru": "39ce671477605304bb12c0ddbcc47cedb8b0c3ea",
+     "satoru": "d463ec0fdf3de3fb9279aee9034d5c8596c065e6",
      "reference": "39ce671477605304bb12c0ddbcc47cedb8b0c3ea",
      "ref_diff": 0,
      "colours": 2
     },
     {
      "frame": 2400,
-     "satoru": "e81eaee3d5731c01efbf0f14bcd8615c628e14d4",
+     "satoru": "26192879e74829852a7d9c2cbfe5622601064346",
      "reference": "e81eaee3d5731c01efbf0f14bcd8615c628e14d4",
      "ref_diff": 0,
      "colours": 2
@@ -1629,7 +1629,7 @@
    "file": "Halloween Racer (Europe).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 196310,
+   "busy_per_frame": 196959,
    "checkpoints": [
     {
      "frame": 300,
@@ -1647,9 +1647,9 @@
     },
     {
      "frame": 900,
-     "satoru": "7cf6b47f5771bedf47f19535dd7bb412526b300b",
+     "satoru": "7df30d4dfdd2864acac60aa0c5aa4b96ec5c2804",
      "reference": "5723557f3f0730e7742a4224668f59afde1578cc",
-     "ref_diff": 1327,
+     "ref_diff": 1339,
      "colours": 69
     },
     {
@@ -1661,24 +1661,24 @@
     },
     {
      "frame": 1500,
-     "satoru": "3936f13766f623ec217da28b888a744a5370394e",
+     "satoru": "eb78acb53f33aec5836d583c0138854de3294511",
      "reference": "eb78acb53f33aec5836d583c0138854de3294511",
-     "ref_diff": 3512,
-     "colours": 59
+     "ref_diff": 0,
+     "colours": 60
     },
     {
      "frame": 1800,
-     "satoru": "f0c89cf3c3b3ffed27ad11d6981a3ec6b7934a08",
+     "satoru": "f461635bf3dc81bc6d5de7edd62c8532583fa0bf",
      "reference": "f461635bf3dc81bc6d5de7edd62c8532583fa0bf",
-     "ref_diff": 3527,
-     "colours": 59
+     "ref_diff": 0,
+     "colours": 60
     },
     {
      "frame": 2400,
-     "satoru": "737eb59926f1a5ff2cd59bcd607a5a4568963261",
+     "satoru": "95bdec9c47df22d18d569546a0fb03556aed10b5",
      "reference": "95bdec9c47df22d18d569546a0fb03556aed10b5",
-     "ref_diff": 3180,
-     "colours": 57
+     "ref_diff": 0,
+     "colours": 58
     }
    ]
   },
@@ -1687,7 +1687,7 @@
    "file": "Harry Potter and the Sorcerer's Stone (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 377605,
+   "busy_per_frame": 185824,
    "checkpoints": [
     {
      "frame": 300,
@@ -1719,23 +1719,23 @@
     },
     {
      "frame": 1500,
-     "satoru": "4fa8185846d354fd8d34011a3cadf5ad5a201963",
+     "satoru": "e97236d1a0cf06ffb7599c63241d045e197f5709",
      "reference": "cedcf549f879e9ccdcbe59a271a005b4c323114d",
-     "ref_diff": 6559,
+     "ref_diff": 5853,
      "colours": 20
     },
     {
      "frame": 1800,
-     "satoru": "7a27902eb6ca1c07eaed71ee3d20a63ce4fb7e75",
+     "satoru": "c204760fccfa5e5f8fb3e23b738b9ed95cdc2b06",
      "reference": "ab79297e9972ed6301f13a35fc8043922febc34e",
-     "ref_diff": 5933,
+     "ref_diff": 5178,
      "colours": 28
     },
     {
      "frame": 2400,
-     "satoru": "cd89ba7560c6791b3fa956be7ffefca81c448e7f",
+     "satoru": "a8731d000a2cb5d8f9778c98fcd52cbf8c3dc971",
      "reference": "42275e4fcecffd22938188fba09f7db3f640d805",
-     "ref_diff": 5919,
+     "ref_diff": 5724,
      "colours": 28
     }
    ]
@@ -1745,11 +1745,11 @@
    "file": "Harvest Moon 3 GBC (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 109022,
+   "busy_per_frame": 102164,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "ff4b7c92e3b2c7a56483434f32c1de808adb0c62",
+     "satoru": "846ea8e1e65bd3c381c1708c72d62608834740c0",
      "reference": "846ea8e1e65bd3c381c1708c72d62608834740c0",
      "ref_diff": 0,
      "colours": 14
@@ -1770,9 +1770,9 @@
     },
     {
      "frame": 1200,
-     "satoru": "0a843ad9b6d8ee475b649feb90e9b755c520c18f",
+     "satoru": "ccb0ecc02191b77b7bd7d57eed59371e45294c1c",
      "reference": "ccb0ecc02191b77b7bd7d57eed59371e45294c1c",
-     "ref_diff": 7,
+     "ref_diff": 0,
      "colours": 6
     },
     {
@@ -1784,16 +1784,16 @@
     },
     {
      "frame": 1800,
-     "satoru": "db798572104ffcfca7017db7f4ede363ed277f1d",
+     "satoru": "64653b283ed66aa0b95695cbf7f67c7dba5902ef",
      "reference": "64653b283ed66aa0b95695cbf7f67c7dba5902ef",
-     "ref_diff": 7,
+     "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 2400,
-     "satoru": "db798572104ffcfca7017db7f4ede363ed277f1d",
+     "satoru": "64653b283ed66aa0b95695cbf7f67c7dba5902ef",
      "reference": "64653b283ed66aa0b95695cbf7f67c7dba5902ef",
-     "ref_diff": 7,
+     "ref_diff": 0,
      "colours": 3
     }
    ]
@@ -1803,7 +1803,7 @@
    "file": "Inspector Gadget - Operation Madkactus (Europe) (En,Fr,De,Es,It,Nl).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 169096,
+   "busy_per_frame": 163577,
    "checkpoints": [
     {
      "frame": 300,
@@ -1814,9 +1814,9 @@
     },
     {
      "frame": 600,
-     "satoru": "6c8bee82f1ae9f5efc42c593b3a969ce8a6c947c",
+     "satoru": "f3ace796b3ed355a5c8236efe03244f0edc49a28",
      "reference": "f3ace796b3ed355a5c8236efe03244f0edc49a28",
-     "ref_diff": 53,
+     "ref_diff": 0,
      "colours": 17
     },
     {
@@ -1861,7 +1861,7 @@
    "file": "John Romero's Daikatana (Europe).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 136587,
+   "busy_per_frame": 124749,
    "checkpoints": [
     {
      "frame": 300,
@@ -1893,9 +1893,9 @@
     },
     {
      "frame": 1500,
-     "satoru": "7a142c52a989d866f3ee960afd1e85866452b9bb",
+     "satoru": "2ed4406f2a1a2601b97eff318d7ce82c0d72b1d5",
      "reference": "4307ffdba95186a95e2664833d41a2d333812d3f",
-     "ref_diff": 123,
+     "ref_diff": 111,
      "colours": 13
     },
     {
@@ -1907,9 +1907,9 @@
     },
     {
      "frame": 2400,
-     "satoru": "073dc89489714d6f1eb957a0fe9eb72cdf4f396d",
+     "satoru": "dc4b1c506d182f699f190697071d5f47c94aa3e8",
      "reference": "dc4b1c506d182f699f190697071d5f47c94aa3e8",
-     "ref_diff": 14,
+     "ref_diff": 0,
      "colours": 11
     }
    ]
@@ -1919,7 +1919,7 @@
    "file": "Keitai Denjuu Telefang - Power Version (Japan) (GB Compatible).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 88390,
+   "busy_per_frame": 85244,
    "checkpoints": [
     {
      "frame": 300,
@@ -1977,7 +1977,7 @@
    "file": "King of Fighters, The - Heat of Battle (Europe) (SGB Enhanced).gb",
    "script": "start-a",
    "model": "SGB",
-   "busy_per_frame": 182888,
+   "busy_per_frame": 87489,
    "checkpoints": [
     {
      "frame": 300,
@@ -1995,38 +1995,38 @@
     },
     {
      "frame": 900,
-     "satoru": "e494534de937c255e1482266e39069679ad10ba2",
+     "satoru": "18f1c9ce1ba7ca960074e670506485b6929c9712",
      "reference": "5a811c85f730cef3d032cfd3ef27396e81da2ba8",
-     "ref_diff": 1806,
+     "ref_diff": 1841,
      "colours": 2
     },
     {
      "frame": 1200,
-     "satoru": "73a9c8b5dec8982ffb3bb96295fca938f0dd5e11",
+     "satoru": "c663532e1638e285b5802d72f9e13f39505f06e9",
      "reference": "18f1c9ce1ba7ca960074e670506485b6929c9712",
-     "ref_diff": 10943,
-     "colours": 4
+     "ref_diff": 1069,
+     "colours": 2
     },
     {
      "frame": 1500,
-     "satoru": "6fa5996062619828b22222b67305bfea340ac396",
+     "satoru": "c14ec128380fd2bf7a27b992227896b4d6e0607c",
      "reference": "b6b9c1ef64f5511b26ddd7ef78ed85c712b1731f",
-     "ref_diff": 4674,
-     "colours": 4
+     "ref_diff": 1716,
+     "colours": 7
     },
     {
      "frame": 1800,
-     "satoru": "187597b5a576da083e7e84fd7e5c039d66de6b8a",
+     "satoru": "7031cdf15687b882aff9dbcb3ff5c430453b1ccf",
      "reference": "ed1b94aec54de45867f46e02f7c7643984500604",
-     "ref_diff": 11461,
-     "colours": 2
+     "ref_diff": 3799,
+     "colours": 7
     },
     {
      "frame": 2400,
-     "satoru": "e284bd70d2ae9f912e2a628a9280566b98605bce",
+     "satoru": "6f43c06cad04f77031d93a1b86195c98ccfc2e15",
      "reference": "e9f089a9251241752f393ba381a85a465392ee9c",
-     "ref_diff": 11461,
-     "colours": 2
+     "ref_diff": 3936,
+     "colours": 7
     }
    ]
   },
@@ -2038,56 +2038,56 @@
    },
    "script": "start-a",
    "model": "SGB",
-   "busy_per_frame": 105125,
+   "busy_per_frame": 104496,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "81f67705a1d12f204b2f23a20e7e9248b5b3b50b",
+     "satoru": "799b9abfea5807a570af60d6660d4268c1a26834",
      "reference": "b45e2e9f95d451b4b4c1af433be74388023747c1",
      "ref_diff": 17782,
-     "colours": 4
+     "colours": 9
     },
     {
      "frame": 600,
-     "satoru": "72a2326896d1db4fdb38d072a8be66d4a3ed2660",
+     "satoru": "3c6faefc891ea0cbff26f44644d46a0c168042c0",
      "reference": "05c79c2600fe826d24000db063a66bdf14d243e7",
      "ref_diff": 19223,
-     "colours": 4
+     "colours": 5
     },
     {
      "frame": 900,
-     "satoru": "e659adc4e3db423812c90ed1e16387eb36f8a359",
+     "satoru": "7612aa162e5711c673d583c0df8d21d61163f97f",
      "reference": "3eba984aee057b8949da69c1287bd4e4686c5481",
-     "ref_diff": 14556,
-     "colours": 4
+     "ref_diff": 15299,
+     "colours": 9
     },
     {
      "frame": 1200,
-     "satoru": "2e201e598d25bf462842e0bca1b6223da216cce6",
+     "satoru": "a0b918876239eece24f7697530b4887cbcd59953",
      "reference": "7fd7f21e125bd1fa2c6f91540753bddccf078a5a",
-     "ref_diff": 8640,
-     "colours": 4
+     "ref_diff": 7860,
+     "colours": 9
     },
     {
      "frame": 1500,
-     "satoru": "2e201e598d25bf462842e0bca1b6223da216cce6",
+     "satoru": "a0b918876239eece24f7697530b4887cbcd59953",
      "reference": "ca6bb512c92ba40093cc9ce63eb73b0b3411d829",
-     "ref_diff": 2560,
-     "colours": 4
+     "ref_diff": 246,
+     "colours": 9
     },
     {
      "frame": 1800,
-     "satoru": "2e201e598d25bf462842e0bca1b6223da216cce6",
+     "satoru": "a0b918876239eece24f7697530b4887cbcd59953",
      "reference": "ca6bb512c92ba40093cc9ce63eb73b0b3411d829",
-     "ref_diff": 2560,
-     "colours": 4
+     "ref_diff": 246,
+     "colours": 9
     },
     {
      "frame": 2400,
-     "satoru": "2e201e598d25bf462842e0bca1b6223da216cce6",
+     "satoru": "a0b918876239eece24f7697530b4887cbcd59953",
      "reference": "ca6bb512c92ba40093cc9ce63eb73b0b3411d829",
-     "ref_diff": 2560,
-     "colours": 4
+     "ref_diff": 246,
+     "colours": 9
     }
    ]
   },
@@ -2096,7 +2096,7 @@
    "file": "Konami GB Collection Vol.4 (Europe) (GB Compatible).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 138219,
+   "busy_per_frame": 129903,
    "checkpoints": [
     {
      "frame": 300,
@@ -2114,23 +2114,23 @@
     },
     {
      "frame": 900,
-     "satoru": "88e67360444fd4b85c3531ba324e12bcb8b10748",
+     "satoru": "1279482899367c2fea0d5db10b54e044485d67c7",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
-     "ref_diff": 10295,
-     "colours": 21
+     "ref_diff": 933,
+     "colours": 12
     },
     {
      "frame": 1200,
-     "satoru": "efc5346a4f862cc5dc0da11072af5cebf60267f9",
+     "satoru": "f41f5be72c2e0680c6ef6042258da9e08cfbd0ae",
      "reference": "1fed1c5220bacd85d4f540a1bcdee2c860ca1d27",
-     "ref_diff": 1177,
+     "ref_diff": 16,
      "colours": 7
     },
     {
      "frame": 1500,
-     "satoru": "1b7221698977ef61d80186fd63c5e804bed61469",
+     "satoru": "c0c9e5517014ae341d3169db8285222c1dfed49e",
      "reference": "c0c9e5517014ae341d3169db8285222c1dfed49e",
-     "ref_diff": 236,
+     "ref_diff": 0,
      "colours": 15
     },
     {
@@ -2142,9 +2142,9 @@
     },
     {
      "frame": 2400,
-     "satoru": "996562a9720ead2fbd432df52e073177e19e4600",
+     "satoru": "af2baa42001ec48ad0594881aed3566e170dff55",
      "reference": "af2baa42001ec48ad0594881aed3566e170dff55",
-     "ref_diff": 238,
+     "ref_diff": 0,
      "colours": 15
     }
    ]
@@ -2154,7 +2154,7 @@
    "file": "Korokoro Kirby (Japan).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 214408,
+   "busy_per_frame": 183410,
    "checkpoints": [
     {
      "frame": 300,
@@ -2172,38 +2172,38 @@
     },
     {
      "frame": 900,
-     "satoru": "82d5956e2c9df38010e62361b23b8fdfee28a419",
+     "satoru": "1f28fe366d5119b5466facb1ac2c1e95b487fd90",
      "reference": "b4e2a26a97443994ad40edc564107f1757be3a47",
-     "ref_diff": 1051,
-     "colours": 8
+     "ref_diff": 0,
+     "colours": 7
     },
     {
      "frame": 1200,
-     "satoru": "4776c6a6995fef8a760c3733b989965d864b9598",
+     "satoru": "a161213c6dd7629bfbf10570718311c2553ac0e4",
      "reference": "a161213c6dd7629bfbf10570718311c2553ac0e4",
-     "ref_diff": 20665,
+     "ref_diff": 0,
      "colours": 12
     },
     {
      "frame": 1500,
-     "satoru": "5fe44937874968b97c0e4d9e004e2a923f2bdee9",
+     "satoru": "336b47776988c0db05a0b499feef24858ddacd95",
      "reference": "cd191d7cb7b583dae889860611f225f45e55b7aa",
-     "ref_diff": 2169,
-     "colours": 12
+     "ref_diff": 1723,
+     "colours": 11
     },
     {
      "frame": 1800,
-     "satoru": "e9a3d134e702a9ceb51704e890f40912055901f7",
+     "satoru": "045e049555463da788cf6b9a9c43baef5fd9aefc",
      "reference": "045e049555463da788cf6b9a9c43baef5fd9aefc",
-     "ref_diff": 20306,
-     "colours": 8
+     "ref_diff": 0,
+     "colours": 15
     },
     {
      "frame": 2400,
-     "satoru": "cd0d8f415d396ab866ef8576e6faf87228a59049",
+     "satoru": "3998c18ea8f04a6a37008f45377b952787a2c0eb",
      "reference": "338dba84114e9375c30c20767919441abc18493b",
-     "ref_diff": 21107,
-     "colours": 11
+     "ref_diff": 309,
+     "colours": 15
     }
    ]
   },
@@ -2212,13 +2212,13 @@
    "file": "Legend of Zelda, The - Link's Awakening DX (USA, Europe) (Rev 2) (SGB Enhanced) (GB Compatible).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 114381,
+   "busy_per_frame": 103184,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "eb2089ca6efa093da3161685d0eceaaa2f481a2a",
+     "satoru": "0123f4f0c1cd68346fc001e076987d7d561f608a",
      "reference": "1a61042d403a81b4d0d2f1e5d3543d7d7d171411",
-     "ref_diff": 10077,
+     "ref_diff": 9854,
      "colours": 10
     },
     {
@@ -2244,16 +2244,16 @@
     },
     {
      "frame": 1500,
-     "satoru": "4041e9c81b429e2ae19bf9c9c336811faaab4865",
+     "satoru": "9df0108b41818a3e5c785f40fc87a484b6ad6f3f",
      "reference": "9df0108b41818a3e5c785f40fc87a484b6ad6f3f",
-     "ref_diff": 187,
+     "ref_diff": 0,
      "colours": 19
     },
     {
      "frame": 1800,
-     "satoru": "b093331557ba76004fd45028a345425e7916f9d7",
+     "satoru": "bbac9da492e371bb5a82588b365c7ca3c636329e",
      "reference": "981c5bc72698bd10e94b674616adbd9c57b4d3be",
-     "ref_diff": 123,
+     "ref_diff": 113,
      "colours": 18
     },
     {
@@ -2270,7 +2270,7 @@
    "file": "Legend of Zelda, The - Oracle of Ages (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 97220,
+   "busy_per_frame": 89609,
    "checkpoints": [
     {
      "frame": 300,
@@ -2328,55 +2328,55 @@
    "file": "Lemmings 2 - The Tribes (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 115068,
+   "busy_per_frame": 108589,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "64c183343d458242b3aa853488631a7bbffedd32",
+     "satoru": "812d0c74a605be647a9b2c6491661a5dae8d6fbb",
      "reference": "64c183343d458242b3aa853488631a7bbffedd32",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "317872d8d0fd388ca41485dbc00d5c039a968799",
+     "satoru": "fa66d19c04403d17d3bb2758d51a4eb7911aba3e",
      "reference": "317872d8d0fd388ca41485dbc00d5c039a968799",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 900,
-     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
+     "satoru": "d3856515124fe255ea867dc6cd3c82a7a745dce5",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 1200,
-     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
+     "satoru": "d3856515124fe255ea867dc6cd3c82a7a745dce5",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 1500,
-     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
+     "satoru": "d3856515124fe255ea867dc6cd3c82a7a745dce5",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 1800,
-     "satoru": "f548347e7ad2399f0b23d628b91fe2411586d6bc",
+     "satoru": "a768c7171d88c3278f86e8e3b0dc35b4b581f6d6",
      "reference": "06a17e32bfde0a545ba30227cdb8778272855948",
-     "ref_diff": 35,
+     "ref_diff": 47,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "59aa8c236afee0c7b5e9f87d027e85239cbc1858",
+     "satoru": "fc0b703f423921dbc4a067d361ec5ff1f11109d5",
      "reference": "7eddc8b900ba5609bcb6d1c3005a045253ea2897",
-     "ref_diff": 43,
+     "ref_diff": 37,
      "colours": 4
     }
    ]
@@ -2386,7 +2386,7 @@
    "file": "Lucky Luke - Desperado Train (Europe).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 270555,
+   "busy_per_frame": 251822,
    "checkpoints": [
     {
      "frame": 300,
@@ -2444,7 +2444,7 @@
    "file": "Lufia - The Legend Returns (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 186921,
+   "busy_per_frame": 168139,
    "checkpoints": [
     {
      "frame": 300,
@@ -2469,30 +2469,30 @@
     },
     {
      "frame": 1200,
-     "satoru": "6e060499f70312fc26a67a0dfd2fb10da0aa083e",
+     "satoru": "bc3a355984323eb6a592416b63cffdaf019f29fd",
      "reference": "7c33735ea35b65777ea299377d131ad62aaafbca",
-     "ref_diff": 187,
+     "ref_diff": 176,
      "colours": 5
     },
     {
      "frame": 1500,
-     "satoru": "0c66e7939792dbb4fe882ee4bf4d11cc2aa0901d",
+     "satoru": "3ba13a3749a15d8a4b3b3e5975ca48084155d116",
      "reference": "e7eaa6f57c7d52ca36b0f74a5ba32367e08c6310",
-     "ref_diff": 16991,
+     "ref_diff": 18113,
      "colours": 12
     },
     {
      "frame": 1800,
-     "satoru": "e24f5b1081d01db5e4e29919eba42ca111957fee",
+     "satoru": "ad629cb10cc2bb86575b4988f53b14513f39bc7f",
      "reference": "2fc5717ad9b54e305aeff26ca1c617b5485ffbfd",
-     "ref_diff": 164,
+     "ref_diff": 139,
      "colours": 14
     },
     {
      "frame": 2400,
-     "satoru": "e89e4048a94cc940232fe70706a9180ccd2f0a05",
+     "satoru": "ca13439ba7e09edeab89b772c6a831ef97f6fa73",
      "reference": "ca13439ba7e09edeab89b772c6a831ef97f6fa73",
-     "ref_diff": 104,
+     "ref_diff": 0,
      "colours": 14
     }
    ]
@@ -2502,7 +2502,7 @@
    "file": "Magi Nation (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 97704,
+   "busy_per_frame": 91584,
    "checkpoints": [
     {
      "frame": 300,
@@ -2520,7 +2520,7 @@
     },
     {
      "frame": 900,
-     "satoru": "bdf0f29533579ea63024408b61cb3384fa0026a3",
+     "satoru": "03431e7ea82fac1658fc3683d3bc5f7c2f72d17e",
      "reference": "73bf446ed0a6d0fbf4e5c08a602b078931bd40b9",
      "ref_diff": 1411,
      "colours": 9
@@ -2560,7 +2560,7 @@
    "file": "Medarot 5 - Susutake Mura no Tenkousei - Kabuto (Japan).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 178615,
+   "busy_per_frame": 163992,
    "checkpoints": [
     {
      "frame": 300,
@@ -2578,9 +2578,9 @@
     },
     {
      "frame": 900,
-     "satoru": "b38b9d51290fa1073f97a6288a3a8810451479de",
+     "satoru": "61deafe2040b39cce96868d38328af345abc2955",
      "reference": "a80d9e20e5a3754565b778ef33002d53ca8faa0d",
-     "ref_diff": 9654,
+     "ref_diff": 9640,
      "colours": 22
     },
     {
@@ -2618,7 +2618,7 @@
    "file": "Mega Man Xtreme (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 145012,
+   "busy_per_frame": 137505,
    "checkpoints": [
     {
      "frame": 300,
@@ -2676,20 +2676,20 @@
    "file": "Metal Gear - Ghost Babel (Japan).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 144030,
+   "busy_per_frame": 132863,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "39a5c1de33b2e19d4d0ee84f83a78a08dc2f4d03",
+     "satoru": "34ff8525973123e6af805ecd0f98aea556fd95ac",
      "reference": "2edfb769fd853cf30b578213806c2a4a27082906",
-     "ref_diff": 304,
-     "colours": 3
+     "ref_diff": 208,
+     "colours": 5
     },
     {
      "frame": 600,
-     "satoru": "40414979d4a9d9f9d641c8381a7231ee373a0cee",
+     "satoru": "8170ec1f818fbb932c5447ee3e80253c434d5f25",
      "reference": "bbc5833692d89014831e1d3ed73fb917cea822d2",
-     "ref_diff": 599,
+     "ref_diff": 661,
      "colours": 7
     },
     {
@@ -2701,9 +2701,9 @@
     },
     {
      "frame": 1200,
-     "satoru": "c29e6f1531446fdb880fb6f0379bc917c2c607cc",
+     "satoru": "aee7f7b01d464d6ebd3992fe51ed74918235e39a",
      "reference": "0706899565d9820eef928d9f018d3fdd661ea660",
-     "ref_diff": 4,
+     "ref_diff": 7,
      "colours": 6
     },
     {
@@ -2734,7 +2734,7 @@
    "file": "Metal Gear Solid (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 128957,
+   "busy_per_frame": 118097,
    "checkpoints": [
     {
      "frame": 300,
@@ -2752,9 +2752,9 @@
     },
     {
      "frame": 900,
-     "satoru": "e6dd48e09b706fce1695f7ff7646787efc15185d",
+     "satoru": "72ddeb4ac279317b69971b069b63779bcb3ba7b0",
      "reference": "6cb745ea7f9ed1901e502c70f4dea725e951a620",
-     "ref_diff": 10000,
+     "ref_diff": 9996,
      "colours": 7
     },
     {
@@ -2792,56 +2792,56 @@
    "file": "Micro Machines 2 - Turbo Tournament (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 102973,
+   "busy_per_frame": 84915,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "ad351ae10f85c8342f780ed2eebd0c16742d2659",
+     "satoru": "431d200e61181801683487bb1cbdb78e75e779b2",
      "reference": "2323d59695e1af0755f4caf702e6cbef9b70655f",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "56dbc046f78fac91cbfd5599a74444ccf11cb51a",
+     "satoru": "fc9569bbc363ff242a41bb0c5b82b896b5065131",
      "reference": "b5b7c0402f2093f2adaae02d623d6844b8df4f4e",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 900,
-     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
+     "satoru": "d3856515124fe255ea867dc6cd3c82a7a745dce5",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 1200,
-     "satoru": "83c25add7bbdca7c291facc30dc2494bca542516",
+     "satoru": "cdd367f689df472dba8fbac6a41bd4e7533a2abf",
      "reference": "72f973ce65cb5d8e020a6615b96ae910645fad44",
-     "ref_diff": 48,
+     "ref_diff": 24,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "288557efe2705ce9ce0e2c6cc9010ce06e71dd12",
+     "satoru": "29212c33a2312559007d6638db5b2efb542e9cdf",
      "reference": "9ea4af253afd2750f58911e58537f28ab848b49d",
-     "ref_diff": 1274,
-     "colours": 6
+     "ref_diff": 0,
+     "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "07b6480528309d83d2973319e9ab0ca0f31620c2",
+     "satoru": "750406f697330e4907826f8737c6218b7f0cd4ea",
      "reference": "be4bdd9a47cf894cbbcd7370855425bc4b23b1a6",
-     "ref_diff": 1298,
-     "colours": 6
+     "ref_diff": 0,
+     "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "07b6480528309d83d2973319e9ab0ca0f31620c2",
+     "satoru": "62f2f0e6b901339184304b07611ec2c2a45cafd4",
      "reference": "5b72e199dfc80a30f7568c4ef8453c5e4f835f07",
-     "ref_diff": 1298,
-     "colours": 6
+     "ref_diff": 0,
+     "colours": 4
     }
    ]
   },
@@ -2850,53 +2850,53 @@
    "file": "Monster Max (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 110551,
+   "busy_per_frame": 105928,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "9a383a30e66063a9be7fad900ec38ebcfceea5e2",
+     "satoru": "ac1c9ae07843133829734d87eee06b0860f7b4f8",
      "reference": "9a383a30e66063a9be7fad900ec38ebcfceea5e2",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "c9620ac7f230de205686c4c5bb8c09d9410e106a",
+     "satoru": "a4e5bb17fc67308840702cb7907a6dc0dac45d2b",
      "reference": "c9620ac7f230de205686c4c5bb8c09d9410e106a",
      "ref_diff": 0,
      "colours": 2
     },
     {
      "frame": 900,
-     "satoru": "75f24c22badd233d96e405ad5e646cb2fdd59038",
+     "satoru": "4e720a908a52fd46e5ea16a0110871b032afd933",
      "reference": "75f24c22badd233d96e405ad5e646cb2fdd59038",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "77eda05512cff92e729ddfbdc7c2736cb0ae6711",
+     "satoru": "9a77cca78dfa0ddf024a8b256976929bee4a2242",
      "reference": "77eda05512cff92e729ddfbdc7c2736cb0ae6711",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 1500,
-     "satoru": "77eda05512cff92e729ddfbdc7c2736cb0ae6711",
+     "satoru": "9a77cca78dfa0ddf024a8b256976929bee4a2242",
      "reference": "858cc277aa70f11160d5b8e6007eb815121bc4d9",
      "ref_diff": 14,
      "colours": 3
     },
     {
      "frame": 1800,
-     "satoru": "bcf401d2df23dbb8af869cdda419fe59faf77584",
+     "satoru": "8b52bbba2ed67896a5d641ee5d20d442d7f601b1",
      "reference": "bcf401d2df23dbb8af869cdda419fe59faf77584",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 2400,
-     "satoru": "93ea91224f5c03fc3832ca90fe45b80d40cd9ca7",
+     "satoru": "e9cae8509f2e42d7dc6b10abec57adfb264ba696",
      "reference": "93ea91224f5c03fc3832ca90fe45b80d40cd9ca7",
      "ref_diff": 0,
      "colours": 3
@@ -2908,7 +2908,7 @@
    "file": "Mr. Driller (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 258288,
+   "busy_per_frame": 240654,
    "checkpoints": [
     {
      "frame": 300,
@@ -2926,37 +2926,37 @@
     },
     {
      "frame": 900,
-     "satoru": "a21fa63703346a280f4bc356a09a89d25337df98",
+     "satoru": "78ba2ea1894f6f752796b2d8946d8af967cd1167",
      "reference": "6c94ab600730e4f5e7e064454e0343c39d0e7f0e",
-     "ref_diff": 3906,
+     "ref_diff": 3465,
      "colours": 22
     },
     {
      "frame": 1200,
-     "satoru": "41a616b8c48513bafe007e60b22a8061d60a705d",
+     "satoru": "799619b81236b9aa0a881a65562ff323a3b2dea0",
      "reference": "799619b81236b9aa0a881a65562ff323a3b2dea0",
-     "ref_diff": 43,
+     "ref_diff": 0,
      "colours": 18
     },
     {
      "frame": 1500,
-     "satoru": "3fdb4b260c604349cf617ad19f85fcd7cc36a4d7",
+     "satoru": "b3dd3a3b0e5d351244080573368b9f990247e774",
      "reference": "b3dd3a3b0e5d351244080573368b9f990247e774",
-     "ref_diff": 85,
+     "ref_diff": 0,
      "colours": 18
     },
     {
      "frame": 1800,
-     "satoru": "bf08c28bc64d20ac7e64b54ba97e7625f5ce67fc",
+     "satoru": "b79c7c6cbd6b98954d5a7ad870b7823d38626fe6",
      "reference": "d6789d6cf034197a3a93bf4af0d8b65d72266c86",
-     "ref_diff": 12342,
+     "ref_diff": 2085,
      "colours": 25
     },
     {
      "frame": 2400,
-     "satoru": "ff57434c135456ae4724fbe0b05488e7120d1242",
+     "satoru": "ce61e7f0b288d31082a0897449e7ed5d8e253371",
      "reference": "e0b263ab5a94c2cbe5d1fe2bc4e38d3d035cb03f",
-     "ref_diff": 12545,
+     "ref_diff": 0,
      "colours": 25
     }
    ]
@@ -2966,56 +2966,56 @@
    "file": "Mr. Nutz (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 87830,
+   "busy_per_frame": 76615,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "e4cd3bc8b845901c7ca2c3e5d719edd13251a49d",
+     "satoru": "0c40effb39279f072a9cb6e8b719c1270d7fb67c",
      "reference": "4a83c741e29c83cf2b33560818b5affbc6780eef",
-     "ref_diff": 2495,
-     "colours": 5
+     "ref_diff": 1939,
+     "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "9487783a98795b10951d65942f193da35d5e7d6f",
+     "satoru": "611141d31751fdc5ce0825b18b76da0676adf4a3",
      "reference": "f079ae670959d7e7d914dcc127d85785d32b9682",
-     "ref_diff": 14030,
+     "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "6647ac84af4ba9d971cc4fc227c0417360797195",
+     "satoru": "7c978c939b26a3f1bdbeb858ec11c29422dcbdf4",
      "reference": "1c7ecc5bdce4e3b7135dbb472ef6a16bbf8b348a",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "afc022a8b90b12252bbe6349276b00b7a2a39a32",
+     "satoru": "6dea49edf2d2b1ddff7fb0fee164a41ebf793e68",
      "reference": "e7946b299a0036c8024515f42ff3757d0b2cffe6",
-     "ref_diff": 226,
-     "colours": 5
+     "ref_diff": 60,
+     "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "a38c298a8bbc3eb0a4f8e47860b9b0614d7e101c",
+     "satoru": "7465406d0e8bc2decdc52b8d0d16b4ede52b3efc",
      "reference": "7b78edbf8a6d8b2b1ebbb644b1885520e96e4815",
-     "ref_diff": 1901,
-     "colours": 5
+     "ref_diff": 1781,
+     "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "ea46b1050e2754402932629d0bd73c690d0248ee",
+     "satoru": "e374a60be46c05c5fb0d78b816084157df6e3266",
      "reference": "2f8ebdb976e59490141085cebb731e329cc8c0dc",
-     "ref_diff": 194,
-     "colours": 5
+     "ref_diff": 22,
+     "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "bcd8a4053c89a115a49af96df8cbe71212de1b82",
+     "satoru": "d427f8105ed64b9a1f7a4ae6d29699680799b988",
      "reference": "511c38c864a92bc9fd9210378153342e446dae0f",
-     "ref_diff": 302,
-     "colours": 5
+     "ref_diff": 128,
+     "colours": 4
     }
    ]
   },
@@ -3028,56 +3028,56 @@
    },
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 193758,
+   "busy_per_frame": 96259,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "6f9b23ade6e8a870b3e3185f01c902abc3fba630",
      "reference": "6f9b23ade6e8a870b3e3185f01c902abc3fba630",
-     "ref_diff": 2854,
-     "colours": 1
+     "ref_diff": 0,
+     "colours": 10
     },
     {
      "frame": 600,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "d557b6838b0257a7d05f9802a7156bdab1d07f01",
      "reference": "d557b6838b0257a7d05f9802a7156bdab1d07f01",
-     "ref_diff": 2508,
-     "colours": 1
+     "ref_diff": 0,
+     "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 1200,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "22c52e5ce07b58d694319bdf35d692f85c1a6021",
      "reference": "22c52e5ce07b58d694319bdf35d692f85c1a6021",
-     "ref_diff": 7186,
-     "colours": 1
+     "ref_diff": 0,
+     "colours": 25
     },
     {
      "frame": 1500,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "01f13768cfc5e2294a11192f9176e5eda3fa4c60",
      "reference": "c1976d23a1c40d8416bcb9dfdc5d6fae579e8ced",
-     "ref_diff": 7260,
-     "colours": 1
+     "ref_diff": 644,
+     "colours": 25
     },
     {
      "frame": 1800,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "bd770c6032db3a111e41ceac193052fccc84a680",
      "reference": "bd770c6032db3a111e41ceac193052fccc84a680",
-     "ref_diff": 7317,
-     "colours": 1
+     "ref_diff": 0,
+     "colours": 25
     },
     {
      "frame": 2400,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "fd26c6cec513faeb0d4fb216cc942686f564e0a4",
      "reference": "fd26c6cec513faeb0d4fb216cc942686f564e0a4",
-     "ref_diff": 7279,
-     "colours": 1
+     "ref_diff": 0,
+     "colours": 25
     }
    ]
   },
@@ -3144,7 +3144,7 @@
    "file": "Oddworld Adventures II (USA, Europe) (En,Fr,De,Es,It).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 148473,
+   "busy_per_frame": 106027,
    "checkpoints": [
     {
      "frame": 300,
@@ -3202,53 +3202,53 @@
    "file": "Parodius (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 122452,
+   "busy_per_frame": 77632,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "9316bf40280a84fb486d3121e64edc8abed29208",
+     "satoru": "aa035a7ccf605ea5788fe608e46f2ea9a808be76",
      "reference": "35f47eca2be2473356cc9ed8967ee00e5a0c7a9f",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 600,
-     "satoru": "0997eafce18032845e85fc42a9c8a2c0b8622763",
+     "satoru": "3ac5567fa328b9b246f7006be02ec3b37e538691",
      "reference": "edf4a8ddd34c90663188bdea03bf99455e72241e",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "eea54eae6189592b8b73dff6a1b871824aabc07a",
+     "satoru": "f01e7893e8e705b3dc8e02af98ef16118a76d9a4",
      "reference": "1b97a7d2a71411f7be15eefdf99562bb2fe9a368",
      "ref_diff": 36,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "9c0a4b61789b9d77807d05b90ff9f26368c9e3c9",
+     "satoru": "22414302d65a7553024df3b321e585b21e7540e3",
      "reference": "65da2c0faf8ae846cbeb0c8778bf80b3c87c1daf",
      "ref_diff": 1472,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "eae33144302178fc4a0dc4a1f2fa41e81eada77b",
+     "satoru": "39962ab4dabdd1da1aee7d8ce3ab5dea94526fc1",
      "reference": "8d884d6179539b8fbfd613fe2244733381a84a3a",
      "ref_diff": 2201,
      "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "29189d7498d8b3c5ad5509db8e0db6e64f6efde0",
+     "satoru": "bb7d2ed27dd0d4845cba7cd35c8eec0bbfccb75e",
      "reference": "2f1b8bf6f5be8321172eda561602cc7b78263bb2",
      "ref_diff": 1893,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "eae33144302178fc4a0dc4a1f2fa41e81eada77b",
+     "satoru": "39962ab4dabdd1da1aee7d8ce3ab5dea94526fc1",
      "reference": "8d884d6179539b8fbfd613fe2244733381a84a3a",
      "ref_diff": 2201,
      "colours": 4
@@ -3260,7 +3260,7 @@
    "file": "Perfect Dark (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 463598,
+   "busy_per_frame": 124762,
    "checkpoints": [
     {
      "frame": 300,
@@ -3278,7 +3278,7 @@
     },
     {
      "frame": 900,
-     "satoru": "a47a37c6c535c05a2b3efab0207793d48f900c78",
+     "satoru": "bec7b43d1e0b33dbf8e20b04acc925de136c3e1a",
      "reference": "0ef6bd91cf9508d23e7e31462fcbd88e79413d4d",
      "ref_diff": 16744,
      "colours": 5
@@ -3292,23 +3292,23 @@
     },
     {
      "frame": 1500,
-     "satoru": "f991c7b212e89323f72e641ae1fdd2ed339ec48c",
+     "satoru": "a26c0e21e988f2b927b8a20546f7efd2385f2f9b",
      "reference": "64773bc1a8b0725372002115decbc637a33e9b5c",
      "ref_diff": 0,
      "colours": 12
     },
     {
      "frame": 1800,
-     "satoru": "4362fb455cdf0fe5dba024c8fa44c08bb6564a2d",
+     "satoru": "9b90b5b0e0993ba064001886e10aaa244752b0aa",
      "reference": "9b90b5b0e0993ba064001886e10aaa244752b0aa",
-     "ref_diff": 16,
+     "ref_diff": 0,
      "colours": 14
     },
     {
      "frame": 2400,
-     "satoru": "48b645de27bec546d3885d325841d3db0a338537",
+     "satoru": "4b38e2c08cf56206546b489a8a9b3550d7b626a2",
      "reference": "48b645de27bec546d3885d325841d3db0a338537",
-     "ref_diff": 0,
+     "ref_diff": 36,
      "colours": 14
     }
    ]
@@ -3318,55 +3318,55 @@
    "file": "Pinball Fantasies (USA).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 72607,
+   "busy_per_frame": 65665,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "89ed3e1e6389ba7bf14711f3dd853181c4f20161",
+     "satoru": "0aea37b944877e503f50cf13bec97d6efa19d22a",
      "reference": "eb19db0955930be1098a226ea81fc0c00eb5efa5",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 600,
-     "satoru": "dd7a6ec7f452d3dbf962fba6bf13aa663eab21b9",
+     "satoru": "8bfc603c014d7c831e65e3b8c3584526dc16782a",
      "reference": "b4affd42e37a3ca2893ed9cea59ebab9cab4aa3f",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "c561bd8aed7f27d200d802b77016acae5803e460",
+     "satoru": "c7442ce695d2ed1a4c94d3af6a63d6ae988e50a1",
      "reference": "0b372de85f345d33d999dd9e703fe70a46d1bf24",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "593451b60f756ecb18ea2d327300cede82b378e3",
+     "satoru": "0000f47ee4d3f01697c9edac65215fcc933753dc",
      "reference": "61a7586becb280fcdfd98c82ec5d22b7060b185f",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 1500,
-     "satoru": "593451b60f756ecb18ea2d327300cede82b378e3",
+     "satoru": "0000f47ee4d3f01697c9edac65215fcc933753dc",
      "reference": "61a7586becb280fcdfd98c82ec5d22b7060b185f",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 1800,
-     "satoru": "6edc8fee03067017ed4610b262b2f30027223b86",
+     "satoru": "0474c991f5cb09960a8023485d53ed9047290e9f",
      "reference": "294810b83370aa8dd4772f5436094d2f872b67dd",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "979b678a7f4028fdf5705decfa52bd5b86d6784a",
+     "satoru": "a8f079c8be8729a258ba7a3d5a982dd3329145b4",
      "reference": "8cad4229046a62e204dff665961b2923f5c7b338",
-     "ref_diff": 921,
+     "ref_diff": 446,
      "colours": 4
     }
    ]
@@ -3376,7 +3376,7 @@
    "file": "Pocket Family GB 2 (Japan).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 79302,
+   "busy_per_frame": 67044,
    "checkpoints": [
     {
      "frame": 300,
@@ -3434,7 +3434,7 @@
    "file": "Pocket Music (Europe) (En,Fr,De,Es,It).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 172606,
+   "busy_per_frame": 180323,
    "checkpoints": [
     {
      "frame": 300,
@@ -3452,7 +3452,7 @@
     },
     {
      "frame": 900,
-     "satoru": "320d629bba244c1ae926fbc2d1ff12f1c96e09cd",
+     "satoru": "5f5ffd131681466746e7f8080a44d3aa90ed6cb7",
      "reference": "8a357c9db99416f8fd71f80b97b72086ec19ee2f",
      "ref_diff": 0,
      "colours": 7
@@ -3492,13 +3492,13 @@
    "file": "Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 136798,
+   "busy_per_frame": 131258,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "c5b28f0def8c1e2a7fdb8b3e1f2be3f4de4385a7",
+     "satoru": "9486cc438199c9443a4b0142f3281145301b21dd",
      "reference": "15d2713e54921b969f03528674b4650a0305dff2",
-     "ref_diff": 657,
+     "ref_diff": 676,
      "colours": 2
     },
     {
@@ -3550,7 +3550,7 @@
    "file": "Pokemon Card GB (Japan) (SGB Enhanced) (GB Compatible).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 96363,
+   "busy_per_frame": 77337,
    "checkpoints": [
     {
      "frame": 300,
@@ -3608,13 +3608,13 @@
    "file": "Pokemon Card GB 2 - GR Dan Sanjou! (Japan).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 130868,
+   "busy_per_frame": 122157,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "635d6f1804db89b774c99f57d7a4335e028678e2",
+     "satoru": "4b67443e55b70c81604118ff9b13f1aa04792d5f",
      "reference": "620430b52080dacc5eb68f2a8c8579b5eeeeb284",
-     "ref_diff": 3323,
+     "ref_diff": 2620,
      "colours": 18
     },
     {
@@ -3666,7 +3666,7 @@
    "file": "Pokemon Crystal Version (USA) (Rev-A).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 122822,
+   "busy_per_frame": 122103,
    "checkpoints": [
     {
      "frame": 300,
@@ -3724,7 +3724,7 @@
    "file": "Pokemon Pinball (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 137178,
+   "busy_per_frame": 122421,
    "checkpoints": [
     {
      "frame": 300,
@@ -3742,9 +3742,9 @@
     },
     {
      "frame": 900,
-     "satoru": "322d6416fd82a3216e77efc429bd1bb2003696bd",
+     "satoru": "c25bc8b3f2ceecc3767b5ba42cfc30ea9ac55c72",
      "reference": "cf55fc03f40acad0ea4a80461cb0edad24b27315",
-     "ref_diff": 501,
+     "ref_diff": 247,
      "colours": 21
     },
     {
@@ -3770,7 +3770,7 @@
     },
     {
      "frame": 2400,
-     "satoru": "5acab00b9748db4b0fe49036a605393ced0d5d84",
+     "satoru": "ab661b189fee995889bff680839bfc56facf0841",
      "reference": "e6a4f4298caef6f66e9865181c5dc904277811b3",
      "ref_diff": 20868,
      "colours": 17
@@ -3782,7 +3782,7 @@
    "file": "Pokemon Yellow Version - Special Pikachu Edition (USA) (SGB Enhanced).gb",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 161395,
+   "busy_per_frame": 160102,
    "checkpoints": [
     {
      "frame": 300,
@@ -3840,53 +3840,53 @@
    "file": "Pop'n TwinBee (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 173802,
+   "busy_per_frame": 165925,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "3b02672bc8bfa9444ffd2d2be57396b55e109e7f",
+     "satoru": "27c6776fe6e7e379ea8aefaeb2aa932fe41b399f",
      "reference": "513bfa77abe4a97f030936a3221bcd8f7544ef6b",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "bf5ae8b6192f080444246be057172f0f9c8f3d5b",
+     "satoru": "7c7b5110e874893a3497eabd10e46929ab1dd7a9",
      "reference": "486fdda0c1eaf98187a6ec5e77b3e021bd9dfd74",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
+     "satoru": "d3856515124fe255ea867dc6cd3c82a7a745dce5",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 1200,
-     "satoru": "3ba347b22ce63b511978b4c62faa07054ce55d20",
+     "satoru": "a634f4667c94aef788e0e18ff87542c1f19826e7",
      "reference": "fc8bac93ee6450e3c43862b5e16ffc3d50d00175",
      "ref_diff": 2647,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "2806c602f3b8c8654386c30594af18661240e769",
+     "satoru": "23584f7dbd9c1058c7b5778e83af032de9480313",
      "reference": "282e184fb58290902eeffe25b8eafaa1d538975a",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 1800,
-     "satoru": "2806c602f3b8c8654386c30594af18661240e769",
+     "satoru": "23584f7dbd9c1058c7b5778e83af032de9480313",
      "reference": "282e184fb58290902eeffe25b8eafaa1d538975a",
      "ref_diff": 0,
      "colours": 3
     },
     {
      "frame": 2400,
-     "satoru": "2806c602f3b8c8654386c30594af18661240e769",
+     "satoru": "23584f7dbd9c1058c7b5778e83af032de9480313",
      "reference": "282e184fb58290902eeffe25b8eafaa1d538975a",
      "ref_diff": 0,
      "colours": 3
@@ -3898,13 +3898,13 @@
    "file": "Prince of Persia (USA, Europe) (En,Fr,De,Es,It) (GB Compatible).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 150557,
+   "busy_per_frame": 133277,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "504481ae89f0659a232efcb8c4f9e8a86610ea1d",
+     "satoru": "96bef262d6b6a22abec284986c9e465d92024662",
      "reference": "9329c67ac64f2b3f1efac8ba28bb96a03e626a42",
-     "ref_diff": 4824,
+     "ref_diff": 80,
      "colours": 4
     },
     {
@@ -3916,37 +3916,37 @@
     },
     {
      "frame": 900,
-     "satoru": "5dddc4939a80a65a163f35ead53f92a3a16ac1d4",
+     "satoru": "4c2516f1d86cf6b6afdb0464ef668f2b7f424049",
      "reference": "4c2516f1d86cf6b6afdb0464ef668f2b7f424049",
-     "ref_diff": 114,
+     "ref_diff": 0,
      "colours": 13
     },
     {
      "frame": 1200,
-     "satoru": "18cd3dfbcdb2641901569b62c6331ed877ca54ca",
+     "satoru": "166c1785a869f9db90262eb14fdcb63be7474028",
      "reference": "166c1785a869f9db90262eb14fdcb63be7474028",
-     "ref_diff": 113,
+     "ref_diff": 0,
      "colours": 13
     },
     {
      "frame": 1500,
-     "satoru": "abdd391e3aa68d43d8f2360adee894d3abe4620f",
+     "satoru": "18cd3dfbcdb2641901569b62c6331ed877ca54ca",
      "reference": "18cd3dfbcdb2641901569b62c6331ed877ca54ca",
-     "ref_diff": 115,
+     "ref_diff": 0,
      "colours": 13
     },
     {
      "frame": 1800,
-     "satoru": "9a5119ab9d5db80ac329fe90fd969b38b22a28b5",
+     "satoru": "abdd391e3aa68d43d8f2360adee894d3abe4620f",
      "reference": "abdd391e3aa68d43d8f2360adee894d3abe4620f",
-     "ref_diff": 120,
+     "ref_diff": 0,
      "colours": 13
     },
     {
      "frame": 2400,
-     "satoru": "18cd3dfbcdb2641901569b62c6331ed877ca54ca",
+     "satoru": "166c1785a869f9db90262eb14fdcb63be7474028",
      "reference": "166c1785a869f9db90262eb14fdcb63be7474028",
-     "ref_diff": 113,
+     "ref_diff": 0,
      "colours": 13
     }
    ]
@@ -3956,53 +3956,53 @@
    "file": "R-Type II (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 130292,
+   "busy_per_frame": 108659,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "111d20299661d7d7c1b183035637a8233e1fecb6",
+     "satoru": "e68a50abb0807567db933e4cf1fe66d0e5b9a5b9",
      "reference": "111d20299661d7d7c1b183035637a8233e1fecb6",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "b7104e8daedb7e98fd673e57bf48a35a2cdc335f",
+     "satoru": "fff44d8af0fe0c5513b1d43c26db7c6a8a962826",
      "reference": "b7104e8daedb7e98fd673e57bf48a35a2cdc335f",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "1a86dcabfbf041289932fd38c6c0698bea633014",
+     "satoru": "e96f043df7ae60829f5eb0cfda71b87c830005c5",
      "reference": "1a86dcabfbf041289932fd38c6c0698bea633014",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "d819bc5368004611caa59028486c988f8e02f295",
+     "satoru": "3b329b64a13ed91a596e4b4c86847a931d130edb",
      "reference": "d819bc5368004611caa59028486c988f8e02f295",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "f4f7447849c1d375801cc50dbfd9dd3f0a3bf8df",
+     "satoru": "846536fe9ee7dc24469b47c0baa4ddd424b2e72e",
      "reference": "ecf7f3d1704dff323716354e6cb54acdf0e053dc",
-     "ref_diff": 2279,
+     "ref_diff": 2286,
      "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "b326a267962547b9e56f24f1c7136ded4cc76d18",
+     "satoru": "7fe77d31713559d58e17bb458d37a005da45926e",
      "reference": "0653da4b3fc6320983f59a0a5eab5d2defd53e56",
      "ref_diff": 2801,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "91f6661b64aa08de402c8f579724c3dd92fb497b",
+     "satoru": "3efab2aa835303831b8fdc80fb1f804106cf2f83",
      "reference": "c33abc97508e99f975c82a7085f4f94b0461cc4b",
      "ref_diff": 2883,
      "colours": 4
@@ -4014,7 +4014,7 @@
    "file": "Rainbow Islands (Europe) (En,Fr,De,Es,It).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 108779,
+   "busy_per_frame": 92885,
    "checkpoints": [
     {
      "frame": 300,
@@ -4032,23 +4032,23 @@
     },
     {
      "frame": 900,
-     "satoru": "3eff90bdeccb93ce5ffe56a09d20ab0ad15ee6b2",
+     "satoru": "e7defff67adb636327015466a9a22b18068a8f27",
      "reference": "d9a389ccf451acd007786fec758d1c9b5a72aa59",
-     "ref_diff": 5830,
+     "ref_diff": 5632,
      "colours": 351
     },
     {
      "frame": 1200,
-     "satoru": "cb51260476489e491c96fe0d16a80a05ca53e0b7",
+     "satoru": "2a66f461c361ee010276958128515f8c85808ec7",
      "reference": "edb6e29c96a6738fbbf7932fc0b50c1f8bbee18c",
-     "ref_diff": 4812,
+     "ref_diff": 4654,
      "colours": 347
     },
     {
      "frame": 1500,
-     "satoru": "0bc5bf6daa72f4a8cbfc609503902d9d51a04ddf",
+     "satoru": "6467c3c2f773e1cdcdf30aa58f935f07f7f3fc4e",
      "reference": "ca095fab27d64ff14472f5bc15772f6834a543d8",
-     "ref_diff": 150,
+     "ref_diff": 154,
      "colours": 23
     },
     {
@@ -4072,14 +4072,14 @@
    "file": "Rayman 2 (USA) (En,Fr,De,Es,It).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 146068,
+   "busy_per_frame": 140568,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "05c51d702968449a99876cbff33353a67b121cc1",
+     "satoru": "184f14dce85c866ba9f46d62190b89ff5af3c061",
      "reference": "0e226bde784b137efd0b120c37f428df8bf72307",
-     "ref_diff": 642,
-     "colours": 13
+     "ref_diff": 557,
+     "colours": 14
     },
     {
      "frame": 600,
@@ -4090,17 +4090,17 @@
     },
     {
      "frame": 900,
-     "satoru": "f60f79b13c4922830a4bd0919b780b37242b011f",
+     "satoru": "190f9b892f17209ad5f79c428cca22d4a294b496",
      "reference": "6b7ed0ac9c333a18eba5c318566124b1ae0572ba",
-     "ref_diff": 1872,
-     "colours": 12
+     "ref_diff": 0,
+     "colours": 11
     },
     {
      "frame": 1200,
-     "satoru": "476d5ad49040b51be29cd18b4f9f4de31386cf1b",
+     "satoru": "7225d4b0902fae0e214e38da41d421d06584365e",
      "reference": "a9490f6d2648d4eb59059cd5489668ad4fda705d",
-     "ref_diff": 2625,
-     "colours": 29
+     "ref_diff": 955,
+     "colours": 31
     },
     {
      "frame": 1500,
@@ -4130,7 +4130,7 @@
    "file": "Resident Evil Gaiden (Europe) (En,Fr,De,Es,It).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 134356,
+   "busy_per_frame": 125251,
    "checkpoints": [
     {
      "frame": 300,
@@ -4188,55 +4188,55 @@
    "file": "Road Rash (USA).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 157148,
+   "busy_per_frame": 156342,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
+     "satoru": "d3856515124fe255ea867dc6cd3c82a7a745dce5",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 600,
-     "satoru": "c65bad9cf134782c91349a037b1c7ab7b83cda48",
+     "satoru": "0a62aa7f262caa0a1238b5e701499b42a70c14e0",
      "reference": "c65bad9cf134782c91349a037b1c7ab7b83cda48",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "8879f23468d1ed9e47f2b18a71d7d0a37946c135",
+     "satoru": "e898869adcb6b8eaa82a58606ca054c790baea33",
      "reference": "1fbac62ef357364670e7b18b654377d30979a891",
      "ref_diff": 8270,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "03dc5d598b866bce0b8735f6cbf545bb0f813439",
+     "satoru": "d3856515124fe255ea867dc6cd3c82a7a745dce5",
      "reference": "469dd7f7ba69c55e97c7b944588def52911a5b37",
-     "ref_diff": 14062,
-     "colours": 4
+     "ref_diff": 15541,
+     "colours": 1
     },
     {
      "frame": 1500,
-     "satoru": "8f9db3094a955ce1cd32af1dc11629c6ebd0dfa5",
+     "satoru": "1cafce5f7c924d3886dc16e7905c6c3c9cee832a",
      "reference": "9fdd5bf95bb62c811fbc2d324ed771028b4c334f",
-     "ref_diff": 17904,
+     "ref_diff": 16115,
      "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "5d9aeca90c99504cbbb01d0fb76d53c68061dc2b",
+     "satoru": "1cafce5f7c924d3886dc16e7905c6c3c9cee832a",
      "reference": "76ed9ff55a2c1a92d8ccbe51d97a761b94d090d0",
-     "ref_diff": 17905,
+     "ref_diff": 16116,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "5d9aeca90c99504cbbb01d0fb76d53c68061dc2b",
+     "satoru": "1cafce5f7c924d3886dc16e7905c6c3c9cee832a",
      "reference": "76ed9ff55a2c1a92d8ccbe51d97a761b94d090d0",
-     "ref_diff": 17905,
+     "ref_diff": 16116,
      "colours": 4
     }
    ]
@@ -4246,7 +4246,7 @@
    "file": "Robin Hood (Europe) (En,Fr,De,Es,It,Nl).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 94032,
+   "busy_per_frame": 86731,
    "checkpoints": [
     {
      "frame": 300,
@@ -4304,7 +4304,7 @@
    "file": "Robot Poncots - Sun Version (Japan) (SGB Enhanced) (GB Compatible).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 137888,
+   "busy_per_frame": 108466,
    "checkpoints": [
     {
      "frame": 300,
@@ -4362,7 +4362,7 @@
    "file": "Sakura Taisen GB 2 - Thunderbolt Sakusen (Japan).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 101137,
+   "busy_per_frame": 92858,
    "checkpoints": [
     {
      "frame": 300,
@@ -4478,53 +4478,53 @@
    "file": "Sensible Soccer - European Champions (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 63491,
+   "busy_per_frame": 53655,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "50f3cddfceb815963c94daa9bc21d8d072aeef45",
+     "satoru": "125019649c829f21c161716be7f964af0d96652a",
      "reference": "f57c96eae55021bf762cd6ac0632941f6ee94ef3",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "f84cff0299e39635df5a0f52c3dba06cfe413974",
+     "satoru": "ff3724705cd2d258dffbfab7b1b6bfeee527b79c",
      "reference": "db0d6a0c1f90f2196e653993674dcf82515e65b3",
-     "ref_diff": 104,
-     "colours": 5
+     "ref_diff": 0,
+     "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "f84cff0299e39635df5a0f52c3dba06cfe413974",
+     "satoru": "ff3724705cd2d258dffbfab7b1b6bfeee527b79c",
      "reference": "db0d6a0c1f90f2196e653993674dcf82515e65b3",
-     "ref_diff": 104,
-     "colours": 5
+     "ref_diff": 0,
+     "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "1a6f9b1c3fd1573fb1f28a1950774b908cbaaccd",
+     "satoru": "10439c41b56eb6b81dcb12c085324d047e98aedf",
      "reference": "e6a32bbace135a1c5178b25719e5ef4d0e81123a",
-     "ref_diff": 104,
-     "colours": 5
+     "ref_diff": 0,
+     "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "1a6f9b1c3fd1573fb1f28a1950774b908cbaaccd",
+     "satoru": "10439c41b56eb6b81dcb12c085324d047e98aedf",
      "reference": "e6a32bbace135a1c5178b25719e5ef4d0e81123a",
-     "ref_diff": 104,
-     "colours": 5
+     "ref_diff": 0,
+     "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "29191e5dcf07d7660f44dad878f987005bfa2eaf",
+     "satoru": "cb1df2166d726ad5c64ddced2811bd9550def030",
      "reference": "93338eb2dd390c486997254825dd7cace850b546",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "967ab7ef3776f7126335122b8dea9e9fe76b5fdd",
+     "satoru": "e27d06132e00af2bed94fa6206329959dec810cb",
      "reference": "62a005902ff190abd2ee5ebfe08318a8473023b1",
      "ref_diff": 0,
      "colours": 4
@@ -4536,7 +4536,7 @@
    "file": "Shantae (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 216031,
+   "busy_per_frame": 221154,
    "checkpoints": [
     {
      "frame": 300,
@@ -4561,10 +4561,10 @@
     },
     {
      "frame": 1200,
-     "satoru": "c9a3861227a26e7fa5876996acc1fee1ad7342f3",
+     "satoru": "d4c9e37fb14c21c6db336ad784a4eaac3fe46b02",
      "reference": "453f5b0949b9a0291143d847088ed7cbe8d7ce67",
-     "ref_diff": 20228,
-     "colours": 1
+     "ref_diff": 2982,
+     "colours": 19
     },
     {
      "frame": 1500,
@@ -4575,17 +4575,17 @@
     },
     {
      "frame": 1800,
-     "satoru": "0f613c32ad48aeafc34b7b7551e3742e4a0d63da",
+     "satoru": "f0f3b5a3ef2f0263526c18cf77338a7a6ca2ce72",
      "reference": "689a419cc59241b9d6b2993c4a6528a9590a4b58",
-     "ref_diff": 899,
-     "colours": 24
+     "ref_diff": 21967,
+     "colours": 22
     },
     {
      "frame": 2400,
-     "satoru": "1db7458381d3e8e5ad0f0e586eead9c569bb811e",
+     "satoru": "f0f3b5a3ef2f0263526c18cf77338a7a6ca2ce72",
      "reference": "9d17ff8c8919d3f3dce418e2f75268c89a911e42",
-     "ref_diff": 6318,
-     "colours": 27
+     "ref_diff": 21980,
+     "colours": 22
     }
    ]
   },
@@ -4594,7 +4594,7 @@
    "file": "Shin Megami Tensei Devil Children - Shiro no Sho (Japan).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 174935,
+   "busy_per_frame": 207034,
    "checkpoints": [
     {
      "frame": 300,
@@ -4626,17 +4626,17 @@
     },
     {
      "frame": 1500,
-     "satoru": "5118f2264404b69d3bd2aa856b5c93267a61f015",
+     "satoru": "75bcd4fa03c1c4165f0f1d32d7f0a1d30baffd51",
      "reference": "75bcd4fa03c1c4165f0f1d32d7f0a1d30baffd51",
-     "ref_diff": 150,
+     "ref_diff": 0,
      "colours": 12
     },
     {
      "frame": 1800,
-     "satoru": "5c627cefcfc471c9ec37994650988e15c5a51110",
+     "satoru": "5391e1ecaeaa2308c502d1cc95a9f4aeb06de232",
      "reference": "5391e1ecaeaa2308c502d1cc95a9f4aeb06de232",
-     "ref_diff": 32,
-     "colours": 10
+     "ref_diff": 0,
+     "colours": 11
     },
     {
      "frame": 2400,
@@ -4652,7 +4652,7 @@
    "file": "Smurfs Nightmare, The (Europe) (En,Fr,De,Es).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 82162,
+   "busy_per_frame": 63243,
    "checkpoints": [
     {
      "frame": 300,
@@ -4710,7 +4710,7 @@
    "file": "Space Station Silicon Valley (Europe).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 93047,
+   "busy_per_frame": 85559,
    "checkpoints": [
     {
      "frame": 300,
@@ -4749,10 +4749,10 @@
     },
     {
      "frame": 1800,
-     "satoru": "e7fa51f1a505954ef1ca7000d24f1dc77f3d14bb",
+     "satoru": "b055cbcbf3f0379bdac272e087c3614bb37c9f12",
      "reference": "2bd3d5eeaf6a0ea9d851b96945120b4b6ef5a4bc",
-     "ref_diff": 8569,
-     "colours": 12
+     "ref_diff": 20334,
+     "colours": 10
     },
     {
      "frame": 2400,
@@ -4768,53 +4768,53 @@
    "file": "Star Hawk (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 60014,
+   "busy_per_frame": 50945,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
+     "satoru": "d3856515124fe255ea867dc6cd3c82a7a745dce5",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 600,
-     "satoru": "d5a5317a3e1d350d0a2ab9871cbb3bb6b4fece6f",
+     "satoru": "576afa09385d4a26a8d7af8cd412bdad8974b3c5",
      "reference": "d5a5317a3e1d350d0a2ab9871cbb3bb6b4fece6f",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "4481fea3c3f087834f709d9442dcf1d6b2c8ce8f",
+     "satoru": "7bde4d6acc3a521ebefb7d5cc97f37fc5c321562",
      "reference": "4481fea3c3f087834f709d9442dcf1d6b2c8ce8f",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "045005f083fdeecddc513c3ef26a4addf10af6d2",
+     "satoru": "44773abdad49e46c5bc8ce6d33b0056445c2c684",
      "reference": "045005f083fdeecddc513c3ef26a4addf10af6d2",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "045005f083fdeecddc513c3ef26a4addf10af6d2",
+     "satoru": "44773abdad49e46c5bc8ce6d33b0056445c2c684",
      "reference": "045005f083fdeecddc513c3ef26a4addf10af6d2",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "045005f083fdeecddc513c3ef26a4addf10af6d2",
+     "satoru": "44773abdad49e46c5bc8ce6d33b0056445c2c684",
      "reference": "045005f083fdeecddc513c3ef26a4addf10af6d2",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "045005f083fdeecddc513c3ef26a4addf10af6d2",
+     "satoru": "44773abdad49e46c5bc8ce6d33b0056445c2c684",
      "reference": "045005f083fdeecddc513c3ef26a4addf10af6d2",
      "ref_diff": 0,
      "colours": 4
@@ -4826,7 +4826,7 @@
    "file": "Star Wars Episode I - Racer (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 101672,
+   "busy_per_frame": 93845,
    "checkpoints": [
     {
      "frame": 300,
@@ -4884,7 +4884,7 @@
    "file": "Super Mario Bros. Deluxe (USA) (Rev-B).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 104634,
+   "busy_per_frame": 99253,
    "checkpoints": [
     {
      "frame": 300,
@@ -4902,7 +4902,7 @@
     },
     {
      "frame": 900,
-     "satoru": "ff1174f9d99c034887809ae0da1dc7389a985169",
+     "satoru": "8938bff86f517ac900597a3a0aaac4d92b4ddf6b",
      "reference": "8938bff86f517ac900597a3a0aaac4d92b4ddf6b",
      "ref_diff": 0,
      "colours": 11
@@ -4942,56 +4942,56 @@
    "file": "Super Mario Land 2 - 6 Golden Coins (USA) (Rev-B).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 88619,
+   "busy_per_frame": 87211,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "a784d54d5f3fa4b9373b0dcd6c3397bc7e6d460c",
+     "satoru": "dc69d24a801c2494ed5eaa6745164f3946bcbfbb",
      "reference": "d35e4a6c857b3e23c02ac3bd83f84c5d0c458575",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "7428edafb3a9b823c1b9320e5f3851d50c8c5251",
+     "satoru": "a3e1d9c7d7f81738e2c249e0e8e9a2b4244b4512",
      "reference": "4f4c06955950916e5eed330b005945a40983f696",
-     "ref_diff": 505,
-     "colours": 7
+     "ref_diff": 0,
+     "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "d0e43f02f292000d0e46ad17d4a683a482c62b4b",
+     "satoru": "edddaf2c7195e373311c75f0deb049abe1c7d607",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
     },
     {
      "frame": 1200,
-     "satoru": "e7131988524dacde39357b424af1b88c84600682",
+     "satoru": "3cf2773e02d1b6245b35b3d02a441fba814a4ed2",
      "reference": "896ea9ed36f54919f3b1ca7b13920f063490807a",
-     "ref_diff": 833,
-     "colours": 7
+     "ref_diff": 0,
+     "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "c21efad6618a2ea2dc71cf35cddf2698d96f0827",
+     "satoru": "c49a4c064cc6362d0c1f2529a6acfd312700f2b5",
      "reference": "00eab4cc03c6be98bb2d4570c971412f137f8ce1",
-     "ref_diff": 1496,
-     "colours": 7
+     "ref_diff": 661,
+     "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "16ebdb793ef12706f876f2a73e8702267481d17a",
+     "satoru": "2b732d872b150c9ca9266111e0b2fe6a28b5ce8c",
      "reference": "b4e3a86b7ef1be88e6f9356ef8527fa14cb94ebc",
-     "ref_diff": 839,
-     "colours": 7
+     "ref_diff": 0,
+     "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "18d1f14cb7b9b23faebddda74bd0b2e49111dc2e",
+     "satoru": "826cc1322eb257ec54ca722a1f34bc8b231f5ceb",
      "reference": "e3645f3613e93fbc869e787a9922e95f7fffd5be",
-     "ref_diff": 827,
-     "colours": 7
+     "ref_diff": 0,
+     "colours": 4
     }
    ]
   },
@@ -5000,7 +5000,7 @@
    "file": "Suzuki Alstare Extreme Racing (Europe) (En,Fr,De,Es,It,Nl).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 201011,
+   "busy_per_frame": 194513,
    "checkpoints": [
     {
      "frame": 300,
@@ -5025,10 +5025,10 @@
     },
     {
      "frame": 1200,
-     "satoru": "0db7c5077a86b5ebe0e55e0418d4309c83253600",
+     "satoru": "bafcdffdf97f83a4ed7845611cb2977d8acda50c",
      "reference": "dfa9651ca01c247183827098f715d6be29bc13db",
-     "ref_diff": 117,
-     "colours": 51
+     "ref_diff": 93,
+     "colours": 52
     },
     {
      "frame": 1500,
@@ -5058,7 +5058,7 @@
    "file": "SWIV (Europe) (En,Fr,De,Es,It).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 337861,
+   "busy_per_frame": 213113,
    "checkpoints": [
     {
      "frame": 300,
@@ -5116,7 +5116,7 @@
    "file": "Test Drive 2001 (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 191429,
+   "busy_per_frame": 180442,
    "checkpoints": [
     {
      "frame": 300,
@@ -5148,23 +5148,23 @@
     },
     {
      "frame": 1500,
-     "satoru": "7663dc304365b8ff046bf41eba292525a6296db2",
+     "satoru": "61600dc631a0180194d65a1af2dad7210ea9598e",
      "reference": "50c8673c35b647a7424e2c34cb9ee9a25c98cac7",
-     "ref_diff": 968,
-     "colours": 23
+     "ref_diff": 879,
+     "colours": 22
     },
     {
      "frame": 1800,
-     "satoru": "f9d132dc838b0c110cfc9c8c86c22fffb5b93b2f",
+     "satoru": "cfc707ab6079e0bbcb52908dfda065e940463932",
      "reference": "3a303619670bf56836b8b26c37b6ce2b21677738",
-     "ref_diff": 14,
+     "ref_diff": 28,
      "colours": 17
     },
     {
      "frame": 2400,
-     "satoru": "5980b5e53ba5d3485f9ec4c930787f61f3836f47",
+     "satoru": "987aa3019431ba64d7b077a7a737fd60e93b3622",
      "reference": "b508af9da6b6dd9b7a42b77f7c0d1517c9fe127d",
-     "ref_diff": 51,
+     "ref_diff": 53,
      "colours": 17
     }
    ]
@@ -5174,53 +5174,53 @@
    "file": "Tetris (USA) (Rev-A).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 53910,
+   "busy_per_frame": 51694,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "843b7466997888cfc79a513da4582018e21822bf",
+     "satoru": "7cba6f64196b473420a964533aefc19cbb8931ba",
      "reference": "843b7466997888cfc79a513da4582018e21822bf",
      "ref_diff": 0,
      "colours": 2
     },
     {
      "frame": 600,
-     "satoru": "1d844f767fb561c06a49e947b35942bc2a90f5f9",
+     "satoru": "64b66d27fe3ba14e28eef3e95e4524bc6e527ed5",
      "reference": "0cfa5dac53de6575a5a436146ab1a9bc012a2ea8",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "f7399b10fc64b0ecfdf80dca8155d37d738660f7",
+     "satoru": "7f5fc41ea2ec3258ba93a308e3d61376f554798d",
      "reference": "55440eb1e649a0e95c93ae97c2a088e16a1f66ac",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "2e40ef1f7183507021a4c52ccf4736a3979c55bc",
+     "satoru": "581687a499de9c936acaa2cc372d9ec7f4f23eec",
      "reference": "1ffe98098050abcdefb76ea8aa11959997e9ee28",
-     "ref_diff": 592,
+     "ref_diff": 488,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "f7932dbee16dceae19e2c1a2180a89a5e4fb3dd6",
+     "satoru": "2424cbe5b286887d45bb785bd949c5e393100e45",
      "reference": "3abb631df6eab6a412e9bb020924c4f4cf17ba7b",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "f7932dbee16dceae19e2c1a2180a89a5e4fb3dd6",
+     "satoru": "2424cbe5b286887d45bb785bd949c5e393100e45",
      "reference": "3abb631df6eab6a412e9bb020924c4f4cf17ba7b",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "f7932dbee16dceae19e2c1a2180a89a5e4fb3dd6",
+     "satoru": "2424cbe5b286887d45bb785bd949c5e393100e45",
      "reference": "3abb631df6eab6a412e9bb020924c4f4cf17ba7b",
      "ref_diff": 0,
      "colours": 4
@@ -5232,14 +5232,14 @@
    "file": "Tintin in Tibet (Europe) (SGB Enhanced).gb",
    "script": "start-a",
    "model": "SGB",
-   "busy_per_frame": 98116,
+   "busy_per_frame": 88779,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "9951e4bfd9876fc46012f40173075aaf633921a3",
+     "satoru": "0c3d038dd7237e2445a1b0a26aacb47a239b1219",
      "reference": "0c3d038dd7237e2445a1b0a26aacb47a239b1219",
-     "ref_diff": 70,
-     "colours": 4
+     "ref_diff": 0,
+     "colours": 8
     },
     {
      "frame": 600,
@@ -5257,31 +5257,31 @@
     },
     {
      "frame": 1200,
-     "satoru": "03adbbbe5e22adadf4860bb32beaf8edd3ca104d",
+     "satoru": "9a1bc11a48e56b10c0a57e7e9bf6d927052ba09a",
      "reference": "39133534572347090e84bb5a0e6378396d3b6365",
-     "ref_diff": 16212,
-     "colours": 4
+     "ref_diff": 16243,
+     "colours": 7
     },
     {
      "frame": 1500,
-     "satoru": "f4ca09bacce8ab4705786b241d451948005e453f",
+     "satoru": "8c5ca9ca4f261f0325161202c88fafe323bf6e13",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
-     "ref_diff": 13147,
-     "colours": 4
+     "ref_diff": 13211,
+     "colours": 8
     },
     {
      "frame": 1800,
-     "satoru": "f4ca09bacce8ab4705786b241d451948005e453f",
+     "satoru": "8c5ca9ca4f261f0325161202c88fafe323bf6e13",
      "reference": "68cce214dc273d54f8ea8308f3e4db14773884c5",
-     "ref_diff": 610,
-     "colours": 4
+     "ref_diff": 462,
+     "colours": 8
     },
     {
      "frame": 2400,
-     "satoru": "f4ca09bacce8ab4705786b241d451948005e453f",
+     "satoru": "8c5ca9ca4f261f0325161202c88fafe323bf6e13",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
-     "ref_diff": 13147,
-     "colours": 4
+     "ref_diff": 13211,
+     "colours": 8
     }
    ]
   },
@@ -5290,7 +5290,7 @@
    "file": "Toki Tori (USA, Europe) (En,Ja,Fr,De,Es).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 75888,
+   "busy_per_frame": 65212,
    "checkpoints": [
     {
      "frame": 300,
@@ -5348,7 +5348,7 @@
    "file": "Tomb Raider (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 455405,
+   "busy_per_frame": 207769,
    "checkpoints": [
     {
      "frame": 300,
@@ -5366,9 +5366,9 @@
     },
     {
      "frame": 900,
-     "satoru": "1233e4f45a81254d70739cc06edb4794f9b4c26e",
+     "satoru": "4ef72562928d7ece79665d0719912ad0eb374cd3",
      "reference": "4ef72562928d7ece79665d0719912ad0eb374cd3",
-     "ref_diff": 52,
+     "ref_diff": 0,
      "colours": 736
     },
     {
@@ -5406,7 +5406,7 @@
    "file": "Top Gear Pocket (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 205668,
+   "busy_per_frame": 197910,
    "checkpoints": [
     {
      "frame": 300,
@@ -5424,7 +5424,7 @@
     },
     {
      "frame": 900,
-     "satoru": "a92716a331116fcc7cc3257f2948d5de668d5b83",
+     "satoru": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 0,
      "colours": 1
@@ -5438,23 +5438,23 @@
     },
     {
      "frame": 1500,
-     "satoru": "248c59924761624db354582f17449d72a07b76fa",
+     "satoru": "3cf5db952b8e4347741313a5bf153649b3bf7f3b",
      "reference": "3cf5db952b8e4347741313a5bf153649b3bf7f3b",
-     "ref_diff": 2619,
+     "ref_diff": 0,
      "colours": 21
     },
     {
      "frame": 1800,
-     "satoru": "6e0d961c14940d67e771cb46784dfb1bc70c70e1",
+     "satoru": "ab9df226ca1d7f12c9fc6ab6c120077a2cd19070",
      "reference": "9cd414dbee4dd8da2613e16cc32c185ee4ac142f",
-     "ref_diff": 2666,
+     "ref_diff": 21,
      "colours": 23
     },
     {
      "frame": 2400,
-     "satoru": "d27dcdf0f922e114dff7d1f8e9fe0e94f3805376",
+     "satoru": "1ac3f5eeeb349f25df3bb09901b748b3ab0e46a5",
      "reference": "982be28074992ffb78fe0dbd2a7e35f5e18fd4af",
-     "ref_diff": 2651,
+     "ref_diff": 7,
      "colours": 24
     }
    ]
@@ -5464,55 +5464,55 @@
    "file": "Trip World (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 53096,
+   "busy_per_frame": 51880,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "d0d74771cde116a585dbbb963f6cd0dfb7345091",
+     "satoru": "5b480eed971bde00353e4ec2721c261ec7a632d9",
      "reference": "162072e1e24208d898b3e29ba217b9a178ef48bd",
      "ref_diff": 7362,
      "colours": 3
     },
     {
      "frame": 600,
-     "satoru": "614e136916d68c6f8567239592b880613832ea7c",
+     "satoru": "aeaba89d1938ea7a0832945b7e69ff3463d9e5de",
      "reference": "614e136916d68c6f8567239592b880613832ea7c",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "a2e36327455bbfb027f4d7c33bc7b939e888ae8b",
+     "satoru": "bc09802d5ed0d0d7766870c4b319316ecc40693c",
      "reference": "a2e36327455bbfb027f4d7c33bc7b939e888ae8b",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "f8bbed9ffd5a8c07495cf9cfb260a9d8ca5a3e9f",
+     "satoru": "1d19c17e84f814749c03a2a79d1c07af1e1e5e51",
      "reference": "f8bbed9ffd5a8c07495cf9cfb260a9d8ca5a3e9f",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "9780c7034d00138d5c802b86c332b6f63001e36b",
+     "satoru": "039d20db9910bfda28a8d09984ce8a87c13ca0d0",
      "reference": "247fff9c12bfa88616ca7c2dcd7c72c6558c6b74",
-     "ref_diff": 3913,
+     "ref_diff": 3930,
      "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "9780c7034d00138d5c802b86c332b6f63001e36b",
+     "satoru": "039d20db9910bfda28a8d09984ce8a87c13ca0d0",
      "reference": "247fff9c12bfa88616ca7c2dcd7c72c6558c6b74",
-     "ref_diff": 3913,
+     "ref_diff": 3930,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "9780c7034d00138d5c802b86c332b6f63001e36b",
+     "satoru": "039d20db9910bfda28a8d09984ce8a87c13ca0d0",
      "reference": "247fff9c12bfa88616ca7c2dcd7c72c6558c6b74",
-     "ref_diff": 3913,
+     "ref_diff": 3930,
      "colours": 4
     }
    ]
@@ -5580,7 +5580,7 @@
    "file": "Turok 3 - Shadow of Oblivion (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 235529,
+   "busy_per_frame": 200118,
    "checkpoints": [
     {
      "frame": 300,
@@ -5638,53 +5638,53 @@
    "file": "V-Rally - Championship Edition (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 158497,
+   "busy_per_frame": 127397,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "188105d4176b3e51b1e631fdac9ffd7ec43658f0",
+     "satoru": "bd4e02e12a0d0b6bcef05a95a4b45e31f8918553",
      "reference": "67dc5c3d3a516d430973a614095c5a4f96fbdae8",
      "ref_diff": 21526,
      "colours": 4
     },
     {
      "frame": 600,
-     "satoru": "b3046cbc517a76d444989f809ad2ea3f91508b82",
+     "satoru": "bf9e6d8e799c5f1a0ff5c85be4f5f459fe2973dc",
      "reference": "e9be1619aed595b4c0bf855fad6eaf59fa66e09d",
      "ref_diff": 14913,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "5ceb95b4119cafe426f2f0723f8f99a7305ee759",
+     "satoru": "6fc02867c090695cf1b194fea8e705fdf37d7208",
      "reference": "fa1670fe5efb58329a88e4355f6c971d45f93be7",
      "ref_diff": 4959,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "766f6d6ffe412856e191b3b6ed03b8474e5f3ed4",
+     "satoru": "49467f7bd044cc29dd0367da87f657d993443a16",
      "reference": "d043ab242b22e1aadfd02998f9e0cd1a984bffd2",
      "ref_diff": 15276,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "166916e4011e52e83bdb25aa64726b089a366c91",
+     "satoru": "7fe4c6e3edf42e3c40777c90db680f740b2ec5cf",
      "reference": "9d9915534d52b226974e6dd7765c671036420108",
      "ref_diff": 1036,
      "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "166916e4011e52e83bdb25aa64726b089a366c91",
+     "satoru": "7fe4c6e3edf42e3c40777c90db680f740b2ec5cf",
      "reference": "9d9915534d52b226974e6dd7765c671036420108",
      "ref_diff": 1036,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "166916e4011e52e83bdb25aa64726b089a366c91",
+     "satoru": "7fe4c6e3edf42e3c40777c90db680f740b2ec5cf",
      "reference": "9d9915534d52b226974e6dd7765c671036420108",
      "ref_diff": 1036,
      "colours": 4
@@ -5696,7 +5696,7 @@
    "file": "Vigilante 8 (USA) (Rumble Version).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 142359,
+   "busy_per_frame": 122526,
    "checkpoints": [
     {
      "frame": 300,
@@ -5735,16 +5735,16 @@
     },
     {
      "frame": 1800,
-     "satoru": "c1512d2b69676fde41e30aae91e38c98103f462b",
+     "satoru": "0f8053a8672f16d49321daa3af54ef2a2f773f43",
      "reference": "3acfd40f2bcc4a19a198ba6328e1baff7bd920d4",
-     "ref_diff": 18480,
+     "ref_diff": 18332,
      "colours": 21
     },
     {
      "frame": 2400,
-     "satoru": "9b18eb91874716309b77597695b414a5d68e3ee9",
+     "satoru": "61a5be8f87d001b7f2ac8cf47d50b4b2854c597e",
      "reference": "ffadd3627c98189759a16fd0be51e7af430baac8",
-     "ref_diff": 18466,
+     "ref_diff": 18318,
      "colours": 20
     }
    ]
@@ -5754,7 +5754,7 @@
    "file": "Visiteurs, Les (France) (GB Compatible).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 220134,
+   "busy_per_frame": 107013,
    "checkpoints": [
     {
      "frame": 300,
@@ -5812,7 +5812,7 @@
    "file": "Wario Land 3 (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 112879,
+   "busy_per_frame": 113530,
    "checkpoints": [
     {
      "frame": 300,
@@ -5870,56 +5870,56 @@
    "file": "Wario Land II (USA) (SGB Enhanced).gb",
    "script": "start-a",
    "model": "SGB",
-   "busy_per_frame": 82723,
+   "busy_per_frame": 86413,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "4b4bf7885779b99917437c4669cb2b8b41ea04da",
+     "satoru": "df11fb82b6f93f40f767f4e8138bf92f6468253b",
      "reference": "97dd3ad3604071dc8ac9b04999adf7e2a55ae6e2",
-     "ref_diff": 17228,
+     "ref_diff": 17168,
      "colours": 3
     },
     {
      "frame": 600,
-     "satoru": "09ad7a82dc389c5ab71e8a4c537da52eda73bd19",
+     "satoru": "597b2c7a41b2e596e6565caab2c51b203ebde56b",
      "reference": "597b2c7a41b2e596e6565caab2c51b203ebde56b",
-     "ref_diff": 146,
+     "ref_diff": 0,
      "colours": 2
     },
     {
      "frame": 900,
-     "satoru": "63f6bc9f75a50f24371b512f8d4a889246b4dabd",
+     "satoru": "b276c4c1c34f70e6c49b8d0d8d521e1762995c10",
      "reference": "b276c4c1c34f70e6c49b8d0d8d521e1762995c10",
-     "ref_diff": 890,
-     "colours": 4
+     "ref_diff": 0,
+     "colours": 6
     },
     {
      "frame": 1200,
-     "satoru": "bbe3302cfcf053d0aecff45b8ed3ffb3ab00023c",
+     "satoru": "d2958151561d7061487950ba1ffab69adcedae63",
      "reference": "d2958151561d7061487950ba1ffab69adcedae63",
-     "ref_diff": 890,
-     "colours": 4
+     "ref_diff": 0,
+     "colours": 6
     },
     {
      "frame": 1500,
-     "satoru": "c18516ad83fd3e6e268598d9c372c16611e8845f",
+     "satoru": "8469b143d8808ca4e9ce8c6895210670120d343a",
      "reference": "8469b143d8808ca4e9ce8c6895210670120d343a",
-     "ref_diff": 890,
-     "colours": 4
+     "ref_diff": 0,
+     "colours": 6
     },
     {
      "frame": 1800,
-     "satoru": "ea253f0e466d9bf75730c18d4910f6c850596ee3",
+     "satoru": "33da4360245698f887496c6c7e3838e73d1e7604",
      "reference": "33da4360245698f887496c6c7e3838e73d1e7604",
-     "ref_diff": 890,
-     "colours": 4
+     "ref_diff": 0,
+     "colours": 6
     },
     {
      "frame": 2400,
-     "satoru": "c5bf1eabfa830353c958f5cb9244e5e7d858670c",
+     "satoru": "dd03c6066a933c32eed931d63923f882379792b8",
      "reference": "dd03c6066a933c32eed931d63923f882379792b8",
-     "ref_diff": 890,
-     "colours": 4
+     "ref_diff": 0,
+     "colours": 6
     }
    ]
   },
@@ -5928,7 +5928,7 @@
    "file": "Wendy - Der Traum von Arizona (Germany).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 237418,
+   "busy_per_frame": 215773,
    "checkpoints": [
     {
      "frame": 300,
@@ -5939,14 +5939,14 @@
     },
     {
      "frame": 600,
-     "satoru": "773862ab6b1cca1fc3d999226fb6e2b8d32768a2",
+     "satoru": "a48b6fae97ab4cc31e5c1f7d58ebcba0ad72bfc0",
      "reference": "a48b6fae97ab4cc31e5c1f7d58ebcba0ad72bfc0",
-     "ref_diff": 1762,
+     "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "c625e9f3b9a3738a66beace8a515b7b5fa53f1b1",
+     "satoru": "8d5f09a2764a4dc7aa65e9f9cc45709587ad4a7b",
      "reference": "b760096ed5c4a0966c05a2befc26f2ea418ac0f6",
      "ref_diff": 0,
      "colours": 4
@@ -5986,53 +5986,53 @@
    "file": "Worms (Europe).gb",
    "script": "start-a",
    "model": "DMG",
-   "busy_per_frame": 88147,
+   "busy_per_frame": 78328,
    "checkpoints": [
     {
      "frame": 300,
-     "satoru": "dcee0840fb2303f032834c9004fc2c4b3e4d7a87",
+     "satoru": "f41dcb9e16163afa3e146e05539cc58003b337ea",
      "reference": "dcee0840fb2303f032834c9004fc2c4b3e4d7a87",
      "ref_diff": 0,
      "colours": 2
     },
     {
      "frame": 600,
-     "satoru": "19ac936d3b63c2b69ec1b1f4b1752f8cc27f0a0b",
+     "satoru": "5fae95a3444c32bc5ae54c7f967561f56b2abcf1",
      "reference": "19ac936d3b63c2b69ec1b1f4b1752f8cc27f0a0b",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 900,
-     "satoru": "cbef8489b050370d1ff9abf6ccfae4965d020462",
+     "satoru": "82b2df716994679f46e3bd31093c95e6c150ccdf",
      "reference": "cbef8489b050370d1ff9abf6ccfae4965d020462",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1200,
-     "satoru": "8a680873f0b7b1b29a2ca9b807ac39a50fd27c03",
+     "satoru": "65f4801155d57b5e57e01ff1bfd0f24b2b5a2dfe",
      "reference": "8a680873f0b7b1b29a2ca9b807ac39a50fd27c03",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1500,
-     "satoru": "8a680873f0b7b1b29a2ca9b807ac39a50fd27c03",
+     "satoru": "65f4801155d57b5e57e01ff1bfd0f24b2b5a2dfe",
      "reference": "8a680873f0b7b1b29a2ca9b807ac39a50fd27c03",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 1800,
-     "satoru": "a30da076143c1938059e319a2a817d4041749775",
+     "satoru": "852a54f908ad66bc9702fce77ccd84bca716ca70",
      "reference": "a30da076143c1938059e319a2a817d4041749775",
      "ref_diff": 0,
      "colours": 4
     },
     {
      "frame": 2400,
-     "satoru": "a30da076143c1938059e319a2a817d4041749775",
+     "satoru": "852a54f908ad66bc9702fce77ccd84bca716ca70",
      "reference": "a30da076143c1938059e319a2a817d4041749775",
      "ref_diff": 0,
      "colours": 4
@@ -6044,7 +6044,7 @@
    "file": "Worms Armageddon (Europe) (En,Fr,De,Es,It,Nl).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 120204,
+   "busy_per_frame": 109397,
    "checkpoints": [
     {
      "frame": 300,
@@ -6062,16 +6062,16 @@
     },
     {
      "frame": 900,
-     "satoru": "943cff8a26a7d8e2137b7a41c498daeb952eee86",
+     "satoru": "fea319f690c16e1ed3b9b83ac5316c6cd24a3f31",
      "reference": "aa4d1c605bf49154ad51737275f473c6719a7edd",
-     "ref_diff": 478,
+     "ref_diff": 464,
      "colours": 30
     },
     {
      "frame": 1200,
-     "satoru": "46adb588014f009415ca10b6528a75dd5cdd047a",
+     "satoru": "e0f45c4df8477505345f4f45214475fed5f3e991",
      "reference": "e97e1de3e88bd2bb1e9cf72701bdf8d7a623199c",
-     "ref_diff": 564,
+     "ref_diff": 540,
      "colours": 69
     },
     {
@@ -6102,7 +6102,7 @@
    "file": "Xtreme Sports (USA).gbc",
    "script": "start-a",
    "model": "CGB",
-   "busy_per_frame": 118718,
+   "busy_per_frame": 116191,
    "checkpoints": [
     {
      "frame": 300,
@@ -6113,16 +6113,16 @@
     },
     {
      "frame": 600,
-     "satoru": "4c5a70cf110b2eff5a567a1fb859b01d6adb3987",
+     "satoru": "ca66a58ca8eeabde4759669c467f09ad39180cf9",
      "reference": "14fe3b54d34247d0978bb0fce462e6f01a40cb4b",
-     "ref_diff": 266,
+     "ref_diff": 214,
      "colours": 27
     },
     {
      "frame": 900,
-     "satoru": "b20171cc191d0435bb2bc4c63c8564b7dd93d4f7",
+     "satoru": "1de7c570aeb3113bac58d3d6d14a6cdb4f73ef4e",
      "reference": "1de7c570aeb3113bac58d3d6d14a6cdb4f73ef4e",
-     "ref_diff": 13,
+     "ref_diff": 0,
      "colours": 15
     },
     {
