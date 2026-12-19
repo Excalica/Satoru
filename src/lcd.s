@@ -3075,7 +3075,7 @@ mode3_count:	.word 0		@byte 0: sprites of the band mode3_sprites is set for (0 a
 mode3_bands:	.skip 20	@sprites on each 8-line band (lines 0-143: 18), at the last OAM DMA
 mode3_banded:	.byte 0		@1: the bands differ, mode3_band_hook follows them line by line
 mode3_band_on:	.byte 0		@1: count the bands at each OAM DMA (set per game in gamespecific.s)
-oaml0_on:	.byte 0		@bit 0: oaml0_hold, bit 1: objoff_snap (set per game in gamespecific.s); the next byte: frames
+oaml0_on:	.byte 0		@bit 0: oaml0_hold, bit 1: objoff_snap, bit 2: no rows per OBJ palette (opl_ocps) (set per game in gamespecific.s); the next byte: frames
 	.byte 0			@left since a sprite DMA at line 0, bit 7 = tiles held
 	.align 2
 mode3_band_hook:	@from the line handlers (timeout.s mode3_hook_a/b, Pocket Love 2), r1 = the line (kept):
@@ -8509,6 +8509,13 @@ opl_ocps:	@FF6A_W at lines 0-143: r0 = OCPS (kept), r1,r2,addy = ?. Games give a
 	@opl_frame_end makes a row per palette that says for each line which entry's colours it has
 	@(or the current ones); opl_sprites gives each sprite the colours of its middle line, in a GBA
 	@OBJ palette from 8 on (eight at a time)
+	ldr r12,=oaml0_on		@not for a game that writes OCPS in the lines and gains nothing
+	ldrb r1,[r12]			@(gamespecific.s hack_noopl): FF6A_W leaves this out from now on
+	tst r1,#4
+	ldrne r1,=io_write_tbl
+	ldrne r2,=FF6A_W_plain
+	strne r2,[r1,#0x6A*4]
+	bne 9f
 	tst cycles,#CYC_LCD_ENABLED
 	ldrneb_ r1,gbcmode
 	cmpne r1,#0
@@ -8604,6 +8611,34 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	mov r0,#0			@per palette: the key its last entry ended at
 	str r0,[sp,#-4]!
 	str r0,[sp,#-4]!
+	@A palette gets a row only if it has its first colours of the round again at the round's
+	@end: the game does this every frame (Halloween Racer, Le Mans, Suzuki's lights). Colours
+	@loaded or faded once during the lines differ at the end (Croc 2's title fades in with OCPS
+	@written at lines 26-85, Asterix - Search for Dogmatix at 69-75): rows of such a round showed
+	@the next frame's sprites a fade step late (Croc 2's "PUSH START" came ten frames late).
+	@r9 = the palettes that do not
+	mov r9,#0
+	mov r3,#0			@(palettes seen)
+	mov r4,#0
+2:	add r5,r12,#OPL_P
+	ldrb r6,[r5,r4]
+	mov r0,#1
+	mov r0,r0,lsl r6
+	tst r3,r0
+	bne 3f
+	orr r3,r3,r0
+	add r5,r12,#OPL_COL
+	add r5,r5,r4,lsl#3
+	ldmia r5,{r1,r2}
+	ldr r5,=gbc_palette+64
+	add r5,r5,r6,lsl#3
+	ldmia r5,{r5,lr}
+	cmp r1,r5
+	cmpeq r2,lr
+	orrne r9,r9,r0
+3:	add r4,r4,#1
+	cmp r4,r8
+	blt 2b
 	mov r7,#0			@palettes with a row
 	mov r4,#0
 2:	add r5,r12,#OPL_P
@@ -8621,7 +8656,10 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	cmp r0,r1			@(the current ones: 0)
 	cmpeq lr,r2
 	moveq r3,#0
-	movne r0,#1
+	mov r0,#1
+	tst r9,r0,lsl r6		@(not back to its first colours: the current ones on every line)
+	movne r3,#0
+	cmp r3,#0
 	orrne r7,r7,r0,lsl r6
 	add r5,r12,#OPL_KEY
 	ldrb r1,[r5,r4]

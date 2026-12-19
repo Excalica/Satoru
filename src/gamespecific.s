@@ -986,6 +986,14 @@ hack_game_names:
 	.byte 0
 	.align 2
 	
+hack_noopl:	@no rows per OBJ palette and line (lcd.s opl_ocps): the game selects OBJ palettes in
+	@the lines every frame and its picture is the same without them
+	ldr r1,=oaml0_on
+	ldrb r0,[r1]
+	orr r0,r0,#4
+	strb r0,[r1]
+	b hack_done
+
 hack_objsnap:	@The Smurfs 2: the tiles go to the screen as they are when the game switches the
 	@sprites off (lcd.s FF40_W_rare)
 	ldr r1,=oaml0_on
