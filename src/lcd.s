@@ -3066,6 +3066,10 @@ FF46_dma_wait:	@from FF46_W: ld a,n / dec a / jr nz,-3 / ret after the DMA write
 	mov r0,r0,lsl#2
 	add r0,r0,#1
 	sub cycles,cycles,r0,lsl#(CYC_SHIFT+2)
+	mov gb_a,#0			@and leaves A = 0 with the flags of its last dec a (Z and n set,
+	and gb_flg,gb_flg,#PSR_C	@h clear, carry as it was): Sei Hai Densetsu's VBlank handler
+	orr gb_flg,gb_flg,#PSR_n+PSR_Z	@stores A after the call as its "DMA running" flag; with the
+					@DMA's source left in A it never did a DMA again (no sprites)
 	ldr lr,[r10,#0xC9*4]		@return to the RET instruction, _C9
 	ldr pc,=FF46_W_wait_done
 	.ltorg
