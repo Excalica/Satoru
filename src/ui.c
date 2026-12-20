@@ -2188,6 +2188,7 @@ static void rtc_menu(void)
 					int r = clock_from_gba(&c);
 					if (r == 0) msg = CT_NOGBA;
 					else if (r == -2) msg = CT_NOTIME;	//a game whose clock only counts the time gone by (rtc.c)
+					else if (r == -3) msg = CT_NOTFOR;	//a game a jump in time harms (Tamagotchi 3)
 					else if (r < 0) msg = CT_LOADSAVE;	//Pokemon Gold/Silver/Crystal and hacks (rtc.c)
 					else
 					{

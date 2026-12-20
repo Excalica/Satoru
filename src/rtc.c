@@ -611,7 +611,8 @@ static int known_start_set(u32 y, u32 m, u32 day, s32 secs)	//year 0-99, month 1
 
 //c from the GBA cart's clock. 0: there is none, 1: done, 2 + hours << 8 + minutes << 16: done so
 //that the game shows the GBA's time, which is that (poke_start), -1: such a game with no start time
-//yet (no save loaded, or the time not set in the game): nothing done.
+//yet (no save loaded, or the time not set in the game): nothing done. -2, -3: not for this game
+//(known_game 2; TAMA5): nothing done.
 int clock_from_gba(gclock_t *c)
 {
 	u8 t[8];
@@ -621,6 +622,10 @@ int clock_from_gba(gclock_t *c)
 		return 0;
 	}
 	days = gba_days(t);
+	if (c->kind == CLK_TAMA5)	//Tamagotchi 3, the only TAMA5 game: it starts at 1997-01-01 or the date set
+	{				//in it, and takes a jump in its clock as time gone by. With the GBA's
+		return -3;		//date the pet had died of some 30 years (and any time of day would age
+	}				//it by up to a day): nothing is taken
 	if (c->kind == CLK_MBC3)
 	{
 		int week;
