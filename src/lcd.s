@@ -7480,7 +7480,8 @@ objl_off:
  OPL_QUIET	= OPL_OFF + 1		@rounds in a row whose entries all had the current colours: from
 				@the 4th on 64 frames off (Croc 2 and Mega Man Xtreme write OCPS in
 				@the lines and change nothing: 3 to 5 % for nothing)
- OPL_SIZE	= OPL_OFF + 4
+ OPL_PREV	= OPL_OFF + 4		@the OBJ palettes at the end of the round before (64 bytes)
+ OPL_SIZE	= OPL_PREV + 64
  opl_state = OPL_STATE + 4	@its own EWRAM block (equates.h), cleared by bgp_reset. Its first
  OPL_MAGIC	= 0x314C504F	@word is OPL_MAGIC while it is intact: save code runs over the block
 				@from below (a large state: Test Drive Le Mans'), and the vblank
@@ -8711,7 +8712,12 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	@loaded or faded once during the lines differ at the end (Croc 2's title fades in with OCPS
 	@written at lines 26-85, Asterix - Search for Dogmatix at 69-75): rows of such a round showed
 	@the next frame's sprites a fade step late (Croc 2's "PUSH START" came ten frames late).
-	@r9 = the palettes that do not
+	@Or if it has the colours of the round's end before: Chiki Chiki Machine Mou Race writes a
+	@colour of OBJ palette 5 in the vblank too, which makes no entry, so the colours before its
+	@first entry (line 0) are never those of line 75; its driver's picture was grey, the colours
+	@of line 52 on. A fade changes the colours at the round's end, so its rounds get no rows
+	@as before. r9 = the palettes that do not (bit 8: one differs from the round before; then
+	@the next round makes the rows again, with the same entries too)
 	mov r9,#0
 	mov r3,#0			@(palettes seen)
 	mov r4,#0
@@ -8730,10 +8736,32 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	ldmia r5,{r5,lr}
 	cmp r1,r5
 	cmpeq r2,lr
+	moveq r1,#0
+	movne r1,#1			@(not its first colours)
+	add r2,r12,#OPL_PREV & 0xFF00
+	add r2,r2,#OPL_PREV & 0xFF
+	add r2,r2,r6,lsl#3
+	ldmia r2,{r2,r7}
+	cmp r2,r5
+	cmpeq r7,lr
+	orrne r9,r9,#0x100
+	cmpne r1,#0
 	orrne r9,r9,r0
 3:	add r4,r4,#1
 	cmp r4,r8
 	blt 2b
+	ldr r5,=gbc_palette+64		@this round's end, for the next
+	add r2,r12,#OPL_PREV & 0xFF00
+	add r2,r2,#OPL_PREV & 0xFF
+	mov r4,#16
+2:	ldr r1,[r5],#4
+	str r1,[r2],#4
+	subs r4,r4,#1
+	bne 2b
+	tst r9,#0x100
+	ldrne r0,[r12,#OPL_SUM]
+	mvnne r0,r0
+	strne r0,[r12,#OPL_SUM]
 	mov r7,#0			@palettes with a row
 	mov r4,#0
 2:	add r5,r12,#OPL_P
