@@ -293,7 +293,18 @@ def cart_ram_size(rom):
     """Bytes Satoru keeps for this cart's RAM (save_new_sram), or 0."""
     if rom[0x147] in (5, 6, 0x22):
         return 512                      # MBC2: 512 x 4 bits; MBC7: 256 or 512-byte EEPROM
-    return {1: 0x2000, 2: 0x2000, 3: 0x8000, 4: 0x8000}.get(rom[0x149], 0)
+    # 5 (64KB, MBC30: Japanese Pokemon Crystal) is kept as 32KB, banks 0-3 (cart.s)
+    return {1: 0x2000, 2: 0x2000, 3: 0x8000, 4: 0x8000, 5: 0x8000}.get(rom[0x149], 0)
+
+
+def mbc30_fold(ram):
+    """64KB of MBC30 cart RAM as the 32KB Satoru keeps: banks 0-3, and what Pokemon Crystal (J) has
+    in banks 4 and 5 in the part of bank 3 the game leaves alone (mappers.s mbc30_map)."""
+    out = bytearray(ram[:0x8000])
+    out[0x6FE0:0x7020] = ram[0x8000:0x8040]     # bank 4 $A000-$A03F
+    out[0x7020:0x7030] = ram[0x8600:0x8610]     # bank 4 $A600-$A60F
+    out[0x7030:0x7140] = ram[0xA000:0xA110]     # bank 5 $A000-$A10F
+    return bytes(out)
 
 
 class Entry:
@@ -528,6 +539,8 @@ def cmd_import(a):
         print("warning: this cart has more RAM than Satoru keeps (32KB)", file=sys.stderr)
     ram = open(a.save, "rb").read()
     expect = 0x800 if rom[0x149] == 1 else size
+    if rom[0x149] == 5 and len(ram) in (0x10000, 0x10000 + 44, 0x10000 + 48):
+        ram = mbc30_fold(ram[:0x10000]) + ram[0x10000:]  # 64KB of MBC30: 32KB and the clock block
     clock = None
     if len(ram) in (expect + 44, expect + 48):
         block = ram[expect:]

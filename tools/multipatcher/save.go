@@ -356,7 +356,7 @@ func cartRAMSize(rom []byte) int {
 	switch rom[0x149] {
 	case 1, 2:
 		return 0x2000
-	case 3, 4:
+	case 3, 4, 5: // 5 (64KB, MBC30: Japanese Pokemon Crystal) is kept as 32KB, banks 0-3 (cart.s)
 		return 0x8000
 	}
 	return 0
@@ -795,7 +795,7 @@ type imported struct {
 
 // plainRAM: the cart RAM in a plain save of whatever a tool wrote: exactly the cart's RAM, that
 // with a 44- or 48-byte clock block, a longer file (padded to a rounder size) or a shorter one
-// with a size carts have (the unused banks left out).
+// with a size carts have (the unused banks left out). A longer file may have the clock block too.
 func plainRAM(plain []byte, expect int) (ram, block []byte, padded, cut bool, err error) {
 	n := len(plain)
 	switch {
@@ -808,7 +808,22 @@ func plainRAM(plain []byte, expect int) (ram, block []byte, padded, cut bool, er
 	case n < expect && n >= 512 && n&(n-1) == 0:
 		return plain, nil, true, false, nil
 	}
+	for _, b := range [2]int{44, 48} { // a longer file with a clock block (64KB of MBC30)
+		if m := n - b; m > expect && m%expect == 0 {
+			return plain[:expect], plain[m:], false, true, nil
+		}
+	}
 	return nil, nil, false, false, errPlainSize
+}
+
+// mbc30Fold: 64KB of MBC30 cart RAM as the 32KB Satoru keeps: banks 0-3, and what Pokemon Crystal (J)
+// has in banks 4 and 5 in the part of bank 3 the game leaves alone (mappers.s mbc30_map).
+func mbc30Fold(ram []byte) []byte {
+	out := append([]byte(nil), ram[:0x8000]...)
+	copy(out[0x6FE0:0x7020], ram[0x8000:0x8040]) // bank 4 $A000-$A03F
+	copy(out[0x7020:0x7030], ram[0x8600:0x8610]) // bank 4 $A600-$A60F
+	copy(out[0x7030:0x7140], ram[0xA000:0xA110]) // bank 5 $A000-$A10F
+	return out
 }
 
 // importSave: a save into a GBA save (file; empty: a new one). The source is a plain save, or
@@ -861,6 +876,9 @@ func importSave(file, rom, source []byte, opt importOptions, now time.Time) (imp
 		var block []byte
 		if ram, block, m.padded, m.cut, err = plainRAM(source, plainSize(rom)); err != nil {
 			return m, err
+		}
+		if rom[0x149] == 5 && len(source) >= 0x10000 {
+			ram = mbc30Fold(source)
 		}
 		if block != nil && cartHasClock(rom) && opt.clock {
 			for i, mask := range [5]uint32{0x3F, 0x3F, 0x1F, 0xFF, 0xC1} {
