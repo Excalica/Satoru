@@ -62,9 +62,9 @@ DESIGNS = [
     # the white one, in the list once the hidden picture was seen (ui.c egg_seen): the menu's
     # background is white (lcd.s brightens what is behind it instead of darkening it), the text dark,
     # the tiles silver and the chosen one gold
-    ("Easteregg", dict(white=True, text=(48, 44, 40), accent=(160, 118, 40), chosen=(196, 152, 56),
-        hues=[(206, 204, 200), (190, 188, 184), (214, 212, 208), (180, 178, 174), (198, 196, 192), (170, 168, 164)],
-        tiles=[(200, 160, 70), (120, 116, 110), (214, 190, 120), (170, 166, 160), (190, 150, 60), (100, 96, 90)],
+    ("Easteregg", dict(white=True, text=(0, 0, 8), accent=(120, 72, 0), chosen=(176, 124, 16),
+        hues=[(124, 128, 138), (108, 112, 122), (134, 138, 148), (100, 104, 114), (116, 120, 130), (92, 96, 106)],
+        tiles=[(168, 116, 16), (84, 86, 94), (150, 100, 8), (110, 112, 120), (180, 128, 24), (64, 66, 74)],
         logo=[(226, 228, 232), (196, 152, 56)])),
 ]
 
@@ -84,15 +84,15 @@ def white_icon_pals(d):               # light tiles that are not dimmed; the sel
         p = [0, rgb15((255, 255, 255)), rgb15(outline)]
         for h in hues: p += [rgb15(h), rgb15(h, 0.80)]
         return struct.pack("<16H", *(p + [rgb15(edge)]))
-    return pal(d["hues"], (120, 126, 140), (150, 156, 170)) + pal([d["chosen"]] * 6, (20, 22, 30), (230, 232, 238))
+    return pal(d["hues"], (48, 50, 60), (150, 156, 170)) + pal([d["chosen"]] * 6, (20, 22, 30), (230, 232, 238))
 
 def white_font_pals(d, base):           # white cells; the glyphs' 8 shades from white to the text colour
-    W = (255, 255, 255)
-    fp = list(struct.unpack("<32H", base))
+    W = (255, 255, 255)                 # (not evenly: the thin strokes are mostly the middle shades, which
+    fp = list(struct.unpack("<32H", base))  # would be too pale on white)
     fp[1] = fp[17] = rgb15(W)
     for i in range(8):
-        fp[2 + i] = rgb15(mix(W, d["text"], (i + 1) / 8))
-        fp[18 + i] = rgb15(mix(W, d["accent"], (i + 1) / 8))
+        fp[2 + i] = rgb15(mix(W, d["text"], ((i + 1) / 8) ** 0.5))
+        fp[18 + i] = rgb15(mix(W, d["accent"], ((i + 1) / 8) ** 0.5))
     for i, c in enumerate(d["tiles"]):
         fp[10 + i] = rgb15(c)
         fp[26 + i] = rgb15(mix(c, (0, 0, 0), 0.35))

@@ -1891,7 +1891,7 @@ static void ck_card(const gclock_t *c)		//the card: the clock in large digits
 static void ck_load(void)		//the chips, the bar's strip, the palette
 {
 	u16 *v = (u16*)ICON_VRAM + CK_ICONS * 16;
-	int k, x, y;
+	int k, x, y, egg = DESIGN_NOW == DESIGN_EGG;	//the white design: its font runs from white to dark
 	for (k = 0; k < 7; k++, v += 64)	//16x16: cells (0,0) (1,0) (0,1) (1,1)
 	{
 		int b = 3 + 2 * ck_hue[k];
@@ -1917,16 +1917,16 @@ static void ck_load(void)		//the chips, the bar's strip, the palette
 	v = (u16*)0x05000200 + CK_PAL * 16;	//palette 13: the card, the bar, the font's colours
 	for (k = 2; k < 10; k++)
 	{
-		v[k] = CK_FONTPAL[k];
+		v[k] = egg ? (6 + (k - 2) * 25 / 7) * 0x0421 : CK_FONTPAL[k];	//(the white design: greys up to white, for the dark card)
 	}
 	v[CK_FILL] = 0x1462;			//(22,26,40)
 	v[CK_LINE] = 0x2D07;			//(60,68,92)
-	v[CK_BAR] = 0x20A3;			//(28,44,70)
+	v[CK_BAR] = egg ? 0x5B9E : 0x20A3;	//(28,44,70); the white design: pale gold (240,224,176)
 	v[CK_GREEN] = 0x3324;			//(34,200,100)
 	v[CK_RED] = 0x2D3C;			//(225,75,95)
-	v[CK_BLUE] = CK_FONTPAL[16 + 8];		//the highlighted font's colour
+	v[CK_BLUE] = egg ? ((const u16*)design_colours())[16 + 3] : CK_FONTPAL[16 + 8];	//the highlighted font's colour (white design: the chosen tile's)
 	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);	//the chips: as the icon tiles
-	CK_FONTPAL[16 + 1] = 0x20A3;		//the selected line's background
+	CK_FONTPAL[16 + 1] = v[CK_BAR];		//the selected line's background
 }
 static void ck_sprites(int n, int sel, int page)	//card, chips, bar
 {
