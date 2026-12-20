@@ -103,6 +103,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 | Opzioni | altre impostazioni, vedi sotto |
 | Rapido | hack di velocità, vedi sotto |
 | Lingua | English, Deutsch, Espanol, Francais, Italiano |
+| Modo GB | su quale Game Boy gira un gioco, vedi sotto |
 | SRAM | i salvataggi nel salvataggio GBA; Select ne cancella uno |
 | Orario | solo giochi con orologio (MBC3, HuC-3, TAMA5): modificarlo campo per campo, prendere l'orologio della cartuccia GBA, +1 ora/giorno/settimana, azzerare; nulla arriva al gioco prima di *Salva*; *Usa orologio GBA: SI / NO* |
 | Sospeso | modalità riposo del GBA; Start+Select lo risveglia (non sulle console con schermo IPS o modifica LED: i tasti potrebbero non risvegliarle) |
@@ -119,6 +120,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 | Intera, fps: Auto / 60 / 30 / 20 / 15 | ogni quanto lo schermo intero disegna un fotogramma; Auto: uno ogni 2, uno ogni 4 quando il gioco è in ritardo |
 | Intera, pal./riga: SI / NO | palette che cambiano da una linea all'altra, anche a schermo intero (immagini ad alto colore) |
 | Tavolozza SGB n.: 0-3 | solo giochi SGB: 1-3 mettono la palette SGB 1-3 al posto della palette 0 |
+| Bordo Satoru: SI / NO | un bordo con il logo Satoru per i giochi senza bordo SGB (schermo normale), nei colori del design del menu |
 | Design | i colori del menu: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic |
 
 | Opzioni | Funzione |
@@ -126,12 +128,13 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 | VSync: SI / NO / RALLENTA | attendere l'immagine del GBA, girare senza freno o al rallentatore |
 | Contatore FPS | fotogrammi al secondo sullo schermo |
 | Sospensione auto: 5min / 10min / 30min / NO | riposo dopo quel tempo senza input (predefinito NO; lascialo su NO con schermo IPS o modifica LED) |
-| Scambia A-B | A e B scambiati |
 | Carica stato auto | caricare l'ultimo salvataggio di stato all'avvio del gioco |
-| Game Boy: GB / SGB prima di GBC / GBC prima di SGB / GBC+SGB | *GB*: ogni gioco gira come su un Game Boy normale; le altre opzioni scelgono per i giochi che ne supportano più d'uno |
 | Bordo SGB auto | mostrare il bordo Super Game Boy del gioco |
-| Identifica come GBA | dire ai giochi GBC che girano su un GBA (alcuni aggiungono funzioni o regolano i colori) |
-| Bordo Satoru: SI / NO | un bordo con il logo Satoru per i giochi senza bordo SGB (schermo normale) |
+
+| Modo GB | Funzione |
+|---|---|
+| Modo: Gameboy Classic / Gameboy Color / Super Game Boy | *Gameboy Classic*: ogni gioco gira come un Game Boy semplice; i giochi che girano anche sul Game Boy originale usano allora il loro codice monocromatico e sono spesso nettamente più veloci, i giochi solo per Color mostrano un avviso o niente. *Gameboy Color* (predefinito) e *Super Game Boy* scelgono per i giochi che supportano entrambi. Dal prossimo avvio del gioco (*Reset*). La riga *Ordine* sotto mostra che cosa riceve un gioco: *GBC > SGB > GB* significa Color se il gioco lo supporta, altrimenti Super Game Boy, altrimenti Game Boy semplice |
+| Identifica come GBA: Si / No | dire ai giochi GBC che girano su un GBA (alcuni aggiungono funzioni o schiariscono i colori). *Si* dall'inizio su un GBA, *No* su un DS |
 
 | Rapido | Funzione |
 |---|---|

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the 16 tiles of Satoru's icon menu (ui.c) and writes them as GBA sprite data.
+"""Draws the 17 tiles of Satoru's icon menu (ui.c) and writes them as GBA sprite data.
 
     python3 tools/menuicons/make_icons.py [--preview out.png]
 
@@ -33,7 +33,7 @@ def tray(d):
     d.line([(11, 28), (11, 36), (36, 36), (36, 28)], fill=W, width=3)
 
 def icon(n):
-    h = [1, 0, 4, 2, 3, 0, 3, 4, 2, 2, 1, 5, 0, 4, 1, 5][n]
+    h = [1, 0, 4, 2, 3, 0, 3, 4, 2, 2, 1, 5, 0, 4, 1, 5, 1][n]
     im, d = new(h)
     b = base(h)
     if n == 0:                                   # save state: into the tray
@@ -86,7 +86,7 @@ def icon(n):
     elif n == 14:                                # multiboot: sent to a console
         d.rounded_rectangle((14, 22, 33, 39), 2, fill=W); d.rectangle((17, 25, 30, 32), fill=b)
         arrow(d, 23, 5, 19, 5, 7)
-    else:                                        # clock: the game's clock (shown for games with one)
+    elif n == 15:                                # clock: the game's clock (shown for games with one)
         d.ellipse((8, 7, 39, 38), fill=W); d.ellipse((11, 10, 36, 35), fill=b)
         for a in range(12):
             t = a * math.pi / 6; r = 10.5 if a % 3 else 9.5
@@ -94,6 +94,11 @@ def icon(n):
             d.ellipse((x - 1, y - 1, x + 1, y + 1), fill=W)
         d.line([(23.5, 22.5), (23.5, 14)], fill=W, width=3); d.line([(23.5, 22.5), (30, 25.5)], fill=W, width=3)
         d.ellipse((21, 20, 26, 25), fill=W)
+    else:                                        # GB mode: a Game Boy (screen, D-pad, two buttons)
+        d.rounded_rectangle((13, 6, 34, 39), 3, fill=W)
+        d.rectangle((16, 9, 31, 21), fill=b)
+        d.rectangle((16, 28, 22, 29), fill=b); d.rectangle((18, 26, 20, 31), fill=b)
+        d.ellipse((25, 29, 28, 32), fill=b); d.ellipse((29, 26, 32, 29), fill=b)
     return im
 
 def cells(im):
@@ -118,7 +123,7 @@ def palettes():
 
 def main():
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src")
-    icons = [icon(n) for n in range(16)]
+    icons = [icon(n) for n in range(17)]
     raw = b"".join(cells(im) for im in icons)
     open(os.path.join(src, "menuicons.bin"), "wb").write(raw)
     print(len(icons), "tiles,", len(raw), "bytes")
@@ -129,7 +134,7 @@ def main():
         out = Image.new("RGB", (240, 2 * 160), (0, 0, 0))
         for n, im in enumerate(icons):
             p = rgb(sel if n in (0, 8) else dim); px = im.load()
-            x0, y0 = 6 + 60 * (n % 4), 14 + 70 * (n // 4 % 2) + 160 * (n // 8)
+            x0, y0 = 6 + 60 * (n % 4), 14 + 70 * (n // 4 % 2) + 160 * (n // 8 % 2)
             for y in range(S):
                 for x in range(S):
                     if px[x, y]: out.putpixel((x0 + x, y0 + y), p[px[x, y]])

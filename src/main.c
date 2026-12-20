@@ -421,6 +421,7 @@ void C_entry()
     #endif
 	rom_speed(1);
 	gbaversion=CheckGBAVersion();
+	request_gba_mode=gbaversion==1 || gbaversion==2;	//a GBA: GBC games are told so (GB mode menu), until switched off there
 	vblankfptr=&vbldummy;
 	
 	GFX_init_irq();
@@ -625,6 +626,7 @@ void splash(const u16 *splashImage)
 		{
 			gameboyplayer=1;
 			gbaversion=3;
+			request_gba_mode=1;
 		}
 	}
 }

@@ -103,6 +103,7 @@ gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgesch
 | Option | weitere Einstellungen, siehe unten |
 | Tempo | Tempo-Hacks, siehe unten |
 | Sprache | English, Deutsch, Espanol, Francais, Italiano |
+| GB-Modus | auf welchem Game Boy ein Spiel läuft, siehe unten |
 | SRAM | die Spielstände in der GBA-Speicherdatei; Select löscht einen |
 | Uhr | nur Spiele mit Uhr (MBC3, HuC-3, TAMA5): Feld für Feld ändern, Uhr des GBA-Moduls übernehmen, +1 Stunde/Tag/Woche, auf 0 setzen; vor *Speichern* erreicht nichts das Spiel; *GBA-Uhr nutzen: AN / AUS* |
 | Ruhe | Ruhemodus des GBA; Start+Select weckt ihn auf (nicht auf Konsolen mit IPS-Display- oder LED-Umbau: die Tasten wecken sie unter Umständen nicht) |
@@ -119,6 +120,7 @@ gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgesch
 | Vollbild, Bilder/s: Auto / 60 / 30 / 20 / 15 | wie oft das Vollbild ein Bild zeichnet; Auto: jedes 2. Bild, jedes 4., wenn das Spiel zurückliegt |
 | Vollbild, Zeilenpal.: AN / AUS | Paletten, die sich von Zeile zu Zeile ändern, auch im Vollbild (Hi-Colour-Bilder) |
 | SGB-Palette Nr.: 0-3 | nur SGB-Spiele: 1-3 setzen SGB-Palette 1-3 an die Stelle von Palette 0 |
+| Satoru-Rahmen: AN / AUS | ein Rahmen mit dem Satoru-Logo für Spiele ohne SGB-Rahmen (Normalbild), in den Farben des Menü-Designs |
 | Design | die Farben des Menüs: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic |
 
 | Option | Funktion |
@@ -126,12 +128,13 @@ gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgesch
 | VSync: AN / AUS / ZEITLUPE | auf das GBA-Bild warten, ungebremst laufen oder Zeitlupe |
 | FPS-Anzeige | Bilder pro Sekunde auf dem Bildschirm |
 | Auto-Ruhe: 5min / 10min / 30min / AUS | Ruhemodus nach so langer Zeit ohne Eingabe (Standard AUS; mit IPS-Display- oder LED-Umbau auf AUS lassen) |
-| A-B tauschen | A und B vertauscht |
 | Zustand autom. laden | beim Spielstart den letzten Savestate laden |
-| Game Boy: GB / SGB vor GBC / GBC vor SGB / GBC+SGB | *GB*: jedes Spiel läuft als einfacher Game Boy; die übrigen wählen für Spiele, die mehrere unterstützen |
 | Auto-SGB-Rahmen | den Super-Game-Boy-Rahmen eines Spiels anzeigen |
-| Als GBA melden | GBC-Spielen melden, dass sie auf einem GBA laufen (manche bieten dann mehr oder passen die Farben an) |
-| Satoru-Rahmen: AN / AUS | ein Rahmen mit dem Satoru-Logo für Spiele ohne SGB-Rahmen (Normalbild) |
+
+| GB-Modus | Funktion |
+|---|---|
+| Modus: Gameboy Classic / Gameboy Color / Super Game Boy | *Gameboy Classic*: jedes Spiel läuft als einfacher Game Boy; Spiele, die auch auf dem alten Game Boy laufen, nutzen dann ihr Schwarzweiss-Programm und sind oft deutlich schneller, reine Color-Spiele zeigen einen Hinweis oder nichts. *Gameboy Color* (Standard) und *Super Game Boy* wählen für Spiele, die beides unterstützen. Gilt ab dem nächsten Start des Spiels (*Reset*). Die Zeile *Reihenfolge* darunter zeigt, was ein Spiel bekommt: *GBC > SGB > GB* heisst Color, wenn das Spiel es unterstützt, sonst Super Game Boy, sonst einfacher Game Boy |
+| Als GBA anmelden: Ja / Nein | GBC-Spielen melden, dass sie auf einem GBA laufen (manche bieten dann mehr oder hellen ihre Farben auf). Auf einem GBA von Anfang an *Ja*, auf einem DS *Nein* |
 
 | Tempo | Funktion |
 |---|---|

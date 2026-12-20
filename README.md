@@ -103,6 +103,7 @@ or accents, so they are written out (ae, oe, ue) or left off.
 | Options | other settings, see below |
 | Speed | speed hacks, see below |
 | Lang | English, Deutsch, Espanol, Francais, Italiano |
+| GB mode | which Game Boy a game runs on, see below |
 | SRAM | the saves in the GBA save; Select deletes one |
 | Clock | games with a clock only (MBC3, HuC-3, TAMA5): change it field by field, take the GBA cart's clock, +1 hour/day/week, reset; nothing reaches the game before *Save*; *Use the GBA clock: ON / OFF* |
 | Sleep | GBA sleep mode; Start+Select wakes it up (not on consoles with an IPS screen or LED mod: the keys may not wake them) |
@@ -119,6 +120,7 @@ or accents, so they are written out (ae, oe, ue) or left off.
 | Full screen fps: Auto / 60 / 30 / 20 / 15 | how often full screen draws a frame; Auto: every 2nd frame, every 4th while the game is behind |
 | Full screen line pal.: ON / OFF | palettes that change from line to line, also in full screen (hi-colour screens) |
 | SGB Palette Number: 0-3 | SGB games only: 1-3 put SGB palette 1-3 in place of palette 0 |
+| Satoru border: ON / OFF | a border with the Satoru logo for games without an SGB border (normal screen), in the colours of the menu design |
 | Design | the menu's colours: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic |
 
 | Options | What it does |
@@ -126,12 +128,13 @@ or accents, so they are written out (ae, oe, ue) or left off.
 | VSync: ON / OFF / SLOWMO | wait for the GBA's frame, run unthrottled, or slow motion |
 | FPS-Meter | frames per second on screen |
 | Autosleep: 5min / 10min / 30min / OFF | sleep after that long without input (default OFF; keep it OFF with an IPS screen or LED mod) |
-| Swap A-B | A and B swapped |
 | Autoload state | load the last save state when the game starts |
-| Game Boy: GB / Prefer SGB over GBC / Prefer GBC over SGB / GBC+SGB | *GB*: every game runs as a plain Game Boy; the others choose for games that support several |
 | Auto SGB border | show a game's Super Game Boy border |
-| Identify as GBA | tell GBC games they run on a GBA (some add features or adjust colours) |
-| Satoru border: ON / OFF | a border with the Satoru logo for games without an SGB border (normal screen) |
+
+| GB mode | What it does |
+|---|---|
+| Mode: Gameboy Classic / Gameboy Color / Super Game Boy | *Gameboy Classic*: every game runs as a plain Game Boy; games that also run on the original Game Boy use their monochrome code then and are often clearly faster, Color-only games show a notice or nothing. *Gameboy Color* (default) and *Super Game Boy* choose for games that support both. From the game's next start (*Restart*). The line *Order* below shows what a game gets: *GBC > SGB > GB* means Color if the game supports it, else Super Game Boy, else plain Game Boy |
+| Sign in as GBA: Yes / No | tell GBC games they run on a GBA (some add features or brighten their colours). *Yes* from the start on a GBA, *No* on a DS |
 
 | Speed | What it does |
 |---|---|

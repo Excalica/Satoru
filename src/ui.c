@@ -107,12 +107,12 @@ savestatemenu,loadstatemenu,managesram,
 sleep_,
 restart,exit_,credits};
 
-const fptr fnlist2[]={vblset,fpsset,sleepset,swapAB,autostateset,
+const fptr fnlist2[]={vblset,fpsset,sleepset,autostateset,
 #if SPEEDHACKS_OLD
 autodetect_speedhack,
 #endif
-gbtype,changeautoborder,satoruborderset,gbatype};
-const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum,designset};
+changeautoborder};
+const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum,satoruborderset,designset};
 
 const fptr fnlist4[]={
 #if SPEEDHACKS_OLD
@@ -121,8 +121,9 @@ autodetect_speedhack,
 timermode,changelcdhack,ewramset,romspeedset}; //,changedmamode};
 
 const fptr fnlist5[]={autoBset,autoAset,swapAB,menukeyset};	//buttons (a tile of the icon menu)
+const fptr fnlist6[]={gbmodeset,gbatype};	//GB mode (a tile of the icon menu)
 
-const fptr *const fnlistX[]={fnlist1,multifnlist,fnlist2,fnlist3,fnlist4,fnlist5};
+const fptr *const fnlistX[]={fnlist1,multifnlist,fnlist2,fnlist3,fnlist4,fnlist5,fnlist6};
 
 //How many values each entry above steps through (0: not a value, e.g. a submenu): Right or A takes
 //the next value, Left the previous one (the function called count-1 times).
@@ -134,19 +135,20 @@ static const u8 vals1[]={3,3,LANG_COUNT,0,0,0,
 #endif
 0,
 0,0,0};
-static const u8 vals2[]={3,2,4,2,2,
+static const u8 vals2[]={3,2,4,2,
 #if SPEEDHACKS_OLD
 0,
 #endif
-4,2,2,2};
-static const u8 vals3[]={0,5,2,4,5,2,4,0};
+2};
+static const u8 vals3[]={0,5,2,4,5,2,4,2,0};
 static const u8 vals4[]={
 #if SPEEDHACKS_OLD
 0,
 #endif
 2,4,2,2};
 static const u8 vals5[]={3,3,2,2};
-static const u8 *const valsX[]={vals1,vals_multi,vals2,vals3,vals4,vals5};
+static const u8 vals6[]={3,2};
+static const u8 *const valsX[]={vals1,vals_multi,vals2,vals3,vals4,vals5,vals6};
 
 //Left/Right on a value entry: the previous/next value. Returns 1 when something changed.
 static int menu_step(int menunr, int sel, int key)
@@ -162,14 +164,14 @@ static int menu_step(int menunr, int sel, int key)
 	}
 	return 1;
 }
-const fptr drawuiX[]={drawui1,drawui1,drawui2,drawui3,drawui4,drawui5};
+const fptr drawuiX[]={drawui1,drawui1,drawui2,drawui3,drawui4,drawui5,drawui6};
 const char MENUXITEMS[]=
 {
-	ARRSIZE(fnlist1),ARRSIZE(multifnlist),ARRSIZE(fnlist2),ARRSIZE(fnlist3),ARRSIZE(fnlist4),ARRSIZE(fnlist5)
+	ARRSIZE(fnlist1),ARRSIZE(multifnlist),ARRSIZE(fnlist2),ARRSIZE(fnlist3),ARRSIZE(fnlist4),ARRSIZE(fnlist5),ARRSIZE(fnlist6)
 };
 typedef char vals_match_fnlists[(ARRSIZE(vals1)==ARRSIZE(fnlist1) && ARRSIZE(vals_multi)==ARRSIZE(multifnlist)
 	&& ARRSIZE(vals2)==ARRSIZE(fnlist2) && ARRSIZE(vals3)==ARRSIZE(fnlist3) && ARRSIZE(vals4)==ARRSIZE(fnlist4)
-	&& ARRSIZE(vals5)==ARRSIZE(fnlist5)) ? 1 : -1];
+	&& ARRSIZE(vals5)==ARRSIZE(fnlist5) && ARRSIZE(vals6)==ARRSIZE(fnlist6)) ? 1 : -1];
 
 /*
 u32 getmenuinput(int menuitems)
@@ -214,7 +216,7 @@ u32 getmenuinput(int menuitems)
 extern const u8 menuicons_bin[], menuiconspal_bin[];
 extern u32 ui_icons;
 enum { T_SAVE, T_LOAD, T_DISPLAY, T_PALETTE, T_BUTTONS, T_OPTIONS, T_SPEED, T_LANG,
-	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK };	//(make_icons.py's order)
+	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK, T_GBMODE };	//(make_icons.py's order)
 typedef struct { u8 id; fptr fn; } tile_t;
 static void tile_palette(void);
 static void rtc_menu(void);
@@ -223,7 +225,7 @@ static const tile_t tiles_cart[] = {
 	{T_SAVE,savestatemenu}, {T_LOAD,loadstatemenu},
 #endif
 	{T_DISPLAY,ui3}, {T_PALETTE,tile_palette}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
-	{T_LANG,langset},
+	{T_LANG,langset}, {T_GBMODE,ui6},
 #if CARTSRAM
 	{T_SRAM,managesram},
 #endif
@@ -232,7 +234,7 @@ static const tile_t tiles_cart[] = {
 	{T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
 static const tile_t tiles_multi[] = {
 	{T_DISPLAY,ui3}, {T_PALETTE,tile_palette}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
-	{T_LANG,langset}, {T_CLOCK,rtc_menu},
+	{T_LANG,langset}, {T_GBMODE,ui6}, {T_CLOCK,rtc_menu},
 	{T_SLEEP,sleep_}, {T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
 #define UI_MB ((u32)textstart<0x8000000)		//running from RAM (multiboot): no cart SRAM
 //The clock tile is there only for a game with a clock (rtc.c clock_kind)
@@ -353,6 +355,10 @@ void ui5()
 {
 	subui(5);
 }
+void ui6()
+{
+	subui(6);
+}
 
 //Display > Design: the list of designs, with four menu tiles beside it (the second one selected)
 //in the colours of the one under the cursor, as are the texts and the title's tile: Up/Down show
@@ -402,6 +408,8 @@ void designset(void)
 		draw_design_list();
 	}
 	icons_hide();
+	if ((g_satoru_border & 3) == 3)
+		satoru_border_colours();	//the Satoru border, if it shows, in the design's colours
 	while (key & (B_BTN + L_BTN + R_BTN))
 	{
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
@@ -649,7 +657,7 @@ void subui(int menunr)
 			oldsel=selected;
 			fnlistX[menunr][selected]();
 			selected=oldsel;
-			show=(menunr==3 && oldsel==7) ? 0 : PREVIEW_FRAMES;	//(a design changes nothing in the game)
+			show=(menunr==3 && oldsel==8) ? 0 : PREVIEW_FRAMES;	//(a design changes nothing in the game)
 		}
 		if(menunr==3) display_preview(&show);
 		if(key&(A_BTN+UP+DOWN+LEFT+RIGHT+L_BTN+R_BTN)) {
@@ -914,6 +922,32 @@ void drawui5()
 	print_2(L->menukey,(joycfg&0x800)?"L+Select":"L+R");
 }
 
+//GB mode: which Game Boy a game runs on (request_gb_type; from the game's next start), and whether a
+//GBC game is told it runs on a GBA
+static const u8 gbmode_order[3] = { 0, 2, 1 };	//Classic (GB), Color (GBC before SGB), Super Game Boy (SGB before GBC)
+static int gbmode_now(void)
+{
+	return request_gb_type == 0 ? 0 : request_gb_type == 1 ? 2 : 1;	//(3, GBC+SGB of older configs: Color)
+}
+void gbmodeset()
+{
+	request_gb_type = gbmode_order[(gbmode_now() + 1) % 3];
+}
+void drawui6()
+{
+	static const char *const names[3] = { "Gameboy Classic", "Gameboy Color", "Super Game Boy" };
+	int row=0;
+	cls(2);
+	title2(" % ",L->gbmode);
+	static const char *const order[3] = { "GB", "GBC > SGB > GB", "SGB > GBC > GB" };	//(cart.s: what a game
+	print_2(L->gbmodeline,names[gbmode_now()]);			//does not support falls back to the next)
+	print_2(L->identgba,L->yesno[request_gba_mode]);
+	strcpy(str, " ");				//a line of plain text, no entry: the order a game's mode is taken in
+	strcat(str, L->gborder);
+	strcat(str, order[gbmode_now()]);
+	drawtext(35+2+3, str, 0);
+}
+
 void drawui2()
 {
 	int row=0;
@@ -922,12 +956,8 @@ void drawui2()
 	print_2(L->vsync,L->vsyncv[novblankwait]);
 	print_2(L->fps,L->onoff[fpsenabled]);
 	print_2(L->autosleep,L->sleepv[stime]);
-	print_2(L->swapab,L->onoff[(joycfg>>10)&1]);
 	print_2(L->autoload,L->onoff[autostate&1]);
-	print_2(L->gameboy,L->gbv[request_gb_type]);
 	print_2(L->sgbborder,L->onoff[auto_border]);
-	print_2(L->satoruborder,L->onoff[g_satoru_border&1]);
-	print_2(L->identgba,L->onoff[request_gba_mode]);
 }
 
 void drawui3()
@@ -945,6 +975,7 @@ void drawui3()
 	print_2(L->fsrate,fsratetxt[fs_rate]);
 	print_2(L->fslinepal,L->onoff[!fs_linepal_off]);
 	print_2(L->sgbpalnum,palnumtxt[sgb_palette_number]);
+	print_2(L->satoruborder,L->onoff[g_satoru_border&1]);
 	print_2(L->design,design_names[DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0]);
 }
 
@@ -1580,6 +1611,8 @@ void satoruborderset()
 u8 fast_ewram=0;
 void ewramset()
 {
+	if(gbaversion==4)		//a DS (the BIOS says so; a Micro has the GBA's and cannot be told): Normal stays
+		return;
 	fast_ewram=!fast_ewram;
 	REG_WRWAITCTL=fast_ewram?0x0E000020:0x0D000020;
 }
