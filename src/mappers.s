@@ -285,7 +285,7 @@ mbc30_map:	@MBC30 on its own (sram.c mbc30_raw): cart RAM bank 0-7 is GBA SRAM $
 	ldr r0,=mbc30_raw
 	ldrb r0,[r0]
 	cmp r0,#0
-	moveq pc,lr
+	beq 3f
 	ldrb_ r0,mapperdata+4
 	and r0,r0,#7
 	mov r1,#0x0E000000
@@ -294,6 +294,95 @@ mbc30_map:	@MBC30 on its own (sram.c mbc30_raw): cart RAM bank 0-7 is GBA SRAM $
 	str_ r1,memmap_tbl+40
 	str_ r1,memmap_tbl+44
 	ldr pc,=flush
+3:	@not on its own (a compilation, 32KB of GBA SRAM, another game's saves there): Satoru keeps
+	@32KB of cart RAM, banks 0-3, where the game has its save and its boxes. Of banks 4 and 5
+	@it keeps what Pokemon Crystal (J) has there (bank 4 $A000-$A03F and $A600-$A60F: the
+	@player's gender among it; bank 5 $A000-$A10F), in a part of bank 3 the game leaves alone
+	@($AFE0-$B13F, between the last box and the save's copy). The rest of banks 4-7 (the
+	@Mobile Adapter's data) reads $FF and takes no writes, instead of mirroring banks 0-3
+	ldrb_ r0,mapperdata+4
+	tst r0,#4
+	moveq pc,lr
+	ldr r1,=INSTANT_PAGES
+	ldr r1,[r1]
+	ldrb r1,[r1,#0x149]
+	cmp r1,#5
+	movne pc,lr
+	ldrb_ r1,mapperdata+2
+	and r1,r1,#0x0F
+	cmp r1,#0x0A
+	movne pc,lr			@cart RAM is off: RamEnable has set that
+	tst r0,#2
+	bne 4f
+	ldr_ r1,memmap_tbl+40		@bank 4 or 5: map bank 3 (mapAB_ mapped bank 0 or 1)
+	and r0,r0,#1
+	sub r1,r1,r0,lsl#13
+	add r1,r1,#0x6000
+	str_ r1,memmap_tbl+40
+	str_ r1,memmap_tbl+44
+	ldr r1,=mbc30_hi_W
+	str_ r1,writemem_tbl+40
+	str_ r1,writemem_tbl+44
+	ldr r1,=mbc30_hi_R
+	str_ r1,readmem_tbl_-40
+	str_ r1,readmem_tbl_-44
+	ldr pc,=flush
+4:	ldr r1,=empty_W
+	str_ r1,writemem_tbl+40
+	str_ r1,writemem_tbl+44
+	ldr r1,=empty_R
+	str_ r1,readmem_tbl_-40
+	str_ r1,readmem_tbl_-44
+	mov pc,lr
+@----------------------------------------------------------------------------
+mbc30_hi_R:	@$A000-$BFFF read, MBC30 bank 4 or 5 while Satoru keeps 32KB (mbc30_map)
+@----------------------------------------------------------------------------
+	ldrb_ r1,mapperdata+4
+	sub r0,addy,#0xA000
+	tst r1,#1
+	bne 5f
+	cmp r0,#0x40			@bank 4 $A000-$A03F -> $AFE0
+	bcc 8f
+	sub r0,r0,#0x600		@bank 4 $A600-$A60F -> $B020
+	cmp r0,#0x10
+	addcc r0,r0,#0x40
+	bcc 8f
+	b 9f
+5:	cmp r0,#0x110			@bank 5 $A000-$A10F -> $B030
+	addcc r0,r0,#0x50
+	bcs 9f
+8:	ldr_ r1,memmap_tbl+40
+	add r1,r1,#0xAF00
+	add r1,r1,#0xE0
+	ldrb r0,[r1,r0]
+	mov pc,lr
+9:	mov r0,#0xFF
+	mov pc,lr
+@----------------------------------------------------------------------------
+mbc30_hi_W:	@$A000-$BFFF write, the same: through the cart RAM writer, so that it is saved
+@----------------------------------------------------------------------------
+	stmfd sp!,{r2,addy,lr}
+	ldrb_ r1,mapperdata+4
+	sub r2,addy,#0xA000
+	tst r1,#1
+	bne 5f
+	cmp r2,#0x40
+	bcc 8f
+	sub r2,r2,#0x600
+	cmp r2,#0x10
+	addcc r2,r2,#0x40
+	bcc 8f
+	b 9f
+5:	cmp r2,#0x110
+	addcc r2,r2,#0x50
+	bcs 9f
+8:	add addy,r2,#0xAF00
+	add addy,addy,#0xE0
+	mov lr,pc
+	ldr_ pc,sramwptr
+9:	ldmfd sp!,{r2,addy,lr}
+	mov pc,lr
+	.ltorg
 @----------------------------------------------------------------------------
 mbc3ramenable:	@$0000-$1FFF: cart RAM and clock on/off
 @----------------------------------------------------------------------------

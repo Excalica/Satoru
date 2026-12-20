@@ -279,8 +279,12 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	cmpne r0,#0x22 @MBC7: its 256 or 512-byte EEPROM is kept like MBC2's RAM (mbc7.c)
 	moveq r0,#5 @invalid value used just for mbc2 and mbc7
 	
-	ldrneb r0,[r3,#0x149]	@get ram size.
-	ldrb r1,[r3,#0x147]
+	beq 0f
+	ldrb r0,[r3,#0x149]	@get ram size.
+	cmp r0,#5		@64KB (MBC30, Japanese Pokemon Crystal): kept as 32KB, banks 0-3 (mappers.s
+	moveq r0,#3		@mbc30_map; value 5 is MBC2's and MBC7's 512 bytes here, which made a
+	movhi r0,#0		@512-byte save of it and lost the game's)
+0:	ldrb r1,[r3,#0x147]
 	cmp r1,#0xFD		@TAMA5: its 32 bytes of RAM and the clock are kept as 2KB of cart RAM (tama5.c)
 	moveq r0,#1
 	strb_ r0,sramsize		@(5 for mbc2 and mbc7, which the save code sizes as 512 bytes)

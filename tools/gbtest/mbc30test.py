@@ -6,7 +6,8 @@ and on an A press increments each bank's $A000 byte and writes bank | $80 to its
 puts the value in D and runs LD B,B. Checks:
   own mode     64KB GBA SRAM: banks kept apart and across a power-off; the GBA save is the plain
                64KB cart RAM (bank b at b * 8KB); Satoru's state menu and quick save leave it alone
-  32KB SRAM    the mode stays off
+  32KB SRAM    the mode stays off: banks 0-3 are kept (apart, across a power-off), and the start of banks 4
+               and 5 (what Pokemon Crystal has there) in a part of bank 3; the rest reads $FF
   other games  a GBA save holding another game's Satoru saves: the mode stays off, those saves kept
   compilation  the ROM next to another game: the mode stays off
 
@@ -17,6 +18,7 @@ import argparse, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from harness import symbols
+XGB_SRAM = 0x02038000
 from savetest import Session, KEY_A, KEY_R, KEY_SELECT, build_rom as build_save_rom
 
 
@@ -127,10 +129,22 @@ def run(emu, elf, out):
     # 32KB GBA SRAM: off
     sav = fresh(os.path.join(out, "32k.sav"))
     s = Session(gba, elf, sav, 32)
-    boot(s)
+    first = boot(s)
     on = raw_flag(s, elf)
+    press_a(s)
+    ram = s.h.read(XGB_SRAM, 0x8000)            # the 32KB Satoru keeps
+    s.menu()                                    # (Satoru packs a 32KB game's cart RAM when its menu opens)
+    s.g.run_gb_frames(30)
     s.h.close()
-    results["32KB SRAM"] = dict(mode=on, ok=on == 0)
+    s = Session(gba, elf, sav, 32)
+    second = boot(s)
+    s.h.close()
+    # Satoru keeps 32KB of it: banks 0-3 apart and across a power-off. Of banks 4 and 5 it keeps
+    # $A000-$A03F / $A600-$A60F and $A000-$A10F, in bank 3 at $AFE0; the rest and banks 6-7 read $FF
+    kept = (second[:6] == [(v + 1) & 0xFF for v in first[:6]] and first[6:] == [0xFF] * 2 and second[6:] == [0xFF] * 2
+            and [ram[b * 0x2000 + 0x1FFF] for b in range(4)] == [0x80, 0x81, 0x82, 0x83]
+            and ram[0x6000 + 0xFE0] == second[4] and ram[0x6000 + 0x1030] == second[5])
+    results["32KB SRAM"] = dict(mode=on, boot=first, after_A_and_power_off=second, ok=on == 0 and kept)
 
     # another game's Satoru saves in the GBA save: off, and they stay
     other_rom = os.path.join(out, "other.gb")
