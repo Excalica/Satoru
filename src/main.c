@@ -160,9 +160,21 @@ int odd_cart(const u8 *p)
 //starts its own menu; Satoru's game list is for images with several ROMs. Wisdom Tree and
 //unknown cart types don't say either (Satoru-Multi-Patcher keeps them whole, in 32KB steps): up to the
 //next ROM's header, else 4MB.
+//Stone Age (Unl): 4MB, two 2MB halves with a header each ("N STONE AGE SC", MBC5, and
+//"N STONE AGE R1" at $200000), both saying 2MB; the game switches to banks $81-$FF, the second
+//half. With the header's size those wrapped into the first half and the game started again, and
+//the second half was a game of its own in the list. (Satoru-Multi-Patcher gives such a ROM the size
+//it has; this is for the ROM as it is. Not by a rule: a next game's header looks the same)
+static int stone_age(const u8 *p)
+{
+	return p[0x148]==6 && !memcmp(p+0x134,"N STONE AGE SC",14) && !memcmp(p+0x200134,"N STONE AGE R1",14);
+}
+
 u32 gb_rom_size(const u8 *p)
 {
 	u32 s;
+	if (stone_age(p))
+		return 0x400000;
 	if (rocket_header(p))	//its size is in the header (the 2-in-1 cart's second game is inside it)
 		return 0x8000<<p[0x148];
 	if (odd_cart(p))
@@ -194,6 +206,12 @@ u32 gb_rom_size(const u8 *p)
 }
 
 //cart.s: the ROM bank mask of a Wisdom Tree or unknown-type cart: its size up to a power of two, less 1
+//cart.s: the ROM bank mask of a cart whose ROM is larger than its header says, 0 for any other
+u32 big_cart_rommask(const u8 *p)
+{
+	return stone_age(p) ? 0x3FFFFF : 0;
+}
+
 u32 odd_cart_rommask(const u8 *p)
 {
 	u32 s=gb_rom_size(p), m=0x8000;

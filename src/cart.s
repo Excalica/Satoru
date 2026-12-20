@@ -393,6 +393,12 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	mov r0,#MBC_RAM|MBC_SAV
 	b 3f
 4:
+	stmfd sp!,{r3,r12}
+	mov r0,r3
+	blx_long big_cart_rommask	@a ROM larger than its header says (main.c: Stone Age (Unl))
+	ldmfd sp!,{r3,r12}
+	cmp r0,#0
+	strne_ r0,rommask
 	ldrb r0,[r3,#0x147]	@get mbc#
 	cmp r0,#0xFC		@Pocket Camera, TAMA5, HuC-3, HuC-1: RAM + battery
 	movhs r0,#3
