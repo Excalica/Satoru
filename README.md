@@ -78,9 +78,9 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 |---|---|
 | L+R | open the menu (B closes it); L+Select instead if chosen in the *Keys* menu |
 | R+Select / R+Start | quick save / quick load: off until switched on in the *Save* / *Load* menu (its last line) |
-| L+Right / L+Left | next / previous screen mode (Normal, Full, Full 4:3, Full 10:9) |
+| R+Right / R+Left | next / previous screen mode (Normal, Full, Full 4:3, Full 10:9) |
 
-While L or R is held alone, the game doesn't see Select and Start; while L is held it doesn't see Left and Right either. The speed (normal, no frame limit, slow
+While L or R is held alone, the game doesn't see Select and Start; while R is held it doesn't see Left and Right either. In the tilt games (Kirby Tilt 'n' Tumble, Command Master) and with autofire "with R" there are no screen mode keys: R is the game's there. The speed (normal, no frame limit, slow
 motion) is switched with *VSync* in the *Options* menu.
 
 The main menu is two pages of tiles: Left/Right and Up/Down move, A opens a tile. In the lists behind them,

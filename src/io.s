@@ -288,6 +288,13 @@ refreshNESjoypads:	@call every frame
 	ldrb_ r1,cartflags
 	tst r1,#MBC_TIL
 	bne mbc7_joypad		@MBC7: the D-pad may tilt the cart instead (mappers.s)
+	mvn r2,r2,lsr#16		@R with LEFT or RIGHT is the screen mode (line0): the game sees no
+	tst r2,#3			@LEFT and RIGHT while R is held, unless R is held for autofire
+	bne 1f				@(Keys menu: A or B "with R")
+	ldr_ r1,XGBjoypad
+	tst r1,#0x100
+	bicne r0,r0,#0x30
+1:
 	
 	ldrb_ r1,autoborderstate	@SGB border dry run: the loading screen hides the game, so
 	cmp r1,#1			@the player's buttons don't reach it. The games that send
@@ -989,8 +996,6 @@ joy0_W_live:	@the buttons now, handled as line0 and refreshNESjoypads do (L or R
 	ldrh r0,[r1]
 	eor r0,r0,#0xff
 	eor r0,r0,#0x300
-	tst r0,#0x200
-	bicne r0,r0,#0x20
 	ands r1,r0,#0x300
 	eornes r1,r1,#0x300
 	bicne r0,r0,#0x0c

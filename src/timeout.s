@@ -46,10 +46,9 @@ line0:
 	ldrhi r1,=ui
 	bxhi r1			@do menu
 
-	tst r0,#0x200		@while L is held the game sees no LEFT and RIGHT, and
-	bicne r0,r0,#0x30
-	tstne r1,#0x30		@LEFT or RIGHT pressed now:
-	ldrne r1,=display_hotkey	@the screen mode before or the next one (ui.c)
+	tst r0,#0x100		@R is held and LEFT or RIGHT pressed now: the screen mode before or the
+	tstne r1,#0x30		@next one (ui.c; refreshNESjoypads hides the direction from the game;
+	ldrne r1,=display_hotkey	@neither where R is the game's: tilt carts, autofire with R)
 	bxne r1
 
 	ands r3,r0,#0x300		@if either L or R is pressed (not both)

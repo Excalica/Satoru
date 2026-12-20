@@ -206,7 +206,7 @@ fails; a few seconds.
 | language | the Lang tile steps through the 5 languages and back, each drawing other names |
 | modes | Select+Right through Full, 4:3, 10:9 and back to Normal: Normal as before, the 16 one-colour tiles and the menu font's VRAM (both under full screen's memory) as before |
 | menu-full | the menu opened from full screen: tiles complete; closed: full screen as before; Select+Right back to Normal as before |
-| screen-setting | Display -> Screen to Full and back to Normal with the menu: as with L+Left |
+| screen-setting | Display -> Screen to Full and back to Normal with the menu: as with R+Right |
 
 Run it after any change to ui.c, fullscreen.s' enter/leave code, the sprite or window registers in
 lcd.s, or the VRAM layout. It finds the two faults of v0.30.1 to v0.31.0 (a grid of marks, and dots

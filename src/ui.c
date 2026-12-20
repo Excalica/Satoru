@@ -1525,9 +1525,12 @@ void colorset()
 	color_correct_refresh();
 	transfer_palette();				//make new palette visible
 }
-void display_hotkey()	//L+Right or L+Left in a game (timeout.s, which hides the direction from the game):
-{				//the next screen mode or the one before, at once. Between full screen modes only
-				//the scaling changes (full_vblank sets it every frame)
+void display_hotkey()	//R+Right or R+Left in a game (timeout.s; io.s refreshNESjoypads hides the direction
+{				//from the game): the next screen mode or the one before, at once. Between full
+				//screen modes only the scaling changes (full_vblank sets it every frame).
+	extern u8 g_cartflags;	//Not where R is the game's: a tilt cart (MBC_TIL: R gives the game the D-pad,
+	if ((g_cartflags & 0x10) || (~joycfg & ((A_BTN | B_BTN) << 16)))	//L would stop the tilt), autofire with R
+		return;
 	stretchmode = (stretchmode + ((AGBinput & RIGHT) ? 1 : 3)) % 4;
 	if (stretchmode == 0)
 		full_leave();		//back to the tile display

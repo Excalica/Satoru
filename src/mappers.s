@@ -718,7 +718,7 @@ MBC7_W:	@$A000-$BFFF write, registers enabled: r0 = value
 mbc7_joypad:	@from refreshNESjoypads with MBC_TIL: r0 = GB joypad state
 @----------------------------------------------------------------------------
 	@The D-pad tilts the cart (mbc7.c) and is hidden from the game, except while R is held
-	@(L+Left is the screen mode); in Command Master (mapperdata+10 bit 0) the other way round
+	@(no screen mode keys here: ui.c display_hotkey); in Command Master (mapperdata+10 bit 0) the other way round
 	ldr_ r1,XGBjoypad
 	ands r1,r1,#0x100
 	movne r1,#1

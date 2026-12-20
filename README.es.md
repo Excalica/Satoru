@@ -78,9 +78,9 @@ La salida perfecta al píxel no es un objetivo. Satoru se basa en Goomba, Goomba
 |---|---|
 | L+R | abre el menú (B lo cierra); L+Select en su lugar si se elige en el menú *Botones* |
 | R+Select / R+Start | guardado rápido / carga rápida: desactivados hasta activarlos en el menú *Guardar* / *Cargar* (última línea) |
-| L+Derecha / L+Izquierda | modo de pantalla siguiente / anterior (Normal, Completa, Completa 4:3, Completa 10:9) |
+| R+Derecha / R+Izquierda | modo de pantalla siguiente / anterior (Normal, Completa, Completa 4:3, Completa 10:9) |
 
-Mientras solo L o solo R estén pulsados, el juego no ve Select ni Start; mientras L esté pulsado, tampoco Izquierda ni Derecha. La velocidad (normal, sin límite de
+Mientras solo L o solo R estén pulsados, el juego no ve Select ni Start; mientras R esté pulsado, tampoco Izquierda ni Derecha. En los juegos de inclinación (Kirby Tilt 'n' Tumble, Command Master) y con autodisparo «con R» no hay teclas de modo de pantalla: allí R es del juego. La velocidad (normal, sin límite de
 fotogramas, cámara lenta) se cambia con *VSync* en el menú Opciones.
 
 El menú principal son dos páginas de casillas: Izquierda/Derecha y Arriba/Abajo se mueven, A abre una casilla. En las
