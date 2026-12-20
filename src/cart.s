@@ -400,6 +400,13 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	movhi r0,#0
 	adr r1,mbcflagstbl
 	ldrb r0,[r1,r0]		@get mbc flags.
+	tst r0,#MBC_RAM		@a type without cart RAM whose header gives a RAM size has it all the same,
+	bne 3f			@as mGBA (Xin Feng Shen Bang (Unl): MBC5 $19 with size $01, tests its RAM
+	ldrb r1,[r3,#0x147]	@and stops with "TEST SRAM ERROR"). No battery: not saved
+	cmp r1,#0
+	ldrneb_ r1,sramsize
+	cmpne r1,#0
+	orrne r0,r0,#MBC_RAM
 3:
 	
 	@autoborderstate == 1 overrides the flags, we want NO SRAM while we're getting the SGB border
