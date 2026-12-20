@@ -165,7 +165,10 @@ int odd_cart(const u8 *p)
 //half. With the header's size those wrapped into the first half and the game started again, and
 //the second half was a game of its own in the list. (Satoru-Multi-Patcher gives such a ROM the size
 //it has; this is for the ROM as it is. Not by a rule: a next game's header looks the same)
-static int stone_age(const u8 *p)
+//(always inline: as a function of its own, called from loadcart through big_cart_rommask, the
+//EverDrive GBA build stayed black at the start on hardware, v1.20 test builds of 20.12.2026; the
+//cause is not known, no emulator shows it)
+static inline __attribute__((always_inline)) int stone_age(const u8 *p)
 {
 	return p[0x148]==6 && !memcmp(p+0x134,"N STONE AGE SC",14) && !memcmp(p+0x200134,"N STONE AGE R1",14);
 }
