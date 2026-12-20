@@ -562,10 +562,16 @@ static const u8 *poke_start(int *week)
 //- Mary-Kate & Ashley Pocket Planner (title MKAPP): cart RAM $C8 = the date ((year - 1900) << 9 |
 //  month 0-11 << 5 | day), $CA = the seconds of the day / 2, both little endian. Every 2 seconds
 //  the game adds the clock to them and clears the clock; no checksum.
+//- Harvest Moon GB (U, E, G) and Bokujou Monogatari GB (J, Rev 1) show no time of day: when a save
+//  is loaded they take the minutes the clock has counted since the save (cart RAM $B886-$B889,
+//  at most 15 or 30 days) as time gone by in the game and clear the clock. With the GBA's time in
+//  the clock the game jumped that far. Nothing is taken for them (known_game 2: clock_from_gba -2).
 static int known_game(void)
 {
 	const u8 *h = INSTANT_PAGES[0] + 0x134;
-	if (memcmp(h, "MKAPP", 6) == 0 && h[0x13] == 0x10) return 1;
+	if (h[0x13] != 0x10) return 0;
+	if (memcmp(h, "MKAPP", 6) == 0) return 1;
+	if (memcmp(h, "HARVEST-MOON GB", 15) == 0 || memcmp(h, "BOKUJOU GB", 11) == 0) return 2;
 	return 0;
 }
 static int known_start(u32 *days, s32 *secs)
@@ -671,6 +677,10 @@ int clock_from_gba(gclock_t *c)
 			c->carry = 0;
 			return 2 | real / 3600 << 8 | real / 60 % 60 << 16;
 		}
+		else if (known_game() == 2)
+		{
+			return -2;
+		}
 		else
 		{
 			u32 sd;
@@ -715,7 +725,9 @@ int clock_from_gba(gclock_t *c)
 	c->carry = 0;
 	if (c->kind == CLK_MBC3)
 	{
-		c->days = days & 511;
+		//the day counter stays: no game found takes it for a date, and games that show it as their
+		//day (Cardcaptor Sakura - Itsumo Sakura-chan to Issho: "day N" = the counter + 1) or count
+		//days with it jumped by the days since 2000
 	}
 	else if (c->kind == CLK_HUC3)
 	{
