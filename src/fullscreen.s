@@ -1083,16 +1083,14 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	ldrh r0,[r2,#REG_VCOUNT]	@behind and this is not the vblank: at the next one
 	sub r0,r0,#160			@(full_vblank, FS_READY 2), so per-line palettes are not
 	cmp r0,#66			@started again in the middle of the picture
-	ldrhs r12,=FS_STATE
-	movhs r0,#2
-	strhs r0,[r12,#FS_READY]
-	bhs 0f
+	bhs_long fs_behind		@(FS_READY 2, and back at fs_burst_go)
 	mov r0,#0			@(the vblank and HBlank interrupts use the per-line
 	strb r0,[r2,#REG_IME]		@palettes fs_present swaps)
 	bl_long fs_present
 	mov r2,#REG_BASE
 	mov r0,#1
 	strb r0,[r2,#REG_IME]
+fs_burst_go:
 0:	ldr r12,=FS_STATE
 	ldr r0,[r12,#FS_ANY]		@no line noted and no sprites to draw again: it was for
 	ldr r1,[r12,#FS_OAMCHG]		@the palettes only (Godzilla: per-line ones on a still
@@ -3522,5 +3520,46 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	bx r0
 9:	ldmfd sp!,{r3-r11,lr}
 	bx lr
+	.ltorg
+	.popsection
+
+	.pushsection .text
+fs_behind:	@fs_burst, the game is behind real time and the GBA is in the middle of its picture:
+	@the palettes at the next vblank (FS_READY 2). The lines are drawn into the bitmap on
+	@screen, and the display passing through them shows the upper ones new and the rest old
+	@for a frame. Seen where the first line to draw is far down: Pokemon Prism closes its
+	@text box (lines 96-143) a frame behind, and a strip of the box stayed under the map:
+	@its lines take about 3,300 cycles each, the display 1,369, so it catches up even from
+	@the top of the screen. When the first line noted is in the lower two thirds (48 on),
+	@the lines wait for the vblank and are drawn from there, as in a frame in step. A frame
+	@noted from further up (scrolling) is drawn at once as before. r0-r3,r12=?
+	ldr r12,=FS_STATE
+	mov r0,#2
+	str r0,[r12,#FS_READY]
+	ldr r0,[r12,#FS_STAMP]
+	ldr r2,=FS_LNEW+4
+	mov r1,#0
+0:	ldr r3,[r2],#8
+	eor r3,r3,r0
+	movs r3,r3,lsr#12
+	beq 1f				@noted in this frame
+	add r1,r1,#1
+	cmp r1,#144
+	blo 0b
+	b 9f
+1:	cmp r1,#48
+	blo 9f
+	mov r2,#REG_BASE
+	ldrh r0,[r2,#REG_VCOUNT]
+	cmp r0,#160
+	bhs 9f
+	mov r0,#1			@(not a vblank before this)
+	mov r1,#1
+	swi 0x040000
+	mov r1,#REG_BASE		@the BIOS's vblank flag, as waitframe2
+	ldrb r0,[r1,#-8]
+	bic r0,r0,#1
+	strb r0,[r1,#-8]
+9:	ldr pc,=fs_burst_go
 	.ltorg
 	.popsection
