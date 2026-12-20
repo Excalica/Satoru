@@ -43,13 +43,20 @@ RamSelect:
 @----------------------------------------------------------------------------
 RamEnable:
 @----------------------------------------------------------------------------
+	ldrb_ r1,mapperdata+2
 	strb_ r0,mapperdata+2
 	and r0,r0,#0x0F
 	cmp r0,#0x0A
 	beq 1f
 	@Auto save: RAM disabled after a 32KB game wrote to its cart RAM while it is not
 	@written through to GBA SRAM (sram_W4 sets sram_dirty_flag): pack it into the save
-	@once it stays disabled for 30 frames (frame_work in timeout.s)
+	@once it stays disabled for 30 frames (frame_work in timeout.s). Only when it was
+	@enabled: a game that keeps writing the disable, or selects a RAM bank while it is
+	@disabled (RamSelect: Pocket Family GB2, every 20 frames), would start the count
+	@anew each time and never be saved
+	and r1,r1,#0x0F
+	cmp r1,#0x0A
+	bne 1f
 	ldr r1,=sram_dirty_flag
 	ldrb r1,[r1]
 	movs r1,r1
@@ -764,7 +771,7 @@ HUC1map0:
 @----------------------------------------------------------------------------
 huc3init:
 @----------------------------------------------------------------------------
-	.word huc3mode,map4567_,MBC5RAMB,void
+	.word huc3mode,map4567_,huc3rambank,void
 
 	ldr r0,=empty_W					@ Disable RAM = $00
 	str_ r0,writemem_tbl+40
@@ -783,6 +790,14 @@ huc3mode:	@$0000-$1FFF: $0A cart RAM, $00 cart RAM read-only, $0B-$0D the clock 
 	strb_ r0,mapperdata+5
 	cmp r0,#0x0A
 	beq RamEnable
+	stmfd sp!,{r3,lr}		@the other modes: cart RAM off for writing, as RamEnable notes
+	ldrb_ r3,autosave_wait		@it (mapperdata+2), which starts the auto save of a 32KB game
+	bl RamEnable			@that is not written through. Robopon and Pocket Family leave
+	cmp r3,#0			@cart RAM by these modes only: on 32KB of GBA SRAM what they
+	strneb_ r3,autosave_wait	@saved was lost at power-off. A count that runs goes on:
+	ldmfd sp!,{r3,lr}		@Robopon goes to the clock's modes and back in every frame,
+	ldrb_ r0,mapperdata+5		@and frame_work saves with cart RAM on for a HuC-3 cart
+huc3mode_set:	@r0 = the mode
 	ldr r1,=empty_W
 	ldr r2,=empty_R
 	cmp r0,#0x00
@@ -796,6 +811,17 @@ huc3mode:	@$0000-$1FFF: $0A cart RAM, $00 cart RAM read-only, $0B-$0D the clock 
 	str_ r2,readmem_tbl_-40
 	str_ r2,readmem_tbl_-44
 	mov pc,lr
+
+huc3rambank:	@$4000-$5FFF: the cart RAM bank. RamSelect sets the handlers of cart RAM on or off;
+	@in mode $00 the bank read $FF from then on and in $0B-$0D the clock port was gone
+	strb_ r0,mapperdata+4
+	stmfd sp!,{lr}
+	bl RamSelect
+	ldmfd sp!,{lr}
+	ldrb_ r0,mapperdata+5
+	cmp r0,#0x0A
+	moveq pc,lr
+	b huc3mode_set
 
 huc3_W:	@$A000-$BFFF write in modes $0B-$0D
 	stmfd sp!,{r3,addy,lr}

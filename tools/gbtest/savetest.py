@@ -45,7 +45,11 @@ KEY_MENU = KEY_L | KEY_R | KEY_SELECT     # with L held first: opens the menu (L
 def build_rom(path, logo_source, kind, title=b"SAVETEST"):
     """Hand-assembled MBC2 + battery ROM (kind "mbc2", cart type $06) or MBC5 + 32KB RAM + battery
     (kind "mbc5_32k", cart type $1B, counter in RAM bank 3; "mbc5_32k_close" also disables cart
-    RAM after each access)."""
+    RAM after each access; "huc3_32k_close" is that as a HuC-3 cart, type $FE, whose $0000 write
+    of $00 is its read-only mode: Robopon and Pocket Family leave cart RAM that way, and Pocket
+    Family GB2 then keeps writing the mode and the RAM bank while it waits; "huc3_32k_open"
+    never switches cart RAM off and goes to the clock's mode $0B and back on every pass, as
+    Robopon does)."""
     code, labels, fixups = bytearray(), {}, []
     close = kind.endswith("_close")
     enable = (0x3E, 0x0A, 0xEA, 0x00, 0x00)    # ld a,$0A / ld ($0000),a   enable cart RAM
@@ -59,7 +63,7 @@ def build_rom(path, logo_source, kind, title=b"SAVETEST"):
     emit(0xF3)                         # di
     emit(0x31, 0xFE, 0xFF)             # ld sp,$FFFE
     emit(0x3E, 0x0A, 0xEA, 0x00, 0x00) # ld a,$0A / ld ($0000),a   enable cart RAM
-    if kind.startswith("mbc5_32k"):
+    if kind != "mbc2":
         emit(0x3E, 0x03, 0xEA, 0x00, 0x40)  # ld a,3 / ld ($4000),a   RAM bank 3
     call("report")
     emit(0x7A, 0xB7)                   # ld a,d / or a
@@ -72,6 +76,11 @@ def build_rom(path, logo_source, kind, title=b"SAVETEST"):
     emit(0x3E, 0x01, 0xEA, 0x00, 0xA0) # ld a,1 / ld ($A000),a
     call("report")
     label("loop")
+    if kind == "huc3_32k_close":
+        emit(*disable)                 # (Pocket Family GB2 writes its mode $00 again and again,
+        emit(0x3E, 0x03, 0xEA, 0x00, 0x40)  # and selects its RAM bank while cart RAM is off)
+    if kind == "huc3_32k_open":        # (Robopon: cart RAM stays on; the clock's mode and back
+        emit(0x3E, 0x0B, 0xEA, 0x00, 0x00, 0x3E, 0x0A, 0xEA, 0x00, 0x00)   # on every pass)
     emit(0x3E, 0x10, 0xE0, 0x00)       # ld a,$10 / ldh ($00),a   select buttons
     emit(0xF0, 0x00, 0xCB, 0x47)       # ldh a,($00) / bit 0,a     A pressed = 0
     jr(0x20, "loop")                   # jr nz,loop
@@ -107,6 +116,8 @@ def build_rom(path, logo_source, kind, title=b"SAVETEST"):
     rom[0x134:0x134 + len(title)] = title
     if kind == "mbc2":
         rom[0x147], rom[0x148], rom[0x149] = 0x06, 0x00, 0x00  # MBC2 + battery, 32kB ROM
+    elif kind.startswith("huc3"):
+        rom[0x147], rom[0x148], rom[0x149] = 0xFE, 0x00, 0x03  # HuC-3, 32kB RAM
     else:
         rom[0x147], rom[0x148], rom[0x149] = 0x1B, 0x00, 0x03  # MBC5 + RAM + battery, 32kB RAM
     rom[0x14D] = (-sum(rom[0x134:0x14D]) - 25) & 0xFF      # header checksum
@@ -200,7 +211,9 @@ def run(emu, elf, out):
     # mbc5_32k_close on 64KB must stay live (the auto save must not release the live area); on
     # 32KB the auto save packs it as the game disables cart RAM, so every case applies there too.
     for kind, sram_kb in (("mbc2", 32), ("mbc2", 64), ("mbc5_32k", 64), ("mbc5_32k", 32),
-                          ("mbc5_32k_close", 64), ("mbc5_32k_close", 32)):
+                          ("mbc5_32k_close", 64), ("mbc5_32k_close", 32),
+                          ("huc3_32k_close", 64), ("huc3_32k_close", 32),
+                          ("huc3_32k_open", 64), ("huc3_32k_open", 32)):
         rom = os.path.join(out, "savetest_%s.gb" % kind)
         build_rom(rom, logo, kind)
         gba = os.path.join(out, "savetest_%s.gba" % kind)

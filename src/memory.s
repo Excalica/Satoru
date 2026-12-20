@@ -158,6 +158,10 @@ sram_W4:	@32KB cart RAM write while it is not written through (32K GBA SRAM, or 
 	ldr r1,=sram_dirty_flag
 	mov r0,#1
 	strb r0,[r1]
+	ldrb_ r0,autosave_wait		@a count that runs starts again: the auto save comes 30
+	cmp r0,#0			@frames after the last write (frame_work)
+	movne r0,#30
+	strneb_ r0,autosave_wait
 	ldmfd sp!,{r0}
 	mov pc,lr
 @----------------------------------------------------------------------------

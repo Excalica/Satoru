@@ -873,7 +873,12 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	ldrb_ r0,mapperdata+2		@cart RAM still disabled?
 	and r0,r0,#0x0F
 	cmp r0,#0x0A
-	ldmeqfd sp!,{pc}		@enabled again: its next disable starts a new count
+	bne 1f
+	ldr_ r0,memmap_tbl+0		@enabled again: its next disable starts a new count. Not
+	ldrb r0,[r0,#0x147]		@on a HuC-3 cart ($FE; mappers.s huc3mode): Robopon has
+	cmp r0,#0xFE			@cart RAM on in nearly every frame, and the count ran from
+	ldmnefd sp!,{pc}		@its last write (sram_W4)
+1:
 	ldr r1,=sram_dirty_flag
 	ldrb r1,[r1]
 	movs r1,r1
