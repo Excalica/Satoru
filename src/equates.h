@@ -174,7 +174,8 @@ RECENT_TILENUM_SIZE = 128
 
  DIRTY_TILE_BITS = Next - 48
  dirty_map_words = DIRTY_TILE_BITS - 64
- Next = dirty_map_words
+ dirty_map_pending = dirty_map_words - 64	@the rows of a finished frame, for display_bg (lcd.s dirty_map_latch)
+ Next = dirty_map_pending
 
  RECENT_TILENUM = Next - RECENT_TILENUM_SIZE @32 words
  Next = RECENT_TILENUM
@@ -500,7 +501,7 @@ RECENT_TILENUM_SIZE = 128
 @	_m_ dmamode,1
 
  _m_ sound_shadow,12
- _m_ ,1
+ _m_ map_off,1		@display_bg's map rows: 0 dirty_map_words, 64 dirty_map_pending (lcd.s dirty_map_latch)
  _m_ bg_cache_updateok,1
 	_m_ lcdhack,1
 	_m_ dmamode,1
@@ -525,7 +526,8 @@ RECENT_TILENUM_SIZE = 128
 
  _m_ cartflags,1
  _m_ sramsize,1
- _m_ ,2
+ _m_ map_pending,1	@dirty_map_pending may hold rows (lcd.s dirty_map_latch)
+ _m_ ,1
 			@io.s (wram_globals3)
  _m_ joy0state,1
  _m_ joy1state,1

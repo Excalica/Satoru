@@ -2632,6 +2632,82 @@ update_ui_border_masks_2:
 	.popsection
 
 
+	.pushsection .text
+dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank interrupt off), then on to
+	@update_ui_border_masks. The map rows written up to here go on screen with this frame's
+	@registers; what the game writes from here on belongs to the next frame.
+	@In step with the GBA the emulator waits for the GBA's VBlank now, and display_bg takes
+	@dirty_map_words there (waitframe2: map_off 0). A game behind real time does not wait:
+	@the VBlank comes in the middle of a later frame, and took the rows written by then too.
+	@Pokemon Prism opens a text box by redrawing the map behind a window over the whole
+	@screen (WY 0 for one frame), while it is a frame behind: the new map showed for a frame
+	@with the old scroll. So then the rows of the finished frame move to dirty_map_pending,
+	@which display_bg takes outside the wait (map_off 64). Not in full screen, which reads
+	@dirty_map_words itself (fullscreen.s). r0-r7,r9,r11=?
+	ldrb_ r0,novblankwait_
+	cmp r0,#1
+	ldrneb_ r0,vblank_happened
+	cmp r0,#0
+	ldr r0,=dirty_map_words
+	bne 5f
+	ldrb_ r1,map_pending		@in step: rows left in dirty_map_pending go back first
+	cmp r1,#0
+	beq 9f
+	mov r5,#16
+0:	ldr r1,[r0,#dirty_map_pending-dirty_map_words]
+	ldr r2,[r0]
+	mov r3,#0
+	str r3,[r0,#dirty_map_pending-dirty_map_words]
+	orr r2,r2,r1
+	str r2,[r0],#4
+	subs r5,r5,#1
+	bne 0b
+	strb_ r3,map_pending
+	b 9f
+5:	ldr_ r1,scanlinehook		@behind
+	ldr r2,=full_line_hook
+	cmp r1,r2
+	ldrne r2,=fs_idle_hook
+	cmpne r1,r2
+	beq 9f
+	mov r1,#dirty_map_words-dirty_map_pending
+	strb_ r1,map_off
+	ldmia r0,{r1-r7,r9}		@most frames write no map row: the 16 words at once
+	orr r1,r1,r2			@(r8 is cycles: newframe_vblank goes on with it)
+	orr r3,r3,r4
+	orr r5,r5,r6
+	orr r7,r7,r9
+	orr r1,r1,r3
+	orr r5,r5,r7
+	orr r11,r1,r5
+	add r1,r0,#32
+	ldmia r1,{r1-r7,r9}
+	orr r1,r1,r2
+	orr r3,r3,r4
+	orr r5,r5,r6
+	orr r7,r7,r9
+	orr r1,r1,r3
+	orr r5,r5,r7
+	orr r1,r1,r5
+	orrs r1,r1,r11
+	beq 9f
+	mov r5,#16
+0:	ldr r1,[r0]
+	cmp r1,#0
+	beq 1f
+	ldr r2,[r0,#dirty_map_pending-dirty_map_words]
+	mov r3,#0
+	str r3,[r0]
+	orr r2,r2,r1
+	str r2,[r0,#dirty_map_pending-dirty_map_words]
+	strb_ r5,map_pending
+1:	add r0,r0,#4
+	subs r5,r5,#1
+	bne 0b
+9:	b_long update_ui_border_masks
+	.ltorg
+	.popsection
+
 	.pushsection .text		@once a frame: out of IWRAM
 display_frame:	@called at vblank
 	stmfd sp!,{globalptr,lr}
@@ -2661,7 +2737,8 @@ display_bg:
 	eor r1,r1,#1
 	ands r0,r0,r1
 	bxeq lr
-render_dirty_bg:
+	ldrb_ r4,map_off		@(dirty_map_latch)
+render_dirty_bg:	@r4 = 0: the rows in dirty_map_words, 64: dirty_map_pending
 	ldr r5,=0x00680068
 	ldr r6,=0x00070007
 	ldr r7,=0x00010001
@@ -2677,6 +2754,7 @@ render_dirty_bg:
 	.endif
 	
 	ldr r1,=dirty_map_words
+	sub r1,r1,r4
 	str r1,dirty_map_base
 
 	ldr r11,=VRAM_BASE+TILEMAP1*2048 @0x06005000
@@ -2688,7 +2766,8 @@ render_dirty_bg:
 	ldr addy,=XGB_VRAM+0x1800+0x400
 	.endif
 	
-	ldr r1,=dirty_map_words + 32
+	ldr r1,dirty_map_base
+	add r1,r1,#32
 	str r1,dirty_map_base
 	
 	ldr r11,=VRAM_BASE+TILEMAP2*2048 @0x06006800
@@ -3918,7 +3997,7 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	@rotate out ui_border visibility flags
 	ldr_ r0,_ui_border_buffer
 	str_ r0,_ui_border_screen
-	bl_long update_ui_border_masks
+	bl_long dirty_map_latch		@(and update_ui_border_masks)
 
 	@copy lcdctrl0's mid-frame status
 	ldrb_ r0,lcdctrl
@@ -4163,6 +4242,8 @@ reenable_gba_vblank:
 
 waitframe2:
 	mov r12,lr
+	mov r0,#0			@the GBA's VBlank at this wait: display_bg takes the map rows in
+	strb_ r0,map_off		@dirty_map_words, all of a finished frame (dirty_map_latch)
 	bl reenable_gba_vblank
 	mov lr,r12
 
@@ -4176,6 +4257,8 @@ waitframe2:
 	ldrb r0,[r1,#-8]
 	bic r0,r0,#1
 	strb r0,[r1,#-8]
+	mov r0,#dirty_map_words-dirty_map_pending
+	strb_ r0,map_off
 	
 	bx lr
 	

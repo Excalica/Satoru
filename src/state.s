@@ -309,6 +309,7 @@ AfterLoadState:
 	bl_long display_sprites
 	@these destroy r10
 	bl_long render_dirty_tiles
+	mov r4,#0			@(the rows in dirty_map_words)
 	bl_long render_dirty_bg
 	
 	ldmfd sp!,{r3-r11,lr}

@@ -3508,6 +3508,7 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	strb_ r0,update_border_palette	@border's and the menu font's back
 	bl_long transfer_palette
 	bl_long render_dirty_tiles	@these destroy r10
+	mov r4,#0			@(the rows in dirty_map_words)
 	bl_long render_dirty_bg
 	ldr r0,=loadfont		@0x06004000-0x06004FFF, under the bitmap too: the menu font and
 	mov lr,pc			@the menu's text map (pocketnes_text.h). A game drawn with
