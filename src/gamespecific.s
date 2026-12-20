@@ -928,6 +928,7 @@ hack_table:
 	.word hack_objsnap		@the smurfs 2 (gb)
 	.word hack_nogba		@pocket music (e)
 	.word hack_nogba		@chee-chai alien (j)
+	.word hack_qix			@qix adventure (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -987,6 +988,7 @@ hack_game_names:
 	.asciz "SMURFS2"		@hero's tiles from line 128 (sprites off) to line 144 or 150: taken at the switch (hack_objsnap)
 	.asciz "POCKET MUSIBP9P"	@"only for Game Boy Color" on a GBA: not told it runs on one (hack_nogba)
 	.asciz "C-ALIEN"		@Chee-Chai Alien (J): the same
+	.asciz "QIXADVENTURAQSJ"	@Qix Adventure (J): the same wait at 1780 as (E) (hack_qix)
 	.byte 0
 	.align 2
 	
