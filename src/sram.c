@@ -348,6 +348,7 @@ static int sram_has_other_games(u32 chk, u32 old)	//a Satoru save in GBA SRAM wi
 	return 1;
 }
 
+static void mbc30_rtc_load(void);
 int mbc30_raw_select(u32 cartflags)	//mbc3init (mappers.s): 1 = MBC30 cart RAM in GBA SRAM
 {
 	mbc30_raw = 0;
@@ -376,6 +377,7 @@ int mbc30_raw_select(u32 cartflags)	//mbc3init (mappers.s): 1 = MBC30 cart RAM i
 		return 0;
 	}
 	mbc30_raw = 1;
+	mbc30_rtc_load();
 	return 1;
 }
 
@@ -643,9 +645,43 @@ static void note_game_palette(configdata *cfg)	//writeconfig: the running game's
 	t[4] = palettebank;
 }
 
+//MBC30 on its own (mbc30_raw): there is no config, so the game's clock setting (rtc_slots[0]: key,
+//GBA seconds, S M H DL DH) goes into the last 16 bytes of cart RAM bank 6, with "RT" before it and
+//their sum after it. Japanese Pokemon Crystal never writes bank 6 (or the last 16 bytes of any
+//bank); erasing the save in the game clears them, and the setting with it. Without it the clock
+//started from the GBA's at every start, and from 0 without a GBA clock.
+#define MBC30_RTC (MEM_SRAM + 6 * 0x2000 + 0x1FF0)
+static void mbc30_rtc_store(void)
+{
+	u8 r[16];
+	int i, sum = 0;
+	r[0] = 'R'; r[1] = 'T';
+	memcpy(r + 2, rtc_slots, 13);
+	for (i = 0; i < 15; i++) sum += r[i];
+	r[15] = sum;
+	bytecopy(MBC30_RTC, r, 16);
+}
+static void mbc30_rtc_load(void)
+{
+	u8 r[16];
+	int i, sum = 0;
+	for (i = 0; i < 16; i++) r[i] = MBC30_RTC[i];
+	for (i = 0; i < 15; i++) sum += r[i];
+	memset(rtc_slots, 0, RTC_SLOTS_SIZE);
+	if (r[0] == 'R' && r[1] == 'T' && r[15] == (u8)sum)
+	{
+		memcpy(rtc_slots, r + 2, 13);
+	}
+}
+
 void rtc_store_config(void)	//rtc.c: the clock settings straight into GBA SRAM's config
 {
 	u8 *p;
+	if (mbc30_raw)
+	{
+		mbc30_rtc_store();
+		return;
+	}
 	if (!using_flashcart())
 	{
 		return;
