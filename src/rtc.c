@@ -734,20 +734,9 @@ int clock_from_gba(gclock_t *c)
 		//day (Cardcaptor Sakura - Itsumo Sakura-chan to Issho: "day N" = the counter + 1) or count
 		//days with it jumped by the days since 2000
 	}
-	else if (c->kind == CLK_HUC3)
-	{
-		c->days = days & 4095;
+	else	//HuC-3: its day counter stays too. Pocket Family GB2 shows it as a date from 1999-08-06
+	{	//on: with the days since 2000 that jumped to 2004 (the clock counts minutes: no seconds)
 		c->s = 0;
-	}
-	else
-	{
-		c->year = bcd(t[0]) % 100;
-		c->month = bcd(t[1] & 0x1F);
-		c->day = bcd(t[2] & 0x3F);
-		c->wday = t[3] & 7;
-		if (c->month < 1 || c->month > 12) c->month = 1;
-		if (c->day < 1 || c->day > 31) c->day = 1;
-		if (c->wday > 6) c->wday = 0;
 	}
 	return 1;
 }
