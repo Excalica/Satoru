@@ -6323,6 +6323,12 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	ldr r1,=io_write_tbl
 	ldr r2,=FF6A_W
 	str r2,[r1,#0x6A*4]
+	ldr r2,=_gbcmode		@(a GB has no OCPS and no BCPD: they stay locked, io.s IO_reset. Babe and
+	ldrb r2,[r2]			@Friends as a GB writes $00 to them all the time: the low byte of colour 0
+	cmp r2,#0			@was cleared, its logo's white was light blue)
+	ldreq r2,=void
+	streq r2,[r1,#0x6A*4]
+	streq r2,[r1,#0x69*4]
 	adrl_ r1,pr_from		@no run of palette writes known (_02h)
 	mov r2,#8
 0:	str r0,[r1],#4

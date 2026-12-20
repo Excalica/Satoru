@@ -2973,6 +2973,11 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r1,[r0,#0x69*4]
 	ldreq r1,=fs_ff47
 	streq r1,[r0,#0x47*4]
+	ldr r1,=_gbcmode		@(a GB has no BCPD: the register stays locked, io.s IO_reset)
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldreq r1,=void
+	streq r1,[r0,#0x69*4]
 	ldr r1,=fs_w46			@sprite DMAs noted (FS_DMAW)
 	str r1,[r0,#0x46*4]
 	ldr r1,[r0,#0x4F*4]		@VRAM bank switches (CGB: the DMG has none)
@@ -3308,6 +3313,11 @@ fs_unrecord:	@fs_line0: per-line palettes recorded as in the normal picture afte
 	cmp r2,#0
 	ldreq r1,=fs_ff69
 	str r1,[r0,#0x69*4]
+	ldr r1,=_gbcmode		@(a GB has no BCPD: the register stays locked, io.s IO_reset)
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldreq r1,=void
+	streq r1,[r0,#0x69*4]
 	ldmfd sp!,{r1,pc}
 
 fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
@@ -3316,6 +3326,11 @@ fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
 	str r1,[r0,#0x47*4]
 	ldr r1,=FF69_W
 	str r1,[r0,#0x69*4]
+	ldr r1,=_gbcmode		@(a GB has no BCPD: the register stays locked, io.s IO_reset)
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldreq r1,=void
+	streq r1,[r0,#0x69*4]
 	ldr r1,=FF40_W
 	str r1,[r0,#0x40*4]
 	ldr r1,=FF42_W
