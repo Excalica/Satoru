@@ -2589,13 +2589,29 @@ fs_snap:	@r2 = line of the write, r12 = FS_STATE: the palettes before it. Return
 	str r12,[r12,#FS_REGW]
 	ldr pc,=\entry
 	.endm
-fs_w40:	fs_regw lcdctrl FF40W_entry
+fs_w40:	fs_regw lcdctrl fs_w40t
 fs_w42:	fs_regw scrollY fs_w42t
 fs_w43:	fs_regw scrollX fs_w43t
 fs_w4a:	fs_regw windowY FF4A_W_
 fs_w4b:	fs_regw windowX FF4B_W_
 
 	.pushsection .text		@(.vramfs is full; the HBlank's writes leave after 3 instructions)
+fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map alone (bits 4, 3), before the
+	@line's HBlank: this line is drawn with it, as SCY and SCX below. Frommer's Travel Guide
+	@switches the tile data at LY 96 by LYC interrupt, every frame: the line was drawn with
+	@the tiles of the lines above (a dashed line, or a row of pixels wrong under its text)
+	ldrb_ r1,lcdctrl		@(FF40W_entry takes the old value in r1)
+	eor r2,r1,r0
+	bics r2,r2,#0x18
+	ldrne pc,=FF40W_entry
+	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
+	ldrmi pc,=FF40W_entry
+	adr r1,0f
+	mov r2,#0
+	b fs_scroll_now
+0:	ldrb_ r1,lcdctrl
+	ldr pc,=FF40W_entry
 fs_w42t:	@SCY changed (fs_w42). r0 = value, kept; r1,r2 free, r12 = FS_STATE
 	ldr_ r1,scanline_oam_position
 	cmp cycles,r1
@@ -2609,12 +2625,12 @@ fs_w43t:	@SCX changed (fs_w43)
 	ldrmi pc,=FF43W_entry
 	ldr r1,=FF43W_entry
 	mov r2,#8
-fs_scroll_now:	@SCY/SCX written in lines 1-143 of a frame to draw, before the line's HBlank (as
+fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to draw, before the line's HBlank (as
 	@tobuffer counts it): the line is drawn with the new value, as in the normal picture.
 	@full_line_hook noted the line's registers as it started (or kept the line as drawn).
 	@Super Mario Land writes SCX=0 for its status bar at LY 1 in the frames that write a map
 	@column in the VBlank: the bar's second pixel row was drawn with the playfield's SCX.
-	@Not for lines drawn as they start (FS_SYNC). r0 = value, kept; r1 = the write's handler,
+	@Lines drawn as they start (FS_SYNC): not for SCY/SCX. r0 = value, kept; r1 = the write's handler,
 	@r2 = the register's bit in FS_LNEW's first word, r12 = FS_STATE
 	stmfd sp!,{r1,r3-r5}
 	ldr_ r3,scanlinehook
@@ -2623,8 +2639,9 @@ fs_scroll_now:	@SCY/SCX written in lines 1-143 of a frame to draw, before the li
 	bne 9f
 	tst cycles,#CYC_LCD_ENABLED
 	beq 9f
-	ldr r3,[r12,#FS_SYNC]
-	cmp r3,#0
+	ldr r3,[r12,#FS_SYNC]		@lines drawn as they start: LCDC only (r2 = 0), and the
+	cmp r3,#0			@line is drawn again below
+	cmpne r2,#0
 	bne 9f
 	ldrb_ r3,scanline
 	sub r4,r3,#1
@@ -2649,6 +2666,24 @@ fs_scroll_now:	@SCY/SCX written in lines 1-143 of a frame to draw, before the li
 	bic r3,r3,r4,lsl r2
 	orr r3,r3,r0,lsl r2
 	str r3,[r1]
+	ldr r3,[r12,#FS_SYNC]
+	cmp r3,#0
+	beq 9f
+	stmfd sp!,{r0-r2,r6-r9,r11,r12,lr}	@drawn as it started, with the old value: again
+	ldrb_ r1,scanline			@now, as fs_sync_line does it (Frommer's Travel
+	ldr r2,=FS_LNEW				@Guide writes a map row during the lines of
+	add r2,r2,r1,lsl#3			@every frame, so its lines are drawn that way)
+	ldmia r2,{r3,r4}
+	str r3,[r12,#FS_RA]
+	str r4,[r12,#FS_RB]
+	ldr r0,[r12,#FS_WINREC]
+	mov r0,r0,lsr#16
+	and r0,r0,#0xFF
+	tst r4,#0x100
+	subne r0,r0,#1
+	str r0,[r12,#FS_WINLINE]
+	bl_long fs_render
+	ldmfd sp!,{r0-r2,r6-r9,r11,r12,lr}
 9:	ldmfd sp!,{r1,r3-r5}
 	bx r1
 	.ltorg
