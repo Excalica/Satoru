@@ -566,12 +566,18 @@ static const u8 *poke_start(int *week)
 //  is loaded they take the minutes the clock has counted since the save (cart RAM $B886-$B889,
 //  at most 15 or 30 days) as time gone by in the game and clear the clock. With the GBA's time in
 //  the clock the game jumped that far. Nothing is taken for them (known_game 2: clock_from_gba -2).
+//- E.T. - Digital Companion (title ETDIGICOMP) has its own date and time, set in the game: it
+//  clears the clock at its first start, reads it when the time is set, and from then on shows
+//  the time set plus what the clock has counted since. Where it keeps the time set was not found
+//  (not in cart RAM before the profile is entered). With the GBA's time in the clock the time
+//  in the game jumps by the difference. Nothing is taken (known_game 3: clock_from_gba -3).
 static int known_game(void)
 {
 	const u8 *h = INSTANT_PAGES[0] + 0x134;
 	if (h[0x13] != 0x10) return 0;
 	if (memcmp(h, "MKAPP", 6) == 0) return 1;
 	if (memcmp(h, "HARVEST-MOON GB", 15) == 0 || memcmp(h, "BOKUJOU GB", 11) == 0) return 2;
+	if (memcmp(h, "ETDIGICOMP", 10) == 0) return 3;
 	return 0;
 }
 static int known_start(u32 *days, s32 *secs)
@@ -682,9 +688,9 @@ int clock_from_gba(gclock_t *c)
 			c->carry = 0;
 			return 2 | real / 3600 << 8 | real / 60 % 60 << 16;
 		}
-		else if (known_game() == 2)
+		else if (known_game() >= 2)
 		{
-			return -2;
+			return -known_game();
 		}
 		else
 		{
