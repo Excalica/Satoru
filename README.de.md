@@ -78,9 +78,9 @@ Pixelgenaue Darstellung ist kein Ziel. Satoru baut auf Goomba, Goomba Color, Jag
 |---|---|
 | L+R | öffnet das Menü (B schließt es); stattdessen L+Select, wenn im Menü *Tasten* gewählt |
 | R+Select / R+Start | Quicksave / Quickload: aus, bis sie im Menü *Sichern* / *Laden* (letzte Zeile) eingeschaltet werden |
-| Select+Rechts / Select+Links | nächster / vorheriger Bildmodus (Normal, Vollbild, Vollbild 4:3, Vollbild 10:9) |
+| L+Rechts / L+Links | nächster / vorheriger Bildmodus (Normal, Vollbild, Vollbild 4:3, Vollbild 10:9) |
 
-Solange nur L oder nur R gehalten wird, sieht das Spiel kein Select und Start. Das Tempo (normal, ohne
+Solange nur L oder nur R gehalten wird, sieht das Spiel kein Select und Start; solange L gehalten wird, auch kein Links und Rechts. Das Tempo (normal, ohne
 Bildbremse, Zeitlupe) wird mit *VSync* im Menü *Option* umgeschaltet.
 
 Das Hauptmenü besteht aus zwei Seiten mit Kacheln: Links/Rechts und Hoch/Runter bewegen, A öffnet eine Kachel. In den

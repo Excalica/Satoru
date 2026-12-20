@@ -78,9 +78,9 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
 |---|---|
 | L+R | apre il menu (B lo chiude); L+Select al suo posto se scelto nel menu *Tasti* |
 | R+Select / R+Start | salvataggio rapido / caricamento rapido: disattivati finché non li attivi nel menu *Salva* / *Carica* (ultima riga) |
-| Select+Destra / Select+Sinistra | modalità schermo successiva / precedente (Normale, Intera, Intera 4:3, Intera 10:9) |
+| L+Destra / L+Sinistra | modalità schermo successiva / precedente (Normale, Intera, Intera 4:3, Intera 10:9) |
 
-Finché è premuto solo L o solo R, il gioco non vede Select e Start. La velocità (normale, senza limite di
+Finché è premuto solo L o solo R, il gioco non vede Select e Start; finché è premuto L, nemmeno Sinistra e Destra. La velocità (normale, senza limite di
 fotogrammi, rallentatore) si cambia con *VSync* nel menu Opzioni.
 
 Il menu principale è fatto di due pagine di tessere: Sinistra/Destra e Su/Giù si spostano, A apre una tessera. Negli

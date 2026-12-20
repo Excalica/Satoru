@@ -1525,10 +1525,10 @@ void colorset()
 	color_correct_refresh();
 	transfer_palette();				//make new palette visible
 }
-void display_hotkey(u32 keys)	//Select+Right or Select+Left in a game (timeout.s; keys: the GBA's keys): the next
-{				//screen mode or the one before, at once. Between full screen modes only the
-				//scaling changes (full_vblank sets it every frame)
-	stretchmode = (stretchmode + ((keys & RIGHT) ? 1 : 3)) % 4;
+void display_hotkey()	//L+Right or L+Left in a game (timeout.s, which hides the direction from the game):
+{				//the next screen mode or the one before, at once. Between full screen modes only
+				//the scaling changes (full_vblank sets it every frame)
+	stretchmode = (stretchmode + ((AGBinput & RIGHT) ? 1 : 3)) % 4;
 	if (stretchmode == 0)
 		full_leave();		//back to the tile display
 }

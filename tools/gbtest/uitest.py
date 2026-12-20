@@ -13,10 +13,10 @@ Per ROM:
   submenus        every tile that opens a list (Display, Options, Speed, Keys): the tiles' sprites
                   are gone and the game's sprite cells are back while it shows, the tiles return
   language        the Lang tile steps through all languages and back to the first
-  modes           Select+Right through Full, 4:3, 10:9 and back: Normal is as before, and so are the
+  modes           L+Right through Full, 4:3, 10:9 and back: Normal is as before, and so are the
                   one-colour tiles and the menu font's VRAM that full screen's bitmap lies over
   menu-full       the menu opened from full screen and closed: tiles complete, full screen as before
-  screen-setting  Display -> Screen to Full with the menu, closed: as Full with Select+Right; and back
+  screen-setting  Display -> Screen to Full with the menu, closed: as Full with L+Right; and back
                   to Normal with the menu: as before
 
 Exit status 1 if a check fails. Screenshots go to DIR (test ROMs only: they may be shared).
@@ -59,10 +59,10 @@ class UI:
 
     def menu_close(self): self.tap(B, 150)
 
-    def lleft(self):                       # the screen mode hotkey: Select+Right (the next mode)
-        self.h.cmd("keys %x" % SELECT); self.h.frames(4)
-        self.h.cmd("keys %x" % (SELECT | RIGHT)); self.h.frames(6)
-        self.h.cmd("keys %x" % SELECT); self.h.frames(4)
+    def lleft(self):                       # the screen mode hotkey: L+Right (the next mode)
+        self.h.cmd("keys %x" % L); self.h.frames(4)
+        self.h.cmd("keys %x" % (L | RIGHT)); self.h.frames(6)
+        self.h.cmd("keys %x" % L); self.h.frames(4)
         self.h.cmd("keys 0"); self.h.frames(120)
 
     # --- state
@@ -191,7 +191,7 @@ def run_rom(emu, elf, rom, out, name, only):
             shots = {}
             for i, mode in enumerate((1, 2, 3, 0)):
                 u.lleft()
-                check("modes", "Select+Right %d: stretchmode %d" % (i + 1, mode), u.u8("stretchmode") == mode, u.u8("stretchmode"))
+                check("modes", "L+Right %d: stretchmode %d" % (i + 1, mode), u.u8("stretchmode") == mode, u.u8("stretchmode"))
                 shots[mode] = u.shot("mode%d" % mode)
             full = shots[1]
             check("modes", "Full, 4:3 and 10:9 are three other pictures",
@@ -204,7 +204,7 @@ def run_rom(emu, elf, rom, out, name, only):
 
         if want("menu-full"):
             u.lleft(); f1 = u.shot("full")
-            check("menu-full", "Full as with the first Select+Right", f1 == full, "%d rows differ" % rows_differing(f1, full))
+            check("menu-full", "Full as with the first L+Right", f1 == full, "%d rows differ" % rows_differing(f1, full))
             u.menu_open(); grid = u.shot("full_menu")
             ids = u.page_tiles(); on, odd = u.tile_sprites()
             check("menu-full", "the page's 8 pictures are in the sprite cells", None not in ids, ids)
@@ -214,7 +214,7 @@ def run_rom(emu, elf, rom, out, name, only):
             check("menu-full", "full screen as before the menu", f2 == full, "%d rows differ" % rows_differing(f2, full))
             for i in range(3): u.lleft()
             n2 = u.shot("full_to_normal")
-            check("menu-full", "back to Normal with Select+Right: as before", u.u8("stretchmode") == 0 and n2 == normal,
+            check("menu-full", "back to Normal with L+Right: as before", u.u8("stretchmode") == 0 and n2 == normal,
                   "%d rows differ" % rows_differing(n2, normal))
 
         if want("screen-setting"):
@@ -227,7 +227,7 @@ def run_rom(emu, elf, rom, out, name, only):
                 u.tap(B, 90); u.menu_close()
             screen_step(1); f = u.shot("setting_full")
             check("screen-setting", "the menu sets Full", u.u8("stretchmode") == 1, u.u8("stretchmode"))
-            check("screen-setting", "Full as with Select+Right", f == full, "%d rows differ" % rows_differing(f, full))
+            check("screen-setting", "Full as with L+Right", f == full, "%d rows differ" % rows_differing(f, full))
             screen_step(3); n3 = u.shot("setting_normal")
             check("screen-setting", "the menu sets Normal again", u.u8("stretchmode") == 0, u.u8("stretchmode"))
             check("screen-setting", "Normal as before", n3 == normal, "%d rows differ" % rows_differing(n3, normal))

@@ -46,9 +46,10 @@ line0:
 	ldrhi r1,=ui
 	bxhi r1			@do menu
 
-	tst r1,#0x30		@LEFT or RIGHT pressed while SELECT is held:
-	tstne r0,#0x004
-	ldrne r1,=display_hotkey	@the screen mode before or the next one (ui.c; r0 = the keys)
+	tst r0,#0x200		@while L is held the game sees no LEFT and RIGHT, and
+	bicne r0,r0,#0x30
+	tstne r1,#0x30		@LEFT or RIGHT pressed now:
+	ldrne r1,=display_hotkey	@the screen mode before or the next one (ui.c)
 	bxne r1
 
 	ands r3,r0,#0x300		@if either L or R is pressed (not both)
