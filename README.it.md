@@ -134,7 +134,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 | Modo GB | Funzione |
 |---|---|
 | Modo: Gameboy Classic / Gameboy Color / Super Game Boy | *Gameboy Classic*: ogni gioco gira come un Game Boy semplice; i giochi che girano anche sul Game Boy originale usano allora il loro codice monocromatico e sono spesso nettamente più veloci, i giochi solo per Color mostrano un avviso o niente. *Gameboy Color* (predefinito) e *Super Game Boy* scelgono per i giochi che supportano entrambi. Dal prossimo avvio del gioco (*Reset*). La riga *Ordine* sotto mostra che cosa riceve un gioco: *GBC > SGB > GB* significa Color se il gioco lo supporta, altrimenti Super Game Boy, altrimenti Game Boy semplice |
-| Identifica come GBA: Si / No | dire ai giochi GBC che girano su un GBA (alcuni aggiungono funzioni o schiariscono i colori). *Si* dall'inizio su un GBA, *No* su un DS |
+| Identifica come GBA: Si / No | dire ai giochi GBC che girano su un GBA (alcuni aggiungono funzioni o schiariscono i colori). *Si* dall'inizio su un GBA, *No* su un DS. Ai giochi che si bloccano su un GBA (Pocket Music, Chee-Chai Alien) non viene mai detto |
 
 | Rapido | Funzione |
 |---|---|

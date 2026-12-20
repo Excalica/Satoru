@@ -134,7 +134,7 @@ gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgesch
 | GB-Modus | Funktion |
 |---|---|
 | Modus: Gameboy Classic / Gameboy Color / Super Game Boy | *Gameboy Classic*: jedes Spiel läuft als einfacher Game Boy; Spiele, die auch auf dem alten Game Boy laufen, nutzen dann ihr Schwarzweiss-Programm und sind oft deutlich schneller, reine Color-Spiele zeigen einen Hinweis oder nichts. *Gameboy Color* (Standard) und *Super Game Boy* wählen für Spiele, die beides unterstützen. Gilt ab dem nächsten Start des Spiels (*Reset*). Die Zeile *Reihenfolge* darunter zeigt, was ein Spiel bekommt: *GBC > SGB > GB* heisst Color, wenn das Spiel es unterstützt, sonst Super Game Boy, sonst einfacher Game Boy |
-| Als GBA anmelden: Ja / Nein | GBC-Spielen melden, dass sie auf einem GBA laufen (manche bieten dann mehr oder hellen ihre Farben auf). Auf einem GBA von Anfang an *Ja*, auf einem DS *Nein* |
+| Als GBA anmelden: Ja / Nein | GBC-Spielen melden, dass sie auf einem GBA laufen (manche bieten dann mehr oder hellen ihre Farben auf). Auf einem GBA von Anfang an *Ja*, auf einem DS *Nein*. Spiele, die sich auf einem GBA bekanntermassen sperren (Pocket Music, Chee-Chai Alien), erfahren es nie |
 
 | Tempo | Funktion |
 |---|---|

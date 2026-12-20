@@ -134,7 +134,7 @@ or accents, so they are written out (ae, oe, ue) or left off.
 | GB mode | What it does |
 |---|---|
 | Mode: Gameboy Classic / Gameboy Color / Super Game Boy | *Gameboy Classic*: every game runs as a plain Game Boy; games that also run on the original Game Boy use their monochrome code then and are often clearly faster, Color-only games show a notice or nothing. *Gameboy Color* (default) and *Super Game Boy* choose for games that support both. From the game's next start (*Restart*). The line *Order* below shows what a game gets: *GBC > SGB > GB* means Color if the game supports it, else Super Game Boy, else plain Game Boy |
-| Sign in as GBA: Yes / No | tell GBC games they run on a GBA (some add features or brighten their colours). *Yes* from the start on a GBA, *No* on a DS |
+| Sign in as GBA: Yes / No | tell GBC games they run on a GBA (some add features or brighten their colours). *Yes* from the start on a GBA, *No* on a DS. Games known to refuse to run on a GBA (Pocket Music, Chee-Chai Alien) are never told |
 
 | Speed | What it does |
 |---|---|
