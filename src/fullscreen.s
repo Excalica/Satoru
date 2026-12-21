@@ -2604,7 +2604,13 @@ fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map alone (bits 4, 3), 
 	eor r2,r1,r0
 	bics r2,r2,#0x18
 	ldrne pc,=FF40W_entry
-	ldr_ r2,scanline_oam_position
+	ldr r2,[r12,#FS_SYNC]		@lines drawn as they start are drawn again for it (fs_scroll_now):
+	cmp r2,#0			@only for the tile data. Logical (U) switches the BG map on every
+	beq 1f				@second line, 60 times a frame, and writes HDMA all the while:
+	eor r2,r1,r0			@60 lines drawn twice were 34k cycles a frame (71 -> 66 % of
+	tst r2,#0x10			@full speed), with nothing to see for it
+	ldreq pc,=FF40W_entry
+1:	ldr_ r2,scanline_oam_position
 	cmp cycles,r2
 	ldrmi pc,=FF40W_entry
 	adr r1,0f
