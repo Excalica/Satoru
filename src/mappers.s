@@ -656,6 +656,9 @@ MBC7select:
 @----------------------------------------------------------------------------
 MBC7restore:	@after a state is loaded (AfterLoadState)
 @----------------------------------------------------------------------------
+	stmfd sp!,{r3,r12,lr}
+	blx_long mbc7_restore		@the tilt sensor flag is this cart's (mbc7.c)
+	ldmfd sp!,{r3,r12,lr}
 	ldrb_ r1,mapperdata+1
 	b MBC7select
 @----------------------------------------------------------------------------
@@ -723,10 +726,12 @@ mbc7_joypad:	@from refreshNESjoypads with MBC_TIL: r0 = GB joypad state
 	ands r1,r1,#0x100
 	movne r1,#1
 	ldrb_ r2,mapperdata+10
+	tst r2,#2			@a real tilt sensor (EverDrive GBA Pro): the D-pad is the game's
+	bne 1f
 	and r2,r2,#1
 	cmp r1,r2
 	biceq r0,r0,#0xF0
-	str_ r0,joy0state
+1:	str_ r0,joy0state
 	bx lr
 	.ltorg
 	.popsection

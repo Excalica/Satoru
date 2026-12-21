@@ -41,6 +41,7 @@ La salida perfecta al píxel no es un objetivo. Satoru se basa en Goomba, Goomba
    |---|---|
    | `satoru_v1.20.gba` | todos los flashcarts |
    | `satoru_v1.20_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.20_everdrive_pro_tilt_experimental.gba` | EverDrive GBA Pro con su sensor de inclinación para Kirby Tilt 'n' Tumble y Command Master, **experimental**: no probado en hardware |
    | `satoru_v1.20_ezo.gba` | EZ-Flash Omega |
    | `satoru_v1.20_ezode.gba` | EZ-Flash Omega Definitive Edition (vibración a través del cartucho) |
    | `satoru_v1.20_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
@@ -304,6 +305,7 @@ genera `satoru.gba` y `satoru.elf` (con símbolos de depuración).
 | `make VARIANT=ezo` | `satoru_ezo.gba` | reloj supuesto; los ajustes se guardan con Reiniciar, no al cerrar el menú ni con Salir |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | reloj supuesto; vibración a través del cartucho |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | reloj supuesto |
+| `make VARIANT=everdrive_tilt` | `satoru_everdrive_tilt.gba` | reloj supuesto; sensor de inclinación del EverDrive GBA Pro para los juegos MBC7 (experimental) |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | vibración también por el pin GPIO 3 |
 | `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | la partida se guarda también en la flash ROM |
 | `make VARIANT=superchis` | `satoru_superchis.gba` | *Acceso ROM* se queda siempre en *Normal* (la memoria de la SuperCard es demasiado lenta) |

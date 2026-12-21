@@ -41,6 +41,7 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
    |---|---|
    | `satoru_v1.20.gba` | all flash carts |
    | `satoru_v1.20_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.20_everdrive_pro_tilt_experimental.gba` | EverDrive GBA Pro with its tilt sensor for Kirby Tilt 'n' Tumble and Command Master, **experimental**: not tested on hardware |
    | `satoru_v1.20_ezo.gba` | EZ-Flash Omega |
    | `satoru_v1.20_ezode.gba` | EZ-Flash Omega Definitive Edition (rumble through the cart) |
    | `satoru_v1.20_rumble.gba` | carts with rumble on GPIO pin 3 |
@@ -302,6 +303,7 @@ produces `satoru.gba` and `satoru.elf` (with debug symbols).
 | `make VARIANT=ezo` | `satoru_ezo.gba` | clock assumed; settings are saved by Restart, not when the menu closes or with Exit |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | clock assumed; rumble through the cart |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | clock assumed |
+| `make VARIANT=everdrive_tilt` | `satoru_everdrive_tilt.gba` | clock assumed; the EverDrive GBA Pro's tilt sensor for the MBC7 games (experimental) |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | rumble also on GPIO pin 3 |
 | `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | the save is also kept in the flash ROM |
 | `make VARIANT=superchis` | `satoru_superchis.gba` | *ROM access* always stays *Normal* (SuperCard memory is too slow) |

@@ -28,6 +28,9 @@
  *   dma                 per DMA channel: control, next source and next destination
  *   regs                r0-r15 and cpsr
  *   ssave SLOT / sload SLOT  save / restore the whole machine state in memory slot 0-15 (not the save file)
+ *   tilt X Y            EverDrive GBA Pro tilt sensor on: SRAM stays 32KB below $0E008000, reads from
+ *                       $8000 up are the tilt sensor (GBA tilt cart registers), writes there go to both;
+ *                       X and Y are the sensor's raw 12-bit values from the next latch on
  *   quit
  */
 #include <mgba/core/core.h>
@@ -145,6 +148,13 @@ static void profile(struct mCore* core, struct GBA* gba, int frames, const char*
 	fclose(f);
 	printf("%llu\n", (unsigned long long) (mTimingGlobalTime(&gba->timing) - start));
 }
+
+extern int gbaharnessEverDriveTilt;	/* build/mgba-src/src/gba/memory.c (patched) */
+static int32_t tilt_x = 0x3A0, tilt_y = 0x3A0;
+static int32_t rotReadX(struct mRotationSource* r) { (void) r; return (0x3A0 - tilt_x) * (1 << 22); }
+static int32_t rotReadY(struct mRotationSource* r) { (void) r; return (0x3A0 - tilt_y) * (1 << 22); }
+static int32_t rotReadZ(struct mRotationSource* r) { (void) r; return 0; }
+static struct mRotationSource rotation = { .sample = NULL, .readTiltX = rotReadX, .readTiltY = rotReadY, .readGyroZ = rotReadZ };
 
 int main(int argc, char** argv) {
 	if (argc < 2) {
@@ -400,6 +410,20 @@ int main(int argc, char** argv) {
 				printf("%08x ", gba->cpu->gprs[i]);
 			}
 			printf("%08x\n", gba->cpu->cpsr.packed);
+		} else if (!strcmp(cmd, "tilt")) {
+			unsigned x, y;
+			if (sscanf(line, "%*s %x %x", &x, &y) == 2) {
+				tilt_x = x & 0xFFF;
+				tilt_y = y & 0xFFF;
+				if (!gbaharnessEverDriveTilt) {
+					gbaharnessEverDriveTilt = 1;
+					GBAHardwareInitTilt(&gba->memory.hw);
+					core->setPeripheral(core, mPERIPH_ROTATION, &rotation);
+				}
+				printf("ok\n");
+			} else {
+				printf("error tilt X Y\n");
+			}
 		} else if (!strcmp(cmd, "quit")) {
 			break;
 		} else if (cmd[0]) {

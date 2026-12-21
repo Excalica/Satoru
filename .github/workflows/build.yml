@@ -39,6 +39,7 @@ jobs:
           make VARIANT=ezo
           make VARIANT=ezode
           make VARIANT=everdrive
+          make VARIANT=everdrive_tilt
           make VARIANT=rumble
           make VARIANT=superchis
           make VARIANT=batteryless_carts
@@ -46,6 +47,7 @@ jobs:
           for v in "" _ezo _ezode _everdrive _rumble _superchis _batteryless_carts; do
             cp "satoru${v}.gba" "out/satoru_${NAME}${v}.gba"
           done
+          cp satoru_everdrive_tilt.gba "out/satoru_${NAME}_everdrive_pro_tilt_experimental.gba"
 
       - uses: actions/upload-artifact@v4
         with:

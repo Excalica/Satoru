@@ -192,6 +192,12 @@ void probe_sram_size()
 	u32 val2;
 	u32 newval2;
 	
+	extern int ed_tilt_present(void);
+	if (ed_tilt_present())
+	{
+		save_start = SAVE_START_32K;	//EverDrive GBA Pro tilt sensor from $8000 up (mbc7.c): 32KB
+		return;
+	}
 	val1 = sram[0]+(sram[1]<<8)+(sram[2]<<16)+(sram[3]<<24);
 	val2 = sram2[0]+(sram2[1]<<8)+(sram2[2]<<16)+(sram2[3]<<24);
 	
@@ -311,6 +317,11 @@ static int sram_is_64k(void)	//writable, and not mirrored at $8000. Byte 0 is pu
 	vu8 *sram = MEM_SRAM;
 	u8 b0 = sram[0], b8 = sram[0x8000];
 	int ok;
+	extern int ed_tilt_present(void);
+	if (ed_tilt_present())
+	{
+		return 0;	//$8000 up is the EverDrive GBA Pro's tilt sensor (mbc7.c)
+	}
 	sram[0] = b0 ^ 0xFF;
 	ok = sram[0] == (u8)(b0 ^ 0xFF) && sram[0x8000] == b8;
 	sram[0] = b0;

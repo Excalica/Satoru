@@ -41,6 +41,7 @@ Pixelgenaue Darstellung ist kein Ziel. Satoru baut auf Goomba, Goomba Color, Jag
    |---|---|
    | `satoru_v1.20.gba` | alle Flashmodule |
    | `satoru_v1.20_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.20_everdrive_pro_tilt_experimental.gba` | EverDrive GBA Pro mit Neigungssensor für Kirby Tilt 'n' Tumble und Command Master, **experimentell**: auf Hardware nicht getestet |
    | `satoru_v1.20_ezo.gba` | EZ-Flash Omega |
    | `satoru_v1.20_ezode.gba` | EZ-Flash Omega Definitive Edition (Rumble über das Modul) |
    | `satoru_v1.20_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
@@ -303,6 +304,7 @@ erzeugt `satoru.gba` und `satoru.elf` (mit Debug-Symbolen).
 | `make VARIANT=ezo` | `satoru_ezo.gba` | Uhr angenommen; Einstellungen speichert Neustart, nicht das Schließen des Menüs oder Beenden |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | Uhr angenommen; Rumble über das Modul |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | Uhr angenommen |
+| `make VARIANT=everdrive_tilt` | `satoru_everdrive_tilt.gba` | Uhr angenommen; Neigungssensor des EverDrive GBA Pro für die MBC7-Spiele (experimentell) |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | Rumble zusätzlich über GPIO-Pin 3 |
 | `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | der Spielstand liegt zusätzlich im Flash-ROM |
 | `make VARIANT=superchis` | `satoru_superchis.gba` | *ROM-Zugriff* bleibt immer *Normal* (SuperCard-Speicher ist zu langsam) |
