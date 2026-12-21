@@ -345,7 +345,32 @@ vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank ST
 	strb_ r0,gb_if
 	mov r0,#0
 	strb_ r0,hblank_inline	@no stale line number into the next frame
-	ldr pc,=vbl_irq_ret
+	@The VBlank interrupt is taken 24 cycles into line 144 (VBL_Hook; from Goomba): a loop polling LY
+	@for 144 with the interrupt on reads it first (LEGO Racers, lcd.s ff44_want_ge; Kandume Monsters
+	@(J), whose handler takes over 10 lines: after it LY is small again). But a RETI that ran past the
+	@end of line 143 has looked for interrupts just before this raised VBlank: on hardware the
+	@interrupt comes right behind that RETI. With 24 cycles to go Gex - Enter the Gecko as a GB ran
+	@nop / ld a,(flag) of its wait first, took the interrupt before the and a, went back to HALT with
+	@the flag set and, having just switched the LCD off, never woke. 4 cycles then (VBL_Hook4)
+	ldrb_ r1,reti_late		@(gbz80.s _D9)
+	strb_ r0,reti_late
+	and r2,gb_pc,#0xFF
+	cmp r1,r2
+	ldrne pc,=vbl_irq_ret
+	add cycles,cycles,#4*CYCLE
+	mov r1,#144
+	strb_ r1,scanline
+	adr addy,VBL_Hook4
+	str_ addy,nexttimeout
+	ldr pc,=_GO
+VBL_Hook4:
+	ldr_ r0,cyclesperscanline
+	sub r0,r0,#4*CYCLE
+	add cycles,cycles,r0
+	ldr addy,=line145_to_end
+	str_ addy,nexttimeout
+	ldr_ pc,scanlinehook
+	.ltorg
 
 lyc_changed:	@from checkScanlineIRQ: the LY=LYC bit changed (twice a frame at most)
 	ldr r1,=lcdstat

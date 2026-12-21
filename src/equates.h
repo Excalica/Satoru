@@ -527,7 +527,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ cartflags,1
  _m_ sramsize,1
  _m_ map_pending,1	@dirty_map_pending may hold rows (lcd.s dirty_map_latch)
- _m_ ,1
+ _m_ reti_late,1	@low byte of gb_pc after a RETI that ran past a line's end, else 0 (gbz80.s _D9, timeout.s line144)
 			@io.s (wram_globals3)
  _m_ joy0state,1
  _m_ joy1state,1
