@@ -889,9 +889,21 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	@(RamEnable starts the count), not at every disable: games that switch cart RAM on and
 	@off for every few bytes (Polished Crystal's new game) would otherwise pack it thousands
 	@of times
+	@A count that runs starts again in a frame with a cart RAM write: the save comes 30 frames
+	@after the last one (Robopon, HuC-3, writes in nearly every frame). sram_W4 sets
+	@sram_dirty_flag to 1 at each write and this makes it 2: the count is not restarted by the
+	@write itself, which cost every game that works in 32KB of cart RAM 4 instructions in ROM a
+	@write (Zen-Nihon Shounen Soccer Taikai: 4.4k cycles a frame, 92.6 -> 90.3 % of full speed)
 	ldrb_ r0,autosave_wait
+	cmp r0,#0
+	ldmeqfd sp!,{pc}
+	ldr r1,=sram_dirty_flag
+	ldrb r2,[r1]
+	cmp r2,#1
+	moveq r2,#2
+	streqb r2,[r1]
+	moveq r0,#30
 	subs r0,r0,#1
-	ldmmifd sp!,{pc}		@was 0
 	strb_ r0,autosave_wait
 	ldmnefd sp!,{pc}
 	ldrb_ r0,mapperdata+2		@cart RAM still disabled?
