@@ -3489,6 +3489,102 @@ ob_split_conv:	@ob_show, the sprite size having been switched at line r0 (OL_SSP
 	cmp addy,r8
 	bne 1b
 	ldmfd sp!,{r4,r8,r11,pc}
+ds_range_conv:	@display_sprites: the sprites whose Y byte is from r0's low byte up to below its second
+	@byte (lines + 16) have one size, the others the other (r6, r7: the frame's). in: as dm_conv
+	stmfd sp!,{r4,r8,r11,lr}
+	mov r4,r0
+	mov r8,r9
+	mov r11,r6
+	and r3,r4,#0xFF			@r6 is the size line 75 started with (lcdctrl0midframe, line1_to_71):
+	rsb r1,r3,r4,lsr#8		@with that line among them, they have it and the others have not
+	rsb r3,r3,#75+16
+	cmp r3,r1
+	eorlo r11,r11,#0x8000
+1:	mov r0,addy			@the sprites from here on that are on one side, in one go
+	mov r1,r8
+	mov r3,r4
+	adr r9,ds_run+1
+	mov lr,pc
+	bx r9
+	mov r9,r0
+	mov r6,r11
+	cmp r1,#0
+	eorne r6,r6,#0x8000
+	cmp r6,#0
+	orr r7,r7,#1			@(the other bits as obj_front left them)
+	bicne r7,r7,#1
+	bl_long dm_conv
+	cmp addy,r8
+	bne 1b
+	ldmfd sp!,{r4,r8,r11,pc}
+	.thumb
+	.thumb_func
+ds_run:	@Thumb (ROM: half an ARM instruction's time). in: r0 = GB OAM entry, r1 = end of the entries, r3 = the
+	@two Y bytes as ds_range_conv takes them. out: r0 = the first entry on that entry's other side (or r1),
+	@r1 = not 0: these are between the two. r3=?
+	push {r4-r6}
+	lsl r4,r3,#24
+	lsr r4,r4,#24
+	lsr r3,r3,#8
+	sub r3,r3,r4
+	mov r5,r1
+	ldrb r6,[r0]
+	sub r6,r6,r4
+	cmp r6,r3
+	bhs 2f
+	mov r1,#1			@between: on to the first that is not (four at a time: a branch taken
+0:	ldrb r6,[r0,#4]
+	sub r6,r6,r4
+	cmp r6,r3
+	bhs 6f
+	ldrb r6,[r0,#8]
+	sub r6,r6,r4
+	cmp r6,r3
+	bhs 5f
+	ldrb r6,[r0,#12]
+	sub r6,r6,r4
+	cmp r6,r3
+	bhs 4f
+	ldrb r6,[r0,#16]
+	sub r6,r6,r4
+	cmp r6,r3
+	bhs 3f
+	add r0,#16
+	cmp r0,r5
+	blo 0b
+	b 7f
+2:	mov r1,#0			@costs as much as three instructions; it may look at up to three
+0:	ldrb r6,[r0,#4]
+	sub r6,r6,r4
+	cmp r6,r3
+	blo 6f
+	ldrb r6,[r0,#8]
+	sub r6,r6,r4
+	cmp r6,r3
+	blo 5f
+	ldrb r6,[r0,#12]
+	sub r6,r6,r4
+	cmp r6,r3
+	blo 4f
+	ldrb r6,[r0,#16]
+	sub r6,r6,r4
+	cmp r6,r3
+	blo 3f
+	add r0,#16
+	cmp r0,r5
+	blo 0b
+	b 7f
+3:	add r0,#4			@entries behind the end, which count for nothing)
+4:	add r0,#4
+5:	add r0,#4
+6:	add r0,#4
+7:	cmp r0,r5
+	bls 8f
+	mov r0,r5
+8:	pop {r4-r6}
+	bx lr
+	.arm
+	.align 2
 	.ltorg
 	.popsection
 
@@ -3529,11 +3625,32 @@ OAMfinish:@		transfer OAM from GB to GBA
 	ldr r3,=OPL_MAGIC
 	cmp r0,r3
 	movne r1,#0
+	ldreq r0,=objl_state		@the sprite size was switched during the lines (not while save code
+	ldreqb r0,[r0,#OL_SSPLIT]	@has its data in the state: no magic)
+	orreq r1,r1,r0,lsl#8
 	cmp r1,#0
 	ldreq pc,=dm_conv
 	str lr,[sp,#-4]!
-	bl_long dm_conv
+	str r1,[sp,#-4]!
+	movs r0,r1,lsr#8		@the first line after the last switch,
+	beq 2f
+	ldr r3,=opl_state
+	ldrb r3,[r3,#OPL_SSZ1]		@and after the first
+	cmp r3,#0xFF			@more than twice: the frame's size for all, as before
+	cmpne r3,#0
+	beq 2f
+	cmp r3,r0			@once: the sprites that start above that line have another size than
+	moveq r3,#0			@those below (Star Ocean - Blue Sphere's title: 8x16 from the VBlank,
+	addne r3,r3,#16			@8x8 from line 64: the planet showed its upper halves). Twice: those that
+	add r0,r0,#16			@start between the two than the others (dmg-acid2's mouth)
+	orr r0,r3,r0,lsl#8
+	bl_long ds_range_conv
+	b 1f
+2:	bl_long dm_conv
+1:	ldr r1,[sp],#4
 	ldr lr,[sp],#4
+	tst r1,#0xFF
+	bxeq lr
 	ldr pc,=opl_sprites		@OBJ palettes with two sets (FF6B_W)
 	.ltorg
 	.popsection
@@ -4418,13 +4535,38 @@ FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
 	bne 3f			@the name was 16 lines high, each letter with the next tile under it.
 	tst r0,#0x80		@OL_SPLIT = the first line with the new size; ob_show gives the sprites
 	beq 3f			@of a sprite DMA's band that start above it the other size (ob_split_conv)
-	stmfd sp!,{r1,r2}
+	stmfd sp!,{r0-r3}
 	ldrb_ r1,scanline
 	cmp r1,#143
-	addlo r1,r1,#1
-	ldrlo r2,=objl_state
-	strlob r1,[r2,#OL_SPLIT]
-	ldmfd sp!,{r1,r2}
+	bhs 6f
+	ldr_ r2,scanline_oam_position	@in the line's HBlank (or its interrupt's part of a split line: 0): from
+	cmp r2,#0			@the next line on. Before that this line has the new size too (Rainbow
+	beq 8f				@Islands' title: 8x16 at the start of line 58, where two sprites begin)
+	cmp cycles,r2
+	bpl 9f
+8:	add r1,r1,#1
+9:	ldr r2,=objl_state
+	ldrb r3,[r2,#OL_SPLIT]
+	strb r1,[r2,#OL_SPLIT]
+	ldr r2,=opl_state		@OPL_SZ1 for display_sprites: the first line after the frame's first
+	ldr r0,[r2,#-4]			@switch; $FF when it was switched more than twice, or twice in a line
+	ldr r2,=OPL_MAGIC		@(not while save code has its data in the state)
+	cmp r0,r2
+	bne 6f
+	ldr r2,=opl_state
+	ldrb r0,[r2,#OPL_SZ1]
+	cmp r3,#0
+	moveq r0,r1			@the frame's first
+	beq 7f
+	cmp r0,#0xFF
+	beq 6f
+	cmp r3,r0			@the last one was the first: this is the second
+	movne r0,#0xFF
+	bne 7f
+	cmp r1,r0
+	moveq r0,#0xFF
+7:	strb r0,[r2,#OPL_SZ1]
+6:	ldmfd sp!,{r0-r3}
 3:	tst r2,#0xD8
 	ldreq pc,=FF40_W_onoff_done
 	tst r2,#0x58		@BG/window map or tile data switched in VBlank: a hi-colour game may show
@@ -7189,6 +7331,9 @@ ob_frame:	@line 144, as the OAM buffers swap: the frame's sprite bands go to the
 	ldrb r0,[r12,#OL_SPLIT]
 	strb r0,[r12,#OL_SSPLIT]
 	strb r1,[r12,#OL_SPLIT]
+	cmp r0,#0
+	bne ob_frame_sz			@(and its first switch: OPL_SZ1)
+ob_frame_szr:
 	ldrb r0,[r2,#OB_FIRST]
 	ldrb r1,[r2,#OB_SFIRST]
 	orrs r1,r1,r0
@@ -7209,6 +7354,17 @@ ob_frame:	@line 144, as the OAM buffers swap: the frame's sprite bands go to the
 	strpl r12,[r2],#4
 	bpl 0b
 	bx lr
+
+ob_frame_sz:	@ob_frame, the sprite size having been switched in the frame: the line of its first switch for
+	@the frame on screen. r0,r1,r12=?; r1 = 0 on return
+	ldr r0,=opl_state
+	ldr r12,[r0,#-4]
+	ldr r1,=OPL_MAGIC
+	cmp r12,r1
+	ldreqb r1,[r0,#OPL_SZ1]
+	streqb r1,[r0,#OPL_SSZ1]
+	mov r1,#0
+	b ob_frame_szr
 
 ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen as GBA OAM
 	@40 on, and the 40 hidden where only the bands' lines show them
@@ -7490,6 +7646,9 @@ objl_off:
  OPL_QUIET	= OPL_OFF + 1		@rounds in a row whose entries all had the current colours: from
 				@the 4th on 64 frames off (Croc 2 and Mega Man Xtreme write OCPS in
 				@the lines and change nothing: 3 to 5 % for nothing)
+ OPL_SZ1	= OPL_OFF + 2		@LCDC bit 2 (sprite size) switched during the frame's lines: the first line
+				@after the first switch, $FF = more than twice (FF40_W_rare; the last: OL_SPLIT)
+ OPL_SSZ1	= OPL_OFF + 3		@that of the frame on screen (ob_frame_sz; display_sprites)
  OPL_PREV	= OPL_OFF + 4		@the OBJ palettes at the end of the round before (64 bytes)
  OPL_SIZE	= OPL_PREV + 64
  opl_state = OPL_STATE + 4	@its own EWRAM block (equates.h), cleared by bgp_reset. Its first
