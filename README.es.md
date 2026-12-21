@@ -18,7 +18,7 @@
 </p>
 
 > [!CAUTION]
-> **EverDrive GBA Pro:** por ahora no actives Tilt para Satoru en el EverDrive. Dañaría las partidas guardadas. Habrá un build aparte para el EverDrive GBA Pro.
+> **EverDrive GBA Pro:** activa Tilt para Satoru en el EverDrive solo con el build experimental `satoru_v1.20_everdrive_pro_tilt_experimental.gba`. Con cualquier otro build dañaría las partidas guardadas.
 
 > [!CAUTION]
 > **Si actualizas desde v1.1 o anterior: haz antes una copia de tu partida del GBA (.sav).** Desde v1.11, Satoru guarda la partida de cada juego con una clave nueva, para que los juegos con los mismos primeros 16 KB (Pokémon Oro/Plata, Rojo/Azul, Medarot Kabuto/Kuwagata …) tengan partidas propias. Una partida existente se adopta la primera vez que arranca su juego. Si dos de esos juegos compartían una partida en v1.1 (multi-ROM o Pogoshell), pasa al juego cuyo título está guardado en ella; el otro empieza sin partida. Después del primer arranque con v1.11 o posterior, v1.1 o anterior ya no encuentra estas partidas, así que no vuelvas atrás. Para pasar partidas de un lado a otro, usa Satoru-Multi-Patcher 1.4 o posterior (1.3 no encuentra las partidas de v1.11 o posterior).
@@ -278,12 +278,8 @@ temporización exacta al ciclo dentro de una línea, que Satoru omite en favor d
 
 - **Game Boy Camera**: las ROMs de la cámara arrancan, pero hacer y guardar fotos no funciona (128 KB de RAM de
   cartucho, y la GBA no tiene cámara).
-- **Colores de los sprites** en Le Mans 24 Hours y Chiki Chiki Machine Mou Race distintos de una Game Boy Color
-  (el coche es rojo en vez de naranja): ambos cambian las paletas de sprites línea a línea, Satoru las toma una vez
-  por imagen. Cambiarlo costaría un 2–10 % de velocidad en otros juegos.
 - **Sachen 4 in 1 / 8 in 1** en pantalla completa: los dígitos del reloj en la barra de estado pueden aparecer con 1–2 fotogramas de retraso.
-- **Fallos abiertos** de la prueba de la colección: Uchuu Senkan Yamato (tiles revueltos en la escena de la cabina),
-  Xin Feng Shen Bang (se detiene en «TEST SRAM ERROR»), Mary-Kate & Ashley Pocket Planner (una línea de ruido en una
+- **Fallos abiertos** de la prueba de la colección: Uchuu Senkan Yamato (tiles revueltos en la escena de la cabina), Mary-Kate & Ashley Pocket Planner (una línea de ruido en una
   foto hi-colour en pantalla completa).
 - **Ajustes**: un juego que parece roto o lento a menudo solo tiene un ajuste distinto del valor por defecto. Revisa
   *Completa, fps* (Auto), *VSync* (SI), *Doble velocidad* (Completa), *Hack lineas

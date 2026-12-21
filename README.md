@@ -18,7 +18,7 @@
 </p>
 
 > [!CAUTION]
-> **EverDrive GBA Pro:** do not switch on Tilt for Satoru in the EverDrive for now. It would damage saves. A separate EverDrive GBA Pro build will follow.
+> **EverDrive GBA Pro:** switch on Tilt for Satoru in the EverDrive only with the experimental build `satoru_v1.20_everdrive_pro_tilt_experimental.gba`. With every other build it would damage saves.
 
 > [!CAUTION]
 > **Updating from v1.1 or older: back up your GBA save (.sav) first.** Since v1.11, Satoru stores every game's save under a new key, so that games with the same first 16 KB (Pokémon Gold/Silver, Red/Blue, Medarot Kabuto/Kuwagata …) keep their own saves. An existing save is taken over the first time its game starts. If two such games shared one save in v1.1 (multi-ROM or Pogoshell), it goes to the game whose title is stored in it; the other game starts without a save. Once v1.11 or newer has run, v1.1 or older no longer finds these saves, so don't go back. To move saves in or out, use Satoru-Multi-Patcher 1.4 or newer (1.3 doesn't find saves of v1.11 or newer).
@@ -276,12 +276,8 @@ within a line, which Satoru leaves out in favour of speed.
 
 - **Game Boy Camera**: the camera ROMs start, but taking and keeping photos does not work (128 KB of cart
   RAM, and the GBA has no camera).
-- **Sprite colours** in Le Mans 24 Hours and Chiki Chiki Machine Mou Race differ from a Game Boy Color
-  (the car is red instead of orange): both change sprite palettes line by line, Satoru takes them once per
-  frame. Changing this would cost 2–10 % speed in other games.
 - **Sachen 4 in 1 / 8 in 1** in full screen: the clock digits in the status bar can show 1–2 frames late.
-- **Open faults** seen in the collection test: Uchuu Senkan Yamato (scrambled tiles in the cockpit scene),
-  Xin Feng Shen Bang (stops at "TEST SRAM ERROR"), Mary-Kate & Ashley Pocket Planner (a noise line in a
+- **Open faults** seen in the collection test: Uchuu Senkan Yamato (scrambled tiles in the cockpit scene), Mary-Kate & Ashley Pocket Planner (a noise line in a
   hi-colour photo in full screen).
 - **Settings**: a game that looks broken or slow often only has a setting away from its default. Check
   *Full screen fps* (Auto), *VSync* (ON), *Double Speed* (Full), *LCD scanline

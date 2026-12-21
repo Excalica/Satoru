@@ -18,7 +18,7 @@
 </p>
 
 > [!CAUTION]
-> **EverDrive GBA Pro:** Tilt für Satoru im EverDrive vorerst nicht einschalten. Das würde Spielstände beschädigen. Ein eigener Build für das EverDrive GBA Pro folgt.
+> **EverDrive GBA Pro:** Tilt für Satoru im EverDrive nur mit dem experimentellen Build `satoru_v1.20_everdrive_pro_tilt_experimental.gba` einschalten. Mit jedem anderen Build würde das Spielstände beschädigen.
 
 > [!CAUTION]
 > **Update von v1.1 oder älter: vorher die GBA-Speicherdatei (.sav) sichern.** Seit v1.11 legt Satoru jeden Spielstand unter einer neuen Kennung ab, damit Spiele mit gleichen ersten 16 KB (Pokémon Gold/Silber, Rot/Blau, Medarot Kabuto/Kuwagata …) eigene Spielstände haben. Ein vorhandener Spielstand wird beim ersten Start seines Spiels übernommen. Haben sich zwei solche Spiele in v1.1 einen Spielstand geteilt (Multi-ROM oder Pogoshell), geht er an das Spiel, dessen Titel darin steht; das andere Spiel startet ohne Spielstand. Nach dem ersten Start mit v1.11 oder neuer findet v1.1 oder älter diese Spielstände nicht mehr, also nicht zurückwechseln. Zum Ein- und Auslesen von Spielständen Satoru-Multi-Patcher 1.4 oder neuer verwenden (1.3 findet Spielstände ab v1.11 nicht).
@@ -277,12 +277,9 @@ Timing innerhalb einer Zeile, das Satoru zugunsten der Geschwindigkeit weglässt
 
 - **Game Boy Camera**: Die Kamera-ROMs starten, Fotos aufnehmen und behalten geht aber nicht (128 KB Cart-RAM,
   und der GBA hat keine Kamera).
-- **Sprite-Farben** in Le Mans 24 Hours und Chiki Chiki Machine Mou Race weichen vom Game Boy Color ab
-  (das Auto ist rot statt orange): Beide wechseln die Sprite-Paletten Zeile für Zeile, Satoru übernimmt sie einmal
-  pro Bild. Das zu ändern würde andere Spiele 2–10 % Tempo kosten.
 - **Sachen 4 in 1 / 8 in 1** im Vollbild: Die Uhrziffern in der Statusleiste können 1–2 Bilder zu spät erscheinen.
-- **Offene Fehler** aus dem Sammlungstest: Uchuu Senkan Yamato (zerwürfelte Kacheln in der Cockpit-Szene), Xin Feng
-  Shen Bang (bleibt bei „TEST SRAM ERROR“ stehen), Mary-Kate & Ashley Pocket Planner (eine Störzeile in einem
+- **Offene Fehler** aus dem Sammlungstest: Uchuu Senkan Yamato (zerwürfelte Kacheln in der Cockpit-Szene),
+  Mary-Kate & Ashley Pocket Planner (eine Störzeile in einem
   Hi-Colour-Foto im Vollbild).
 - **Einstellungen**: Ein Spiel, das kaputt oder langsam aussieht, hat oft nur eine Einstellung abseits des Standards.
   Prüfen: *Vollbild, Bilder/s* (Auto), *VSync* (AN), *Doppeltempo* (Voll),

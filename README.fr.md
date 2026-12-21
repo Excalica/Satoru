@@ -18,7 +18,7 @@
 </p>
 
 > [!CAUTION]
-> **EverDrive GBA Pro :** pour l'instant, n'activez pas Tilt pour Satoru dans l'EverDrive. Cela endommagerait les sauvegardes. Un build séparé pour l'EverDrive GBA Pro suivra.
+> **EverDrive GBA Pro :** n'activez Tilt pour Satoru dans l'EverDrive qu'avec le build expérimental `satoru_v1.20_everdrive_pro_tilt_experimental.gba`. Avec tout autre build, cela endommagerait les sauvegardes.
 
 > [!CAUTION]
 > **Mise à jour depuis v1.1 ou antérieure : sauvegardez d'abord votre fichier de sauvegarde GBA (.sav).** Depuis v1.11, Satoru range la sauvegarde de chaque jeu sous une nouvelle clé, pour que les jeux aux 16 premiers Ko identiques (Pokémon Or/Argent, Rouge/Bleu, Medarot Kabuto/Kuwagata …) aient chacun leur sauvegarde. Une sauvegarde existante est reprise au premier lancement de son jeu. Si deux de ces jeux partageaient une sauvegarde en v1.1 (multi-ROM ou Pogoshell), elle va au jeu dont le titre y est enregistré ; l'autre démarre sans sauvegarde. Après le premier lancement de v1.11 ou plus récente, v1.1 ou antérieure ne retrouve plus ces sauvegardes : ne revenez pas en arrière. Pour importer ou exporter des sauvegardes, utilisez Satoru-Multi-Patcher 1.4 ou plus récent (1.3 ne trouve pas les sauvegardes de v1.11 et suivantes).
@@ -279,12 +279,8 @@ synchronisation exacte au cycle près à l'intérieur d'une ligne, que Satoru la
 
 - **Game Boy Camera** : les ROM de la caméra démarrent, mais prendre et garder des photos ne fonctionne pas (128 Ko de RAM
   de cartouche, et la GBA n'a pas de caméra).
-- **Couleurs des sprites** dans Le Mans 24 Hours et Chiki Chiki Machine Mou Race différentes d'une Game Boy Color
-  (la voiture est rouge au lieu d'orange) : ces deux jeux changent les palettes de sprites ligne par ligne, Satoru les prend
-  une fois par image. Changer cela coûterait 2 à 10 % de vitesse dans d'autres jeux.
 - **Sachen 4 in 1 / 8 in 1** en plein écran : les chiffres de l'horloge dans la barre d'état peuvent s'afficher avec 1 à 2 images de retard.
-- **Défauts ouverts** du test de la collection : Uchuu Senkan Yamato (tuiles brouillées dans la scène du cockpit),
-  Xin Feng Shen Bang (s'arrête sur « TEST SRAM ERROR »), Mary-Kate & Ashley Pocket Planner (une ligne parasite dans
+- **Défauts ouverts** du test de la collection : Uchuu Senkan Yamato (tuiles brouillées dans la scène du cockpit), Mary-Kate & Ashley Pocket Planner (une ligne parasite dans
   une photo hi-colour en plein écran).
 - **Réglages** : un jeu qui semble cassé ou lent n'a souvent qu'un réglage différent de sa valeur par défaut. Vérifiez
   *Plein ecran, ips* (Auto), *VSync* (OUI), *Double vitesse* (Pleine), *Hack lignes
