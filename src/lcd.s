@@ -2745,7 +2745,10 @@ render_dirty_bg:	@r4 = 0: the rows in dirty_map_words, 64: dirty_map_pending
 	ldr r8,=0x72007200
 	ldr r9,=0xFDFF
 	
-	stmfd sp!,{lr}
+	stmfd sp!,{r0,lr}		@[sp]: the dirty words' base. On the stack, not in a variable: the
+					@VBlank interrupt's display_bg can come in the middle of a call
+					@from full_leave or a state load and left its own base behind
+					@(dirty_map_pending): the rest of the map stayed as it was
 	.if RESIZABLE
 	ldr addy,=XGB_vram_1800
 	ldr addy,[addy]
@@ -2755,7 +2758,7 @@ render_dirty_bg:	@r4 = 0: the rows in dirty_map_words, 64: dirty_map_pending
 	
 	ldr r1,=dirty_map_words
 	sub r1,r1,r4
-	str r1,dirty_map_base
+	str r1,[sp]
 
 	ldr r11,=VRAM_BASE+TILEMAP1*2048 @0x06005000
 	bl update_whole_map_2
@@ -2766,19 +2769,16 @@ render_dirty_bg:	@r4 = 0: the rows in dirty_map_words, 64: dirty_map_pending
 	ldr addy,=XGB_VRAM+0x1800+0x400
 	.endif
 	
-	ldr r1,dirty_map_base
+	ldr r1,[sp]
 	add r1,r1,#32
-	str r1,dirty_map_base
+	str r1,[sp]
 	
 	ldr r11,=VRAM_BASE+TILEMAP2*2048 @0x06006800
 	bl update_whole_map_2
-	ldmfd sp!,{pc}
-
-dirty_map_base:
-	.word 0
+	ldmfd sp!,{r0,pc}
 
 update_whole_map_2:
-	ldr r1,dirty_map_base
+	ldr r1,[sp]
 0:
 	and r2,r11,#0x700  @tile number (aligned to multiple of 128)
 	ldr r10,[r1,r2,lsr#6]
