@@ -1047,6 +1047,17 @@ sachen_kind:	@in: r3 = ROM header page. out: r0 = 1 scrambled Sachen, 2 Sachen l
 	cmp r0,r12
 	moveq r0,#0
 	bxeq lr
+	ldr r0,[r3,#0x134]		@"THUNDER BLAS(TER)", Thunder Blast Man (Unl): Sachen's logo, but it
+	ldr r12,=0x4E554854		@tests whether bank 0 can be switched (reads $0143/$0142 with base
+	cmp r0,r12			@banks $40 and $20) and starts Rocman X when it can, also as a GB.
+	ldreq r0,[r3,#0x138]		@As in mGBA, which takes it for the MBC1 its header says: no
+	ldreq r12,=0x20524544		@(nobody has seen the cart itself)
+	cmpeq r0,r12
+	ldreq r0,[r3,#0x13C]
+	ldreq r12,=0x53414C42
+	cmpeq r0,r12
+	moveq r0,#0
+	bxeq lr
 	ldrb r0,[r3,#0x104]		@Nintendo logo, scrambled (the boot ROM reads it from +$80)
 	cmp r0,#0xCE
 	ldreqb r0,[r3,#0x144]
