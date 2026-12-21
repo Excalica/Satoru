@@ -4,7 +4,7 @@
 <h1 align="center">Satoru</h1>
 <p align="center">
   <b>Émulateur Game Boy et Game Boy Color pour la Game Boy Advance</b><br>
-  Version 1.13 · tourne sur du vrai matériel depuis n'importe quel linker
+  Version 1.20 · tourne sur du vrai matériel depuis n'importe quel linker
 </p>
 <p align="center">
   <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Téléchargement</b></a> ·
@@ -39,13 +39,13 @@ Un rendu parfait au pixel près n'est pas un objectif. Satoru repose sur Goomba,
 
    | Fichier | Pour |
    |---|---|
-   | `satoru_v1.13.gba` | tous les linkers |
-   | `satoru_v1.13_everdrive.gba` | EverDrive GBA |
-   | `satoru_v1.13_ezo.gba` | EZ-Flash Omega |
-   | `satoru_v1.13_ezode.gba` | EZ-Flash Omega Definitive Edition (vibration via la cartouche) |
-   | `satoru_v1.13_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
-   | `satoru_v1.13_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile |
-   | `satoru_v1.13_superchis.gba` | SuperChis / SuperCard (SuperFW), build de test |
+   | `satoru_v1.20.gba` | tous les linkers |
+   | `satoru_v1.20_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.20_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v1.20_ezode.gba` | EZ-Flash Omega Definitive Edition (vibration via la cartouche) |
+   | `satoru_v1.20_rumble.gba` | cartouches avec vibration sur la broche GPIO 3 |
+   | `satoru_v1.20_batteryless_carts.gba` | cartouches repro avec SRAM mais sans pile |
+   | `satoru_v1.20_superchis.gba` | SuperChis / SuperCard (SuperFW), build de test |
 
 2. **Ajoutez votre jeu.** Satoru-Multi-Patcher (Windows, Linux, macOS ; dans les téléchargements de la version) crée la
    ROM jouable, aussi avec plusieurs jeux et un menu de sélection avec les noms de votre choix. Ou ajoutez le jeu vous-même :

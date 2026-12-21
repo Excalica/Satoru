@@ -8,6 +8,42 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v1.20 (2026-12-21)
+
+A GB mode page that lets games run as a plain Game Boy (often clearly faster), new key combinations, menus in the colours of the chosen design, game clocks that take the GBA's time, and picture fixes found by comparing the whole collection with mGBA.
+
+> [!CAUTION]
+> **The keys have changed.** The menu opens with **L+R** (L+Select can be chosen in the *Keys* menu), the screen mode changes with **R+Right / R+Left** (was L+Left), and quick save / quick load (R+Select / R+Start) are **off** until switched on in the *Save* / *Load* menu. The speed key L+Start is gone: use *VSync* in the *Options* menu.
+>
+> **Updating from v1.1 or older:** back up your GBA save (.sav) first and read the notes of v1.11 below (new save key, Satoru-Multi-Patcher 1.4 or newer for saves).
+
+**New**
+- **GB mode** (a tile of its own on the menu's second page): *Mode: Gameboy Classic / Gameboy Color / Super Game Boy* and *Sign in as GBA: Yes / No*; a line below shows what a game gets ("GBC > SGB > GB"). As *Gameboy Classic* every game runs as a plain Game Boy: games that also run on the original Game Boy use their monochrome code and are often clearly faster. In a measurement of 655 such games 584 ran, half of them at least 3.7 % faster in the normal picture and 2.4 % in full screen, a quarter at least 15 % and 12 %. Color-only games show their notice or nothing; the mode applies from the game's next start.
+- **Keys**: the menu with L+R or L+Select; the next and the previous screen mode with R+Right and R+Left; quick save and quick load as switches in the *Save* and *Load* menus. In the tilt games (Kirby Tilt 'n' Tumble, Command Master) and with autofire "with R" there are no screen mode keys.
+- **Menus**: every page shows its lines like the game list, in the colours of the chosen design, with the S logo at the top right. The Satoru border is under *Display* and takes the design's colours. Swapping A and B is in *Keys* only. A hidden white design, "Easteregg", appears in the design list once the hidden picture has been shown.
+- **Clock menu**: *Take the GBA clock* gives Pokémon Gold, Silver and Crystal (and hacks of them) and Mary-Kate & Ashley Pocket Planner the GBA's time; games with MBC3 and HuC-3 keep their day counter. It is locked for Harvest Moon GB, Tamagotchi 3 and E.T. - Digital Companion, which cannot cope with it.
+- **Pokémon Crystal (Japan)**, the one MBC30 cart: the clock is kept in the save, and with 32 KB of save memory or in a compilation it runs with its save, boxes and player. Satoru-Multi-Patcher 1.51 takes over its saves.
+- **Games that start now**: Xin Feng Shen Bang (unlicensed; "TEST SRAM ERROR"), Stone Age (unlicensed) with the ROM as it is, and Pocket Music and Chee-Chai Alien, which refuse to run on a GBA and are no longer told they do. Thunder Blast Man (unlicensed) starts Thunder Blast Man as a Game Boy (it started Rocman X, the colour game on the same cart); this follows mGBA, the cart itself was not at hand.
+- Credits have a third page.
+
+**Fixed**
+- **Sprites that change their colours during the picture** (GBC): Halloween Racer, Le Mans 24 Hours, Test Drive Le Mans, Suzuki Alstare Extreme Racing, Wacky Races and Chiki Chiki Machine Mou Race show them right, in the normal picture and in full screen.
+- **Sprite size switched during the picture**: Star Ocean - Blue Sphere showed only the upper half of each sprite of the planet on its title screen. Each sprite now gets the size of the line it starts on; Pocket Family, Heroes of Might and Magic I and II and X-Men - Mutant Academy are right as well, and so is the mouth of the dmg-acid2 and cgb-acid2 test pictures. Of the 443 games of the collection that switch the size, none is worse, 10 are better.
+- The Smurfs 2: the sprites no longer tear. Rainbow Islands: the title screen is right. Sei Hai Densetsu: the line of text on the title screen shows. Tales of Phantasia - Narikiri Dungeon (Japan) no longer stops on its intro picture.
+- Pokémon Prism: no distorted single frame when a character is spoken to.
+- Full screen: NBA Jam 2001 shows the players in every frame; Frommer's Travel Guide has no dashed line and no shifted line of text.
+- As *Gameboy Classic*: Gex - Enter the Gecko and Sylvania Family - Otogi no Kuni no Pendant run (they stayed white and black); Babe and Friends and twelve more games no longer have a light blue background instead of white.
+- Save states: two errors while a large state was saved or loaded (Test Drive Le Mans' quick load).
+- Robopon and Pocket Family GB2 (HuC-3) are saved with 32 KB of GBA save memory too.
+- Qix Adventure (Japan) runs at full speed in its levels (was about 78 %).
+- On a DS, *EWRAM: Fast* can no longer be switched on (it crashes there).
+- The EverDrive GBA build of a development version stayed black on the cart; v1.20 starts (tested on hardware).
+
+**Notes**
+- Speed: the sprite colours per line cost Wacky Races and the Le Mans games about 4 to 6.5 % of GBA time; the sprite sizes cost about 1.5 % on Star Ocean's title screen and next to nothing elsewhere. The other changes stay within the measuring accuracy in the 26 games measured with every change. Full screen: a frame that is behind real time and starts far down now waits for the next frame, which removes torn frames (Pokémon Prism, fewer in F-1 World Grand Prix and Rockman X2) and costs speed in a few games that are behind real time (Toki Tori about 4 points, Moorhuhn 2 about 2, Logical about 1).
+- As *Gameboy Classic* some games for both systems do not get past their start (49 of 655 in the measurement), among them Klax, Logical, NHL Blades of Steel, Hugo 2.5, Top Gear Pocket, Top Gear Rally, V-Rally and Spy vs. Spy: use *Gameboy Color* for them. Pitfall GB (Japan) stays white as on a real Game Boy.
+- Satoru-Multi-Patcher 1.51: saves of Pokémon Crystal (Japan); a game's name can no longer contain an equals sign.
+
 ### Satoru v1.13 (2026-12-17)
 
 A fix release: the hero of Lucky Luke and of Bugs Bunny & Lola Bunny no longer tears apart for a frame while running and jumping.
@@ -703,6 +739,42 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 ## Deutsch
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+
+### Satoru v1.20 (21.12.2026)
+
+Eine Seite GB-Modus, mit der Spiele als einfacher Game Boy laufen (oft deutlich schneller), neue Tastenkombinationen, Menüs in den Farben des gewählten Designs, Spieluhren, die die Zeit des GBA übernehmen, und Bildkorrekturen aus dem Vergleich der ganzen Sammlung mit mGBA.
+
+> [!CAUTION]
+> **Die Tasten haben sich geändert.** Das Menü öffnet mit **L+R** (L+Select lässt sich im Menü *Tasten* wählen), der Bildmodus wechselt mit **R+Rechts / R+Links** (bisher L+Links), und Schnellspeichern / Schnellladen (R+Select / R+Start) sind **aus**, bis sie im Menü *Sichern* / *Laden* eingeschaltet werden. Die Tempo-Taste L+Start gibt es nicht mehr: dafür *VSync* im Menü *Option*.
+>
+> **Update von v1.1 oder älter:** vorher die GBA-Speicherdatei (.sav) sichern und die Notizen zu v1.11 unten lesen (neue Spielstand-Kennung, Satoru-Multi-Patcher 1.4 oder neuer für Spielstände).
+
+**Neu**
+- **GB-Modus** (eigene Kachel auf der zweiten Menüseite): *Modus: Gameboy Classic / Gameboy Color / Super Game Boy* und *Als GBA anmelden: Ja / Nein*; eine Zeile darunter zeigt, was ein Spiel bekommt ("GBC > SGB > GB"). Als *Gameboy Classic* läuft jedes Spiel als einfacher Game Boy: Spiele, die auch auf dem alten Game Boy laufen, führen ihr Schwarzweiss-Programm aus und sind oft deutlich schneller. In einer Messung mit 655 solchen Spielen liefen 584, die Hälfte davon mindestens 3,7 % schneller im normalen Bild und 2,4 % im Vollbild, ein Viertel mindestens 15 % und 12 %. Reine Color-Spiele zeigen ihren Hinweis oder nichts; der Modus gilt ab dem nächsten Start des Spiels.
+- **Tasten**: das Menü mit L+R oder L+Select; der nächste und der vorherige Bildmodus mit R+Rechts und R+Links; Schnellspeichern und Schnellladen als Schalter in den Menüs *Sichern* und *Laden*. In den Neigungsspielen (Kirby Tilt 'n' Tumble, Command Master) und bei Autofire "mit R" gibt es keine Bildmodus-Tasten.
+- **Menüs**: Jede Seite zeigt ihre Zeilen wie die Spieleliste, in den Farben des gewählten Designs, mit dem S-Logo oben rechts. Der Satoru-Rahmen steht unter *Anzeige* und nimmt die Farben des Designs an. Das Tauschen von A und B steht nur noch unter *Tasten*. Ein verstecktes weisses Design, "Easteregg", erscheint in der Design-Liste, sobald das versteckte Bild einmal gezeigt wurde.
+- **Uhrenmenü**: *GBA-Uhr übernehmen* gibt Pokémon Gold, Silber und Kristall (und Hacks davon) sowie Mary-Kate & Ashley Pocket Planner die Zeit des GBA; Spiele mit MBC3 und HuC-3 behalten ihren Tageszähler. Gesperrt ist es für Harvest Moon GB, Tamagotchi 3 und E.T. - Digital Companion, die damit nicht umgehen können.
+- **Pokémon Kristall (Japan)**, das einzige MBC30-Modul: Die Uhr bleibt im Spielstand erhalten, und mit 32 KB Speicher oder in einer Sammlung läuft es mit Spielstand, Boxen und Spielfigur. Satoru-Multi-Patcher 1.51 übernimmt seine Spielstände.
+- **Spiele, die jetzt starten**: Xin Feng Shen Bang (unlizenziert; "TEST SRAM ERROR"), Stone Age (unlizenziert) mit der ROM, wie sie ist, sowie Pocket Music und Chee-Chai Alien, die sich auf einem GBA sperren und nicht mehr erfahren, dass sie auf einem laufen. Thunder Blast Man (unlizenziert) startet als Game Boy Thunder Blast Man (bisher Rocman X, das Farbspiel auf demselben Modul); das folgt mGBA, das Modul selbst lag nicht vor.
+- Die Credits haben eine dritte Seite.
+
+**Behoben**
+- **Sprites, die ihre Farben im Bild wechseln** (GBC): Halloween Racer, Le Mans 24 Hours, Test Drive Le Mans, Suzuki Alstare Extreme Racing, Wacky Races und Chiki Chiki Machine Mou Race zeigen sie richtig, im normalen Bild und im Vollbild.
+- **Sprite-Grösse im Bild umgeschaltet**: Star Ocean - Blue Sphere zeigte auf dem Titelbild von jedem Sprite des Planeten nur die obere Hälfte. Jedes Sprite bekommt jetzt die Grösse der Zeile, in der es beginnt; auch Pocket Family, Heroes of Might and Magic I und II und X-Men - Mutant Academy stimmen, ebenso der Mund der Testbilder dmg-acid2 und cgb-acid2. Von den 443 Spielen der Sammlung, die die Grösse umschalten, ist keines schlechter, 10 sind besser.
+- The Smurfs 2: Die Sprites reissen nicht mehr. Rainbow Islands: Das Titelbild stimmt. Sei Hai Densetsu: Die Schriftzeile auf dem Titelbild erscheint. Tales of Phantasia - Narikiri Dungeon (Japan) bleibt nicht mehr auf dem Introbild stehen.
+- Pokémon Prism: kein verzerrtes Einzelbild mehr beim Ansprechen einer Figur.
+- Vollbild: NBA Jam 2001 zeigt die Spieler in jedem Bild; Frommer's Travel Guide hat keine gestrichelte Linie und keine verschobene Textzeile mehr.
+- Als *Gameboy Classic*: Gex - Enter the Gecko und Sylvania Family - Otogi no Kuni no Pendant laufen (sie blieben weiss bzw. schwarz); Babe and Friends und zwölf weitere Spiele haben keinen hellblauen statt weissen Hintergrund mehr.
+- Spielzustände: zwei Fehler beim Sichern und Laden grosser Zustände (Schnellladen in Test Drive Le Mans).
+- Robopon und Pocket Family GB2 (HuC-3) werden auch mit 32 KB GBA-Speicher gesichert.
+- Qix Adventure (Japan) läuft in den Leveln mit vollem Tempo (bisher etwa 78 %).
+- Auf einem DS lässt sich *EWRAM: Schnell* nicht mehr einschalten (es stürzt dort ab).
+- Der EverDrive-GBA-Build eines Entwicklungsstands blieb auf dem Modul schwarz; v1.20 startet (auf Hardware getestet).
+
+**Hinweise**
+- Tempo: Die Sprite-Farben je Zeile kosten Wacky Races und die Le-Mans-Spiele etwa 4 bis 6,5 % GBA-Rechenzeit; die Sprite-Grössen kosten auf dem Titelbild von Star Ocean etwa 1,5 % und sonst so gut wie nichts. Die übrigen Änderungen bleiben in den 26 Spielen, die bei jeder Änderung gemessen werden, innerhalb der Messgenauigkeit. Vollbild: Ein Bild, das hinter der Echtzeit liegt und weit unten beginnt, wartet jetzt auf das nächste Bild. Das beseitigt gerissene Bilder (Pokémon Prism, weniger in F-1 World Grand Prix und Rockman X2) und kostet Tempo in einigen Spielen, die hinter der Echtzeit liegen (Toki Tori etwa 4 Punkte, Moorhuhn 2 etwa 2, Logical etwa 1).
+- Als *Gameboy Classic* kommt ein Teil der Spiele für beide Geräte nicht über den Start hinaus (49 von 655 in der Messung), darunter Klax, Logical, NHL Blades of Steel, Hugo 2.5, Top Gear Pocket, Top Gear Rally, V-Rally und Spy vs. Spy: für sie *Gameboy Color* wählen. Pitfall GB (Japan) bleibt weiss wie auf einem echten Game Boy.
+- Satoru-Multi-Patcher 1.51: Spielstände von Pokémon Kristall (Japan); der Name eines Spiels kann kein Gleichheitszeichen mehr enthalten.
 
 ### Satoru v1.13 (17.12.2026)
 
@@ -1400,6 +1472,42 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v1.20 (21/12/2026)
+
+Una página Modo GB con la que los juegos funcionan como una Game Boy sencilla (a menudo claramente más rápido), nuevas combinaciones de botones, menús con los colores del diseño elegido, relojes de juego que toman la hora de la GBA y correcciones de imagen halladas al comparar toda la colección con mGBA.
+
+> [!CAUTION]
+> **Los botones han cambiado.** El menú se abre con **L+R** (L+Select se puede elegir en el menú *Botones*), el modo de pantalla cambia con **R+Derecha / R+Izquierda** (antes L+Izquierda), y el guardado rápido / la carga rápida (R+Select / R+Start) están **desactivados** hasta activarlos en el menú *Guardar* / *Cargar*. El botón de velocidad L+Start ya no existe: usa *VSync* en el menú *Opcion*.
+>
+> **Si actualizas desde la v1.1 o anterior:** haz antes una copia de tu partida de GBA (.sav) y lee las notas de la v1.11 más abajo (nueva clave de guardado, Satoru-Multi-Patcher 1.4 o posterior para las partidas).
+
+**Nuevo**
+- **Modo GB** (una casilla propia en la segunda página del menú): *Modo: Gameboy Classic / Gameboy Color / Super Game Boy* e *Identificar como GBA: Si / No*; una línea debajo muestra lo que recibe un juego ("GBC > SGB > GB"). Como *Gameboy Classic* todos los juegos funcionan como una Game Boy sencilla: los juegos que también funcionan en la Game Boy original usan su código monocromo y suelen ir claramente más rápido. En una medición con 655 de esos juegos funcionaron 584, la mitad al menos un 3,7 % más rápido en la imagen normal y un 2,4 % en pantalla completa, una cuarta parte al menos un 15 % y un 12 %. Los juegos solo para Color muestran su aviso o nada; el modo vale desde el siguiente inicio del juego.
+- **Botones**: el menú con L+R o L+Select; el modo de pantalla siguiente y el anterior con R+Derecha y R+Izquierda; guardado rápido y carga rápida como interruptores en los menús *Guardar* y *Cargar*. En los juegos de inclinación (Kirby Tilt 'n' Tumble, Command Master) y con el disparo automático "con R" no hay botones de modo de pantalla.
+- **Menús**: cada página muestra sus líneas como la lista de juegos, con los colores del diseño elegido y el logotipo S arriba a la derecha. El borde Satoru está en *Imagen* y toma los colores del diseño. El intercambio de A y B está solo en *Botones*. Un diseño blanco oculto, "Easteregg", aparece en la lista de diseños una vez mostrada la imagen oculta.
+- **Menú del reloj**: *Tomar el reloj del GBA* da a Pokémon Oro, Plata y Cristal (y a sus hacks) y a Mary-Kate & Ashley Pocket Planner la hora de la GBA; los juegos con MBC3 y HuC-3 conservan su contador de días. Está bloqueado para Harvest Moon GB, Tamagotchi 3 y E.T. - Digital Companion, que no lo soportan.
+- **Pokémon Cristal (Japón)**, el único cartucho MBC30: el reloj se conserva en la partida, y con 32 KB de memoria de guardado o en una compilación funciona con su partida, sus cajas y su personaje. Satoru-Multi-Patcher 1.51 traslada sus partidas.
+- **Juegos que ahora arrancan**: Xin Feng Shen Bang (sin licencia; "TEST SRAM ERROR"), Stone Age (sin licencia) con la ROM tal cual, y Pocket Music y Chee-Chai Alien, que se niegan a funcionar en una GBA y ya no se enteran de que lo hacen. Thunder Blast Man (sin licencia) arranca Thunder Blast Man como Game Boy (antes Rocman X, el juego en color del mismo cartucho); esto sigue a mGBA, no se disponía del cartucho.
+- Los créditos tienen una tercera página.
+
+**Corregido**
+- **Sprites que cambian de color durante la imagen** (GBC): Halloween Racer, Le Mans 24 Hours, Test Drive Le Mans, Suzuki Alstare Extreme Racing, Wacky Races y Chiki Chiki Machine Mou Race los muestran bien, en la imagen normal y en pantalla completa.
+- **Tamaño de sprite cambiado durante la imagen**: Star Ocean - Blue Sphere mostraba en su pantalla de título solo la mitad superior de cada sprite del planeta. Cada sprite recibe ahora el tamaño de la línea en la que empieza; también son correctos Pocket Family, Heroes of Might and Magic I y II y X-Men - Mutant Academy, y la boca de las imágenes de prueba dmg-acid2 y cgb-acid2. De los 443 juegos de la colección que cambian el tamaño, ninguno empeora y 10 mejoran.
+- The Smurfs 2: los sprites ya no se rompen. Rainbow Islands: la pantalla de título es correcta. Sei Hai Densetsu: aparece la línea de texto de la pantalla de título. Tales of Phantasia - Narikiri Dungeon (Japón) ya no se detiene en su imagen de introducción.
+- Pokémon Prism: ya no hay un fotograma deformado al hablar con un personaje.
+- Pantalla completa: NBA Jam 2001 muestra a los jugadores en cada fotograma; Frommer's Travel Guide ya no tiene una línea discontinua ni una línea de texto desplazada.
+- Como *Gameboy Classic*: Gex - Enter the Gecko y Sylvania Family - Otogi no Kuni no Pendant funcionan (se quedaban en blanco y en negro); Babe and Friends y otros doce juegos ya no tienen un fondo azul claro en lugar de blanco.
+- Estados guardados: dos errores al guardar o cargar un estado grande (carga rápida de Test Drive Le Mans).
+- Robopon y Pocket Family GB2 (HuC-3) se guardan también con 32 KB de memoria de guardado de GBA.
+- Qix Adventure (Japón) va a velocidad completa en sus niveles (antes alrededor del 78 %).
+- En una DS ya no se puede activar *EWRAM: Rapida* (allí se cuelga).
+- La compilación para EverDrive GBA de una versión de desarrollo se quedaba en negro en el cartucho; la v1.20 arranca (probado en hardware).
+
+**Notas**
+- Velocidad: los colores de sprite por línea cuestan a Wacky Races y a los juegos de Le Mans entre un 4 y un 6,5 % de tiempo de GBA; los tamaños de sprite cuestan alrededor de un 1,5 % en la pantalla de título de Star Ocean y casi nada en el resto. Los demás cambios quedan dentro de la precisión de medida en los 26 juegos medidos con cada cambio. Pantalla completa: un fotograma que va por detrás del tiempo real y empieza muy abajo espera ahora al siguiente, lo que elimina fotogramas rotos (Pokémon Prism, menos en F-1 World Grand Prix y Rockman X2) y cuesta velocidad en algunos juegos que van por detrás del tiempo real (Toki Tori unos 4 puntos, Moorhuhn 2 unos 2, Logical alrededor de 1).
+- Como *Gameboy Classic* algunos juegos para ambos sistemas no pasan del inicio (49 de 655 en la medición), entre ellos Klax, Logical, NHL Blades of Steel, Hugo 2.5, Top Gear Pocket, Top Gear Rally, V-Rally y Spy vs. Spy: usa *Gameboy Color* para ellos. Pitfall GB (Japón) se queda en blanco como en una Game Boy real.
+- Satoru-Multi-Patcher 1.51: partidas de Pokémon Cristal (Japón); el nombre de un juego ya no puede contener un signo igual.
+
 ### Satoru v1.13 (17/12/2026)
 
 Una versión de correcciones: el protagonista de Lucky Luke y de Bugs Bunny & Lola Bunny ya no se rompe durante una imagen al correr y saltar.
@@ -2096,6 +2204,42 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v1.20 (21/12/2026)
+
+Une page Mode GB qui fait tourner les jeux comme une simple Game Boy (souvent nettement plus vite), de nouvelles combinaisons de boutons, des menus aux couleurs du design choisi, des horloges de jeu qui prennent l'heure de la GBA et des corrections d'image trouvées en comparant toute la collection avec mGBA.
+
+> [!CAUTION]
+> **Les boutons ont changé.** Le menu s'ouvre avec **L+R** (L+Select peut être choisi dans le menu *Boutons*), le mode d'écran change avec **R+Droite / R+Gauche** (avant : L+Gauche), et la sauvegarde rapide / le chargement rapide (R+Select / R+Start) sont **désactivés** tant qu'ils ne sont pas activés dans le menu *Sauver* / *Charger*. Le bouton de vitesse L+Start n'existe plus : utilisez *VSync* dans le menu *Config*.
+>
+> **Mise à jour depuis la v1.1 ou plus ancienne :** sauvegardez d'abord votre fichier GBA (.sav) et lisez les notes de la v1.11 ci-dessous (nouvelle clé de sauvegarde, Satoru-Multi-Patcher 1.4 ou plus récent pour les sauvegardes).
+
+**Nouveau**
+- **Mode GB** (une tuile à part sur la deuxième page du menu) : *Mode : Gameboy Classic / Gameboy Color / Super Game Boy* et *Se dire GBA : Oui / Non* ; une ligne en dessous montre ce qu'un jeu reçoit (« GBC > SGB > GB »). En *Gameboy Classic*, chaque jeu tourne comme une simple Game Boy : les jeux qui tournent aussi sur la Game Boy d'origine utilisent leur code monochrome et sont souvent nettement plus rapides. Dans une mesure sur 655 de ces jeux, 584 ont tourné, la moitié au moins 3,7 % plus vite en image normale et 2,4 % en plein écran, un quart au moins 15 % et 12 %. Les jeux Color seulement affichent leur avis ou rien ; le mode vaut à partir du prochain démarrage du jeu.
+- **Boutons** : le menu avec L+R ou L+Select ; le mode d'écran suivant et précédent avec R+Droite et R+Gauche ; sauvegarde rapide et chargement rapide comme interrupteurs dans les menus *Sauver* et *Charger*. Dans les jeux à inclinaison (Kirby Tilt 'n' Tumble, Command Master) et avec le tir automatique « avec R », il n'y a pas de boutons de mode d'écran.
+- **Menus** : chaque page affiche ses lignes comme la liste des jeux, aux couleurs du design choisi, avec le logo S en haut à droite. La bordure Satoru se trouve sous *Ecran* et prend les couleurs du design. L'échange de A et B ne se trouve plus que sous *Boutons*. Un design blanc caché, « Easteregg », apparaît dans la liste des designs une fois l'image cachée affichée.
+- **Menu de l'horloge** : *Prendre l'horloge GBA* donne à Pokémon Or, Argent et Cristal (et à leurs hacks) ainsi qu'à Mary-Kate & Ashley Pocket Planner l'heure de la GBA ; les jeux MBC3 et HuC-3 gardent leur compteur de jours. C'est verrouillé pour Harvest Moon GB, Tamagotchi 3 et E.T. - Digital Companion, qui ne le supportent pas.
+- **Pokémon Cristal (Japon)**, la seule cartouche MBC30 : l'horloge est conservée dans la sauvegarde, et avec 32 Ko de mémoire de sauvegarde ou dans une compilation il tourne avec sa sauvegarde, ses boîtes et son personnage. Satoru-Multi-Patcher 1.51 reprend ses sauvegardes.
+- **Jeux qui démarrent désormais** : Xin Feng Shen Bang (sans licence ; « TEST SRAM ERROR »), Stone Age (sans licence) avec la ROM telle quelle, et Pocket Music et Chee-Chai Alien, qui refusent de tourner sur une GBA et n'apprennent plus qu'ils le font. Thunder Blast Man (sans licence) lance Thunder Blast Man en Game Boy (avant : Rocman X, le jeu en couleur de la même cartouche) ; cela suit mGBA, la cartouche elle-même n'était pas disponible.
+- Les crédits ont une troisième page.
+
+**Corrigé**
+- **Sprites qui changent de couleurs pendant l'image** (GBC) : Halloween Racer, Le Mans 24 Hours, Test Drive Le Mans, Suzuki Alstare Extreme Racing, Wacky Races et Chiki Chiki Machine Mou Race les affichent correctement, en image normale et en plein écran.
+- **Taille des sprites changée pendant l'image** : Star Ocean - Blue Sphere n'affichait sur son écran-titre que la moitié supérieure de chaque sprite de la planète. Chaque sprite reçoit maintenant la taille de la ligne où il commence ; Pocket Family, Heroes of Might and Magic I et II et X-Men - Mutant Academy sont corrects aussi, de même que la bouche des images de test dmg-acid2 et cgb-acid2. Sur les 443 jeux de la collection qui changent la taille, aucun n'est moins bon, 10 sont meilleurs.
+- The Smurfs 2 : les sprites ne se déchirent plus. Rainbow Islands : l'écran-titre est correct. Sei Hai Densetsu : la ligne de texte de l'écran-titre apparaît. Tales of Phantasia - Narikiri Dungeon (Japon) ne s'arrête plus sur son image d'introduction.
+- Pokémon Prism : plus d'image déformée quand on parle à un personnage.
+- Plein écran : NBA Jam 2001 affiche les joueurs à chaque image ; Frommer's Travel Guide n'a plus de ligne en pointillés ni de ligne de texte décalée.
+- En *Gameboy Classic* : Gex - Enter the Gecko et Sylvania Family - Otogi no Kuni no Pendant tournent (ils restaient blanc et noir) ; Babe and Friends et douze autres jeux n'ont plus un fond bleu clair au lieu de blanc.
+- États de sauvegarde : deux erreurs lors de la sauvegarde ou du chargement d'un grand état (chargement rapide de Test Drive Le Mans).
+- Robopon et Pocket Family GB2 (HuC-3) sont sauvegardés aussi avec 32 Ko de mémoire de sauvegarde GBA.
+- Qix Adventure (Japon) tourne à pleine vitesse dans ses niveaux (environ 78 % avant).
+- Sur une DS, *EWRAM : Rapide* ne peut plus être activé (cela plante).
+- La version EverDrive GBA d'un état de développement restait noire sur la cartouche ; la v1.20 démarre (testé sur le matériel).
+
+**Notes**
+- Vitesse : les couleurs de sprites par ligne coûtent à Wacky Races et aux jeux Le Mans environ 4 à 6,5 % de temps GBA ; les tailles de sprites coûtent environ 1,5 % sur l'écran-titre de Star Ocean et presque rien ailleurs. Les autres changements restent dans la précision de mesure pour les 26 jeux mesurés à chaque changement. Plein écran : une image en retard sur le temps réel et qui commence très bas attend maintenant l'image suivante, ce qui supprime des images déchirées (Pokémon Prism, moins dans F-1 World Grand Prix et Rockman X2) et coûte de la vitesse dans quelques jeux en retard sur le temps réel (Toki Tori environ 4 points, Moorhuhn 2 environ 2, Logical environ 1).
+- En *Gameboy Classic*, certains jeux pour les deux consoles ne dépassent pas leur démarrage (49 sur 655 dans la mesure), dont Klax, Logical, NHL Blades of Steel, Hugo 2.5, Top Gear Pocket, Top Gear Rally, V-Rally et Spy vs. Spy : utilisez *Gameboy Color* pour eux. Pitfall GB (Japon) reste blanc comme sur une vraie Game Boy.
+- Satoru-Multi-Patcher 1.51 : sauvegardes de Pokémon Cristal (Japon) ; le nom d'un jeu ne peut plus contenir de signe égal.
+
 ### Satoru v1.13 (17/12/2026)
 
 Une version de corrections : le héros de Lucky Luke et de Bugs Bunny & Lola Bunny ne se déchire plus le temps d'une image en courant et en sautant.
@@ -2791,6 +2935,42 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 ## Italiano
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+
+### Satoru v1.20 (21/12/2026)
+
+Una pagina Modo GB con cui i giochi girano come un semplice Game Boy (spesso nettamente più veloci), nuove combinazioni di tasti, menu nei colori del design scelto, orologi di gioco che prendono l'ora del GBA e correzioni d'immagine trovate confrontando l'intera collezione con mGBA.
+
+> [!CAUTION]
+> **I tasti sono cambiati.** Il menu si apre con **L+R** (L+Select si può scegliere nel menu *Tasti*), la modalità schermo cambia con **R+Destra / R+Sinistra** (prima L+Sinistra), e salvataggio rapido / caricamento rapido (R+Select / R+Start) sono **disattivati** finché non li attivi nel menu *Salva* / *Carica*. Il tasto di velocità L+Start non c'è più: usa *VSync* nel menu *Opzioni*.
+>
+> **Aggiornamento dalla v1.1 o precedente:** fai prima una copia del salvataggio GBA (.sav) e leggi le note della v1.11 più sotto (nuova chiave di salvataggio, Satoru-Multi-Patcher 1.4 o successivo per i salvataggi).
+
+**Novità**
+- **Modo GB** (una casella a sé nella seconda pagina del menu): *Modo: Gameboy Classic / Gameboy Color / Super Game Boy* e *Identifica come GBA: Si / No*; una riga sotto mostra che cosa riceve un gioco ("GBC > SGB > GB"). Come *Gameboy Classic* ogni gioco gira come un semplice Game Boy: i giochi che girano anche sul Game Boy originale usano il loro codice monocromatico e sono spesso nettamente più veloci. In una misura su 655 di questi giochi ne sono partiti 584, metà dei quali almeno il 3,7 % più veloci nell'immagine normale e il 2,4 % a schermo intero, un quarto almeno il 15 % e il 12 %. I giochi solo Color mostrano il loro avviso o niente; il modo vale dal prossimo avvio del gioco.
+- **Tasti**: il menu con L+R o L+Select; la modalità schermo successiva e precedente con R+Destra e R+Sinistra; salvataggio rapido e caricamento rapido come interruttori nei menu *Salva* e *Carica*. Nei giochi a inclinazione (Kirby Tilt 'n' Tumble, Command Master) e con il fuoco automatico "con R" non ci sono tasti per la modalità schermo.
+- **Menu**: ogni pagina mostra le sue righe come l'elenco dei giochi, nei colori del design scelto, con il logo S in alto a destra. Il bordo Satoru sta sotto *Schermo* e prende i colori del design. Lo scambio di A e B sta solo sotto *Tasti*. Un design bianco nascosto, "Easteregg", compare nell'elenco dei design dopo che l'immagine nascosta è stata mostrata.
+- **Menu dell'orologio**: prendere l'orologio del GBA dà a Pokémon Oro, Argento e Cristallo (e ai loro hack) e a Mary-Kate & Ashley Pocket Planner l'ora del GBA; i giochi con MBC3 e HuC-3 mantengono il contatore dei giorni. È bloccato per Harvest Moon GB, Tamagotchi 3 ed E.T. - Digital Companion, che non lo reggono.
+- **Pokémon Cristallo (Giappone)**, l'unica cartuccia MBC30: l'orologio resta nel salvataggio, e con 32 KB di memoria di salvataggio o in una raccolta gira con il suo salvataggio, i box e il personaggio. Satoru-Multi-Patcher 1.51 ne trasferisce i salvataggi.
+- **Giochi che ora partono**: Xin Feng Shen Bang (senza licenza; "TEST SRAM ERROR"), Stone Age (senza licenza) con la ROM così com'è, e Pocket Music e Chee-Chai Alien, che si rifiutano di girare su un GBA e non vengono più informati di farlo. Thunder Blast Man (senza licenza) avvia Thunder Blast Man come Game Boy (prima Rocman X, il gioco a colori della stessa cartuccia); questo segue mGBA, la cartuccia non era disponibile.
+- I crediti hanno una terza pagina.
+
+**Corretto**
+- **Sprite che cambiano colori durante l'immagine** (GBC): Halloween Racer, Le Mans 24 Hours, Test Drive Le Mans, Suzuki Alstare Extreme Racing, Wacky Races e Chiki Chiki Machine Mou Race li mostrano correttamente, nell'immagine normale e a schermo intero.
+- **Dimensione degli sprite cambiata durante l'immagine**: Star Ocean - Blue Sphere mostrava nella schermata del titolo solo la metà superiore di ogni sprite del pianeta. Ogni sprite riceve ora la dimensione della riga in cui comincia; sono corretti anche Pocket Family, Heroes of Might and Magic I e II e X-Men - Mutant Academy, e la bocca delle immagini di prova dmg-acid2 e cgb-acid2. Dei 443 giochi della collezione che cambiano la dimensione, nessuno peggiora e 10 migliorano.
+- The Smurfs 2: gli sprite non si strappano più. Rainbow Islands: la schermata del titolo è corretta. Sei Hai Densetsu: compare la riga di testo della schermata del titolo. Tales of Phantasia - Narikiri Dungeon (Giappone) non si ferma più sull'immagine d'introduzione.
+- Pokémon Prism: niente più fotogramma deformato quando si parla con un personaggio.
+- Schermo intero: NBA Jam 2001 mostra i giocatori in ogni fotogramma; Frommer's Travel Guide non ha più una linea tratteggiata né una riga di testo spostata.
+- Come *Gameboy Classic*: Gex - Enter the Gecko e Sylvania Family - Otogi no Kuni no Pendant girano (restavano bianco e nero); Babe and Friends e altri dodici giochi non hanno più uno sfondo azzurro al posto del bianco.
+- Stati salvati: due errori durante il salvataggio o il caricamento di uno stato grande (caricamento rapido di Test Drive Le Mans).
+- Robopon e Pocket Family GB2 (HuC-3) vengono salvati anche con 32 KB di memoria di salvataggio GBA.
+- Qix Adventure (Giappone) gira a piena velocità nei livelli (prima circa il 78 %).
+- Su un DS *EWRAM: Veloce* non si può più attivare (lì si blocca).
+- La build per EverDrive GBA di una versione di sviluppo restava nera sulla cartuccia; la v1.20 parte (provato su hardware).
+
+**Note**
+- Velocità: i colori degli sprite per riga costano a Wacky Races e ai giochi Le Mans circa dal 4 al 6,5 % di tempo GBA; le dimensioni degli sprite costano circa l'1,5 % nella schermata del titolo di Star Ocean e quasi niente altrove. Le altre modifiche restano entro la precisione di misura nei 26 giochi misurati a ogni modifica. Schermo intero: un fotogramma in ritardo sul tempo reale e che comincia molto in basso ora aspetta il successivo, il che elimina fotogrammi strappati (Pokémon Prism, meno in F-1 World Grand Prix e Rockman X2) e costa velocità in alcuni giochi in ritardo sul tempo reale (Toki Tori circa 4 punti, Moorhuhn 2 circa 2, Logical circa 1).
+- Come *Gameboy Classic* alcuni giochi per entrambi i sistemi non superano l'avvio (49 su 655 nella misura), tra cui Klax, Logical, NHL Blades of Steel, Hugo 2.5, Top Gear Pocket, Top Gear Rally, V-Rally e Spy vs. Spy: usa *Gameboy Color* per loro. Pitfall GB (Giappone) resta bianco come su un vero Game Boy.
+- Satoru-Multi-Patcher 1.51: salvataggi di Pokémon Cristallo (Giappone); il nome di un gioco non può più contenere un segno di uguale.
 
 ### Satoru v1.13 (17/12/2026)
 

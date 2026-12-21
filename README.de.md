@@ -4,7 +4,7 @@
 <h1 align="center">Satoru</h1>
 <p align="center">
   <b>Game-Boy- und Game-Boy-Color-Emulator für den Game Boy Advance</b><br>
-  Version 1.13 · läuft auf echter Hardware von jedem Flashmodul
+  Version 1.20 · läuft auf echter Hardware von jedem Flashmodul
 </p>
 <p align="center">
   <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Download</b></a> ·
@@ -39,13 +39,13 @@ Pixelgenaue Darstellung ist kein Ziel. Satoru baut auf Goomba, Goomba Color, Jag
 
    | Datei | Für |
    |---|---|
-   | `satoru_v1.13.gba` | alle Flashmodule |
-   | `satoru_v1.13_everdrive.gba` | EverDrive GBA |
-   | `satoru_v1.13_ezo.gba` | EZ-Flash Omega |
-   | `satoru_v1.13_ezode.gba` | EZ-Flash Omega Definitive Edition (Rumble über das Modul) |
-   | `satoru_v1.13_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
-   | `satoru_v1.13_batteryless_carts.gba` | Repro-Module mit SRAM, aber ohne Batterie |
-   | `satoru_v1.13_superchis.gba` | SuperChis / SuperCard (SuperFW), Testbuild |
+   | `satoru_v1.20.gba` | alle Flashmodule |
+   | `satoru_v1.20_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.20_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v1.20_ezode.gba` | EZ-Flash Omega Definitive Edition (Rumble über das Modul) |
+   | `satoru_v1.20_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
+   | `satoru_v1.20_batteryless_carts.gba` | Repro-Module mit SRAM, aber ohne Batterie |
+   | `satoru_v1.20_superchis.gba` | SuperChis / SuperCard (SuperFW), Testbuild |
 
 2. **Füge dein Spiel hinzu.** Der Satoru-Multi-Patcher (Windows, Linux, macOS; bei den Release-Downloads) baut die
    spielbare ROM, auch mit mehreren Spielen und einem Auswahlmenü mit Namen nach deiner Wahl. Oder häng das Spiel selbst an:

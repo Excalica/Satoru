@@ -4,7 +4,7 @@
 <h1 align="center">Satoru</h1>
 <p align="center">
   <b>Game Boy and Game Boy Color emulator for the Game Boy Advance</b><br>
-  Version 1.13 · runs on real hardware from any flash cart
+  Version 1.20 · runs on real hardware from any flash cart
 </p>
 <p align="center">
   <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Download</b></a> ·
@@ -39,13 +39,13 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 
    | File | For |
    |---|---|
-   | `satoru_v1.13.gba` | all flash carts |
-   | `satoru_v1.13_everdrive.gba` | EverDrive GBA |
-   | `satoru_v1.13_ezo.gba` | EZ-Flash Omega |
-   | `satoru_v1.13_ezode.gba` | EZ-Flash Omega Definitive Edition (rumble through the cart) |
-   | `satoru_v1.13_rumble.gba` | carts with rumble on GPIO pin 3 |
-   | `satoru_v1.13_batteryless_carts.gba` | repro carts with SRAM but no save battery |
-   | `satoru_v1.13_superchis.gba` | SuperChis / SuperCard (SuperFW), test build |
+   | `satoru_v1.20.gba` | all flash carts |
+   | `satoru_v1.20_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.20_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v1.20_ezode.gba` | EZ-Flash Omega Definitive Edition (rumble through the cart) |
+   | `satoru_v1.20_rumble.gba` | carts with rumble on GPIO pin 3 |
+   | `satoru_v1.20_batteryless_carts.gba` | repro carts with SRAM but no save battery |
+   | `satoru_v1.20_superchis.gba` | SuperChis / SuperCard (SuperFW), test build |
 
 2. **Add your game.** Satoru-Multi-Patcher (Windows, Linux, macOS; in the release downloads) builds the
    playable ROM, also with several games and a selection menu that shows names you choose. Or append the game yourself:
