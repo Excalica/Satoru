@@ -701,6 +701,10 @@ void jump_to_rommenu(void)
 void autoborder_frame(void);
 void rommenu(void)
 {
+	{
+		extern int main_ui_selection;
+		main_ui_selection = -1;	//from the in-game menu's Restart: its tile glyphs (# $ % [ ] _ and & black)
+	}				//are not the ROM menu's: a name's & was a gap (pocketnes_text.c make_ui_visible)
 	cls(3);
 	ui_x=0x100;
 
