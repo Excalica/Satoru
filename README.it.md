@@ -72,6 +72,8 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
 - **Cicli di attesa riconosciuti** e saltati, così molti giochi girano a piena velocità sul GBA.
 - **Più giochi in una ROM** con menu di selezione; Satoru-Multi-Patcher dà a ogni gioco il nome che vuoi.
 - **Menu** a tessere, cinque lingue (English, Deutsch, Español, Français, Italiano) e undici design.
+- **Trucchi**: una tessera del menu con trucchi pronti per molti giochi (codici GameShark e Game Genie, integrati);
+  Satoru riconosce il gioco da solo e ricorda per ogni gioco che cosa è attivato.
 
 ## Comandi e menu
 
@@ -371,8 +373,10 @@ Cristallo giapponese e la versione per EverDrive. Tutto il resto è stato aggiun
 restano ai suoi autori (FluBBa, Dwedit, Jaga e i collaboratori di Jagoomba Color, Michele Primavera). Satoru non concede
 in licenza quel codice, e la GPL non lo copre, né copre il codice flash dal fork di Goomba Color di Lesserkuma. Le modifiche di Excalica sono Copyright (C) 2026 Excalica, software libero secondo la GNU General Public
 License versione 2 o (a tua scelta) qualsiasi versione successiva (GPL-2.0-or-later), SENZA ALCUNA GARANZIA; vedi
-[LICENSE](LICENSE) (testo originale in inglese, l'unico vincolante). miniLZO è sotto GPL (`src/minilzo.107/COPYING`);
-le altre parti di terzi mantengono le proprie licenze.
+[LICENSE](LICENSE) (testo originale in inglese, l'unico vincolante). miniLZO è sotto GPL (`src/minilzo.107/COPYING`).
+La tabella dei trucchi integrata (`src/cheatdb.bin`) è ricavata dagli elenchi di trucchi di libretro-database e, come
+quelli, è sotto [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), non sotto GPL.
+Le altre parti di terzi mantengono le proprie licenze.
 
 Strumenti utilizzati: Claude Code
 
@@ -401,6 +405,9 @@ Strumenti utilizzati: Claude Code
   riconoscimento dal titolo (licenza Expat): https://github.com/LIJI32/SameBoy
 - **Sindre Aamås e il team libretro** – Gambatte (libretro), l'elenco delle palette SGB consigliate da
   Nintendo Power (GPLv2): https://github.com/libretro/gambatte-libretro
+- **libretro-database e i suoi collaboratori** – gli elenchi dei trucchi integrati: convertiti per il Game Boy
+  Advance con `tools/cheatdb.py`, nomi accorciati, senza doppioni né codici che non possono funzionare
+  ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)): https://github.com/libretro/libretro-database
 - **Nintendo Power** (rivista, numeri #62-#83) – le raccomandazioni originali delle palette SGB
 - **gbdev** – Pan Docs, riferimento per la tabella dei colori del Game Boy Color (solo giochi Nintendo):
   https://gbdev.io/pandocs/

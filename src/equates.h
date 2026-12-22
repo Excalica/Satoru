@@ -166,6 +166,11 @@ RECENT_TILENUM_SIZE = 128
 @LCDCBUFF2	EQU XSCROLLBUFF2-144
 
 
+ @cheats switched on (cheats.c cheat_state_t): a count and 16 codes. Above both canaries: save code
+ @that runs past the first one (a big state: cleanup_ewram rebuilds what is between them) leaves it
+ CHEAT_STATE = Next - 72
+ Next = CHEAT_STATE
+
  TEXTMEM = Next - 632
  Next = TEXTMEM
 
@@ -233,6 +238,13 @@ RECENT_TILENUM_SIZE = 128
 @HBlank DMA: memmap_tbl for $4000 and $6000, and VBK, as it started (io.s start_hdma, DoDma_hdma)
  HDMA_ROMMAP = Next - 12
  Next = HDMA_ROMMAP
+
+@Game Genie codes in switched ROM banks (cheats.c gg_sync): 3 banks with the codes in them, where
+@INSTANT_PAGES points for those banks. Save code may run over them: they are built again before
+@the game goes on (cheat_stale, cheat_rebuild). Not more: a fourth would be in the save code's copy of the GBA's SRAM
+@(64 KB from ewram_start), which it keeps while the game runs
+ GG_BANK = Next - 3*16384
+ Next = GG_BANK
 
 @ _FF41_PC_4 = Next - 168
 @ Next = _FF41_PC_4

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the 17 tiles of Satoru's icon menu (ui.c) and writes them as GBA sprite data.
+"""Draws the 18 tiles of Satoru's icon menu (ui.c) and writes them as GBA sprite data.
 
     python3 tools/menuicons/make_icons.py [--preview out.png]
 
@@ -33,7 +33,7 @@ def tray(d):
     d.line([(11, 28), (11, 36), (36, 36), (36, 28)], fill=W, width=3)
 
 def icon(n):
-    h = [1, 0, 4, 2, 3, 0, 3, 4, 2, 2, 1, 5, 0, 4, 1, 5, 1][n]
+    h = [1, 0, 4, 2, 3, 0, 3, 4, 2, 2, 1, 5, 0, 4, 1, 5, 1, 3][n]
     im, d = new(h)
     b = base(h)
     if n == 0:                                   # save state: into the tray
@@ -94,6 +94,13 @@ def icon(n):
             d.ellipse((x - 1, y - 1, x + 1, y + 1), fill=W)
         d.line([(23.5, 22.5), (23.5, 14)], fill=W, width=3); d.line([(23.5, 22.5), (30, 25.5)], fill=W, width=3)
         d.ellipse((21, 20, 26, 25), fill=W)
+    elif n == 17:                                # cheats: a star
+        pts = []
+        for a in range(10):
+            t = -math.pi / 2 + a * math.pi / 5
+            r = 16 if a % 2 == 0 else 7
+            pts.append((23.5 + r * math.cos(t), 23 + r * math.sin(t)))
+        d.polygon(pts, fill=W)
     else:                                        # GB mode: a Game Boy (screen, D-pad, two buttons)
         d.rounded_rectangle((13, 6, 34, 39), 3, fill=W)
         d.rectangle((16, 9, 31, 21), fill=b)
@@ -123,7 +130,7 @@ def palettes():
 
 def main():
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src")
-    icons = [icon(n) for n in range(17)]
+    icons = [icon(n) for n in range(18)]
     raw = b"".join(cells(im) for im in icons)
     open(os.path.join(src, "menuicons.bin"), "wb").write(raw)
     print(len(icons), "tiles,", len(raw), "bytes")

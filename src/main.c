@@ -1,4 +1,5 @@
 #include "includes.h"
+#include "cheats.h"
 
 //#define UI_TILEMAP_NUMBER 30
 //#define SCREENBASE (u16*)(MEM_VRAM+UI_TILEMAP_NUMBER*2048)
@@ -459,6 +460,7 @@ void C_entry()
 			romnames=textstart;
 			textstart+=((u32*)textstart)[4];
 		}
+		textstart+=cheat_table_skip(textstart);	//the cheat table behind it (cheats.c)
 		#if SPLASH
 		bool wantToSplash = false;
 		const u16 *splashImage = NULL;
@@ -701,6 +703,7 @@ void jump_to_rommenu(void)
 void autoborder_frame(void);
 void rommenu(void)
 {
+	cheat_clear();	//the cheats switched on were the last game's (cheats.c)
 	{
 		extern int main_ui_selection;
 		main_ui_selection = -1;	//from the in-game menu's Restart: its tile glyphs (# $ % [ ] _ and & black)
@@ -824,6 +827,7 @@ void rommenu(void)
 		}
 	}
 #if CARTSRAM
+	cheat_restore();	//the cheats switched on in this game the last time (cheats.c)
 	if(autostate)quickload();
 #endif
 	setdarkness(0);

@@ -4,6 +4,8 @@
 	#include "gbz80mac.h"
 	
 	.global QUICKHACK_STATE
+	.global CHEAT_STATE
+	.global GG_BANK
 	
 	#include "gbz80.s"
 	#include "timeout.s"

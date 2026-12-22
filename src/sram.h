@@ -76,6 +76,9 @@ int findgame(int type, stateheader **stateptr);
 void loadstatemenu(void);
 void writeconfig(void);
 void readconfig(void);
+#define CFG_CHEATS_MAX 256	//bytes behind a config for the cheats switched on, all games' (cheats.c cheat_remember)
+int config_cheats_load(u8 *rec, int max);
+int config_cheats_store(u32 sum, const u8 *rec, int n);
 
 static __inline u32 get_sram_owner()
 {

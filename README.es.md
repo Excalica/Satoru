@@ -72,6 +72,8 @@ La salida perfecta al píxel no es un objetivo. Satoru se basa en Goomba, Goomba
 - **Bucles de espera reconocidos** y saltados, así que muchos juegos van a velocidad completa en la GBA.
 - **Varios juegos en una ROM** con menú de selección; Satoru-Multi-Patcher da a cada juego el nombre que quieras.
 - **Menú** con casillas, cinco idiomas (English, Deutsch, Español, Français, Italiano) y once diseños.
+- **Trucos**: una casilla del menú con trucos listos para muchos juegos (códigos GameShark y Game Genie, integrados);
+  Satoru reconoce el juego por sí solo y recuerda para cada juego lo que está activado.
 
 ## Controles y menú
 
@@ -372,7 +374,9 @@ no licencia ese código, y la GPL no lo cubre, como tampoco cubre el código de 
 Lesserkuma. Los cambios propios de Excalica son Copyright (C) 2026 Excalica, software libre bajo la
 GNU General Public License versión 2 o (a tu elección) cualquier versión posterior (GPL-2.0-or-later), SIN NINGUNA
 GARANTÍA; consulta [LICENSE](LICENSE) (texto original en inglés, el único vinculante). miniLZO está bajo la GPL
-(`src/minilzo.107/COPYING`); las demás partes de terceros conservan sus propias licencias.
+(`src/minilzo.107/COPYING`). La tabla de trucos integrada (`src/cheatdb.bin`) está hecha a partir de las listas de trucos
+de libretro-database y, como ellas, está bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
+no bajo la GPL. Las demás partes de terceros conservan sus propias licencias.
 
 Herramientas utilizadas: Claude Code
 
@@ -401,6 +405,9 @@ Herramientas utilizadas: Claude Code
   y el reconocimiento por título (licencia Expat): https://github.com/LIJI32/SameBoy
 - **Sindre Aamås y el equipo de libretro** – Gambatte (libretro), la lista de recomendaciones de paletas
   SGB de Nintendo Power (GPLv2): https://github.com/libretro/gambatte-libretro
+- **libretro-database y sus colaboradores** – las listas de trucos de los trucos integrados: convertidas para la
+  Game Boy Advance con `tools/cheatdb.py`, nombres acortados, sin duplicados ni códigos que no pueden funcionar
+  ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)): https://github.com/libretro/libretro-database
 - **Nintendo Power** (revista, números #62-#83) – las recomendaciones originales de paletas SGB
 - **gbdev** – Pan Docs, referencia para la tabla de colores de la Game Boy Color (solo juegos de
   Nintendo): https://gbdev.io/pandocs/

@@ -864,7 +864,9 @@ u32 checksum_this_old()
 	int i;
 //	u32 addthis;
 	
-	u8* end = (u8*)INSTANT_PAGES[1];
+	extern const u8 *rom_page(const u8 *rom_base, int i);	//cache.c
+	u8* end = (u8*)rom_page(romstart, 1);	//(not INSTANT_PAGES[1]: with a Game Genie code in that bank it is a copy in RAM,
+						//and the game would be another one for its states and saves while the code is on)
 	
 	u8 endchar = end[-1];
 	for (i = 0; i < 128; i++)
@@ -2464,6 +2466,98 @@ void writeconfig()
 	current_save_file = NULL;
 }
 
+//The cheats switched on, kept per game (cheats.c cheat_remember) behind the config's own fields: the
+//entry is longer than configdata then, by up to CFG_CHEATS_MAX bytes, and only once a cheat was
+//switched on. Older versions read and write the fields they know and leave the rest. For each game,
+//the last changed first: its key (checksum_this, 4 bytes), a count, and as many times 4 bytes; a
+//key 0 or the entry's end ends it. No room for all: the games changed longest ago go.
+int config_cheats_load(u8 *rec, int max)	//this game's: their number (straight from GBA SRAM)
+{
+	const u8 *p, *end;
+	u32 sum = 0;
+	if (!using_flashcart() || (p = cfg_find(MEM_SRAM, save_start)) == NULL)
+	{
+		return 0;
+	}
+	end = p + (p[0] | p[1] << 8);
+	for (p += sizeof(configdata); p + 5 <= end && get32le(p); p += 5 + 4 * p[4])
+	{
+		int i, n = p[4];
+		if (p + 5 + 4 * n > end)
+		{
+			return 0;
+		}
+		if (!sum)		//(only now: with no cheats kept, no game starts later for it)
+		{
+			sum = checksum_this();
+		}
+		if (get32le(p) == sum)
+		{
+			if (n > max)
+			{
+				n = max;
+			}
+			for (i = 0; i < 4 * n; i++)
+			{
+				rec[i] = p[5 + i];
+			}
+			return n;
+		}
+	}
+	return 0;
+}
+
+int config_cheats_store(u32 sum, const u8 *rec, int n)	//(n 0: none). 0: no room in GBA SRAM, nothing changed
+{
+	configdata *cfg;
+	const u8 *p, *end;
+	u8 *d, *start;
+	int ok;
+	if (!using_flashcart())
+	{
+		return 1;	//(no saves here: they last until the game is left)
+	}
+	writeconfig();		//the config at the current size
+	if (findstate(0, CONFIGSAVE, (stateheader**)&cfg) < 0 || cfg->size < sizeof(configdata))
+	{
+		return 0;
+	}
+	compressed_save = sram_copy + 0xE000;
+	current_save_file = (stateheader*)compressed_save;
+	memcpy(compressed_save, cfg, sizeof(configdata));
+	d = start = compressed_save + sizeof(configdata);
+	if (n)
+	{
+		memcpy(d, &sum, 4);
+		d[4] = n;
+		memcpy(d + 5, rec, 4 * n);
+		d += 5 + 4 * n;
+	}
+	end = (u8*)cfg + cfg->size;
+	for (p = (u8*)cfg + sizeof(configdata); p + 5 <= end && get32le(p); p += 5 + 4 * p[4])
+	{
+		int len = 5 + 4 * p[4];
+		if (p + len > end)
+		{
+			break;
+		}
+		if (get32le(p) != sum && d + len <= start + CFG_CHEATS_MAX)
+		{
+			memcpy(d, p, len);
+			d += len;
+		}
+	}
+	while ((d - start) & 3)
+	{
+		*d++ = 0;
+	}
+	current_save_file->size = d - compressed_save;
+	ok = updatestates(0, 0, CONFIGSAVE);
+	compressed_save = NULL;
+	current_save_file = NULL;
+	return ok;
+}
+
 void readconfig() {
 	int i;
 	configdata *cfg;
@@ -2661,6 +2755,10 @@ void cleanup_ewram()
 #if SPEEDHACKS_NEW
 	speedhack_reset();	//and what quickhackfinder knows of the game's wait loops (QUICKHACK_STATE)
 #endif
+	{
+		extern void cheat_stale(void);
+		cheat_stale();		//and the ROM banks with Game Genie codes in them (GG_BANK: cheats.c)
+	}
 
 	//check EWRAM canaries and rebuild tables
 	if (ewram_canary_1 != 0xDEADBEEF)
@@ -2776,6 +2874,10 @@ int loadstate2(int romNumber, stateheader *sh)
 	}
 	
 	int result = LoadState(uncompressed_save, uncompressedStateSize);
+	{
+		extern void cheat_stale(void);
+		cheat_stale();		//the state's data was where the ROM banks with Game Genie codes are (GG_BANK)
+	}
 	
 	uncompressed_save = NULL;
 	

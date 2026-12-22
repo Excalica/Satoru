@@ -72,6 +72,8 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 - **Waiting loops recognised** and skipped, so many games run at full speed on the GBA.
 - **Several games in one ROM** with a selection menu; Satoru-Multi-Patcher gives each game the name you want.
 - **Menu** with tiles, five languages (English, Deutsch, Español, Français, Italiano) and eleven designs.
+- **Cheats**: a menu tile with ready-made cheats for many games (GameShark and Game Genie codes, built in);
+  Satoru recognises the game by itself and keeps what is switched on for each game.
 
 ## Controls and menu
 
@@ -363,7 +365,9 @@ stay with its authors (FluBBa, Dwedit, Jaga and the Jagoomba Color contributors,
 does not license that code, and the GPL does not cover it, nor the flash code from Lesserkuma's Goomba Color
 fork. Excalica's own changes are Copyright (C) 2026 Excalica, free software under the
 GNU General Public License version 2 or (at your option) any later version (GPL-2.0-or-later), WITHOUT ANY
-WARRANTY; see [LICENSE](LICENSE). miniLZO is licensed under the GPL (`src/minilzo.107/COPYING`); the other
+WARRANTY; see [LICENSE](LICENSE). miniLZO is licensed under the GPL (`src/minilzo.107/COPYING`). The built-in
+cheat table (`src/cheatdb.bin`) is made from the cheat lists of libretro-database and, like them, is licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not under the GPL. The other
 third-party parts keep their own licenses.
 
 Tools used: Claude Code
@@ -392,6 +396,9 @@ Tools used: Claude Code
   matching by title (Expat license): https://github.com/LIJI32/SameBoy
 - **Sindre Aamås and the libretro team** – Gambatte (libretro), the list of Nintendo Power's SGB palette
   recommendations (GPLv2): https://github.com/libretro/gambatte-libretro
+- **libretro-database and its contributors** – the cheat lists behind Satoru's built-in cheats: converted for the
+  Game Boy Advance by `tools/cheatdb.py`, names shortened, duplicates and codes that cannot work left out
+  ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)): https://github.com/libretro/libretro-database
 - **Nintendo Power** (magazine, issues #62-#83) – the original SGB palette recommendations
 - **gbdev** – Pan Docs, reference for the Game Boy Color's colour table (Nintendo games only):
   https://gbdev.io/pandocs/

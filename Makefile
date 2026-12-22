@@ -145,7 +145,7 @@ endif
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
-DATA2		:=	fontpal.bin menuicons.bin menuiconspal.bin logo3d.bin logo3dpal.bin designs.bin
+DATA2		:=	fontpal.bin menuicons.bin menuiconspal.bin logo3d.bin logo3dpal.bin designs.bin cheatdb.bin
 
 #---------------------------------------------------------------------------------
 # use CXX for linking C++ projects, CC for standard C

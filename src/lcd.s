@@ -2704,7 +2704,14 @@ dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank inter
 1:	add r0,r0,#4
 	subs r5,r5,#1
 	bne 0b
-9:	b_long update_ui_border_masks
+9:	ldr r0,=CHEAT_STATE		@cheats switched on (cheats.c): their bytes once a frame
+	ldrb r0,[r0]
+	cmp r0,#0
+	beq 8f
+	stmfd sp!,{r2,r3,r12,lr}
+	blx_long cheat_apply
+	ldmfd sp!,{r2,r3,r12,lr}
+8:	b_long update_ui_border_masks
 	.ltorg
 	.popsection
 

@@ -16,6 +16,20 @@ u8 cachepages;
 u32* pageoffsets;
 #endif
 
+//a 16 KB bank of the ROM as the cart has it (INSTANT_PAGES can point to a copy: bank 0 in VRAM,
+//cheats.c's banks with Game Genie codes)
+const u8 *rom_page(const u8 *rom_base, int i)
+{
+#if USETRIM
+	const u32 *p=(const u32*)rom_base;
+	if (*p==TRIM)
+	{
+		return rom_base+p[2+i];
+	}
+#endif
+	return rom_base+16384*i;
+}
+
 u8 *make_instant_pages(u8* rom_base)
 {
 	//this is for cases where there is no caching!
@@ -61,6 +75,10 @@ u8 *make_instant_pages(u8* rom_base)
 //		memcpy(bank_1,page0_rom,16384);
 		memcpy(bank_1,page0_rom,16384+CRAP_AMOUNT);
 		INSTANT_PAGES[0]=bank_1;
+	}
+	{
+		extern void cheat_stale(void);
+		cheat_stale();		//(a game started again with Game Genie codes on: cheats.c)
 	}
 	return page0_rom;
 }

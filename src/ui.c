@@ -1,4 +1,5 @@
 #include "includes.h"
+#include "cheats.h"
 #include "rtcmenu.h"
 
 EWRAM_BSS u8 autoA,autoB;				//0=off, 1=on, 2=R
@@ -216,10 +217,11 @@ u32 getmenuinput(int menuitems)
 extern const u8 menuicons_bin[], menuiconspal_bin[];
 extern u32 ui_icons;
 enum { T_SAVE, T_LOAD, T_DISPLAY, T_PALETTE, T_BUTTONS, T_OPTIONS, T_SPEED, T_LANG,
-	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK, T_GBMODE };	//(make_icons.py's order)
+	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK, T_GBMODE, T_CHEATS };	//(make_icons.py's order)
 typedef struct { u8 id; fptr fn; } tile_t;
 static void tile_palette(void);
 static void rtc_menu(void);
+static void cheats_menu(void);
 static const tile_t tiles_cart[] = {
 #if CARTSRAM
 	{T_SAVE,savestatemenu}, {T_LOAD,loadstatemenu},
@@ -229,22 +231,28 @@ static const tile_t tiles_cart[] = {
 #if CARTSRAM
 	{T_SRAM,managesram},
 #endif
-	{T_CLOCK,rtc_menu},
+	{T_CLOCK,rtc_menu}, {T_CHEATS,cheats_menu},
 	{T_SLEEP,sleep_},
 	{T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
 static const tile_t tiles_multi[] = {
 	{T_DISPLAY,ui3}, {T_PALETTE,tile_palette}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
-	{T_LANG,langset}, {T_GBMODE,ui6}, {T_CLOCK,rtc_menu},
+	{T_LANG,langset}, {T_GBMODE,ui6}, {T_CLOCK,rtc_menu}, {T_CHEATS,cheats_menu},
 	{T_SLEEP,sleep_}, {T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
 #define UI_MB ((u32)textstart<0x8000000)		//running from RAM (multiboot): no cart SRAM
-//The clock tile is there only for a game with a clock (rtc.c clock_kind)
+//The clock tile is there only for a game with a clock (rtc.c clock_kind), the cheats tile only
+//for a game the cheat tables have cheats for (cheats.c)
+static int tile_hidden(int id)
+{
+	cheat_list_t l;
+	return (id == T_CLOCK && clock_kind() == CLK_NONE) || (id == T_CHEATS && cheat_game(&l) <= 0);
+}
 static const tile_t *grid_at(int i)
 {
 	const tile_t *t = UI_MB ? tiles_multi : tiles_cart;
-	int n = UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart), k, clock = clock_kind() != CLK_NONE;
+	int n = UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart), k;
 	for (k = 0; k < n; k++)
 	{
-		if (t[k].id == T_CLOCK && !clock)
+		if (tile_hidden(t[k].id))
 		{
 			continue;
 		}
@@ -257,7 +265,7 @@ static const tile_t *grid_at(int i)
 }
 static int grid_count(void)
 {
-	return (UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart)) - (clock_kind() == CLK_NONE);
+	return (UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart)) - tile_hidden(T_CLOCK) - tile_hidden(T_CHEATS);
 }
 #define grid_n grid_count()
 #define TILES_PAGE 8
@@ -1179,6 +1187,187 @@ void brightset()
 	transfer_palette();				//make new palette visible
 }
 
+//Cheats (main menu, for a game the cheat tables know: cheats.c): its cheats, a line each with ON or
+//OFF; A switches one, Left and Right turn the page (12 lines). A cheat that asks for its value
+//shows it instead of ON: A opens it, Up/Down change it by 1, Left/Right by 16, A switches it on.
+#define CHEAT_ROWS 12
+static const u8 *cheat_at(const cheat_list_t *l, int i)
+{
+	const u8 *c = l->first;
+	while (i-- > 0)
+	{
+		c = cheat_next(c);
+	}
+	return c;
+}
+static char *cheat_num(char *d, int v)		//v in decimal, then a 0
+{
+	char t[6];
+	int k = 0;
+	do
+	{
+		t[k++] = '0' + v % 10;
+		v /= 10;
+	} while (v);
+	while (k)
+	{
+		*d++ = t[--k];
+	}
+	*d = 0;
+	return d;
+}
+static void draw_cheats_menu(const cheat_list_t *l, int n, int sel, int msg, int edit)
+{
+	int r, top = sel / CHEAT_ROWS * CHEAT_ROWS;
+	const u8 *c = cheat_at(l, top);
+	cls(2);
+	title2(" # ", L->cheats[0]);
+	for (r = 0; r < CHEAT_ROWS && top + r < n; r++, c = cheat_next(c))
+	{
+		static const char hex[] = "0123456789ABCDEF";
+		const char *name = cheat_name(l, c), *v;
+		char val[4];
+		int i, vl, value = 0, on = cheat_is_on(c, &value);
+		if (cheat_asks(c) && (on || (edit >= 0 && top + r == sel)))
+		{
+			if (edit >= 0 && top + r == sel)
+			{
+				value = edit;
+			}
+			val[0] = hex[value >> 4];
+			val[1] = hex[value & 15];
+			val[2] = 0;
+			v = val;
+		}
+		else
+		{
+			v = cheat_asks(c) ? "--" : L->onoff[on];
+		}
+		vl = strlen(v);
+		for (i = 0; i < 27; i++)	//(the chip takes the first two columns)
+		{
+			str[i] = i >= 2 && *name ? *name++ : ' ';
+		}
+		str[27 - vl - 1] = ' ';
+		strcpy(str + 27 - vl, v);
+		chipline(35 + 2 + r, str, top + r == sel);
+	}
+	strcpy(str, " ");
+	strcat(str, L->cheats[msg]);
+	if (msg == 3 && n > CHEAT_ROWS)		//" 3/12": the page
+	{
+		char *e = str + strlen(str);
+		*e++ = ' ';
+		e = cheat_num(e, top / CHEAT_ROWS + 1);
+		*e++ = '/';
+		cheat_num(e, (n + CHEAT_ROWS - 1) / CHEAT_ROWS);
+	}
+	drawtext(51, str, -1);
+}
+static int cheat_msg(int r)		//the line for what cheat_set says
+{
+	return r > 0 ? 3 : r < 0 ? 5 : 2;
+}
+static void cheats_menu(void)
+{
+	cheat_list_t l;
+	int n = cheat_game(&l), sel = 0, key, msg = 3, edit = -1, rep = 0, changed = 0;
+	if (n <= 0)
+	{
+		return;
+	}
+	draw_cheats_menu(&l, n, sel, msg, edit);
+	scrolll(0);
+	oldkey = ~REG_P1;
+	for (;;)
+	{
+		const u8 *c;
+		key = getmenuinput(0);
+		if (oldkey & (UP + DOWN + LEFT + RIGHT))	//held: repeats after a third of a second
+		{
+			if (++rep > 20 && (rep & 3) == 0)
+			{
+				key |= oldkey & (UP + DOWN + LEFT + RIGHT);
+			}
+		}
+		else
+		{
+			rep = 0;
+		}
+		if ((oldkey & (L_BTN + R_BTN)) == L_BTN + R_BTN)
+		{
+			break;
+		}
+		if (!key)
+		{
+			continue;
+		}
+		c = cheat_at(&l, sel);
+		if (edit >= 0)				//the value of a cheat that asks for it
+		{
+			if (key & UP) edit = (edit + 1) & 255;
+			if (key & DOWN) edit = (edit + 255) & 255;
+			if (key & RIGHT) edit = (edit + 16) & 255;
+			if (key & LEFT) edit = (edit + 240) & 255;
+			if (key & A_BTN)
+			{
+				msg = cheat_msg(cheat_set(c, 1, edit));
+				edit = -1;
+				changed = 1;
+			}
+			else if (key & B_BTN)
+			{
+				edit = -1;
+				msg = 3;
+			}
+		}
+		else
+		{
+			int value = 0;
+			if (key & B_BTN)
+			{
+				break;
+			}
+			msg = 3;
+			if (key & UP) sel = (sel + n - 1) % n;
+			if (key & DOWN) sel = (sel + 1) % n;
+			if (key & RIGHT) sel = sel + CHEAT_ROWS < n ? sel + CHEAT_ROWS : n - 1;
+			if (key & LEFT) sel = sel >= CHEAT_ROWS ? sel - CHEAT_ROWS : 0;
+			if ((key & A_BTN) && !(key & (UP + DOWN + LEFT + RIGHT)))
+			{
+				if (cheat_is_on(c, &value))
+				{
+					cheat_set(c, 0, 0);
+					changed = 1;
+				}
+				else if (cheat_asks(c))
+				{
+					edit = value;
+					msg = 4;
+				}
+				else
+				{
+					msg = cheat_msg(cheat_set(c, 1, 0));
+					changed = 1;
+				}
+			}
+		}
+		draw_cheats_menu(&l, n, sel, msg, edit);
+	}
+	while (~REG_P1 & (B_BTN + L_BTN + R_BTN))
+	{
+		waitframe();
+	}
+	drawui1();
+	scrollr(0);
+#if CARTSRAM
+	if (changed && !cheat_remember())
+	{
+		writeerror();
+	}
+#endif
+}
+
 //Credits (main menu): the people and projects Satoru builds on, as in the README's list
 //(Satoru's own author is in the menu header), then the special thanks and who gave test carts.
 //Pages of up to 16 lines, separated by 0; names and project names are not translated. No #, $, %,
@@ -1203,6 +1392,8 @@ static const char *const credits_text[] = {
 	"   saving",
 	"Sindre Aamas, libretro -",
 	"   Gambatte",
+	"libretro-database - cheats",
+	"   (CC BY-SA 4.0)",
 	"Nintendo Power 62-83 -",
 	"   Super Game Boy palettes",
 	"gbdev - Pan Docs",

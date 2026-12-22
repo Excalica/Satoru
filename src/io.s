@@ -266,6 +266,14 @@ refreshNESjoypads:	@call every frame
 @is my multiplayer code butt-ugly?  yes, I thought so.
 @i'm not trying to win any contests here.
 @----------------------------------------------------------------------------
+	ldr r0,=CHEAT_STATE		@cheats.c: save code may have run over the ROM banks with Game Genie
+	ldrb r0,[r0,#68]		@codes in them (the menu, the save keys and the auto save are through,
+	cmp r0,#0			@the CPU's registers still in cpuregs): build them again
+	beq 0f
+	stmfd sp!,{r12,lr}
+	blx_long cheat_rebuild
+	ldmfd sp!,{r12,lr}
+0:
 	mov r1,#0			@new buttons: polling FF00 counts from here (joy0_R_subsequent_check).
 	strb_ r1,joy_read_count		@Here, not in joy0_W_live: SGB games write FF00 through joy0_W_SGB,
 					@which never reads live, and their count never cleared (Millipede/
