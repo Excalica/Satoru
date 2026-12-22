@@ -28,6 +28,7 @@
  *   dma                 per DMA channel: control, next source and next destination
  *   regs                r0-r15 and cpsr
  *   ssave SLOT / sload SLOT  save / restore the whole machine state in memory slot 0-15 (not the save file)
+ *   audiolog PATH       write the sound registers' writes since the start to PATH (audiolog.h; apurender makes the sound)
  *   tilt X Y            EverDrive GBA Pro tilt sensor on: SRAM stays 32KB below $0E008000, reads from
  *                       $8000 up are the tilt sensor (GBA tilt cart registers), writes there go to both;
  *                       X and Y are the sensor's raw 12-bit values from the next latch on
@@ -47,6 +48,44 @@
 #include <stdlib.h>
 #include <string.h>
 #include "pngwrite.h"
+#include "audiolog.h"
+
+/* mGBA makes a byte written to a sound register into a write of its 16 bits, with the other byte as it reads:
+ * the hardware takes only the byte. audioByte: the GB register of the byte being written, 0 a wider write */
+static int audioByte;
+static int audioSkip(int reg) { return audioByte && reg != audioByte; }
+void __real_GBAIOWrite8(struct GBA* gba, uint32_t address, uint8_t value);
+void __wrap_GBAIOWrite8(struct GBA* gba, uint32_t address, uint8_t value) {
+	static const uint8_t gb[0x26] = {	/* GBA $60-$85 */
+		0x10, 0, 0x11, 0x12, 0x13, 0x14, 0, 0, 0x16, 0x17, 0, 0, 0x18, 0x19, 0, 0,
+		0x1A, 0, 0x1B, 0x1C, 0x1D, 0x1E, 0, 0, 0x20, 0x21, 0, 0, 0x22, 0x23, 0, 0,
+		0x24, 0x25, 0, 0, 0x26, 0 };
+	audioByte = address >= 0x60 && address < 0x86 ? gb[address - 0x60] : 0;
+	__real_GBAIOWrite8(gba, address, value);
+	audioByte = 0;
+}
+void __real_GBAAudioWriteSOUNDBIAS(struct GBAAudio* audio, uint16_t value);
+void __wrap_GBAAudioWriteSOUNDBIAS(struct GBAAudio* audio, uint16_t value) {
+	uint64_t t = mTimingGlobalTime(&audio->p->timing);
+	audioNote(t, 0x88, value & 0xFF);
+	audioNote(t, 0x89, value >> 8);
+	__real_GBAAudioWriteSOUNDBIAS(audio, value);
+}
+void __real_GBAAudioWriteSOUND3CNT_HI(struct GBAAudio* audio, uint16_t value);
+void __wrap_GBAAudioWriteSOUND3CNT_HI(struct GBAAudio* audio, uint16_t value) {
+	if (!audioSkip(0x1C)) {		/* (mGBA sets the GBA's channel 3 volume here, not in GBAudioWriteNR32) */
+		audioNote(mTimingGlobalTime(&audio->p->timing), 0x1C, value >> 8);
+	}
+	__real_GBAAudioWriteSOUND3CNT_HI(audio, value);
+}
+void __real_GBAAudioWriteWaveRAM(struct GBAAudio* audio, int address, uint32_t value);
+void __wrap_GBAAudioWriteWaveRAM(struct GBAAudio* audio, int address, uint32_t value) {
+	int i;
+	for (i = 0; i < 4; ++i) {
+		audioNote(mTimingGlobalTime(&audio->p->timing), 0x30 + address * 4 + i, value >> (8 * i) & 0xFF);
+	}
+	__real_GBAAudioWriteWaveRAM(audio, address, value);
+}
 
 static void quietLog(struct mLogger* logger, int category, enum mLogLevel level, const char* format, va_list args) {
 	(void) logger;
@@ -178,6 +217,7 @@ int main(int argc, char** argv) {
 		return 1;
 	}
 	struct GBA* gba = core->board;
+	audioCore = core;
 	if (argc > 3 && atoi(argv[3]) == 64) {
 		GBASavedataForceType(&gba->memory.savedata, SAVEDATA_SRAM512);
 	}
@@ -423,6 +463,11 @@ int main(int argc, char** argv) {
 				printf("ok\n");
 			} else {
 				printf("error tilt X Y\n");
+			}
+		} else if (!strcmp(cmd, "audiolog")) {
+			char path[900];
+			if (sscanf(line, "%*s %899s", path) == 1 && !audioWriteLog(path)) {
+				printf("error\n");
 			}
 		} else if (!strcmp(cmd, "quit")) {
 			break;

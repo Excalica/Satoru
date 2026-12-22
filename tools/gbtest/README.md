@@ -241,6 +241,22 @@ spare. The check steps every instruction of real workloads (cpu_instrs, quick sa
 reports the deepest stack and where it happened, and fails with less than --min-spare bytes (32).
 Keep code that runs at most a few times per frame in .text (ROM) rather than IWRAM.
 
+## Sound
+
+    python3 tools/gbtest/audiotest.py --emu satoru.gba --elf satoru.elf --base-emu OLD.gba --base-elf OLD.elf \
+        --out tools/gbtest/out/audio tools/gbtest/games/*.gbc
+
+records what games play and compares before (`--base-emu`), after and mGBA's GB core, with the same keys at the same GB
+frames. Not the emulator's sound output is recorded but the writes to the sound registers with their times
+(`audiolog.h`, command `audiolog` of both harnesses); `build/apurender` makes the sound from them with mGBA's channels:
+for the reference as they are, for Satoru as a GBA puts them out (sampled and cut to 9-6 bits as SOUNDBIAS says, which
+mGBA does not do). Per game: three WAVs, spectrograms, numbers (`results.json`); `report.html` has all of them with
+players. The numbers are explained at the top of audiotest.py. `--res N` tries another SOUNDBIAS resolution without a
+build. Half a minute for 24 s of eight games, before and after.
+
+A game that is slower than real time plays its music slower: "behind" says by how much, and "spectrum" is large then
+whatever the sound code does. The cut to fewer bits is GBATEK's description, not measured on a GBA.
+
 ## Per-line sprite test ROM
 
 `testroms/objl/` holds a Game Boy test ROM for per-line sprites (lcd.s, "Per-line sprites"). It moves

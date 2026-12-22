@@ -52,6 +52,7 @@
  *                       handler before its ROM (Sachen, BBD, Hitek: the code that runs is not the ROM file's bytes), else 0.
  *                       (A ROM mGBA takes for a Sachen cartridge though it has the Nintendo logo in plain runs with its
  *                       header's mapper: see notSachen)
+ *   audiolog PATH       write the sound registers' writes since the start to PATH (audiolog.h; apurender makes the sound)
  *   spin                loop without running the core (to try the watchdog)
  *   quit
  *
@@ -77,6 +78,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include "pngwrite.h"
+#include "audiolog.h"
+
+static int audioSkip(int reg) { (void) reg; return 0; }
+void __real_GBIOWrite(struct GB* gb, unsigned address, uint8_t value);
+void __wrap_GBIOWrite(struct GB* gb, unsigned address, uint8_t value) {
+	if (address >= 0x30 && address < 0x40) {
+		audioNote(mTimingGlobalTime(gb->audio.timing) * 2, address, value);
+	}
+	__real_GBIOWrite(gb, address, value);
+}
 
 static void quietLog(struct mLogger* logger, int category, enum mLogLevel level, const char* format, va_list args) {
 	(void) logger;
@@ -1008,6 +1019,7 @@ static void notSachen(struct mCore* core) {
 	             type == 5 || type == 6 ? GB_MBC2 : type >= 0x0B && type <= 0x0D ? GB_MMM01 :
 	             type == 0x0F || type == 0x10 ? GB_MBC3_RTC : type >= 0x11 && type <= 0x13 ? GB_MBC3 :
 	             type >= 0x1C && type <= 0x1E ? GB_MBC5_RUMBLE : GB_MBC5;
+	audioCore = core;
 	core->reset(core);	/* (the mapper is set up again, now by that type) */
 }
 
@@ -1319,6 +1331,11 @@ int main(int argc, char** argv) {
 			core->reset(core);	/* (the mapper notes the time at power-on) */
 		} else if (!strcmp(cmd, "spin")) {
 			for (volatile unsigned long i = 0;; ++i) {
+			}
+		} else if (!strcmp(cmd, "audiolog")) {
+			char path[900];
+			if (sscanf(line, "%*s %899s", path) == 1 && !audioWriteLog(path)) {
+				printf("error\n");
 			}
 		} else if (!strcmp(cmd, "quit")) {
 			break;
