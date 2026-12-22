@@ -7802,19 +7802,34 @@ cgbp_hblank:	@IRQ mode, r12=cgbp_state: write the entry starting on the next lin
 	ldmfd sp!,{r4,lr}
 	b hbl_next
 
+	.macro cgbp_put2 k		@palettes k (N) and k+1 (C)
+	movs r0,r12,lsl#31-\k
+	ldrmi r0,[r3,#8*\k]
+	ldrmi r1,[r3,#8*\k+4]
+	strmi r0,[r2,#32*\k]
+	strmi r1,[r2,#32*\k+4]
+	strmih r0,[r2,#-16+2*\k]
+	ldrcs r0,[r3,#8*\k+8]
+	ldrcs r1,[r3,#8*\k+12]
+	strcs r0,[r2,#32*\k+32]
+	strcs r1,[r2,#32*\k+36]
+	strcsh r0,[r2,#-14+2*\k]
+	.endm
+
 cgbp_put:	@in: r3=64 bytes of CGB BG palettes, r12=which of them to write. out: those
 	@GBA BG palettes (8-15, colours 0-3, and their colour-0 copies) set, r3+=64, r0-r2=?
+	@Most lines change one to three of them: a half (0-3, 4-7) without any is passed over
 	mov r2,#PALETTE_BASE
 	add r2,r2,#0x100
-	.irp k,0,1,2,3,4,5,6,7
-	tst r12,#1<<\k
-	ldrne r0,[r3,#8*\k]
-	ldrne r1,[r3,#8*\k+4]
-	strne r0,[r2,#32*\k]
-	strne r1,[r2,#32*\k+4]
-	strneh r0,[r2,#-16+2*\k]
-	.endr
-	add r3,r3,#64
+	tst r12,#0x0F
+	beq 4f
+	cgbp_put2 0
+	cgbp_put2 2
+4:	tst r12,#0xF0
+	beq 8f
+	cgbp_put2 4
+	cgbp_put2 6
+8:	add r3,r3,#64
 	bx lr
 
 	.ltorg

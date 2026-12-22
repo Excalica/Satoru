@@ -2885,55 +2885,55 @@ fs_hblank:	@HBlank interrupt (hblankfptr, lcd.s) before a GBA line whose GB line
 	ldr r0,[r3],#4			@its GBA line (bits 24-31), palettes changed (8-15)
 	mov r2,#AGB_PALETTE
 	add r2,r2,#0x100
-	tst r0,#256
-	ldmneia r3!,{r1,r12}
-	strne r1,[r2,#0]
-	strne r12,[r2,#4]
-	strne r1,[r2,#16]
-	strne r12,[r2,#20]
-	tst r0,#512
-	ldmneia r3!,{r1,r12}
-	strne r1,[r2,#32]
-	strne r12,[r2,#36]
-	strne r1,[r2,#48]
-	strne r12,[r2,#52]
-	tst r0,#1024
-	ldmneia r3!,{r1,r12}
-	strne r1,[r2,#64]
-	strne r12,[r2,#68]
-	strne r1,[r2,#80]
-	strne r12,[r2,#84]
-	tst r0,#2048
-	ldmneia r3!,{r1,r12}
-	strne r1,[r2,#96]
-	strne r12,[r2,#100]
-	strne r1,[r2,#112]
-	strne r12,[r2,#116]
-	tst r0,#4096
-	ldmneia r3!,{r1,r12}
-	strne r1,[r2,#128]
-	strne r12,[r2,#132]
-	strne r1,[r2,#144]
-	strne r12,[r2,#148]
-	tst r0,#8192
-	ldmneia r3!,{r1,r12}
-	strne r1,[r2,#160]
-	strne r12,[r2,#164]
-	strne r1,[r2,#176]
-	strne r12,[r2,#180]
-	tst r0,#16384
-	ldmneia r3!,{r1,r12}
-	strne r1,[r2,#192]
-	strne r12,[r2,#196]
-	strne r1,[r2,#208]
-	strne r12,[r2,#212]
-	tst r0,#32768
-	ldmneia r3!,{r1,r12}
-	strne r1,[r2,#224]
-	strne r12,[r2,#228]
-	strne r1,[r2,#240]
-	strne r12,[r2,#244]
-	ldr r12,=FS_STATE
+	tst r0,#0x0F00		@most lines change one to three of them: a half (0-3, 4-7) without any
+	beq 4f				@is passed over
+	movs r1,r0,lsl#23		@N: palette 0, C: 1
+	ldmmiia r3!,{r1,r12}
+	strmi r1,[r2,#0]
+	strmi r12,[r2,#4]
+	strmi r1,[r2,#16]
+	strmi r12,[r2,#20]
+	ldmcsia r3!,{r1,r12}
+	strcs r1,[r2,#32]
+	strcs r12,[r2,#36]
+	strcs r1,[r2,#48]
+	strcs r12,[r2,#52]
+	movs r1,r0,lsl#21		@N: palette 2, C: 3
+	ldmmiia r3!,{r1,r12}
+	strmi r1,[r2,#64]
+	strmi r12,[r2,#68]
+	strmi r1,[r2,#80]
+	strmi r12,[r2,#84]
+	ldmcsia r3!,{r1,r12}
+	strcs r1,[r2,#96]
+	strcs r12,[r2,#100]
+	strcs r1,[r2,#112]
+	strcs r12,[r2,#116]
+4:	tst r0,#0xF000
+	beq 8f
+	movs r1,r0,lsl#19		@N: palette 4, C: 5
+	ldmmiia r3!,{r1,r12}
+	strmi r1,[r2,#128]
+	strmi r12,[r2,#132]
+	strmi r1,[r2,#144]
+	strmi r12,[r2,#148]
+	ldmcsia r3!,{r1,r12}
+	strcs r1,[r2,#160]
+	strcs r12,[r2,#164]
+	strcs r1,[r2,#176]
+	strcs r12,[r2,#180]
+	movs r1,r0,lsl#17		@N: palette 6, C: 7
+	ldmmiia r3!,{r1,r12}
+	strmi r1,[r2,#192]
+	strmi r12,[r2,#196]
+	strmi r1,[r2,#208]
+	strmi r12,[r2,#212]
+	ldmcsia r3!,{r1,r12}
+	strcs r1,[r2,#224]
+	strcs r12,[r2,#228]
+	strcs r1,[r2,#240]
+	strcs r12,[r2,#244]
+8:	ldr r12,=FS_STATE
 	str r3,[r12,#FS_HCUR]		@the next entry
 	ldrb r1,[r3,#3]			@its GBA line ($FF: none)
 	sub r1,r1,#1			@its HBlank

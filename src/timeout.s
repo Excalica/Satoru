@@ -702,31 +702,19 @@ tick_hdma:
 	cmp r1,#144
 	ldrhs pc,=_checkScanlineIRQ
 0:
-    @ Decrement _dma_blocks_remaining
-    ldr r1,=_dma_blocks_remaining
-    ldrb r2,[r1]
-    sub r2,r2,#1
-    strb r2,[r1]
-    
-    @ If _dma_blocks_remaining == 0, call DoDma
-    cmp r2,#0
+    ldrb_ r2,dma_blocks_remaining
+    subs r2,r2,#1
+    strb_ r2,dma_blocks_remaining
     ldrne pc,=_checkScanlineIRQ
-    @ Fall through to call_dodma
-call_dodma:
-    @ Call DoDma
-    
-    stmfd sp!,{r0-r12,lr}
+    @ the last block: copy them all (ROM banks as it started). DoDma_hdma keeps r4-r11
+    stmfd sp!,{r0,r3,r12,lr}
     ldrb_ r0,dma_blocks_total
-    lsl r0,r0,#4
-    bl_long DoDma_hdma  @ Call DoDma if we're doing HDMA (ROM banks as it started)
-    ldmfd sp!,{r0-r12,lr}
-    
-    @ Set _dma_blocks_remaining and _dma_blocks_total to 0
+    mov r0,r0,lsl#4
+    bl_long DoDma_hdma
+    ldmfd sp!,{r0,r3,r12,lr}
     mov r2,#0
-    ldr r1,=_dma_blocks_remaining
-    strb r2,[r1]
-    ldr r1,=_dma_blocks_total
-    strb r2,[r1]
+    strb_ r2,dma_blocks_remaining
+    strb_ r2,dma_blocks_total
     ldr pc,=_checkScanlineIRQ
 	.ltorg
 	.popsection

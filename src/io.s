@@ -1148,17 +1148,14 @@ start_hdma:
     ldr r1,=ff55_no
     str r2,[r1]
     add r0,r0,#1
-    ldr r1,=_dma_blocks_remaining
-    ldr r2,=_dma_blocks_total
-    strb r0,[r1]
-    strb r0,[r2]
+    strb_ r0,dma_blocks_remaining
+    strb_ r0,dma_blocks_total
 	ldr r2,=HDMA_ROMMAP		@the ROM and VRAM banks it uses (DoDma_hdma)
-	ldr_ r1,memmap_tbl+16
-	str r1,[r2]
+	ldr_ r0,memmap_tbl+16
 	ldr_ r1,memmap_tbl+24
-	str r1,[r2,#4]
+	stmia r2!,{r0,r1}
 	ldrb_ r1,vrambank
-	str r1,[r2,#8]
+	str r1,[r2]
 	@started in the HBlank of a visible line: its first block moves now, as on hardware, not at
 	@the line's end (tick_hdma). The Little Mermaid II - Pinball Frenzy sends its map rows one
 	@block a line, started at the HBlank's start, and switches VBK right behind the second: the
@@ -1845,21 +1842,19 @@ FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 =
 	ldreq pc,=FF55_poll		@moved already
 	ldr r2,=hdma_early
 	strb r1,[r2]
-	ldr r1,=_dma_blocks_remaining
-	ldrb r0,[r1]
+	ldrb_ r0,dma_blocks_remaining
 	subs r0,r0,#1
-	strb r0,[r1]
+	strb_ r0,dma_blocks_remaining
 	subne r0,r0,#1
 	andne r0,r0,#0x7F
 	bxne lr
-	stmfd sp!,{r0-r12,lr}
+	stmfd sp!,{r2,r3,r12,lr}	@(DoDma_hdma keeps r4-r11)
 	ldrb_ r0,dma_blocks_total
 	mov r0,r0,lsl#4
-	bl DoDma_hdma
-	ldmfd sp!,{r0-r12,lr}
+	bl_long DoDma_hdma
+	ldmfd sp!,{r2,r3,r12,lr}
 	mov r0,#0
-	ldr r1,=_dma_blocks_total
-	strb r0,[r1]
+	strb_ r0,dma_blocks_total
 	mov r0,#0xFF
 	bx lr
 FF55_more:	@FF55_poll's other loops, here in ROM (IWRAM is full): "rla / jr nc" back to the read
@@ -1884,7 +1879,7 @@ FF55_more:	@FF55_poll's other loops, here in ROM (IWRAM is full): "rla / jr nc" 
 	bx lr
 	.ltorg
 
-DoDma_hdma:	@DoDma (r0 = bytes) for an HBlank DMA. Its blocks are copied all at once, at its end or
+DoDma_hdma_long:	@DoDma (r0 = bytes) for an HBlank DMA. Its blocks are copied all at once, at its end or
 	@when the next DMA is set up (hdma_flush), with the ROM bank ($4000-$7FFF source) and VRAM
 	@bank it started with, not the ones mapped now: Anpanman (5tsu no Tou) starts one from its
 	@bank $21, waits for the blocks on STAT mode changes, which come sooner here, and maps its
@@ -1930,6 +1925,94 @@ DoDma_hdma:	@DoDma (r0 = bytes) for an HBlank DMA. Its blocks are copied all at 
 	.ltorg
 
 
+	.pushsection .vram1, "ax", %progbits
+DoDma_hdma:	@DoDma_hdma_long's usual case, the short way: tiles, from within 4 KB, the ROM bank still as it
+	@was when it started. To the VRAM bank it started with, whichever is mapped now. in: r0 = bytes.
+	@r0-r3,r12=?. Racing games send 60-70 of these a frame (Wacky Races, Test Drive Le Mans)
+	stmfd sp!,{r4-r11,lr}
+	mov r3,r0
+	ldr_ r4,dma_src			@and dma_dest behind it
+	mov r2,r4,lsr#16
+	mov r4,r4,lsl#16
+	mov r4,r4,lsr#16
+	ldrb_ r6,dmamode
+	cmp r6,#0
+	bne 9f
+	add r9,r2,r3
+	cmp r9,#0x9800
+	bhi 9f
+	add r8,r4,r3
+	sub r6,r8,#1
+	mov r7,r4,lsr#12
+	cmp r7,r6,lsr#12
+	bne 9f
+	ldr r12,=HDMA_ROMMAP		@$4000, $6000 and VBK as it started
+	ldmia r12,{r5,r6,r11}
+	cmp r11,#1
+	bhi 9f
+	add r12,globalptr,#memmap_tbl
+	ldr r1,[r12,r7,lsl#2]
+	and r0,r7,#0x0C
+	cmp r0,#4			@$4000-$7FFF
+	bne 0f
+	tst r7,#2
+	movne r5,r6
+	cmp r1,r5
+	bne 9f
+0:	add r1,r1,r4
+	tst r1,#3
+	bne 9f
+	add r0,r2,r11,lsl#13
+	add r0,r0,#(XGB_VRAM-0x8000)&0xFF000000
+	add r0,r0,#(XGB_VRAM-0x8000)&0x00FFFFFF
+	mov r8,r8,lsl#16
+	mov r8,r8,lsr#16
+	orr r8,r8,r9,lsl#16
+	str_ r8,dma_src
+	add r11,r11,r11,lsl#1
+	ldr lr,=DIRTY_TILE_BITS		@24 bytes a bank (lcd.s FF4F_W_)
+	add lr,lr,r11,lsl#3
+	b 1f
+9:	mov r0,r3
+	ldmfd sp!,{r4-r11,lr}
+	ldr pc,=DoDma_hdma_long
+
+	global_func CopyTiles
+CopyTiles:	@dma.c: r0 = the tiles in GB VRAM, r1 = source, r2 = their GB address, r3 = bytes (16 a block)
+	tst r1,#3
+	ldrne r12,=CopyTiles_bytes
+	bxne r12
+	stmfd sp!,{r4-r11,lr}
+	ldr lr,=_dirty_tile_bits
+	ldr lr,[lr]
+1:	mov r12,#0
+	sub r2,r2,#0x8000
+	mov r2,r2,lsr#4			@the tile
+2:	ldmia r1!,{r4-r7}
+	ldmia r0!,{r8-r11}
+	cmp r4,r8
+	cmpeq r5,r9
+	cmpeq r6,r10
+	cmpeq r7,r11
+	beq 3f
+	stmdb r0,{r4-r7}
+	ldrb r6,[lr,r2,lsr#4]		@a bit for 2 tiles
+	and r4,r2,#14
+	mov r4,r4,lsr#1
+	mov r5,#1
+	orr r12,r6,r5,lsl r4
+	strb r12,[lr,r2,lsr#4]
+3:	add r2,r2,#1
+	subs r3,r3,#16
+	bne 2b
+	cmp r12,#0
+	ldrne r1,=fs_dmachg
+	strne r12,[r1]
+	ldmfd sp!,{r4-r11,lr}
+	bx lr
+	.ltorg
+	.popsection
+
 hdma_flush:	@an HBlank DMA still pending is copied now (all registers kept). Its blocks move here
 	@at the start of the line after their HBlank, a line later than on hardware: a game that
 	@waits for them on STAT modes sets up its next DMA before the last one moved, and that
@@ -1939,7 +2022,7 @@ hdma_flush:	@an HBlank DMA still pending is copied now (all registers kept). Its
 	ldrb_ r0,dma_blocks_total
 	movs r0,r0,lsl#4
 	beq 0f
-	bl DoDma_hdma
+	bl_long DoDma_hdma
 	mov r0,#0
 	ldr r1,=_dma_blocks_total
 	strb r0,[r1]
