@@ -3274,6 +3274,21 @@ full_stop:	@emu_reset (loadcart, e.g. Auto SGB border's restart in GBC mode), be
 	strb r1,[r2,#REG_IE]
 	mov r1,#0x18
 	strh r1,[r2,#REG_DISPSTAT]
+#if CARTSRAM
+	ldr r0,=rom_preview		@Behind the ROM menu's list only (never for a game that was started):
+	ldrb r0,[r0]			@while they run, at the start of a line. Stopped just as an HBlank
+	cmp r0,#0			@starts them, the next frame's DMA0 can begin with the rest of that
+	ldrneh r0,[r2,#REG_DM0CNT_H]	@line, and all its registers were a word off: the list was gone
+	tstne r0,#0x8000		@from line 8 for a frame
+	beq 1f
+0:	ldrh r0,[r2,#REG_DISPSTAT]
+	tst r0,#2
+	beq 0b
+0:	ldrh r0,[r2,#REG_DISPSTAT]
+	tst r0,#2
+	bne 0b
+1:
+#endif
 	strh r2,[r2,#REG_DM0CNT_H]
 	strh r2,[r2,#REG_DM1CNT_H]
 	strh r2,[r2,#REG_DM2CNT_H]
