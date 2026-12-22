@@ -339,7 +339,7 @@ def run_rom_list(emu, elf, logo, kind, sram_kb, out):
         e = sv.find(satorusave.SRAMSAVE, satorusave.rom_checksum(rom))
         got.append(e[0].cart_ram()[at] & 0x0F if e else None)
     return dict(list=first, counters=got, played=played,
-                ok=[t[2:] for t in first] == ["SAVETEST AAA", "SAVETEST BBB"]
+                ok=[t[2:25].rstrip() for t in first] == ["SAVETEST AAA", "SAVETEST BBB"]   # (column 26 on: the logo)
                 and got[0] in (0, 15) and played == 1 and got[1] == played)
 
 

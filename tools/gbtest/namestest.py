@@ -15,6 +15,9 @@ Three test ROMs behind the emulator, with a table and without:
            for its logo and chips, and " # & are drawn with the glyphs of ; @ ^: every character
            of the names, the marker > and the page line still has its own glyph, not a logo
            block or a chip
+  font     main.c glyph_font (the font's own glyphs the list puts back at a new page) is what
+           loadfont() makes of font.lz77: build it again when the font changes. And a second page
+           whose name has the three characters that were the first page's logo and chips shows them
   patcher  with --patcher (a build of tools/multipatcher for this system): the compilation it makes
            from the same files and names is the image built here, byte for byte
 
@@ -25,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from harness import Harness, Satoru, symbols
 
-A, DOWN = 0x001, 0x080
+A, RIGHT, DOWN = 0x001, 0x010, 0x080
 ROMS = ("cgb-acid2/cgb-acid2.gbc", "dmg-acid2/dmg-acid2.gb", "cgb-acid2/cgb-acid2.gbc")
 NAMES = ("Acid Test", "", "A name of 23 characters")
 GLYPH_NAMES = ('Mario #1 & "Luigi"', "Tetris $5 [x]_y", "Zelda 50% (DX)")
@@ -97,7 +100,8 @@ def main():
         h.frames(150)
         lines = rows(h, 4, 4)
         want = [n or title(r) for n, r in zip(NAMES, roms)] if tab else [title(r) for r in roms]
-        got = [t[2:] for _, t, _ in lines[:3]]          # (a line: the chip, a space, the name)
+        got = [t[2:25].rstrip() for _, t, _ in lines[:3]]   # (a line: the chip, a space, the name; the logo's
+                                                            # last row is at the end of the first line)
         check("%s: the list's lines are %r" % (kind, want), got == want, got)
         check("%s: three lines, the first marked and highlighted" % kind,
               lines[3][1] == "" and [(m, hi) for m, _, hi in lines[:3]] == [(">", True), (" ", False), (" ", False)], lines)
@@ -130,6 +134,32 @@ def main():
     used = sum(1 for k in range(96) if h.read(FONT_MEM + k * 32, 32) in borrowed)
     check("glyphs: three glyphs are borrowed for the logo and the chips", used == 3, used)
     h.shot(os.path.join(a.out, "glyphs_list.png"))
+    h.close()
+
+    img = os.path.join(a.out, "font.gba")
+    open(img, "wb").write(emu + roms[1])                # (one game: no list, the font as loadfont() left it)
+    h = Harness(img)
+    h.frames(400)
+    font = h.read(FONT_MEM, 86 * 32)
+    h.close()
+    glyph = lambda c: font[cell(c) * 32:cell(c) * 32 + 32]
+    at = lambda name: sy[name] - 0x08000000
+    chars = emu[at("glyph_chars"):].split(b"\0")[0].decode("ascii")
+    bad = [c for i, c in enumerate(chars) if emu[at("glyph_font") + i * 32:][:32] != glyph(c)]
+    check("font: glyph_font has loadfont()'s glyphs of %s" % chars, len(chars) == 14 and not bad, bad)
+    names = ["[]_^=;:?!*+"] + ["Game %d" % i for i in range(2, 15)] + ["Last #$%"]
+    img = os.path.join(a.out, "pages.gba")
+    open(img, "wb").write(emu + table(names) + b"".join(roms * 5))
+    h = Harness(img)
+    h.frames(150)
+    lent = [c for c in "#$%" if h.read(FONT_MEM + cell(c) * 32, 32) in borrowed]
+    check("font: the first page borrows # $ %", lent == list("#$%"), lent)
+    for _ in range(2):
+        h.cmd("keys %x" % RIGHT); h.frames(4); h.cmd("keys 0"); h.frames(30)
+    got = rows(h, 4, 1)[0][1][2:25].rstrip()
+    check("font: the second page's line is %r" % names[14], got == names[14], got)
+    bad = [c for c in "#$%" if h.read(FONT_MEM + cell(c) * 32, 32) != glyph(c)]
+    check("font: # $ % have their own glyphs again there", not bad, bad)
     h.close()
 
     if a.patcher:
