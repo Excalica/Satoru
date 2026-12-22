@@ -1842,7 +1842,7 @@ _D9:@	RETI, return and enable interrupt
 	orr cycles,cycles,#CYC_IE		@unlike EI, takes effect immediately
 	subs cycles,cycles,#16*CYCLE
 	bpl checkIRQ
-	strb_ gb_pc,reti_late		@it ran past the line's end: an interrupt that line start raises is due
+	str_ gb_pc,reti_late		@it ran past the line's end: an interrupt that line start raises is due
 	b checkIRQ			@right behind it (timeout.s line144)
 @----------------------------------------------------------------------------
 _FB:@	EI, enable interrupt

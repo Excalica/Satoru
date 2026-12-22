@@ -539,7 +539,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ cartflags,1
  _m_ sramsize,1
  _m_ map_pending,1	@dirty_map_pending may hold rows (lcd.s dirty_map_latch)
- _m_ reti_late,1	@low byte of gb_pc after a RETI that ran past a line's end, else 0 (gbz80.s _D9, timeout.s line144)
+ _m_ ,1
 			@io.s (wram_globals3)
  _m_ joy0state,1
  _m_ joy1state,1
@@ -587,13 +587,13 @@ RECENT_TILENUM_SIZE = 128
  _m_ FF41_handler_2,4
  _m_ speedhack_pc2,4	@(were FF41_PC_3, FF41_handler_3)
  _m_ irq_pc,4
- _m_ FF41_PC_4,4		@(unused, as FF41_handler_6)
+ _m_ FF41_PC_4,4		@the third LY polling place (lcd.s FF44_analyze_code)
  _m_ FF41_handler_4,4
  _m_ lcd_fresh,4		@$80: the LCD was turned on, the screen white, in the frame being recorded: not shown
 				@(lcd.s FF40_W_onoff, newframe_vblank; was FF41_PC_5)
  _m_ speedhack_uses2,4
  _m_ speedhack_pattern2,4
- _m_ FF41_handler_6,4
+ _m_ reti_late,4	@gb_pc after a RETI that ran past a line's end, else 0 (gbz80.s _D9, timeout.s line144)
  
  _m_ FF44_PC,4
  _m_ FF44_handler,4

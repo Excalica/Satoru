@@ -352,10 +352,9 @@ vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank ST
 	@interrupt comes right behind that RETI. With 24 cycles to go Gex - Enter the Gecko as a GB ran
 	@nop / ld a,(flag) of its wait first, took the interrupt before the and a, went back to HALT with
 	@the flag set and, having just switched the LCD off, never woke. 4 cycles then (VBL_Hook4)
-	ldrb_ r1,reti_late		@(gbz80.s _D9)
-	strb_ r0,reti_late
-	and r2,gb_pc,#0xFF
-	cmp r1,r2
+	ldr_ r1,reti_late		@(gbz80.s _D9)
+	str_ r0,reti_late
+	cmp r1,gb_pc
 	ldrne pc,=vbl_irq_ret
 	add cycles,cycles,#4*CYCLE
 	mov r1,#144

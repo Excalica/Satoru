@@ -9651,7 +9651,7 @@ _speedhack_uses:
 	.word 0				@(unused)
 	.word 0				@speedhack_uses2: times the second hack ended a line since quickhack_frame
 	.word -1			@speedhack_pattern2: the second's loop for the second chance (gbz80.s)
-_FF41_handler_6:	.word 0		@unused (the last of the list of 6 before FF41_CACHE)
+	.word 0				@reti_late (gbz80.s _D9)
 
 _FF44_PC:
 	.word 0
