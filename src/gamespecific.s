@@ -931,6 +931,9 @@ hack_table:
 	.word hack_qix			@qix adventure (j)
 	.word hack_mode3_bands		@tales of phantasia - narikiri dungeon (j)
 	.word hack_obiwan		@star wars episode i - obi-wan's adventures (u)
+	.word hack_oamperm		@castlevania ii - belmont's revenge (u)
+	.word hack_oamperm		@dracula densetsu ii (j)
+	.word hack_oamperm		@konami gb collection vol.4 (e)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -993,6 +996,9 @@ hack_game_names:
 	.asciz "QIXADVENTURAQSJ"	@Qix Adventure (J): the same wait at 1780 as (E) (hack_qix)
 	.asciz "TOPNARIKIRIAN6J"	@0E26: copies 6 bytes to VRAM in mode 0, checks STAT after them and repeats: needs the lines without sprites (hack_mode3_bands)
 	.asciz "STAR WARS EBOWE"	@Obi-Wan's Adventures (U) (hack_obiwan)
+	.asciz "CASTLEVANIA2 BE"	@Castlevania II - Belmont's Revenge (U) (hack_oamperm)
+	.asciz "DRACURA2"		@Dracula Densetsu II (J): the same game
+	.asciz "GB PACK 4"		@Konami GB Collection Vol.4 (E): Belmont's Revenge is in it
 	.byte 0
 	.align 2
 	
@@ -1019,6 +1025,13 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 	and r1,r1,#8
 	bic r0,r0,r1,lsr#3
 	bx lr
+
+hack_oamperm:	@Castlevania II - Belmont's Revenge: the sprites are in another OAM order in every frame;
+	@full screen draws lines again only for other sprites (fs_oamperm)
+	ldr r1,=oaml0_on
+	mov r0,#0x40
+	strb r0,[r1]
+	b hack_countwait		@(as a game that is not in the list)
 
 hack_objsnap:	@The Smurfs 2: the tiles go to the screen as they are when the game switches the
 	@sprites off (lcd.s FF40_W_rare)

@@ -189,7 +189,9 @@
  FS_PALS	= FS_OAMS + 160	@the palettes fs_present showed last (gbc_palette2, 128 bytes)
  FS_PKTB	= FS_PALS + 128	@sprites to draw again in the next frame drawn (as FS_OAMCHG): they
 				@show tiles of packets changed since the last one (fs_pkttiles)
-	.if FS_PKTB + 4 > 0x06000000 + 160*FS_ROW
+ FS_BSUM	= FS_PKTB + 4	@fs_oamperm: per 8 lines, a sum of FS_OAMC's sprites there (18 words; bits
+				@0-1: 0 not looked at, 1 their order does not matter, 2 it does); 18 to work with
+	.if FS_BSUM + 144 > 0x06000000 + 160*FS_ROW
 	.error "full screen state past page 0"
 	.endif
 
@@ -823,15 +825,8 @@ fs_oamline0:	@fs_line0 in line 0 itself: a sprite DMA since line 153, where fs_b
 	@Link's Awakening writes Link's tiles in the VBlank and loads the OAM after them: drawn
 	@with the OAM before, Link came apart when he turned while walking (shield, sword)
 	stmfd sp!,{r3-r6,r11,lr}
-	mov r11,#0
-	ldrb_ r0,gboamdirty		@(as OAM_R_rom)
-	tst r0,#0x80
-	ldreq_ r1,gb_oam_buffer_writing
-	ldrne_ r1,gb_oam_buffer_screen
-	ldr r2,=FS_OAMC
-	adr lr,0f
-	ldr pc,=fs_oamcmp
-0:	ldr r12,=FS_STATE
+	bl fs_oamcheck
+	ldr r12,=FS_STATE
 	ldr r0,[r12,#FS_OAMCHG]
 	orr r0,r0,r11
 	str r0,[r12,#FS_OAMCHG]
@@ -840,6 +835,24 @@ fs_oamline0:	@fs_line0 in line 0 itself: a sprite DMA since line 153, where fs_b
 	cmpne r11,#0
 	strne r12,[r12,#FS_BASECHG]
 	ldmfd sp!,{r3-r6,r11,pc}
+
+fs_oamcheck:	@the OAM (the one the game sees, as OAM_R_rom) vs FS_OAMC, copied there: r11 = the lines
+	@(FS_OAMCHG) with other sprites. Uses r0-r6
+	str lr,[sp,#-4]!
+	mov r11,#0
+	ldrb_ r0,gboamdirty
+	tst r0,#0x80
+	ldreq_ r1,gb_oam_buffer_writing
+	ldrne_ r1,gb_oam_buffer_screen
+	ldr r2,=FS_OAMC
+	adr lr,0f
+	ldr pc,=fs_oamcmp
+0:	ldr r0,=oaml0_on		@Castlevania II (gamespecific.s hack_oamperm)
+	ldrb r0,[r0]
+	tst r0,#0x40
+	cmpne r11,#0
+	blne fs_oamperm
+	ldr pc,[sp],#4
 
 @----------------------------------------------------------------------------
 fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GBA's vblank
@@ -1597,14 +1610,7 @@ fs_basecheck:	@line 0 of a frame to draw (fs_line0): what is new since the last 
 	ldr r12,=FS_STATE
 	mov r0,#0
 	str r0,[r12,#FS_DRAWN]
-	mov r11,#0
-	ldrb_ r0,gboamdirty		@OAM (the one the game sees, as OAM_R_rom)
-	tst r0,#0x80
-	ldr_ r1,gb_oam_buffer_writing
-	beq 0f
-	ldr_ r1,gb_oam_buffer_screen
-0:	ldr r2,=FS_OAMC
-	bl fs_oamcmp
+	bl_long fs_oamcheck		@OAM
 	mov r7,r11
 	str r7,[r12,#FS_OAMCHG]		@sprites to draw again
 	mov r11,#0
@@ -2085,6 +2091,128 @@ fs_oamcmp:	@the OAM at r1 vs the one kept at r2, copied there; r11 |= the lines 
 	orr r11,r11,r4
 	orr r11,r11,r5
 	b 3b
+
+	.pushsection .text
+fs_oamperm:	@fs_oamcmp, for a game that puts its sprites into the OAM in another order every frame
+	@(Castlevania II's castle, stage select): r11 loses the bits (8 lines each) with the same
+	@sprites as before, if their order does not matter there: at most ten on a line, and none
+	@with the same X as another (GB: else the smaller X wins) or over another (GBC: the first in
+	@the OAM wins). The lines were drawn again for the same picture, and showed without sprites
+	@when the GBA was just there. Keeps the rest
+	stmfd sp!,{r0,r7-r9,r11,r12,lr}
+	ldr r12,=FS_BSUM
+	add r2,r12,#72
+	mov r0,#0
+	mov r3,#18
+1:	str r0,[r2],#4
+	subs r3,r3,#1
+	bne 1b
+	ldr r1,=FS_OAMC			@the sums now, whatever the order
+	ldr r9,=0x9E3779B1
+	mov r3,#40
+2:	ldr r4,[r1],#4
+	and r5,r4,#0xFF
+	sub r6,r5,#1
+	cmp r6,#159
+	bhs 4f				@(hidden)
+	mul r7,r4,r9
+	eor r7,r7,r7,lsr#15
+	mov r6,r6,lsr#3			@as fs_bandtab: the first and the last 8 lines
+	cmp r6,#17
+	movhi r6,#17
+	subs r5,r5,#16
+	movmi r5,#0
+	mov r5,r5,lsr#3
+	add r2,r12,#72
+	add r2,r2,r5,lsl#2
+	sub r6,r6,r5
+3:	ldr r0,[r2]
+	add r0,r0,r7
+	str r0,[r2],#4
+	subs r6,r6,#1
+	bpl 3b
+4:	subs r3,r3,#1
+	bne 2b
+	mov r8,#0			@those with the same sprites that were not looked at
+	mov r9,#1
+	mov r3,#0
+5:	tst r11,r9,lsl r3
+	beq 6f
+	add r2,r12,r3,lsl#2
+	ldr r5,[r2,#72]
+	bic r5,r5,#3
+	ldr r0,[r2]
+	eor r0,r0,r5
+	cmp r0,#3
+	strhi r5,[r2]			@(other sprites)
+	bhi 6f
+	cmp r0,#1
+	orrlo r8,r8,r9,lsl r3
+	biceq r11,r11,r9,lsl r3
+6:	add r3,r3,#1
+	cmp r3,#18
+	bne 5b
+	str r11,[sp,#16]
+	cmp r8,#0
+	beq 9f
+	ldrb_ r7,gbcmode		@the 8 lines in which the order matters
+	cmp r7,#0
+	movne r7,#7<<24			@bits 24-26: how far from another's X it does
+	ldr r9,=fs_bandtab
+	ldrb_ r3,lcdctrl0frame
+	tst r3,#4
+	moveq r3,#8
+	movne r3,#16
+	ldr r1,=FS_OAMC
+	mov r6,#40
+1:	ldr r4,[r1],#4
+	and r11,r4,#0xFF
+	ldr r0,[r9,r11,lsl#2]
+	tst r0,r8
+	beq 5f
+	ldr r2,=FS_OAMC
+	mov r12,#0			@sprites on its first line
+	mov lr,#40
+2:	ldr r0,[r2],#4
+	and r5,r0,#0xFF
+	sub r5,r11,r5
+	cmp r5,r3
+	bhs 3f
+	add r12,r12,#1
+	eors r5,r0,r4
+	beq 3f
+	and r0,r0,#0xFF00
+	and r5,r4,#0xFF00
+	subs r0,r0,r5
+	rsbmi r0,r0,#0
+	cmp r0,r7,lsr#16
+	addls r12,r12,#40		@(or the same X)
+3:	subs lr,lr,#1
+	bne 2b
+	cmp r12,#10
+	ldrhi r0,[r9,r11,lsl#2]
+	orrhi r7,r7,r0
+5:	subs r6,r6,#1
+	bne 1b
+	ldr r12,=FS_BSUM
+	ldr r11,[sp,#16]
+	mov r9,#1
+	mov r3,#0
+6:	tst r8,r9,lsl r3
+	beq 8f
+	ldr r0,[r12,r3,lsl#2]
+	tst r7,r9,lsl r3
+	orrne r0,r0,#2
+	orreq r0,r0,#1
+	biceq r11,r11,r9,lsl r3
+	str r0,[r12,r3,lsl#2]
+8:	add r3,r3,#1
+	cmp r3,#18
+	bne 6b
+	str r11,[sp,#16]
+9:	ldmfd sp!,{r0,r7-r9,r11,r12,pc}
+	.ltorg
+	.popsection
 
 fs_cmpcopy:	@r3 words at r1 vs r2, copied there; r11 |= the differences
 1:	ldr r4,[r1],#4
