@@ -891,7 +891,7 @@ hack_table:
 	.word hack_cphlpoll		@evel knievel
 	.word hack_heroes		@heroes of might and magic
 	.word hack_popeye		@popeye (j)
-	.word hack_halt_flag		@star wars episode i
+	.word hack_obiwan_e		@star wars episode i - obi-wan's adventures (e)
 	.word hack_mode3_bands		@pocket love 2
 	.word hack_dw3			@dragon quest 3 (j): the same RNG code at the same addresses
 	.word hack_harobots		@gb harobots (j)
@@ -930,6 +930,7 @@ hack_table:
 	.word hack_nogba		@chee-chai alien (j)
 	.word hack_qix			@qix adventure (j)
 	.word hack_mode3_bands		@tales of phantasia - narikiri dungeon (j)
+	.word hack_obiwan		@star wars episode i - obi-wan's adventures (u)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -991,6 +992,7 @@ hack_game_names:
 	.asciz "C-ALIEN"		@Chee-Chai Alien (J): the same
 	.asciz "QIXADVENTURAQSJ"	@Qix Adventure (J): the same wait at 1780 as (E) (hack_qix)
 	.asciz "TOPNARIKIRIAN6J"	@0E26: copies 6 bytes to VRAM in mode 0, checks STAT after them and repeats: needs the lines without sprites (hack_mode3_bands)
+	.asciz "STAR WARS EBOWE"	@Obi-Wan's Adventures (U) (hack_obiwan)
 	.byte 0
 	.align 2
 	
@@ -1916,6 +1918,20 @@ hack_oaml0_cgb:	@hack_oaml0 for a GBC game only (CGB flag at $0143)
 	tst r0,#0x80
 	bne hack_oaml0
 	b hack_done
+
+hack_obiwan_e:	@(E): the HALT flag too
+	mov r0,#48
+	ldr r1,=oaml0_on
+	strb r0,[r1]
+	b hack_halt_flag
+hack_obiwan:	@Star Wars Episode I - Obi-Wan's Adventures writes the hero's OBJ palette anew on nearly
+	@every line he stands on, never in the vblank, and is slower than real time:
+	@bit 4: full screen does not wait for the vblank when behind (fs_behind)
+	@bit 5: palette 0 has its rows also when he stands across line 75 (lcd.s opl_frame_end)
+	mov r0,#48
+	ldr r1,=oaml0_on
+	strb r0,[r1]
+	b hack_countwait		@(as a game that is not in the list)
 
 hack_halt_flag:	@only the HALT flag counts as halted in checkIRQDelayed (Star Wars Episode I)
 	ldr r1,=halt_at_pc_cmp

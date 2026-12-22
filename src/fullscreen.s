@@ -3396,8 +3396,15 @@ fs_opl:	@fs_sprite (fs_opl_ins patched): r5 = the sprite's palette << 4, r3 = it
 	beq 1f
 	stmfd sp!,{r0,r1,r5,lr}
 	tst r6,#0x40			@all free again: the bitmap may hold their entries, every
-	ldrne r0,=FS_VCHG_ADDR		@line is drawn again
-	strne r0,[r0]
+	beq 0f				@line is drawn again
+	ldr r0,=oaml0_on		@(Obi-Wan, hack_obiwan, has more than eight sets in every frame: only
+	ldrb r0,[r0]			@the lines with sprites, the others have none of these entries)
+	tst r0,#0x20
+	ldreq r0,=FS_VCHG_ADDR
+	ldrne r0,=FS_PKTB
+	mvn r1,#0
+	str r1,[r0]
+0:
 	bl_long opl_newslots
 	ldmfd sp!,{r0,r1,r5,lr}
 1:	add r6,lr,lr,lsl#3
@@ -3607,6 +3614,10 @@ fs_behind:	@fs_burst, the game is behind real time and the GBA is in the middle 
 	ldr r12,=FS_STATE
 	mov r0,#2
 	str r0,[r12,#FS_READY]
+	ldr r0,=oaml0_on		@not for Obi-Wan's Adventures (hack_obiwan): 5 % slower for nothing
+	ldrb r0,[r0]
+	tst r0,#0x10
+	bne 9f
 	ldr r0,[r12,#FS_STAMP]
 	ldr r2,=FS_LNEW+4
 	mov r1,#0

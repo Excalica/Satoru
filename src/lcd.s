@@ -3169,7 +3169,7 @@ mode3_count:	.word 0		@byte 0: sprites of the band mode3_sprites is set for (0 a
 mode3_bands:	.skip 20	@sprites on each 8-line band (lines 0-143: 18), at the last OAM DMA
 mode3_banded:	.byte 0		@1: the bands differ, mode3_band_hook follows them line by line
 mode3_band_on:	.byte 0		@1: count the bands at each OAM DMA (set per game in gamespecific.s)
-oaml0_on:	.byte 0		@bit 0: oaml0_hold, bit 1: objoff_snap, bit 2: no rows per OBJ palette (opl_ocps), bit 3: not told it runs on a GBA (gbamode_now) (set per game in gamespecific.s); the next byte: frames
+oaml0_on:	.byte 0		@bit 0: oaml0_hold, bit 1: objoff_snap, bit 2: no rows per OBJ palette (opl_ocps), bit 3: not told it runs on a GBA (gbamode_now), bit 4: no fs_behind, bit 5: rows of OBJ palette 0 whatever its colours at line 75 (opl_frame_end) (set per game in gamespecific.s); the next byte: frames
 	.byte 0			@left since a sprite DMA at line 0, bit 7 = tiles held
 	.align 2
 mode3_band_hook:	@from the line handlers (timeout.s mode3_hook_a/b, Pocket Love 2), r1 = the line (kept):
@@ -8781,13 +8781,14 @@ opl_ocps:	@FF6A_W at lines 0-143: r0 = OCPS (kept), r1,r2,addy = ?. Games give a
 	@opl_frame_end makes a row per palette that says for each line which entry's colours it has
 	@(or the current ones); opl_sprites gives each sprite the colours of its middle line, in a GBA
 	@OBJ palette from 8 on (eight at a time)
-	ldr r12,=oaml0_on		@not for a game that writes OCPS in the lines and gains nothing
-	ldrb r1,[r12]			@(gamespecific.s hack_noopl): FF6A_W leaves this out from now on
+	ldr r12,=opl_state
+	ldrb r1,[r12,#OPL_N]
+	cmp r1,#OPL_MAXN		@(all entries taken: a game that writes on each line)
+	bhs 9f
+	ldr r1,=oaml0_on
+	ldrb r1,[r1]
 	tst r1,#4
-	ldrne r1,=io_write_tbl
-	ldrne r2,=FF6A_W_plain
-	strne r2,[r1,#0x6A*4]
-	bne 9f
+	bne 5f
 	tst cycles,#CYC_LCD_ENABLED
 	ldrneb_ r1,gbcmode
 	cmpne r1,#0
@@ -8801,10 +8802,7 @@ opl_ocps:	@FF6A_W at lines 0-143: r0 = OCPS (kept), r1,r2,addy = ?. Games give a
 	cmp r1,#75
 	subhs r1,r1,#75
 	addlo r1,r1,#79			@key
-	ldr r12,=opl_state
 	ldrb r2,[r12,#OPL_N]
-	cmp r2,#OPL_MAXN
-	bhs 9f
 	stmfd sp!,{r3,r4}
 	and r3,r0,#0x38
 	mov r3,r3,lsr#3
@@ -8840,6 +8838,10 @@ opl_ocps:	@FF6A_W at lines 0-143: r0 = OCPS (kept), r1,r2,addy = ?. Games give a
 8:	ldmfd sp!,{r3,r4}
 9:	strb_ r0,OCPS_index
 	bx lr
+5:	ldr r1,=io_write_tbl		@not for a game that writes OCPS in the lines and gains nothing
+	ldr r2,=FF6A_W_plain		@(gamespecific.s hack_noopl): FF6A_W leaves this out from now on
+	str r2,[r1,#0x6A*4]
+	b 9b
 
 opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines or rows being on
 	@screen. r0-r2 = ?
@@ -8897,12 +8899,12 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	mov r9,#0
 	mov r3,#0			@(palettes seen)
 	mov r4,#0
-2:	add r5,r12,#OPL_P
-	ldrb r6,[r5,r4]
+	add r5,r12,#OPL_P
+2:	ldrb r6,[r5,r4]
 	mov r0,#1
-	mov r0,r0,lsl r6
-	tst r3,r0
+	tst r3,r0,lsl r6
 	bne 3f
+	mov r0,r0,lsl r6
 	orr r3,r3,r0
 	add r5,r12,#OPL_COL
 	add r5,r5,r4,lsl#3
@@ -8923,6 +8925,7 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	orrne r9,r9,#0x100
 	cmpne r1,#0
 	orrne r9,r9,r0
+	add r5,r12,#OPL_P
 3:	add r4,r4,#1
 	cmp r4,r8
 	blt 2b
@@ -8934,19 +8937,31 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	str r1,[r2],#4
 	subs r4,r4,#1
 	bne 2b
+	ldr r1,=oaml0_on		@Obi-Wan (hack_obiwan): no fade, the round's end is in the middle of his
+	ldrb r1,[r1]			@lines, each with other colours
+	tst r1,#0x20
+	beq 4f
+	bic r9,r9,#1
+	subs r1,r8,#1			@An entry of line 74's HBlank is for line 75, key 0, but ends this round: it
+	beq 4f				@emptied the rows (filled from key 0 to the end). Up to the round's end
+	add r1,r1,#OPL_KEY
+	ldrb r2,[r12,r1]
+	cmp r2,#0
+	moveq r2,#154
+	streqb r2,[r12,r1]
+4:
 	tst r9,#0x100
 	ldrne r0,[r12,#OPL_SUM]
 	mvnne r0,r0
 	strne r0,[r12,#OPL_SUM]
 	mov r7,#0			@palettes with a row
 	mov r4,#0
-2:	add r5,r12,#OPL_P
-	ldrb r6,[r5,r4]
-	add r5,r12,#OPL_COL
-	add r5,r5,r4,lsl#3
+2:	add r5,r12,r4
+	ldrb r6,[r5,#OPL_P]
+	add r5,r12,r4,lsl#3
+	add r5,r5,#OPL_COL
 	ldmia r5,{r1,r2}		@the colours up to this entry's line
-	add r5,r12,#OPL_SCOL
-	add r5,r5,r4,lsl#3
+	add r5,r5,#OPL_SCOL-OPL_COL
 	stmia r5,{r1,r2}
 	ldr r5,=gbc_palette+64
 	add r5,r5,r6,lsl#3
@@ -8960,8 +8975,8 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	movne r3,#0
 	cmp r3,#0
 	orrne r7,r7,r0,lsl r6
-	add r5,r12,#OPL_KEY
-	ldrb r1,[r5,r4]
+	add r5,r12,r4
+	ldrb r1,[r5,#OPL_KEY]
 	ldrb r0,[sp,r6]
 	strb r1,[sp,r6]
 	add r5,r12,#OPL_ROWS
@@ -9040,9 +9055,20 @@ opl_newslots:	@OPL_NEXT's bit 6 or 7 is set: no entry has a palette (and with bi
 	str r0,[r12,#OPL_CF+4]
 	bx lr
 opl_fill:	@r5 = a palette's row, r3 = what its lines with keys r0 to r1-1 get. r0,r2 = ?
-	stmfd sp!,{r1,lr}
 	cmp r1,#69			@keys 0-68: lines 75-143
-	movhi r1,#69
+	bhi 3f
+	subs r2,r1,r0
+	bxle lr
+	add r0,r0,r5
+	add r0,r0,#75
+1:	strb r3,[r0],#1
+	subs r2,r2,#1
+	bne 1b
+	bx lr
+3:	cmp r0,#79
+	bhs 4f
+	stmfd sp!,{r1,lr}
+	mov r1,#69
 	subs r2,r1,r0
 	ble 2f
 	add lr,r5,#75
@@ -9051,9 +9077,8 @@ opl_fill:	@r5 = a palette's row, r3 = what its lines with keys r0 to r1-1 get. r
 	subs r2,r2,#1
 	bne 1b
 2:	ldmfd sp!,{r1,lr}
-	cmp r0,#79			@keys 79-153: lines 0-74
-	movlo r0,#79
-	subs r2,r1,r0
+	mov r0,#79			@keys 79-153: lines 0-74
+4:	subs r2,r1,r0
 	bxle lr
 	add r0,r5,r0
 	sub r0,r0,#79
@@ -9123,11 +9148,12 @@ opl_near:	@opl_assign: r6,r7 = 4 colours. out: r0 = the GBA palette of the eight
 	.irp sh,0,5,10,16,21,26
 	opl_cmp r2,r6,\sh
 	opl_cmp r3,r7,\sh
-	.endr
 	cmp r0,r9
-	movlo r9,r0
-	movlo r8,r4
-	add r4,r4,#1
+	bhs 2f				@(not nearer than the nearest so far)
+	.endr
+	mov r9,r0
+	mov r8,r4
+2:	add r4,r4,#1
 	cmp r4,#8
 	blt 1b
 	add r0,r8,#8
@@ -9195,7 +9221,8 @@ opl_sprites_n:	@ob_show: r9 = GB OAM entries, r2 = their GBA ones, r3 = how many
 	tst lr,#1
 	moveq r0,#0
 	beq 2f
-	and r0,r0,#0xFF
+	ands r0,r0,#0xFF
+	beq 2f				@(hidden)
 	ldr lr,[sp]
 	subs r0,r0,lr
 	movmi r0,#0
