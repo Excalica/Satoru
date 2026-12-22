@@ -9473,6 +9473,10 @@ FF6B_R:	@OCPD - OBJ Color Palette Data
 	ldr r0,=gbc_palette+64
 	ldrb r0,[r0,r1]
 	bx lr
+FF68_W_ldhl:	@Mickey's Speedway's (hack_ldhl): ld hl,$FF69 next takes 12 cycles, not 16
+	ldrb r1,[gb_pc]
+	cmp r1,#0x21
+	addeq cycles,cycles,#4*CYCLE
 FF68_W:	@BCPS - BG Color Palette Specification
 	strb_ r0,BCPS_index
 	bx lr

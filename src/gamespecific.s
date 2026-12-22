@@ -934,6 +934,7 @@ hack_table:
 	.word hack_oamperm		@castlevania ii - belmont's revenge (u)
 	.word hack_oamperm		@dracula densetsu ii (j)
 	.word hack_oamperm		@konami gb collection vol.4 (e)
+	.word hack_ldhl			@mickey's speedway
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -999,6 +1000,7 @@ hack_game_names:
 	.asciz "CASTLEVANIA2 BE"	@Castlevania II - Belmont's Revenge (U) (hack_oamperm)
 	.asciz "DRACURA2"		@Dracula Densetsu II (J): the same game
 	.asciz "GB PACK 4"		@Konami GB Collection Vol.4 (E): Belmont's Revenge is in it
+	.asciz "MIKSPEEDWAYBSNE"	@its logos write 40 palette bytes for every line in a loop timed to the cycle (hack_ldhl)
 	.byte 0
 	.align 2
 	
@@ -1032,6 +1034,13 @@ hack_oamperm:	@Castlevania II - Belmont's Revenge: the sprites are in another OA
 	mov r0,#0x40
 	strb r0,[r1]
 	b hack_countwait		@(as a game that is not in the list)
+
+hack_ldhl:	@Mickey's Speedway: ld rr,nn is charged 16 cycles, 4 too many. Its logos' loop runs one
+	@ld hl,$FF69 a line, right after its write to BCPS: that write gives the 4 back (FF68_W_ldhl)
+	ldr r1,=io_write_tbl
+	ldr r0,=FF68_W_ldhl
+	str r0,[r1,#0x68*4]
+	b hack_done
 
 hack_objsnap:	@The Smurfs 2: the tiles go to the screen as they are when the game switches the
 	@sprites off (lcd.s FF40_W_rare)
