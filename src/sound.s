@@ -58,12 +58,12 @@ Sound_reset:
 @----------------------------------------------------------------------------
 	mov r1,#REG_BASE
 
+	mov r0,#0xF1			@NR52: sound on first. The GBA takes no write to NR10-NR51 while it is off:
+	strh r0,[r1,#REG_SGCNT_X]	@games that leave NR50, NR51 as the boot ROM does were silent or at 1/8
 	ldr r0,=0x0002F377		@stop all channels, output ratio=full range. NR50,NR51 & GBA mixer
 	str r0,[r1,#REG_SGCNT_L]
 	ldr r2,=cpustate+32		@nr50
 	strb r0,[r2]
-	mov r0,#0xF1
-	strh r0,[r1,#REG_SGCNT_X]	@sound master enable. NR52
 	ldrh r0,[r1,#REG_SGBIAS]		@PSG sampled at 262 kHz (6-bit), not 32 kHz: the GB noise channel clocks
 	orr r0,r0,#0xC000		@up to 262 kHz and aliases at 32 kHz (Kaeru no Tame ni coin: harsh buzz)
 	strh r0,[r1,#REG_SGBIAS]
@@ -236,6 +236,9 @@ _FF26W:@		NR52 - Sound on/off
 @----------------------------------------------------------------------------
 	mov addy,#REG_BASE
 	strb r0,[addy,#REG_SGCNT_X]
+	tst r0,#0x80			@on: the GB channels at 100 % again (in mGBA, sound off sets them to 25 %)
+	movne r0,#2
+	strneb r0,[addy,#REG_SGCNT_H]
 	mov pc,lr
 
 @----------------------------------------------------------------------------
