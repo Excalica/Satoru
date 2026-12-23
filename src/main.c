@@ -706,6 +706,7 @@ void rommenu(void)
 	cheat_clear();	//the cheats switched on were the last game's (cheats.c)
 	{
 		extern int main_ui_selection;
+		ui_sound = 0;
 		main_ui_selection = -1;	//from the in-game menu's Restart: its tile glyphs (# $ % [ ] _ and & black)
 	}				//are not the ROM menu's: a name's & was a gap (pocketnes_text.c make_ui_visible)
 	cls(3);

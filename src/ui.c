@@ -6,6 +6,7 @@ EWRAM_BSS u8 autoA,autoB;				//0=off, 1=on, 2=R
 EWRAM_BSS u8 stime=0;
 EWRAM_BSS u8 autostate=0;
 EWRAM_BSS int main_ui_selection;
+u32 ui_sound;	//ui.h (4 bytes of IWRAM: .sbss must not grow)
 //EWRAM_BSS int selected;//selected menuitem.  used by all menus.
 //EWRAM_BSS u32 oldkey;//init this before using getmenuinput
 
@@ -543,7 +544,7 @@ static void logo3d(void)
 }
 void ui()
 {
-	int key,soundvol,tm0cnt;
+	int key,tm0cnt;
 	int mb=(u32)textstart<0x8000000;
 	int savesuccess=1;
 	int usefade=1;
@@ -562,7 +563,7 @@ void ui()
 
 	FPSValue=0;					//Stop FPS meter
 
-	soundvol=REG_SGCNT0_L;
+	ui_sound=REG_SGCNT0_L|0x10000;
 	REG_SGCNT0_L=0;				//stop sound (GB)
 	tm0cnt=REG_TM0CNT;
 	REG_TM0CNT=0;				//stop sound (directsound)
@@ -702,7 +703,8 @@ void ui()
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
 		key=~REG_P1;
 	}
-	REG_SGCNT0_L=soundvol;	//resume sound (GB)
+	REG_SGCNT0_L=ui_sound;	//resume sound (GB)
+	ui_sound=0;
 	REG_TM0CNT=tm0cnt;		//resume sound (directsound)
 	cls(3);
 	make_ui_invisible();

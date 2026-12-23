@@ -138,7 +138,11 @@ LoadIo:
 	ldrb r0,[r3,#0x0F]
 	strb_ r0,gb_if
 	
-	@write IO registers 10-3F directly
+	@write IO registers 10-3F directly, NR52 first: with the sound off now the GBA would not take
+	@the others, and a state saved with it on came back silent
+	ldrb r0,[r3,#0x26]
+	mov r2,#0x26
+	bl_long IO_High_W
 	mov r4,#0x10
 0:
 	ldrb r0,[r3,r4]
