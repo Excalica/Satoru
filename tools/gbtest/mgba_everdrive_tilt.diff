@@ -1,0 +1,35 @@
+diff --git a/src/gba/memory.c b/src/gba/memory.c
+index 8283b64..1e4d354 100644
+--- a/src/gba/memory.c
++++ b/src/gba/memory.c
+@@ -5,6 +5,8 @@
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+ #include <mgba/internal/gba/memory.h>
+ 
++int gbaharnessEverDriveTilt = 0; /* gbaharness "tilt": SRAM below $8000, tilt sensor reads from $8000 up */
++
+ #include <mgba/internal/arm/decoder.h>
+ #include <mgba/internal/arm/macros.h>
+ #include <mgba/internal/defines.h>
+@@ -711,6 +713,8 @@ uint32_t GBALoad8(struct ARMCore* cpu, uint32_t address, int* cycleCounter) {
+ 		}
+ 		if (memory->hw.devices & HW_EREADER && (address & 0xE00FF80) >= 0xE00FF80) {
+ 			value = GBACartEReaderReadFlash(&memory->ereader, address);
++		} else if (gbaharnessEverDriveTilt && (memory->hw.devices & HW_TILT) && memory->savedata.type == SAVEDATA_SRAM && (address & 0x8000)) {
++			value = GBAHardwareTiltRead(&memory->hw, address & 0x8F00);
+ 		} else if (memory->savedata.type == SAVEDATA_SRAM) {
+ 			value = memory->savedata.data[address & (SIZE_CART_SRAM - 1)];
+ 		} else if (memory->savedata.type == SAVEDATA_FLASH512 || memory->savedata.type == SAVEDATA_FLASH1M) {
+@@ -1064,6 +1068,12 @@ void GBAStore8(struct ARMCore* cpu, uint32_t address, int8_t value, int* cycleCo
+ 		} else if (memory->savedata.type == SAVEDATA_FLASH512 || memory->savedata.type == SAVEDATA_FLASH1M) {
+ 			GBASavedataWriteFlash(&memory->savedata, address, value);
+ 		} else if (memory->savedata.type == SAVEDATA_SRAM) {
++			if (gbaharnessEverDriveTilt && (memory->hw.devices & HW_TILT) && (address & 0x8000)) {
++				/* EverDrive GBA Pro with its tilt sensor on: the sensor sees the write, SRAM gets it too */
++				if ((address & 0xFF00) == 0x8000 || (address & 0xFF00) == 0x8100) {
++					GBAHardwareTiltWrite(&memory->hw, address & 0x8F00, value);
++				}
++			}
+ 			if (memory->vfame.cartType) {
+ 				GBAVFameSramWrite(&memory->vfame, address, value, memory->savedata.data);
+ 			} else {

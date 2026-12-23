@@ -10,6 +10,9 @@ mkdir -p build
 if [ ! -d build/mgba-src ]; then
 	git clone --depth 1 --branch "$MGBA_VERSION" https://github.com/mgba-emu/mgba.git build/mgba-src
 fi
+# The EverDrive GBA Pro's tilt sensor (gbaharness "tilt"), once
+grep -q gbaharnessEverDriveTilt build/mgba-src/src/gba/memory.c ||
+	git -C build/mgba-src apply "$PWD/mgba_everdrive_tilt.diff"
 
 # CMAKE_POLICY_VERSION_MINIMUM: mGBA 0.10.3 declares a CMake minimum that CMake 4 no longer accepts.
 # BUILD_LTO off: it takes the functions audiolog.h goes between into their callers
