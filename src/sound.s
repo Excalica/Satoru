@@ -235,7 +235,12 @@ _FF25W:@		NR51 - Selection of Sound output terminal
 _FF26W:@		NR52 - Sound on/off
 @----------------------------------------------------------------------------
 	mov addy,#REG_BASE
+	ldrb r1,[addy,#REG_SGCNT_X]
 	strb r0,[addy,#REG_SGCNT_X]
+	and r1,r1,r0
+	tst r1,#0x80			@off, or on again: NR50 is 0. What was written to it meanwhile is lost, and
+	moveq r1,#0			@a game that reads it back must see that: Ninja Taro and Rolan's Curse write
+	streqb_ r1,nr50			@it only if it is not as it should be, and were nearly silent
 	tst r0,#0x80			@on: the GB channels at 100 % again (in mGBA, sound off sets them to 25 %)
 	movne r0,#2
 	strneb r0,[addy,#REG_SGCNT_H]
@@ -373,8 +378,11 @@ _FF23R:@		NR44 - Channel 4 Counter/consecutive; Inital
 @----------------------------------------------------------------------------
 _FF24R:@		NR50 - Channel control / ON-OFF / Volume
 @----------------------------------------------------------------------------
+	mov r1,#REG_BASE
+	ldrb r1,[r1,#REG_SGCNT_X]	@sound off: 0
 	ldrb_ r0,nr50			@as written: SOUNDCNT_L reads the Vin bits 3 and 7 as 0, and
-					@Animaniacs fades out until NR50 reads $88 (black after the intro)
+	tst r1,#0x80			@Animaniacs fades out until NR50 reads $88 (black after the intro)
+	moveq r0,#0
 	mov pc,lr
 @----------------------------------------------------------------------------
 _FF25R:@		NR51 - Selection of Sound output terminal
