@@ -226,10 +226,46 @@ def run(emu, elf, out):
                                                                        os.path.join(out, "same16k_%s_%dk" % (kind, sram_kb)))
     results["menu names"] = run_menu_names(emu, elf, logo, os.path.join(out, "menu_names"))
     results["delete menu"] = run_delete_menu(emu, elf, logo, os.path.join(out, "delete_menu"))
+    for kind, sram_kb in (("mbc2", 32), ("mbc5_32k", 64)):
+        results["%s %dK SRAM save menu" % (kind, sram_kb)] = run_save_menu(emu, elf, logo, kind, sram_kb,
+                                                                      os.path.join(out, "savemenu_%s_%dk" % (kind, sram_kb)))
     for kind, sram_kb in (("mbc2", 32), ("mbc5_32k", 64), ("mbc5_32k_close", 32)):
         results["%s %dK SRAM game list" % (kind, sram_kb)] = run_rom_list(emu, elf, logo, kind, sram_kb,
                                                                      os.path.join(out, "list_%s_%dk" % (kind, sram_kb)))
     return results
+
+
+def run_save_menu(emu, elf, logo, kind, sram_kb, out):
+    """States saved in the Save menu, without and with its quick save line switched first (up to v1.20 that
+    dropped the state made for the menu: the entry picked was erased, <NEW> made none)."""
+    os.makedirs(out, exist_ok=True)
+    rom = os.path.join(out, "%s.gb" % kind)
+    build_rom(rom, logo, kind)
+    gba = rom[:-3] + ".gba"
+    open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+    sav = os.path.join(out, "%s.sav" % kind)
+    if os.path.exists(sav):
+        os.remove(sav)
+
+    def states():
+        return [bytes(e.raw) for e in satorusave.SatoruSave(open(sav, "rb").read()).entries if e.type == satorusave.STATESAVE]
+
+    def save(*keys):                                   # one power-on: the counter goes up, then the Save menu
+        s = Session(gba, elf, sav, sram_kb); s.report(); s.press_a(); s.h.frames(60)
+        on = s.h.read(s.elf_symbols["g_satoru_border"], 1)[0] >> 2 & 1
+        s.h.cmd("keys %x" % KEY_L); s.h.frames(4); s.press(KEY_MENU, after=90)
+        for k in (KEY_A,) + keys:                      # Save is the first tile
+            s.press(k, after=60)
+        s.press(KEY_B, after=90); s.close()
+        return on
+    UP, DOWN = 0x40, 0x80
+    save(KEY_A); one = states()                                    # <NEW>
+    save(DOWN, DOWN, KEY_A, UP, UP, KEY_A); two = states()         # the line switched, then the state there
+    off = save(DOWN, DOWN, KEY_A, UP, KEY_A); three = states()     # switched, then <NEW>
+    on = save(); four = states()
+    return dict(states=[len(x) for x in (one, two, three, four)], replaced=one != two, kept=three[:1] == two[:1],
+                switch=[off, on], ok=[len(x) for x in (one, two, three, four)] == [1, 1, 2, 2] and one != two
+                and three[:1] == two[:1] and [off, on] == [1, 0])
 
 
 def run_delete_menu(emu, elf, logo, out):
