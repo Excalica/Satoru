@@ -5,6 +5,8 @@
 	
 	.global QUICKHACK_STATE
 	.global CHEAT_STATE
+	.global PCM_STATE
+	.global XGB_RAM
 	.global GG_BANK
 	
 	#include "gbz80.s"

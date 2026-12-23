@@ -171,6 +171,10 @@ RECENT_TILENUM_SIZE = 128
  CHEAT_STATE = Next - 72
  Next = CHEAT_STATE
 
+ @the sample that pcm.c plays (pcm_state_t). Above both canaries too: its interrupt reads it at any time
+ PCM_STATE = Next - 32
+ Next = PCM_STATE
+
  TEXTMEM = Next - 632
  Next = TEXTMEM
 

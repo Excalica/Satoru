@@ -249,12 +249,8 @@ GFX_init_irq:
 	strh r0,[r2,#2]		@stop pending interrupts
 @	ldr r0,=0x1081
 @	strh r0,[r2]		;key,vblank,serial interrupt enable
-#if PERF_PROFILE
-	ldr r0,=0x1095		@+timer 1 (profiler)
-#else
-	ldr r0,=0x1085
-#endif
-	strh r0,[r2]		@key,vcount,vblank,serial interrupt enable
+	ldr r0,=0x1095			@timer 1: pcm.c, or PERF_PROFILE. Its own enable bit lets it ask
+	strh r0,[r2]		@key,timer 1,vcount,vblank,serial interrupt enable
 	mov r0,#1
 	strh r0,[r2,#8]		@master irq enable
 
@@ -1709,7 +1705,8 @@ irqhandler:	@r0-r3,r12 are safe to use
 		ldrne r12,serialfptr
 		bxne r12
 		@---
-		adr r12,irq0
+		mov r0,r0			@(as long as before: with one cycle less Love Hina Pocket's text box, opening,
+						@had no colour gradient for a frame: a palette interrupt came too early)
 
 		@---this CAN be interrupted
 		ands r0,r1,#0x01
@@ -1721,6 +1718,7 @@ irqhandler:	@r0-r3,r12 are safe to use
 		
 		@----
 		moveq r0,r1				@if unknown interrupt occured clear it.
+		ldr r12,timerfptr		@none of the above: timer 1, 16 samples played (pcm.c)
 jmpintr:
 	strh r0,[r2,#2]				@IF clear
 
@@ -1756,6 +1754,7 @@ serialfptr: .word vbldummy
  .endif
 vcountfptr: .word vcountinterrupt
 hblankfptr: .word hblank_palette
+timerfptr: .word pcm_irq
 vcountstate: .word 0
 	.pushsection .text		@once a frame: out of IWRAM (room for the HBlank STAT path)
 vblankinterrupt:@

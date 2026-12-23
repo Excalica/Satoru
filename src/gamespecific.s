@@ -934,6 +934,7 @@ hack_table:
 	.word hack_oamperm		@castlevania ii - belmont's revenge (u)
 	.word hack_oamperm		@dracula densetsu ii (j)
 	.word hack_oamperm		@konami gb collection vol.4 (e)
+	.word hack_pcm			@3d pocket pool (e)
 	.word hack_ldhl			@mickey's speedway
 	
 hack_game_names:
@@ -1000,10 +1001,133 @@ hack_game_names:
 	.asciz "CASTLEVANIA2 BE"	@Castlevania II - Belmont's Revenge (U) (hack_oamperm)
 	.asciz "DRACURA2"		@Dracula Densetsu II (J): the same game
 	.asciz "GB PACK 4"		@Konami GB Collection Vol.4 (E): Belmont's Revenge is in it
+	.asciz "3DPOCKTPOOLBVPP"	@3C9D: refills channel 3's wave RAM for its samples 480 times a second (hack_pcm)
 	.asciz "MIKSPEEDWAYBSNE"	@its logos write 40 palette bytes for every line in a loop timed to the cycle (hack_ldhl)
 	.byte 0
 	.align 2
 	
+hack_pcm:	@3D Pocket Pool plays 4-bit samples of the ROM through channel 3: its timer interrupt, every 2 ms, mutes
+	@the sound, stops the channel, writes 16 bytes of wave RAM and starts it again. That hums at 480 Hz, and
+	@here the writes do not come at their time either: the emulator runs ahead of the GBA's sound and then
+	@waits for the VBlank. pcm.c plays the sample from the ROM on its own; the driver keeps its state and its
+	@time, but both of its copies (3C25 the start, 3C9D the interrupt) become $D3, which leaves the sound
+	@registers alone. That also takes 8 x 100 instructions a frame off the CPU.
+	@Only where the ROM is in the cart (multiboot has it in EWRAM and can move it)
+#if PERF_PROFILE
+	b hack_done			@(it has timer 1)
+#endif
+	ldr_ r4,memmap_tbl+0
+	ldr r0,=0x3C25
+	add r4,r4,r0
+	adr r12,.L_pcm_bytes
+	mov r1,#0
+0:	ldrb r0,[r4,r1]			@"ldh a,($AC) / ldh ($25),a / xor a / ldh (n),a": n is not looked at
+	ldrb r2,[r12,r1]
+	cmp r0,r2
+	addeq r3,r4,#0x78
+	ldreqb r0,[r3,r1]
+	cmpeq r0,r2
+	bne hack_done
+	add r1,r1,#1
+	cmp r1,#6
+	bne 0b
+	ldr_ r0,rombase
+	cmp r0,#0x08000000
+	blo hack_done
+	ldr r1,=0x3C25
+	mov r0,#0xD3
+	bl _pokevram
+	ldr r1,=0x3C9D
+	mov r0,#0xD3
+	bl _pokevram
+	ldr r1,=_D3_pcm
+	str r1,[r10,#0xD3*4]
+	ldr r1,=PCM_STATE
+	mov r0,#0
+	str r0,[r1,#12]
+	b hack_done
+.L_pcm_bytes:
+	.byte 0xF0,0xAC,0xE0,0x25,0xAF,0xE0
+	.align 2
+_D3_pcm:	@the "ldh a,($AC)" at the head of the two copies (hack_pcm). The cycles of what is left out go by as
+	@they did, those of one line at a time, so that interrupts between them come when they did
+	ldr r2,=PCM_STATE
+	ldrh r1,[r2,#14]		@cycles still to go by
+	cmp r1,#0
+	bne 1f
+	ldrb r0,[gb_pc,#5]
+	cmp r0,#0x1A
+	beq 0f
+	@the start: HL = the sample, D = the page of its volume table, (CEF5) = its bytes less 8, (FFAB) = 256 -
+	@its timer ticks per 8 bytes
+	mov r0,gb_hl,lsr#16
+	strh r0,[r2,#10]
+	mov r0,gb_hl,lsr#28
+	adr_ r1,memmap_tbl
+	ldr r0,[r1,r0,lsl#2]
+	add r0,r0,gb_hl,lsr#16
+	ldr_ r1,memmap_tbl+0
+	mov r2,gb_de,lsr#24
+	add r1,r1,r2,lsl#8
+	ldr r12,=XGB_RAM-0xC000+0xCEF5
+	ldrb r2,[r12]
+	ldrb r12,[r12,#1]
+	add r2,r2,r12,lsl#8
+	str gb_flg,[sp,#-4]!
+	adr_ r12,xgb_hram-0x80
+	ldrb r3,[r12,#0xAB]
+	blx_long pcm_start
+	ldr gb_flg,[sp],#4
+	ldr r2,=PCM_STATE
+	ldr r1,=784			@3C25-3C4E
+	b 1f
+0:	ldrb r0,[r2,#12]		@pcm.c has the sample, still or no more
+	cmp r0,#0
+	beq 2f				@(a state loaded in the middle of one: the game's own way)
+	@The driver takes TIMA / 8 more bytes than 8 off its count, for the time its interrupt is late. Here that
+	@may come up to a line before the overflow: TIMA is $FF then, and 31 bytes too many ended a sample early
+	ldrh r0,[r2,#10]
+	mov r1,gb_hl,lsr#16		@its source now
+	strh r1,[r2,#10]
+	sub r0,r1,r0
+	sub r0,r0,#8
+	sub r1,r0,#28
+	cmp r1,#3
+	bhi 0f
+	ldr r12,=XGB_RAM-0xC000+0xCEF5
+	ldrb r1,[r12]
+	add r0,r0,r1
+	strb r0,[r12]
+	ldrb r1,[r12,#1]
+	add r1,r1,r0,lsr#8
+	strb r1,[r12,#1]
+0:
+	ldr r1,=636			@3C9D-3D03
+1:	mov r0,cycles,asr#CYC_SHIFT
+	cmp r1,r0
+	bhi 3f
+	mov r0,#0			@all of it
+	strh r0,[r2,#14]
+	sub cycles,cycles,r1,lsl#CYC_SHIFT
+	ldrb r0,[gb_pc,#5]
+	cmp r0,#0x1A
+	addeq gb_pc,gb_pc,#0x3D04-0x3C9E
+	addne gb_pc,gb_pc,#0x3C4F-0x3C26
+	fetch 0
+3:	add r0,r0,#4			@up to the end of the line, then this again
+	subs r1,r1,r0
+	movle r1,#1
+	strh r1,[r2,#14]
+	sub cycles,cycles,r0,lsl#CYC_SHIFT
+	sub gb_pc,gb_pc,#1
+	fetch 0
+2:	adr_ r1,xgb_hram-0x80
+	ldrb r0,[r1,#0xAC]
+	mov gb_a,r0,lsl#24
+	add gb_pc,gb_pc,#1
+	fetch 12
+	.ltorg
+
 hack_noopl:	@no rows per OBJ palette and line (lcd.s opl_ocps): the game selects OBJ palettes in
 	@the lines every frame and its picture is the same without them
 	ldr r1,=oaml0_on
@@ -1052,7 +1176,7 @@ hack_objsnap:	@The Smurfs 2: the tiles go to the screen as they are when the gam
 hack_get_game_number:
 	ldr_ r1,memmap_tbl+0
 	add r1,r1,#0x134
-	adr r12,hack_game_names
+	adrl r12,hack_game_names
 	
 	mov r0,#0	@list entry number
 	
