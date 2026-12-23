@@ -4105,10 +4105,8 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 
 
 	@disable GBA vblank interrupts while swapping buffers
+	bl_long disable_gba_vblank
 	mov r0,#REG_BASE
-	ldrb r1,[r0,#REG_IE]
-	bic r1,r1,#1
-	strb r1,[r0,#REG_IE]
 	
 	@reset the bios's vblank happened flag
 	ldrb r1,[r0,#-8]
@@ -4354,9 +4352,19 @@ after_wait:
 	.popsection
 
 	.pushsection .text
+disable_gba_vblank:	@(IME off: the per-line palettes' interrupts change REG_IE too)
+	mov r0,#REG_BASE
+	strb r0,[r0,#REG_IME]
+	ldrb r1,[r0,#REG_IE]
+	bic r1,r1,#1
+	strb r1,[r0,#REG_IE]
+	mov r1,#1
+	strb r1,[r0,#REG_IME]
+	bx lr
 reenable_gba_vblank:
 	@reenable GBA vblank interrupt
 	mov r0,#REG_BASE
+	strb r0,[r0,#REG_IME]		@(=0) bgp_vcount and hbl_next change REG_IE: none of them between the load and the store
 	ldrb r1,[r0,#REG_IE]
 	orr r1,r1,#1
 	strb r1,[r0,#REG_IE]
