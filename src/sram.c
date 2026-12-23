@@ -1006,10 +1006,15 @@ int updatestates(int index,int erase,int type)
 	stateheader *newdata = current_save_file;
 	stateheader *foundState;
 	
+	if (!erase && newdata == NULL)
+	{
+		return 0;	//nothing to write: the entry there stays (this erased it)
+	}
+	
 	int stateFound = FindStateByIndex(index, type, &foundState);
 	int oldSize = 0;
 	int newSize;
-	if (erase || newdata == NULL)
+	if (erase)
 	{
 		newSize = 0;
 	}
@@ -1533,6 +1538,7 @@ void savestatemenu() {
 	int i;
 	int menuitems;
 	int offset=0;
+	int switched=0;
 	
 	SAVE_FORBIDDEN;
 
@@ -1554,8 +1560,8 @@ void savestatemenu() {
 		if(selected==menuitems-1) {		//the quick save line: A switches it, and the menu stays
 			if(i&A_BTN) {
 				g_satoru_border^=QUICKKEY_BIT(0);
-				writeconfig();
-				getsram();
+				switched=1;	//(saved on leaving: writeconfig drops the state made above, and an entry
+						//picked after that was erased)
 				i=(i&~A_BTN)|SELECT;	//(drawn again below)
 			} else {
 				i&=~SELECT;
@@ -1571,6 +1577,10 @@ void savestatemenu() {
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
 			drawstates(SAVEMENU,&menuitems,&offset,0);
 	} while(!(i&(L_BTN+R_BTN+A_BTN+B_BTN)));
+	if (switched)
+	{
+		writeconfig();
+	}
 	drawui1();
 	scrollr(0);
 }
