@@ -20,6 +20,7 @@ results.json; report.html has them all with players. The numbers:
   output dB    signal to error of the output stage alone: the build's sound against the same writes put out perfectly
   spectrum dB  mean difference of the loudness in third octaves, 21 ms at a time, against the reference (at the place the writes say)
   level dB     how much louder or softer than the reference
+  silent %     of the part in the reference: with much of it the other numbers say little (choose --from)
 
 --res N: "after" is the same build with SOUNDBIAS's resolution fixed at N (what another one would do, without a build).
 Needs numpy, Pillow and the tools of build.sh."""
@@ -64,7 +65,8 @@ def run_satoru(emu, elf, rom, log, frames):
         h.cmd("keys %x" % keys)
     g.run_gb_frames(frames, absolute=True, max_gba_frames=4 * frames)
     gbc, sgb = h.read(sy["_gbcmode"], 2)
-    model = "CGB" if gbc else "SGB" if sgb else "DMG"
+    gba = h.read(sy["_gbamode"], 1)[0]                  # (games that see a GBA play samples another way: 3D Pocket Pool)
+    model = ("AGB" if gba else "CGB") if gbc else "SGB" if sgb else "DMG"
     h.cmd("audiolog " + log)
     h.close()
     os.remove(img)
@@ -272,6 +274,7 @@ def game(a, rom):
                         ideal_spectrum=round(distance(spectra(ideal, warp), s_ref), 2), level=round(rms_db(x) - rms_db(x_ref), 2))
         rows.insert(-1, (tag, x))
     res["rms"] = round(rms_db(x_ref), 1)
+    res["silent"] = round(100 * float(np.mean(s_ref.max(axis=1) < s_ref.max() - 50)))
     picture(out + ".png", rows, a.seconds)
     for f in os.listdir(tmp):
         os.remove(os.path.join(tmp, f))
@@ -299,8 +302,8 @@ def report(a, results):
         if "error" in r:
             h.append("<h2>%s</h2><p>%s" % (r["game"], r["error"]))
             continue
-        h.append("<h2>%s (%s)</h2><table><tr><th><th>listen<th>writes %%<th>jitter ms (50 / 95 / 100 %%)<th>behind ms<th>output dB<th>spectrum dB<th>level dB"
-                 % (r["game"], r["model"]))
+        h.append("<h2>%s (%s)%s</h2><table><tr><th><th>listen<th>writes %%<th>jitter ms (50 / 95 / 100 %%)<th>behind ms<th>output dB<th>spectrum dB<th>level dB"
+                 % (r["game"], r["model"], ", %d %% silent" % r["silent"] if r["silent"] >= 20 else ""))
         for t in ("before", "after", "reference"):
             if t != "reference" and t not in r:
                 continue

@@ -71,6 +71,22 @@ void __wrap_GBAAudioWriteSOUNDBIAS(struct GBAAudio* audio, uint16_t value) {
 	audioNote(t, 0x89, value >> 8);
 	__real_GBAAudioWriteSOUNDBIAS(audio, value);
 }
+void __real_GBAAudioWriteSOUNDCNT_HI(struct GBAAudio* audio, uint16_t value);
+void __wrap_GBAAudioWriteSOUNDCNT_HI(struct GBAAudio* audio, uint16_t value) {
+	uint64_t t = mTimingGlobalTime(&audio->p->timing);
+	audioNote(t, 0x82, value & 0xFF);
+	audioNote(t, 0x83, value >> 8);
+	__real_GBAAudioWriteSOUNDCNT_HI(audio, value);
+}
+void __real_GBAAudioSampleFIFO(struct GBAAudio* audio, int fifoId, int32_t cycles);
+void __wrap_GBAAudioSampleFIFO(struct GBAAudio* audio, int fifoId, int32_t cycles) {
+	struct GBAAudioFIFO* f = &audio->chA;
+	if (!fifoId) {
+		uint32_t w = f->internalRemaining || f->fifoRead == f->fifoWrite ? f->internalSample : f->fifo[f->fifoRead];
+		audioNote(mTimingGlobalTime(&audio->p->timing), 0xA0, w & 0xFF);
+	}
+	__real_GBAAudioSampleFIFO(audio, fifoId, cycles);
+}
 void __real_GBAAudioWriteSOUND3CNT_HI(struct GBAAudio* audio, uint16_t value);
 void __wrap_GBAAudioWriteSOUND3CNT_HI(struct GBAAudio* audio, uint16_t value) {
 	if (!audioSkip(0x1C)) {		/* (mGBA sets the GBA's channel 3 volume here, not in GBAudioWriteNR32) */

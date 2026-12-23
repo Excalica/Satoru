@@ -1,11 +1,11 @@
 /* Makes the sound of an audiolog.h file, with mGBA's own model of the GB's sound channels.
- * usage: apurender LOG OUT.wav START SECONDS [gb|gba] [ideal|hw|res=N] [ch=1234]
+ * usage: apurender LOG OUT.wav START SECONDS [gb|gba] [ideal|hw|res=N] [ch=12345]
  *   START, SECONDS   the part to make (seconds of the log's time)
  *   gb, gba          whose channels: envelopes and wave RAM (two banks) differ
  *   ideal            the channels' sum as it is, 1048576 times a second: a perfect output stage
  *   hw               as the GBA puts it out: sampled and held at 32768 << N Hz and cut to 9 - N bits, N the
  *                    resolution in SOUNDBIAS (bits 14-15) as the log sets it. res=N: always N
- *   ch=              only these channels
+ *   ch=              only these channels (5: Direct Sound A)
  * 48 kHz, 16 bits, stereo, low-passed at 20 kHz and high-passed at 30 Hz as the console's output is.
  * The level is the same for all: two outputs can be subtracted.
  *
@@ -31,7 +31,7 @@ static struct mTiming timing;
 static int32_t relative, nextEvent;
 static uint8_t nr52;
 static struct GBAudio a;
-static int gba, res = 3;
+static int gba, res = 3, cnth, fifo;
 
 static void write1(int r, int v) {
 	switch (r) {
@@ -68,6 +68,9 @@ static void write1(int r, int v) {
 	case 0x25: GBAudioWriteNR51(&a, v); break;
 	case 0x26: GBAudioWriteNR52(&a, v); break;
 	case 0x89: res = v >> 6; break;
+	case 0x82: cnth = (cnth & 0xFF00) | v; break;
+	case 0x83: cnth = (cnth & 0xFF) | v << 8; break;
+	case 0xA0: fifo = (int8_t) v; break;
 	}
 	if (r >= 0x30 && r < 0x40) {
 		GBAudioRun(&a, mTimingCurrentTime(&timing), 4);
@@ -95,10 +98,10 @@ static void put32(uint8_t* p, uint32_t v) { p[0] = v; p[1] = v >> 8; p[2] = v >>
 
 int main(int argc, char** argv) {
 	if (argc < 5) {
-		fprintf(stderr, "usage: apurender LOG OUT.wav START SECONDS [gb|gba] [ideal|hw|res=N] [ch=1234]\n");
+		fprintf(stderr, "usage: apurender LOG OUT.wav START SECONDS [gb|gba] [ideal|hw|res=N] [ch=12345]\n");
 		return 1;
 	}
-	int hw = 0, fixed = -1, mask = 15, i, j;
+	int hw = 0, fixed = -1, mask = 31, i, j;
 	for (i = 5; i < argc; ++i) {
 		if (!strcmp(argv[i], "gba")) gba = 1;
 		else if (!strcmp(argv[i], "hw")) hw = 1;
@@ -179,6 +182,11 @@ int main(int argc, char** argv) {
 		if (!a.enable) l = rr = 0;
 		l *= 1 + a.volumeLeft;		/* +/-120 a channel at full volume, of the GBA's 10 bits */
 		rr *= 1 + a.volumeRight;
+		if (mask & 16) {	/* +/-$200 at 100 %, bit 2 */
+			int d = fifo * (cnth & 4 ? 4 : 2);
+			if (cnth & 0x200) l += d;
+			if (cnth & 0x100) rr += d;
+		}
 		if (hw) {
 			int cut = ~((2 << r) - 1);
 			l = ((l + 0x200) & cut) - 0x200;

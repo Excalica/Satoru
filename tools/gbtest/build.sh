@@ -27,7 +27,7 @@ AUDIO_WRAP=""
 for n in 10 11 12 13 14 21 22 23 24 30 31 32 33 34 41 42 43 44 50 51 52; do AUDIO_WRAP="$AUDIO_WRAP -Wl,--wrap=GBAudioWriteNR$n"; done
 cc -O2 -std=gnu11 -Ibuild/mgba-src/include -Ibuild/mgba/include -DM_CORE_GBA gbaharness.c \
 	build/mgba/libmgba.a -lz -lpthread -lm $EXTRA $AUDIO_WRAP \
-	-Wl,--wrap=GBAIOWrite8,--wrap=GBAAudioWriteSOUNDBIAS,--wrap=GBAAudioWriteWaveRAM,--wrap=GBAAudioWriteSOUND3CNT_HI -o build/gbaharness
+	-Wl,--wrap=GBAIOWrite8,--wrap=GBAAudioWriteSOUNDBIAS,--wrap=GBAAudioWriteWaveRAM,--wrap=GBAAudioWriteSOUND3CNT_HI,--wrap=GBAAudioWriteSOUNDCNT_HI,--wrap=GBAAudioSampleFIFO -o build/gbaharness
 cc -O2 -std=gnu11 -Ibuild/mgba-src/include -Ibuild/mgba/include -DM_CORE_GB gbref.c \
 	build/mgba/libmgba.a -lz -lpthread -lm $EXTRA $AUDIO_WRAP -Wl,--wrap=GBIOWrite -o build/gbref
 cc -O2 -std=gnu11 -Ibuild/mgba-src/include -Ibuild/mgba/include -DM_CORE_GB apurender.c \

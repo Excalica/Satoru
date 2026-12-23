@@ -4,7 +4,7 @@
  *
  * The file: 16 bytes per write, little-endian: u64 time in 1/16777216 s, u32 GB/GBA frame, u8 register,
  * u8 value, u16 0. Register: the low byte of the GB's address ($10-$26); $30-$3F wave RAM by the byte; $88/$89
- * SOUNDBIAS (GBA); NR30 as the GBA has it (its bank bits too).
+ * SOUNDBIAS, $82/$83 SOUNDCNT_H and $A0 a sample that Direct Sound A puts out, signed (GBA); NR30 as the GBA has it (its bank bits too).
  */
 #include <mgba/internal/gb/audio.h>
 
