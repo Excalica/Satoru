@@ -66,17 +66,24 @@ DESIGNS = [
         hues=[(124, 128, 138), (108, 112, 122), (134, 138, 148), (100, 104, 114), (116, 120, 130), (92, 96, 106)],
         tiles=[(168, 116, 16), (84, 86, 94), (150, 100, 8), (110, 112, 120), (180, 128, 24), (64, 66, 74)],
         logo=[(226, 228, 232), (196, 152, 56)])),
+    # red, fir green and gold; ui.c puts snow on its tiles (colour 15) and lets some fall
+    # (DESIGN_XMAS). In the list before Easteregg, but its number is the later one: saves have it
+    ("Christmas", dict(snow=(236, 243, 255),
+        hues=[(18, 120, 58), (214, 32, 42), (32, 142, 78), (176, 22, 44), (206, 150, 36), (226, 48, 48)],
+        tiles=[(232, 44, 50), (24, 148, 72), (32, 142, 78), (255, 208, 84), (206, 150, 36), (226, 48, 48)],
+        ramp=[(206, 146, 40), (218, 160, 50), (230, 176, 62), (242, 192, 78), (250, 206, 98), (255, 218, 124), (255, 230, 158), (255, 242, 200)],
+        logo=[(232, 44, 50), (24, 148, 72)])),
 ]
 
 def rgb15(c, f=1.0): return (int(min(255, c[0] * f)) >> 3) | (int(min(255, c[1] * f)) >> 3) << 5 | (int(min(255, c[2] * f)) >> 3) << 10
 def un15(v): return ((v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3)
 def read(name): return open(os.path.join(SRC, name), "rb").read()
 
-def icon_pals(hues):                    # as make_icons.py palettes()
+def icon_pals(hues, snow=None):         # as make_icons.py palettes()
     def pal(f):
         p = [0, rgb15((255, 255, 255), f), rgb15((24, 24, 32), f)]
         for h in hues: p += [rgb15(h, f), rgb15(h, f * 0.68)]
-        return p + [rgb15((200, 205, 215), f)]
+        return p + [rgb15(snow, 0.55 + 0.45 * f) if snow else rgb15((200, 205, 215), f)]
     return struct.pack("<16H", *pal(0.62)) + struct.pack("<16H", *pal(1.0))
 
 def white_icon_pals(d):               # light tiles that are not dimmed; the selected one in one colour
@@ -146,7 +153,7 @@ def main():
         elif d.get("white"):
             out += white_icon_pals(d) + white_font_pals(d, font) + logo_pal(d["logo"], idx, logo)
         else:
-            out += icon_pals(d["hues"]) + font_pals(d, font) + logo_pal(d["logo"], idx, logo)
+            out += icon_pals(d["hues"], d.get("snow")) + font_pals(d, font) + logo_pal(d["logo"], idx, logo)
     assert len(out) == 160 * len(DESIGNS)
     open(os.path.join(SRC, "designs.bin"), "wb").write(out)
     print(len(DESIGNS), "designs:", ", ".join(n for n, d in DESIGNS))

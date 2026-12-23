@@ -71,7 +71,7 @@ La salida perfecta al píxel no es un objetivo. Satoru se basa en Goomba, Goomba
 - **Cartuchos especiales**: MBC6, juegos de inclinación MBC7 (Kirby Tilt 'n' Tumble), multicartuchos de Sachen, vibración.
 - **Bucles de espera reconocidos** y saltados, así que muchos juegos van a velocidad completa en la GBA.
 - **Varios juegos en una ROM** con menú de selección; Satoru-Multi-Patcher da a cada juego el nombre que quieras.
-- **Menú** con casillas, cinco idiomas (English, Deutsch, Español, Français, Italiano) y diez diseños.
+- **Menú** con casillas, cinco idiomas (English, Deutsch, Español, Français, Italiano) y once diseños.
 
 ## Controles y menú
 
@@ -122,7 +122,7 @@ la partida. La fuente del menú no tiene diéresis ni acentos, así que se escri
 | Completa, pal./linea: SI / NO | paletas que cambian de una línea a otra, también en pantalla completa (imágenes de alto color) |
 | Paleta SGB num.: 0-3 | solo juegos SGB: 1-3 ponen la paleta SGB 1-3 en lugar de la paleta 0 |
 | Borde Satoru: SI / NO | un borde con el logotipo de Satoru para los juegos sin borde SGB (pantalla normal), en los colores del diseño del menú |
-| Diseno | los colores del menú: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic |
+| Diseno | los colores del menú: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic, Christmas (con nieve) |
 
 | Opcion | Función |
 |---|---|

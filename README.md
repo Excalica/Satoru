@@ -71,7 +71,7 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 - **Special carts**: MBC6, MBC7 tilt games (Kirby Tilt 'n' Tumble), Sachen multicarts, rumble.
 - **Waiting loops recognised** and skipped, so many games run at full speed on the GBA.
 - **Several games in one ROM** with a selection menu; Satoru-Multi-Patcher gives each game the name you want.
-- **Menu** with tiles, five languages (English, Deutsch, Español, Français, Italiano) and ten designs.
+- **Menu** with tiles, five languages (English, Deutsch, Español, Français, Italiano) and eleven designs.
 
 ## Controls and menu
 
@@ -122,7 +122,7 @@ or accents, so they are written out (ae, oe, ue) or left off.
 | Full screen line pal.: ON / OFF | palettes that change from line to line, also in full screen (hi-colour screens) |
 | SGB Palette Number: 0-3 | SGB games only: 1-3 put SGB palette 1-3 in place of palette 0 |
 | Satoru border: ON / OFF | a border with the Satoru logo for games without an SGB border (normal screen), in the colours of the menu design |
-| Design | the menu's colours: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic |
+| Design | the menu's colours: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic, Christmas (with snow) |
 
 | Options | What it does |
 |---|---|

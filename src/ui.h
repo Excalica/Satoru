@@ -55,8 +55,10 @@ void screenset(void);
 void fsrateset(void);
 void fslinepalset(void);
 void designset(void);
-#define DESIGN_COUNT 11
+#define DESIGN_COUNT 12
 #define DESIGN_EGG 10	//"Easteregg", the white one (lcd.s _add_ui_border_2): in the list once the hidden picture was seen (egg_seen)
+#define DESIGN_XMAS 11	//"Christmas": snow (ui.c). In the list it comes before Easteregg, the last one there:
+#define DESIGN_ROW(d) ((d) >= DESIGN_EGG ? DESIGN_EGG + DESIGN_XMAS - (d) : (d))	//design <-> its line in the list
 #define DESIGN_NOW ((g_satoru_border >> 3) & 15)	//the menu's design: bits 3-6 of satoru_border (equates.h)
 #define DESIGN_SET(d) (g_satoru_border = (g_satoru_border & 0x87) | (d) << 3)
 //R+Select saves a state (n = 0), R+Start loads it (n = 1): only if switched on in the Save / Load menu

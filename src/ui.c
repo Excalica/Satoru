@@ -272,6 +272,11 @@ static int grid_count(void)
 extern u16 DISPCNTBUFF[], DISPCNTBUFF2[];
 #define ICON_KEEP ((u16*)(ICON_VRAM + TILES_PAGE * ICON_BYTES))
 #define ICON_KEEP_BYTES (2 * 144 * 2)
+#define SNOW_BYTES 96			//the Christmas design's flakes, 3 cells behind that
+#define SNOW_VRAM ((u32*)(ICON_VRAM + TILES_PAGE * ICON_BYTES + ICON_KEEP_BYTES))
+#define SNOW_CELL (ICON_CELL + (TILES_PAGE * ICON_BYTES + ICON_KEEP_BYTES) / 32)
+#define SNOW_FLAKES 16
+#define SNOW_OAM 80			//(the tiles' sprites are 96-127)
 
 static void icons_blank(void)		//no sprite on screen, the game's stay away (ui_icons: 1, or 2
 {					//with the tiles' pictures loaded)
@@ -293,7 +298,7 @@ static void icons_hide(void)		//the sprites back to the game (vbl_display writes
 	{
 		memcpy32(DISPCNTBUFF, ICON_KEEP, 288);
 		memcpy32(DISPCNTBUFF2, ICON_KEEP + 144, 288);
-		memcpy32(ICON_VRAM, (u8*)0x06000000, TILES_PAGE * ICON_BYTES + ICON_KEEP_BYTES);	//the game's sprite tiles
+		memcpy32(ICON_VRAM, (u8*)0x06000000, TILES_PAGE * ICON_BYTES + ICON_KEEP_BYTES + SNOW_BYTES);	//the game's sprite tiles
 	}
 	ui_icons = 0;
 }
@@ -313,13 +318,75 @@ static void icons_take(void)		//the sprites for the menu: the game's kept (icons
 	}
 	ui_icons = 2;
 }
+//The Christmas design: snow lies on the icon tiles (drawn over their pictures, in colour 15) and
+//falls behind them and the texts. Only while tiles show; nothing of it is kept anywhere.
+static u32 *icon_row(int k, int x, int y)	//the 8 pixels of the tile picture in cells k with x, y in them
+{						//(y < 32: its 32x32 and 16x32 sprites)
+	int cell = x < 32 ? (y >> 3) * 4 + (x >> 3) : 16 + (y >> 3) * 2 + ((x - 32) >> 3);
+	return (u32*)(ICON_VRAM + k * ICON_BYTES + cell * 32) + (y & 7);
+}
+static void icon_snow(int k)
+{
+	static const char deep[] = "334455666666554433333344555554443334456677776655";	//how far down it hangs
+	int x, y, n;
+	for (x = 0; x < 48; x++)
+	{
+		int s = (x & 7) * 4;
+		for (y = 0; y < 12 && !(*icon_row(k, x, y) >> s & 15); y++);	//the tile's upper edge
+		for (n = deep[(x + k * 11) % 48] - '0'; n > 0 && y < 12; n--, y++)
+		{
+			u32 *p = icon_row(k, x, y);
+			*p = (*p & ~(15 << s)) | (n > 1 ? 15 : 1) << s;	//(its lower edge a little darker)
+		}
+	}
+}
+static void icon_picture(int k, int id)		//tile id's picture into cells k
+{
+	memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + id * ICON_BYTES, ICON_BYTES);
+	if (DESIGN_NOW == DESIGN_XMAS)
+	{
+		icon_snow(k);
+	}
+}
+static void snow_fall(int t)			//every frame t the tiles show (after icons_take)
+{
+	static const u32 flake[SNOW_BYTES / 4] = {
+		0x00000000, 0x00010000, 0x00111000, 0x00010000, 0, 0, 0, 0,
+		0x00000000, 0x00011000, 0x00011000, 0x00000000, 0, 0, 0, 0,
+		0x00010000, 0x01010100, 0x00111000, 0x11111110, 0x00111000, 0x01010100, 0x00010000, 0 };
+	int i;
+	if (DESIGN_NOW != DESIGN_XMAS)
+	{
+		return;
+	}
+	memcpy32(SNOW_VRAM, flake, SNOW_BYTES);
+	for (i = 0; i < SNOW_FLAKES; i++)
+	{
+		u16 *o = AGB_OAM16 + (SNOW_OAM + i) * 4;
+		int kind = i & 3 ? i & 1 : 2;		//a quarter big ones, and the bigger the faster
+		int w = (t + i * 23) >> 3 & 31;		//swaying
+		int y = (((t * (kind == 2 ? 5 : kind == 0 ? 4 : 3)) >> 3) + i * 57) % 176 - 8;
+		int x = (i * 97 + 13) % 240 + (w < 16 ? w : 31 - w) / 2 - 8;
+		o[1] = x & 511;
+		o[2] = (SNOW_CELL + kind) | 1 << 10 | (kind == 1 ? 14 : 15) << 12;	//(priority 1: behind the texts and tiles)
+		o[0] = (y & 255) | 0x0400;
+	}
+}
+static void snow_none(void)
+{
+	int i;
+	for (i = 0; i < SNOW_FLAKES; i++)
+	{
+		AGB_OAM16[(SNOW_OAM + i) * 4] = 0x02A0;
+	}
+}
 static void icons_load(int page)	//the pictures of a page's tiles
 {
 	int k;
 	icons_take();
 	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
 	{
-		memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + grid_at(page * TILES_PAGE + k)->id * ICON_BYTES, ICON_BYTES);
+		icon_picture(k, grid_at(page * TILES_PAGE + k)->id);
 	}
 	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);
 }
@@ -363,11 +430,27 @@ void ui6()
 //Display > Design: the list of designs, with four menu tiles beside it (the second one selected)
 //in the colours of the one under the cursor, as are the texts and the title's tile: Up/Down show
 //another design at once, A keeps it, B goes back to the one from before.
+static void design_icons(void)
+{
+	static const u8 shown[4] = { T_SAVE, T_DISPLAY, T_OPTIONS, T_LANG };
+	int k;
+	icons_blank();
+	for (k = 0; k < 4; k++)
+	{
+		icon_picture(k, shown[k]);
+		icon_at(k, 124 + 60 * (k & 1), 24 + 64 * (k >> 1), k == 1 ? 15 : 14);
+	}
+}
 static void draw_design_list(void)
 {
 	char head[24];
 	int k;
-	DESIGN_SET(selected);
+	int was = DESIGN_NOW;
+	DESIGN_SET(DESIGN_ROW(selected));
+	if ((was == DESIGN_XMAS) != (DESIGN_NOW == DESIGN_XMAS))
+	{
+		design_icons();		//with snow on them or without
+	}
 	loadfontpal();
 	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);
 	cls(2);
@@ -377,29 +460,29 @@ static void draw_design_list(void)
 	title3(" # ", head);
 	for (k = 0; k < DESIGN_COUNT - !egg_seen; k++)
 	{
-		chipline(35 + k, design_names[k], selected == k);
+		chipline(35 + k, design_names[DESIGN_ROW(k)], selected == k);
 	}
 }
 void designset(void)
 {
-	static const u8 shown[4] = { T_SAVE, T_DISPLAY, T_OPTIONS, T_LANG };
-	int key, k, from = DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0, count = DESIGN_COUNT - !egg_seen;
+	int key, t = 0, from = DESIGN_ROW(DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0), count = DESIGN_COUNT - !egg_seen;
 	setdarkness(16);		//black behind the list, also while a preview of the game was fading
 	icons_take();
-	for (k = 0; k < 4; k++)
-	{
-		memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + shown[k] * ICON_BYTES, ICON_BYTES);
-		icon_at(k, 124 + 60 * (k & 1), 24 + 64 * (k >> 1), k == 1 ? 15 : 14);
-	}
+	design_icons();
 	selected = from;
 	draw_design_list();
 	oldkey = ~REG_P1;		//reset key input
 	do {
+		snow_fall(t++);
 		key = getmenuinput(0);
 		if (key & (UP + DOWN))
 		{
 			selected = (selected + (key & UP ? count - 1 : 1)) % count;
 			draw_design_list();
+			if (DESIGN_NOW != DESIGN_XMAS)
+			{
+				snow_none();
+			}
 		}
 	} while (!(key & (A_BTN + B_BTN + R_BTN + L_BTN)));
 	if (!(key & A_BTN))
@@ -456,6 +539,7 @@ void ui()
 	int mb=(u32)textstart<0x8000000;
 	int savesuccess=1;
 	int usefade=1;
+	int snow=0;
 	int egg=0, pend=0;	//how much of R L R L R L R L has been pressed; frames until L or R closes
 
 	main_ui_selection = 0;
@@ -527,6 +611,7 @@ void ui()
 	do {
 		int sel=selected;
 		int shoulder;
+		snow_fall(snow++);
 		drawclock();
 		key=getmenuinput(0);
 		shoulder=key&(L_BTN+R_BTN);		//L or R closes the menu a third of a second later, unless
@@ -815,7 +900,7 @@ EWRAM_BSS u8 fs_linepal_off;	//full screen: 1 = no per-line palettes (fullscreen
 //The menu's design (Display > Design): the colours of the icon tiles, texts, menu tiles and the 3D
 //logo, 160 bytes each in designs.bin (tools/menuicons/make_designs.py, same order as the names)
 extern const u8 designs_bin[];
-const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic", "Easteregg"};
+const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic", "Easteregg", "Christmas"};
 const u8 *design_colours(void)	//icon palettes (64 bytes), font palettes (64), 3D logo palette (32)
 {
 	int d = DESIGN_NOW;
