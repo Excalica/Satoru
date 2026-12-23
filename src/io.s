@@ -1932,12 +1932,12 @@ DoDma_hdma:	@DoDma_hdma_long's usual case, the short way: tiles, from within 4 K
 	stmfd sp!,{r4-r11,lr}
 	mov r3,r0
 	ldr_ r4,dma_src			@and dma_dest behind it
+	ldrb_ r6,dmamode		@0, and a target from $8000 up (bit 31): without one (FF53 never written)
+	cmn r6,r4,asr#31		@this overwrote the emulator's own code
+	bpl 9f
 	mov r2,r4,lsr#16
 	mov r4,r4,lsl#16
 	mov r4,r4,lsr#16
-	ldrb_ r6,dmamode
-	cmp r6,#0
-	bne 9f
 	add r9,r2,r3
 	cmp r9,#0x9800
 	bhi 9f

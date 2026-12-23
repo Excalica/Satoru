@@ -144,6 +144,8 @@ void VRAM_CODE DoDma(int byteCountRemaining)
 		}
 		
 		int dest = _dma_dest;
+		if (dest < 0x8000) break;	//FF53 never written (Aevilia): 0, no target. The bytes went over the game's
+						//own first bank; in mGBA they go to $9FF0, the very end of VRAM
 		int destEnd = dest + byteCount;
 		
 		int destEndBlock = (destEnd - 1) & 0xF800;
