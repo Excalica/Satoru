@@ -670,8 +670,8 @@ void ui()
 	} while(!(key&(B_BTN+R_BTN+L_BTN)));
 	icons_hide();
 #if CARTSRAM
-	if (get_sram_owner()==0)
-	{
+	if (get_sram_owner()==0 && (!(sram_unpacked & 2) || backup_gb_sram(2)))	//no room for the game's cart RAM, and still
+	{							//none: it stays as it is, the packed one is older
 		get_saved_sram();
 	}
 #if !defined(EZFLASH_OMEGA_BUILD) || EZFLASH_DE_BUILD

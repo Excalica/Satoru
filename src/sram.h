@@ -82,6 +82,7 @@ static __inline u32 get_sram_owner()
 	return sram_owner;
 }
 void auto_save_sram_hook(void);
+extern u8 sram_unpacked;	//sram.c
 extern u8 rom_preview;
 void sram_preview_leave(void);
 void sram_preview_end(void);

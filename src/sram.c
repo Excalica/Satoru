@@ -48,8 +48,9 @@ EWRAM_DATA u32 save_start = SAVE_START;
 #define LIVE32_MARGIN 0x1000	//room left for the owner's packed SRAM to grow
 EWRAM_BSS u32 base_save_start;	//save_start as probed
 EWRAM_BSS u8 sram_live32;
-EWRAM_BSS u8 sram_unpacked;	//backup_gb_sram(0) found no room for the owner's cart RAM: its live copy is the only
-				//one that is up to date (get_saved_sram)
+EWRAM_BSS u8 sram_unpacked;	//backup_gb_sram found no room. Bit 0: for the owner's cart RAM, its live copy is the only
+				//one that is up to date (get_saved_sram). Bit 1: for the running 32KB game's, which has no
+				//live copy: XGB_SRAM is (ui.c). Bit 2: and asked for room twice (auto_save_sram_hook)
 extern u8 mbc30_raw;	//below: MBC30 cart RAM is GBA SRAM, Satoru saves off
 EWRAM_BSS u8 sram_dirty_flag;	//Auto save: set by sram_W4, checked when the game disables cart RAM
 
@@ -437,6 +438,16 @@ void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirt
 	if (g_sramsize != 3 || sram_live32 || !using_flashcart())
 	{
 		return;	//written through already: packing now would release the live area
+	}
+	if ((sram_unpacked & 2) && findgame(SRAMSAVE, NULL) < 0)
+	{
+		//no room for a new entry, and the delete menu was left so. That may have been for what games write to their
+		//cart RAM at the start: once more for the first save after half a minute, then not until Satoru's menu opens
+		if (!(sram_unpacked & 4) && frametotal >= 1800 && !backup_gb_sram(1))
+		{
+			sram_unpacked |= 4;
+		}
+		return;
 	}
 	backup_gb_sram(1);
 }
@@ -1904,8 +1915,13 @@ static int owner_must_fit(int called_from, int size)
 	return called_from == 0 && roms > 1 && size + sizeof(configdata) + 12 <= save_start;
 }
 
-int backup_gb_sram(int called_from)
+int backup_gb_sram(int called_from)	//2: as 1, without messages and the delete menu
 {
+	int quiet = called_from == 2;
+	if (quiet)
+	{
+		called_from = 1;
+	}
 	if (sram_copy == NULL)
 	{
 		getsram();
@@ -1952,8 +1968,11 @@ restart:
 			cleanup_ewram();
 			if (!success)
 			{
-				writeerror();
-				if (!already_tried_to_save)
+				if (!quiet)
+				{
+					writeerror();
+				}
+				if (!quiet && !already_tried_to_save)
 				{
 					already_tried_to_save = 1;
 					deletemenu(grow);
@@ -1961,12 +1980,39 @@ restart:
 				}
 				compressed_save = NULL;
 				current_save_file = NULL;
-				return 0;	//a live cart RAM stays live: nothing is lost
+				if (!sram_live32)	//(a live cart RAM stays live)
+				{
+					sram_unpacked = 2;
+				}
+				return 0;
 			}
+			sram_unpacked = 0;
 			if (sram_live32 && chk == sram_owner)
 			{
 				no_sram_owner();	//packed: the menu has the whole SRAM again
 			}
+		}
+		else if ((g_cartflags & MBC_SAV) && romstart != NULL)
+		{
+			//no entry: there was no room for one when the game started. It played on, and what it saved was
+			//gone without a word
+			int added = save_new_sram(XGB_SRAM);
+			if (added <= 0)
+			{
+				if (!quiet)
+				{
+					writeerror();
+				}
+				if (!quiet && !already_tried_to_save)
+				{
+					already_tried_to_save = 1;
+					deletemenu(-added);
+					goto restart;
+				}
+				sram_unpacked = 2;
+				return 0;
+			}
+			sram_unpacked = 0;
 		}
 		compressed_save = NULL;
 		current_save_file = NULL;
@@ -2212,6 +2258,7 @@ int get_saved_sram(void)
 	stateheader *sh;
 	lzo_uint statesize;
 
+	sram_unpacked &= 1;
 	if(!using_flashcart())
 	{
 		return 0;
