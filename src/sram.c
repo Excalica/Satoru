@@ -946,9 +946,25 @@ typedef struct
 	u8 spare;
 	u8 menu, still;			//ui_wait: frames that Satoru's menu has waited (AUTOSAVE_MENU), and how
 					//often nothing had changed since the look before
+	u32 rest[2];			//autosave_rest as it was packed, and as it was in the last round
 } autosave_t;
 extern autosave_t AUTOSAVE_STATE;	//equates.h: borrowed EWRAM
 u32 autosave_sum(const u8 *p, u32 size);	//timeout.s
+
+//Pokemon Red, Blue and Green unpack their pictures to $A000-$A497 in bank 0 and leave it enabled: that alone was packed
+//every 8 seconds. For auto_save_check their second KB is only what follows: free, and from $A598 the Hall of Fame. The
+//save is in bank 1. (Only these, up to 1 MB: other games save there. When it is packed for another reason, all of it is)
+static int autosave_pictures(void)
+{
+	const char *title = (const char*)romstart + 0x134;
+	return romstart[0x148] <= 5 && (!strncmp(title, "POKEMON RED", 12) || !strncmp(title, "POKEMON BLUE", 13)
+		|| !strncmp(title, "POKEMON GREEN", 14));
+}
+
+static u32 autosave_rest(void)
+{
+	return autosave_sum(XGB_SRAM + 0x498, 0x800 - 0x498);	//(and 24 bytes more: it takes 32 at a time)
+}
 
 static void autosave_unknown(void)	//cleanup_ewram: save code may have written over it, or an entry was deleted, a state
 {					//loaded, another game started
@@ -1038,6 +1054,7 @@ static void autosave_pack(void)
 	{
 		a->packed[i] = a->seen[i] = autosave_sum(XGB_SRAM + i * 0x400, 0x400);
 	}
+	a->rest[0] = a->rest[1] = autosave_rest();
 	a->known = 1;
 	a->menu = menu;
 	autosave_work(work, 1);
@@ -1057,7 +1074,7 @@ void auto_save_check(int part, int off, int count)
 {
 	autosave_t *a = &AUTOSAVE_STATE;
 	u32 sum, now = frametotal >> 7, fresh = 0, settled, since_last;
-	int i, due;
+	int i, due, pictures = autosave_pictures();
 	if ((sram_unpacked & 8) && (u16)(now - a->last) >= 4)	//(the game may not write any more)
 	{
 		if (count && sram_dirty_flag != 3)
@@ -1091,6 +1108,16 @@ void auto_save_check(int part, int off, int count)
 			a->moving |= 1 << i;
 		}
 	}
+	if (part == 0 && pictures)
+	{
+		a->moving &= ~3;
+		sum = autosave_rest();
+		if (sum != a->rest[1])
+		{
+			a->rest[1] = sum;
+			a->moving |= 2;
+		}
+	}
 	a->parts |= 1 << part;
 	if (a->parts != 0xFF)
 	{
@@ -1102,6 +1129,14 @@ void auto_save_check(int part, int off, int count)
 		if (!a->known || a->seen[i] != a->packed[i])
 		{
 			fresh |= 1 << i;
+		}
+	}
+	if (pictures)
+	{
+		fresh &= ~3;
+		if (!a->known || a->rest[1] != a->rest[0])
+		{
+			fresh |= 2;
 		}
 	}
 	settled = fresh & ~a->moving;
@@ -1129,7 +1164,8 @@ void auto_save_check(int part, int off, int count)
 	since_last = (u16)(now - a->last);
 	due = (off || !count) && (u16)(now - a->since) >= 5 && since_last >= (count ? 14 : 28);
 	if (a->waiting && ((settled && since_last >= 4) || due)
-		&& (!fresh || ((u16)(now - a->since) >= 28 && since_last >= (count ? 28 : 56))) && autosave_same(a->seen, a->moving))
+		&& (!fresh || ((u16)(now - a->since) >= 28 && since_last >= (count ? 28 : 56))) 
+		&& autosave_same(a->seen, a->moving | (pictures ? 3 : 0)) && (!pictures || (a->moving & 2) || autosave_rest() == a->rest[1]))
 	{
 		autosave_pack();
 	}
