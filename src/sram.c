@@ -2257,7 +2257,7 @@ void compressstate(lzo_uint size,u16 type,const u8 *src,u8 *dest, void *workspac
     {
 		strncpy(sh->title,(char*)findrom(romnum)+0x134,15);
     }
-    cleanup_ewram();
+	//(no cleanup_ewram yet: what it clears may lie in the new entry, from its 6.3rd KB on)
 }
 
 void managesram() {
@@ -3022,6 +3022,7 @@ int save_new_sram(u8 *SRAM_SOURCE)
 	compressstate(sramsize,SRAMSAVE,SRAM_SOURCE,compressed_save,lzo_workspace);
 	rtc_rec_add(current_save_file, 0);
 	int result = updatestates(65536,0,SRAMSAVE) ? 1 : -current_save_file->size;
+	cleanup_ewram();
 	
 	lzo_workspace = NULL;
 	compressed_save = NULL;
