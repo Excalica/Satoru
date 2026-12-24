@@ -9,6 +9,8 @@ int FindStateByIndex(int index, int type, stateheader **stateptr);
 
 extern int SaveState(u8 *dest, int level, int *coreSize);
 extern int LoadState(u8 *source, int maxLength, int fullLength);
+extern bool StateIsWhole(const u8 *source, int length);
+static lzo_uint unpack(const u8 *src, u32 size, u8 *dest, u32 max);
 
 int loadstate2(int romNumber, stateheader *sh);
 int savestate2(int level);
@@ -2334,7 +2336,7 @@ int get_saved_sram(void)
 			}
 			#else
 			*/
-			lzo1x_decompress((u8*)(sh+1),statesize,XGB_SRAM,&statesize,NULL);
+			unpack((u8*)(sh+1), statesize, XGB_SRAM, 0x8000);
 			//#endif
 			retval=1;
 		} else { //pack new sram and save it.
@@ -2913,6 +2915,15 @@ void cleanup_ewram()
 	}
 }
 
+//LZO with its limits checked: a damaged entry ran over the memory behind dest, up to a crash. Returns the
+//unpacked size, or 0. (An entry's data is padded: input left over is no error.)
+static lzo_uint unpack(const u8 *src, u32 size, u8 *dest, u32 max)
+{
+	lzo_uint len = max;
+	int r = lzo1x_decompress_safe(src, size, dest, &len, NULL);
+	return r == LZO_E_OK || r == LZO_E_INPUT_NOT_CONSUMED ? len : 0;
+}
+
 int loadstate2(int romNumber, stateheader *sh)
 {
 	//sh will be of inside sram_copy
@@ -2974,13 +2985,21 @@ int loadstate2(int romNumber, stateheader *sh)
 	
 	uncompressed_save = sram_copy + 0xE000;
 	
-	lzo_uint bytesDecompressed = compressedStateSize;
-	lzo1x_decompress(src, compressedStateSize, uncompressed_save, &bytesDecompressed, NULL);
-	
+	//both parts have to be whole before anything of the running game changes: the cart RAM is unpacked here first
+	lzo_uint bytesDecompressed = 0;
+	if (uncompressedSramSize == 0 || unpack(src2, compressedSramSize, uncompressed_save, 0x8000) == uncompressedSramSize)
+	{
+		bytesDecompressed = unpack(src, compressedStateSize, uncompressed_save, 0x10000);
+	}
+	if (bytesDecompressed < uncompressedStateSize || !StateIsWhole(uncompressed_save, uncompressedStateSize))
+	{
+		uncompressed_save = NULL;
+		cleanup_ewram();
+		return 0;
+	}
 	if (uncompressedSramSize > 0)
 	{
-		lzo_uint bytesDecompressed2 = compressedStateSize;
-		lzo1x_decompress(src2, compressedSramSize, XGB_SRAM, &bytesDecompressed2, NULL);
+		unpack(src2, compressedSramSize, XGB_SRAM, 0x8000);
 	}
 	
 	u32 sound = ui_sound ? ui_sound : REG_SGCNT0_L;

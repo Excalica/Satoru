@@ -148,6 +148,22 @@ static void sgb_old_state(void)
 #endif
 }
 
+//Before LoadState: sections it knows, up to the end (it stopped at another one, with half of the state loaded)
+bool StateIsWhole(const u8 *source, int length)
+{
+	int at = 0;
+	while (at < length)
+	{
+		const u32 *tag = (const u32*)(source + at);
+		if (length - at < 8 || GetTagId(tag[0]) == -1 || tag[1] > length - at - 8)
+		{
+			return false;
+		}
+		at += 8 + ((tag[1] + 3) & ~3);
+	}
+	return at == length;
+}
+
 //fullLength: with the SGB sections, which lie past maxLength
 LoadStateError LoadState(u8 *source, int maxLength, int fullLength)
 {
