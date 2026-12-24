@@ -30,6 +30,7 @@ import argparse, calendar, os, shutil, struct, sys, time
 STATEID, STATEID2 = 0x57A731D8, 0x57A731D9
 STATESAVE, SRAMSAVE, CONFIGSAVE = 0, 1, 2
 HEADER = 48                     # stateheader: size, type, uncompressed size, frame, checksum, title[32]
+CONFIG_SIZE = 160               # sram.c sizeof(configdata)
 SAVE_START = {0x8000: 0x6000, 0x10000: 0xE000}   # GBA SRAM size -> end of the saves (live 8KB after it)
 LIVE32_START = 0x8000           # a 32KB game's live cart RAM (64KB GBA SRAM, config live_sram)
 TYPES = {STATESAVE: "state", SRAMSAVE: "cart RAM", CONFIGSAVE: "config"}
@@ -38,7 +39,8 @@ RTC_SLOT = 13                   # checksum, GBA seconds since 2000 (+1, 0 = no c
 RTC_REC = 16                    # at the end of a cart RAM entry (sram.c rtc_rec): seconds, S M H DL DH,
 RTC_REC_ID = b"\0\0\0RTC1"        # 0 0 0, "RTC1"
 DEFAULT_PALETTEBANK = 1         # config defaults as Satoru starts (lcd.s palettebank, gbz80.s
-DEFAULT_MISC = 2 << 2           # request_gb_type 2 = prefer GBC over SGB; sleep, autostate, gamma 0)
+DEFAULT_MISC = 2 << 2 | 3       # request_gb_type 2 = prefer GBC over SGB; stime 3 = autosleep off (main.c: some
+                                # consoles don't wake from it); autostate, gamma 0)
 EPOCH_2000 = 946684800          # 2000-01-01 00:00:00 UTC as a Unix time
 
 
@@ -395,8 +397,8 @@ class SatoruSave:
     def config(self, create=False):
         cfg = next((e for e in self.entries if e.type == CONFIGSAVE), None)
         if cfg is None and create:      # Satoru's configtemplate
-            raw = bytearray(HEADER)
-            struct.pack_into("<HH", raw, 0, HEADER, CONFIGSAVE)
+            raw = bytearray(CONFIG_SIZE)    # (all of it: a full save has no room for it to grow)
+            struct.pack_into("<HH", raw, 0, CONFIG_SIZE, CONFIGSAVE)
             raw[16:19] = b"CFG"
             # Satoru's start-up settings (readconfig takes every field): an all-zero config would
             # set the game mode to GB, and GBC-only games (Polished Crystal) crash in it
