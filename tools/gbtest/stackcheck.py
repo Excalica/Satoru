@@ -53,23 +53,31 @@ def run_rom(emu, elf, rom, gb_frames, out, screen=0):
 
 def run_saves(emu, elf, out):
     """Quick save / quick load and a boot that packs saved cart RAM: Satoru's deepest C paths
-    (state compression), with 8KB-style cart RAM and with a live 32KB one (64KB GBA SRAM)."""
+    (state compression), with 8KB-style cart RAM and with a live 32KB one (64KB GBA SRAM), and a Super
+    Game Boy game's, whose state has its colours and border too: that one loaded at 12 places of the frame, for an
+    interrupt on top of the deepest one."""
     logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "roms", "mooneye-test-suite",
                         "emulator-only", "mbc2", "ram.gb")
     best = None
-    for kind, sram_kb in (("mbc2", 32), ("mbc5_32k", 64)):
-        rom = os.path.join(out, "savetest_%s.gb" % kind)
-        savetest.build_rom(rom, logo, kind)
-        gba = os.path.join(out, "savetest_%s.gba" % kind)
+    for name, sram_kb in (("mbc2", 32), ("mbc5_32k", 64), ("sgb", 64)):
+        kind = "mbc2" if name == "sgb" else name
+        rom = os.path.join(out, "savetest_%s.gb" % name)
+        savetest.build_rom(rom, logo, kind, sgb=name == "sgb")
+        gba = os.path.join(out, "savetest_%s.gba" % name)
         open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
-        sav = os.path.join(out, "stack_%s.sav" % kind)
+        sav = os.path.join(out, "stack_%s.sav" % name)
         if os.path.exists(sav):
             os.remove(sav)
         s = savetest.Session(gba, elf, sav, sram_kb, stepall=True)
         s.report(); s.report()
+        if name == "sgb":                                            # a border of its own, and attributes
+            s.h.write(s.elf_symbols["ui_border_visible"], b"\2")
+            s.h.write(s.elf_symbols["SGB_ATTRIBUTES"], bytes(range(4)) * 90)
         s.hotkey(savetest.KEY_SELECT)
         s.press_a()
-        s.hotkey(savetest.KEY_START)
+        for i in range(12 if name == "sgb" else 1):
+            s.h.step(2500 * i)
+            s.hotkey(savetest.KEY_START)
         s.press_a()
         usr, irq = s.h.stackstats()
         deepest = s.h.deepest
