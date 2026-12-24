@@ -276,6 +276,10 @@ within a line, which Satoru leaves out in favour of speed.
 
 ### Known issues
 
+- **Memory full**: if you choose *Go on without saving* several times, Satoru no longer asks at every save. Then open
+  Satoru's menu and make room: your last save is stored at once.
+- **Switched off while saving**: start the cart once more with this version first, it puts the saves in order. After that
+  v1.20 can be used again, too.
 - **Game Boy Camera**: the camera ROMs start, but taking and keeping photos does not work (128 KB of cart
   RAM, and the GBA has no camera).
 - **Sachen 4 in 1 / 8 in 1** in full screen: the clock digits in the status bar can show 1–2 frames late.

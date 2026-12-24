@@ -277,6 +277,10 @@ Timing innerhalb einer Zeile, das Satoru zugunsten der Geschwindigkeit weglässt
 
 ### Bekannte Probleme
 
+- **Karte voll**: Ist die Karte voll und wählst du mehrmals *Ohne Sichern weiter*, fragt Satoru nicht mehr bei jedem
+  Speichern nach. Öffne dann das Satoru-Menü und schaffe Platz: Dein letzter Stand wird sofort gesichert.
+- **Beim Speichern ausgegangen**: Starte die Karte zuerst noch einmal mit der neuen Version, sie bringt die Spielstände in
+  Ordnung. Danach kannst du auch wieder v1.20 benutzen.
 - **Game Boy Camera**: Die Kamera-ROMs starten, Fotos aufnehmen und behalten geht aber nicht (128 KB Cart-RAM,
   und der GBA hat keine Kamera).
 - **Sachen 4 in 1 / 8 in 1** im Vollbild: Die Uhrziffern in der Statusleiste können 1–2 Bilder zu spät erscheinen.

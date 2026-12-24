@@ -278,6 +278,10 @@ temporización exacta al ciclo dentro de una línea, que Satoru omite en favor d
 
 ### Problemas conocidos
 
+- **Memoria llena**: si eliges varias veces *Seguir sin guardar*, Satoru deja de preguntar en cada guardado. Abre entonces
+  el menú de Satoru y libera espacio: tu última partida se guarda al momento.
+- **Apagada mientras guardaba**: arranca primero el cartucho otra vez con esta versión, que pone en orden las partidas.
+  Después también se puede volver a usar la v1.20.
 - **Game Boy Camera**: las ROMs de la cámara arrancan, pero hacer y guardar fotos no funciona (128 KB de RAM de
   cartucho, y la GBA no tiene cámara).
 - **Sachen 4 in 1 / 8 in 1** en pantalla completa: los dígitos del reloj en la barra de estado pueden aparecer con 1–2 fotogramas de retraso.

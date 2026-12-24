@@ -279,6 +279,10 @@ una temporizzazione esatta al ciclo all'interno di una linea, che Satoru tralasc
 
 ### Problemi noti
 
+- **Memoria piena**: se scegli più volte *Continua senza salvare*, Satoru non chiede più a ogni salvataggio. Apri allora il
+  menu di Satoru e libera spazio: il tuo ultimo salvataggio viene conservato subito.
+- **Spento durante un salvataggio**: avvia prima la cartuccia ancora una volta con questa versione, che rimette in ordine i
+  salvataggi. Dopo si può usare di nuovo anche la v1.20.
 - **Game Boy Camera**: le ROM della fotocamera si avviano, ma scattare e conservare foto non funziona (128 KB di RAM
   della cartuccia, e il GBA non ha una fotocamera).
 - **Sachen 4 in 1 / 8 in 1** a schermo intero: le cifre dell'orologio nella barra di stato possono apparire con 1–2 fotogrammi di ritardo.
