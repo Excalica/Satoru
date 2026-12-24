@@ -2291,6 +2291,62 @@ void managesram() {
 	scrollr(0);
 }
 
+static int wants_room(const stateheader *sh)	//the running game's cart RAM, or the live one's: not to be deleted for it
+{
+	return sh->type == SRAMSAVE && (entry_is_this_game(sh) || (sram_owner && sh->checksum == sram_owner));
+}
+
+//There was no room for the game's cart RAM, and the player has left the delete menu: says so, for the game will say
+//that it is saved. 1: back to the delete menu (the first line, so that no key pressed too often leaves this), 0: go on.
+//If there is nothing to delete it is only said.
+static int not_saved(void)
+{
+	int old_ui_x = ui_x, old_selected = selected, items = 1, back, key, i;
+	stateheader *sh;
+	for (i = 0; FindStateByIndex(i, -1, &sh); i++)
+	{
+		if (!wants_room(sh))
+		{
+			items = 2;
+		}
+	}
+	ui_x = 0;
+	move_ui();
+	cls(2);
+	drawtext(32 + 7, LANG->notsaved[0], 0);
+	selected = 0;
+	i = -30;	//(frames: keys pressed before do not count)
+	do
+	{
+		if (items == 2)
+		{
+			chipline(32 + 10, LANG->notsaved[1], selected == 0);
+		}
+		chipline(32 + 10 + items, LANG->notsaved[2], selected == items - 1);
+		if (i == -30)
+		{
+			scrolll(0);
+		}
+		key = getmenuinput(items);
+		if (i < 0)
+		{
+			i++;
+			key = 0;
+			selected = 0;
+		}
+	} while (!(key & A_BTN));
+	back = items == 2 && selected == 0;
+	while (!(REG_P1 & A_BTN))	//(the key is not for the game)
+	{
+		waitframe();
+	}
+	scrollr(0);
+	selected = old_selected;
+	ui_x = old_ui_x;
+	move_ui();
+	return back;
+}
+
 void deletemenu(int statesize)
 {
 	if (mbc30_raw)
@@ -2323,8 +2379,7 @@ void deletemenu(int statesize)
 			//backup_gb_sram finds it again after this menu
 			stateheader *sh;
 			//(at the start no game runs: the last one's, which has the live cart RAM)
-			if (FindStateByIndex(selected, -1, &sh) && !(sh->type == SRAMSAVE
-				&& (entry_is_this_game(sh) || (sram_owner && sh->checksum == sram_owner))))
+			if (FindStateByIndex(selected, -1, &sh) && !wants_room(sh))
 			{
 				updatestates(selected,1,-1);
 				if (selected==menuitems-1) selected--;
@@ -2763,11 +2818,7 @@ restart:
 			cleanup_ewram();
 			if (!success)
 			{
-				if (!quiet)
-				{
-					writeerror();
-				}
-				if (!quiet && !already_tried_to_save)
+				if (!quiet && (already_tried_to_save ? not_saved() : (writeerror(), 1)))
 				{
 					already_tried_to_save = 1;
 					deletemenu(grow);
@@ -2794,11 +2845,8 @@ restart:
 			int added = save_new_sram(XGB_SRAM);
 			if (added <= 0)
 			{
-				if (!quiet)
-				{
-					writeerror();
-				}
-				if (!quiet && !already_tried_to_save)
+				//(what the game writes at its start is not a save yet: not_saved would only be in the way)
+				if (!quiet && (already_tried_to_save ? frametotal >= 1800 && not_saved() : (writeerror(), 1)))
 				{
 					already_tried_to_save = 1;
 					deletemenu(-added);

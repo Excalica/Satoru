@@ -8,6 +8,7 @@ enum { CT_TITLE, CT_DAYS, CT_HOUR, CT_MIN, CT_SEC, CT_HALT, CT_CARRY, CT_YEAR, C
 	CT_HELP, CT_USEGBA, CT_EDIT, CT_CARDDAY, CT_HELP2, CT_GAMETIME, CT_LOADSAVE, CT_NOTIME, CT_NOTFOR, CT_COUNT };
 typedef struct {
 	const char *bauto, *aauto, *lang, *langname, *display, *other, *speed, *sleep, *save, *load, *sram, *restart, *exit, *on, *by, *vsync, *fps, *autosleep, *swapab, *autoload, *gameboy, *sgbborder, *satoruborder, *gbmode, *gbmodeline, *gborder, *loading, *selectrom, *identgba, *palette, *gamma, *gbccolors, *screen, *sgbpalnum, *dblspeed, *lcdhack, *ewram, *romspeed, *statesave, *stateload, *erase, *selectdel, *new, *writeerr, *deletesaves, *saving, *freeup, *bytes, *enough, *romnotfound;
+	const char *notsaved[3];	//no room, and the delete menu was left: what that means, back, go on (sram.c not_saved)
 	const char *onoff[3];
 	const char *yesno[2];
 	const char *vsyncv[3];
