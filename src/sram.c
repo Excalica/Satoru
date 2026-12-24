@@ -48,6 +48,8 @@ EWRAM_DATA u32 save_start = SAVE_START;
 #define LIVE32_MARGIN 0x1000	//room left for the owner's packed SRAM to grow
 EWRAM_BSS u32 base_save_start;	//save_start as probed
 EWRAM_BSS u8 sram_live32;
+EWRAM_BSS u8 sram_unpacked;	//backup_gb_sram(0) found no room for the owner's cart RAM: its live copy is the only
+				//one that is up to date (get_saved_sram)
 extern u8 mbc30_raw;	//below: MBC30 cart RAM is GBA SRAM, Satoru saves off
 EWRAM_BSS u8 sram_dirty_flag;	//Auto save: set by sram_W4, checked when the game disables cart RAM
 
@@ -1241,7 +1243,7 @@ static void entry_line(const stateheader *sh, int menutype, const u32 *keys, u32
 	const stateheader *o = (const stateheader*)(sram_copy + 4);
 	const char *name = sh->title;
 	int n = 0, i, max, dup = 0, r = -1;
-	str[n++] = cur && (sh->checksum == cur || (sh->checksum == old && title_is(sh, romstart))) ? '*' : ' ';
+	str[n++] = cur && (sh->checksum == cur || (old && sh->checksum == old && title_is(sh, romstart))) ? '*' : ' ';
 	if (menutype == DELETEMENU)
 	{
 		strcpy(str + n, sh->type == SRAMSAVE ? "Save  " : "State ");
@@ -1318,7 +1320,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	int selectedstatesize;
 	stateheader *sh=(stateheader*)(sram_copy + 4);
 	const u32 *keys = romnames ? rom_keys() : 0;	//the game list's names: entry_line
-	u32 cur = romstart ? checksum_this() : 0, old = romstart ? checksum_this_old() : 0;
+	u32 cur = romstart ? checksum_this() : sram_owner, old = romstart ? checksum_this_old() : 0;	//(at the start: the last game)
 
 	type=(menutype==SRAMMENU)?SRAMSAVE:STATESAVE;
 
@@ -1515,7 +1517,9 @@ void deletemenu(int statesize)
 			//any entry but the running game's cart RAM ('*'): that is the save that wants the room, and
 			//backup_gb_sram finds it again after this menu
 			stateheader *sh;
-			if (FindStateByIndex(selected, -1, &sh) && !(sh->type == SRAMSAVE && entry_is_this_game(sh)))
+			//(at the start no game runs: the last one's, which has the live cart RAM)
+			if (FindStateByIndex(selected, -1, &sh) && !(sh->type == SRAMSAVE
+				&& (entry_is_this_game(sh) || (sram_owner && sh->checksum == sram_owner))))
 			{
 				updatestates(selected,1,-1);
 				if (selected==menuitems-1) selected--;
@@ -1891,6 +1895,15 @@ void quicksave() {
 	make_ui_invisible();	//as the menu ends (ui): the full screen starts again only then
 }
 
+//The owner's cart RAM (size: its entry) did not go into the save, and the delete menu was left without making room.
+//With several ROMs another game takes the live area next, the ROM list's preview at once: the delete menu comes
+//again, until there is room. Not if deleting everything would not do, and not with one ROM: that game goes on
+//with its live copy (get_saved_sram).
+static int owner_must_fit(int called_from, int size)
+{
+	return called_from == 0 && roms > 1 && size + sizeof(configdata) + 12 <= save_start;
+}
+
 int backup_gb_sram(int called_from)
 {
 	if (sram_copy == NULL)
@@ -2025,12 +2038,13 @@ restart:
 			sh->uncompressed_size=save_size;	//size of compressed state
 			rtc_rec_add(sh, old);
 			int grow = sh->size - old->size;	//the new entry replaces the old one
+			int size = sh->size;
 			int success = updatestates(i,0,SRAMSAVE);
 			cleanup_ewram();
 			if (!success)
 			{
 				writeerror();
-				if (!already_tried_to_save)
+				if (!already_tried_to_save || owner_must_fit(called_from, size))
 				{
 					already_tried_to_save = 1;
 					deletemenu(grow);
@@ -2038,6 +2052,7 @@ restart:
 				}
 				compressed_save = NULL;
 				current_save_file = NULL;
+				sram_unpacked = 1;
 				return 0;
 			}
 			else
@@ -2066,7 +2081,7 @@ restart:
 				if (save_success <= 0)
 				{
 					writeerror();
-					if (!already_tried_to_save)
+					if (!already_tried_to_save || owner_must_fit(called_from, -save_success))
 					{
 						already_tried_to_save = 1;
 						deletemenu(-save_success);	//the new entry's size
@@ -2074,6 +2089,7 @@ restart:
 					}
 					compressed_save = NULL;
 					current_save_file = NULL;
+					sram_unpacked = 1;
 					return 0;
 				}
 				else
@@ -2207,11 +2223,24 @@ int get_saved_sram(void)
 
 	if(g_cartflags&MBC_SAV)
 	{	//if rom uses SRAM
-		if (sram_live32)
+		if (sram_live32 && !(sram_unpacked && sram_owner == checksum_this()))
 		{
 			backup_gb_sram(0);	//pack a live 32KB cart RAM before anything replaces it
 		}
 		rtc_recs_sync();
+		if (sram_unpacked && sram_owner == checksum_this())	//no room for it: what the game saved last is only
+		{								//in the live copy, the packed one is older
+			if (sram_live32)
+			{
+				bytecopy(XGB_SRAM, MEM_SRAM + LIVE32_START, 0x8000);
+				set_sram_writer(1);
+			}
+			else
+			{
+				bytecopy(XGB_SRAM, MEM_SRAM + save_start, 0x2000);
+			}
+			return 1;
+		}
 		findstate(0,CONFIGSAVE,(stateheader**)&cfg);	//find config
 		j=findgame(SRAMSAVE,&sh);	//see if packed SRAM exists
 		
@@ -2284,6 +2313,7 @@ void register_sram_owner()
 
 void no_sram_owner()
 {
+	sram_unpacked = 0;
 	release_live32();
 	sram_owner=0;
 	writeconfig();
