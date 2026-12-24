@@ -280,6 +280,8 @@ static u32 rd32(const u8 *p)
 
 #define CHAIN_UNPACK (sram_copy + 0xE000)	//0x10000 bytes, as loadstate2 has them
 #define CHAIN_NEW (sram_copy + 0x1E000)		//the list put together
+#define CHAIN_STACK (sram_copy + 0x2CD00)	//(downwards; CHAIN_OLD ends at 0x2C954)
+int on_stack(int (*f)(u32), u8 *sp, u32 arg);	//timeout.s
 
 static u32 chain_entry(const u8 *p, const u8 *end)	//the size of what looks like an entry, or 0
 {
@@ -312,18 +314,12 @@ static int chain_whole(const u8 *p, u32 size)	//can its data be unpacked?
 	return at == size && parts > 0 && parts <= 2;
 }
 
-//the entry at p to dest (lost: so many of its last bytes may have been written over): its size, or 0
-static u32 chain_take(const u8 *p, const u8 *end, u8 *dest)
+//the entry at dest, from p: is it whole? lost: so many of its last bytes may have been written over
+static int chain_fix(u8 *dest, u32 size, const u8 *p)
 {
 	static const u8 tail[] = {0x11, 0, 0, 0, 0, 0}, mark[] = {'R', 'T', 'C', '1'};
-	u32 size = chain_entry(p, end);
 	int k, lost = (p + size - sram_copy) & 3;
-	if (!size)
-	{
-		return 0;
-	}
-	bytecopy(dest, (u8*)p, size);
-	if (lost && rd16(p + 2) == SRAMSAVE && !memcmp(dest + size - 4, mark, 4 - lost))
+	if (lost && rd16(dest + 2) == SRAMSAVE && !memcmp(dest + size - 4, mark, 4 - lost))
 	{
 		memcpy(dest + size - lost, mark + 4 - lost, lost);	//its clock setting (rtc_rec)
 	}
@@ -331,7 +327,7 @@ static u32 chain_take(const u8 *p, const u8 *end, u8 *dest)
 	{
 		if (chain_whole(dest, size))
 		{
-			return size;
+			return 1;
 		}
 		if (!lost || k == 4)
 		{
@@ -339,6 +335,173 @@ static u32 chain_take(const u8 *p, const u8 *end, u8 *dest)
 		}
 		memcpy(dest + size - lost, tail + 3 + k - lost, lost);	//LZO's end marker and k bytes of padding
 	}
+	return 0;
+}
+
+static u32 chain_take(const u8 *p, const u8 *end, u8 *dest)	//the entry at p to dest: its size, or 0
+{
+	u32 size = chain_entry(p, end);
+	if (!size)
+	{
+		return 0;
+	}
+	bytecopy(dest, (u8*)p, size);
+	return chain_fix(dest, size, p) ? size : 0;
+}
+
+static u32 chain_junk(const u8 *p, const u8 *end)	//as many bytes as ROMs in place of an entry, or 0
+{
+	u32 size = p[0] == 1 && chain_entry(p + 1, end) ? 1 : rd16(p);	//(one ROM: only the size's low byte)
+	return size < sizeof(stateheader) ? size : 0;	//(more ROMs: chain_find)
+}
+
+static int chain_goes_on(const u8 *p, const u8 *end, u8 *dest)	//an entry or the list's end at p, or such damage?
+{
+	u32 lost;
+	for (; p + 8 <= end; p += lost)
+	{
+		lost = (p - sram_copy) & 3;
+		if ((rd32(p - lost) == 0 && rd32(p - lost + 4) == 0xFFFFFFFF) || chain_take(p, end, dest)
+			|| (lost && chain_take(p - lost, end, dest)))
+		{
+			return 1;
+		}
+		lost = chain_junk(p, end);
+		if (!lost)
+		{
+			break;
+		}
+	}
+	return 0;
+}
+
+//The list put together is written back over the old one from its start on (chain_write). Switched off meanwhile nothing
+//is gone: up to a byte (cut) it is the new list, from there on the old one, further back by what was taken out so far
+//(shift), so the last bytes in front of cut are there twice. Both are noted, for as long as it takes, at the end of the
+//room for the list, or at LIVE32_START if the list ends before: behind it a 32KB game's cart RAM may be live. Only where
+//there are zeros, as there are again afterwards, so that nothing is lost whatever it belongs to. The note:
+//"CUT", $A5, a checksum of the whole new list, cut (low byte, high byte, and that again: not the same, it is just a new
+//one), shift. If what is put together then has not that checksum, the note is an old one (another version of Satoru
+//wrote the list since), and does not count.
+#define CHAIN_NOTE_SIZE 16
+#define CHAIN_OLD ((u16*)(CHAIN_NEW + SAVE_START_64K))	//where each entry was
+static const u8 chain_note[] = {'C', 'U', 'T', 0xA5};
+
+static int chain_live32(const u8 *end)	//is a 32KB game's cart RAM live at LIVE32_START? (sram_live32 is not known yet)
+{
+	const u8 *p;
+	for (p = sram_copy + 4; save_start == SAVE_START_64K && p < sram_copy + LIVE32_START; p++)
+	{
+		if (rd16(p + 2) == CONFIGSAVE && chain_entry(p, end) && !memcmp(p + 16, "CFG", 3))
+		{
+			return ((configdata*)p)->live_sram && rd32(p + 8);
+		}
+	}
+	return 0;
+}
+
+static int chain_free(const u8 *p, u32 note)	//is there room for it? p: the old list's end
+{
+	int k;
+	for (k = 0; k < CHAIN_NOTE_SIZE && !sram_copy[note + k]; k++);
+	return k == CHAIN_NOTE_SIZE && p + 8 <= sram_copy + note;
+}
+
+static u32 chain_noted(void)	//where the note is, or 0
+{
+	if (save_start == SAVE_START_64K && !memcmp(sram_copy + LIVE32_START - CHAIN_NOTE_SIZE, chain_note, 4))
+	{
+		return LIVE32_START - CHAIN_NOTE_SIZE;
+	}
+	if (!memcmp(sram_copy + save_start - CHAIN_NOTE_SIZE, chain_note, 4) && !chain_live32(sram_copy + save_start))
+	{
+		return save_start - CHAIN_NOTE_SIZE;
+	}
+	return 0;
+}
+
+static u32 chain_sum(const u8 *p, u32 size)
+{
+	u32 sum = 0x811C9DC5;
+	while (size--)
+	{
+		sum = (sum ^ *p++) * 0x01000193;
+	}
+	return sum;
+}
+
+static void chain_clear(u32 at, u32 size)	//in the copy and in GBA SRAM
+{
+	vu8 *sram = MEM_SRAM;
+	for (; size--; at++)
+	{
+		sram_copy[at] = 0;
+		sram[at] = 0;
+	}
+}
+
+static __attribute__((noinline)) void chain_write(u32 from, u32 to, u32 sum, u32 note)	//from: up to there it is written, the start of
+							//an entry or cut (noinline: savetest stops here)
+{
+	vu8 *sram = MEM_SRAM, *m = sram + note;
+	const u8 *e = sram_copy + 4;
+	const u16 *old = CHAIN_OLD;
+	u32 k, at = from;
+	while (at < to)
+	{
+		for (; e < sram_copy + at && rd16(e) != 0; e += rd16(e), old++);
+		if (note && e == sram_copy + at && rd16(e) != 0)
+		{
+			k = *old - at;
+			m[11] = k;
+			m[12] = k >> 8;
+		}
+		if (note && at == from)
+		{
+			m[8] = from;
+			m[9] = from >> 8;
+			m[10] = from >> 8;
+			for (k = 0; k < 4; k++)
+			{
+				m[4 + k] = sum >> 8 * k;
+			}
+			for (k = 0; k < 4; k++)
+			{
+				m[k] = chain_note[k];
+			}
+		}
+		sram[at] = sram_copy[at];
+		at++;
+		if (note)
+		{
+			m[9] = at >> 8;
+			m[8] = at;
+			m[10] = at >> 8;
+		}
+	}
+	if (note)
+	{
+		chain_clear(note, CHAIN_NOTE_SIZE);
+	}
+}
+
+//the first entry from q on, to dest: its size, or 0. *at: where it is, or the list's end, or 0
+static u32 chain_find(const u8 *q, const u8 *end, u8 *dest, const u8 **at)
+{
+	u32 size, k;
+	for (*at = q; q + 8 <= end; *at = ++q)
+	{
+		k = (q - sram_copy) & 3;
+		if (rd32(q - k) == 0 && rd32(q - k + 4) == 0xFFFFFFFF)
+		{
+			return 0;
+		}
+		if ((size = chain_take(q, end, dest)) != 0)
+		{
+			return size;
+		}
+	}
+	*at = 0;
 	return 0;
 }
 
@@ -360,19 +523,68 @@ static void chain_remove(u8 *p, u8 *end)	//the entry at p; end: behind the list'
 	bytecopy(p, p + size, end - p - size);
 }
 
-static int chain_repair(void)
+static int chain_repair(u32 note)	//note: go on with it, where chain_noted found it
 {
 	const u8 *p = sram_copy + 4, *end = sram_copy + save_start, *q;
 	u8 *dest = CHAIN_NEW, *e, *f;
 	configdata *cfg = NULL;
-	u32 size;
-	int damaged = 0, lost;
+	u32 size, next, from = 0, entries = 0, sum;
+	const u8 *cut = NULL, *m = sram_copy + note;
+	int damaged = note != 0, lost, k;
+	u8 *first = CHAIN_NEW;
+	if (note)
+	{
+		end = m + CHAIN_NOTE_SIZE;
+		from = m[9] == m[10] ? rd16(m + 8) : m[9] << 8;
+		cut = sram_copy + from;
+	}
+	else if (chain_live32(end))
+	{
+		end = sram_copy + LIVE32_START;
+	}
 	for (;;)
 	{
 		lost = (p - sram_copy) & 3;
 		if (p + 8 > end)
 		{
 			return 0;
+		}
+		if (cut)	//up to there as it was put together
+		{
+			next = rd16(m + 11);
+			size = cut == p ? 0xFFFF : p[0] | p[cut == p + 1 ? 1 + next : 1] << 8;	//(the byte at cut may be written too)
+			if (size == 0)
+			{
+				break;
+			}
+			if (p + size <= cut)
+			{
+				bytecopy(dest, (u8*)p, size);
+			}
+			else
+			{
+				if (p + next <= cut)	//this one: its start is here, its end in the old list
+				{
+					p += next;
+					bytecopy(dest, (u8*)p, size);
+					bytecopy(dest, (u8*)p - next, cut - (p - next));
+					size = chain_fix(dest, size, p) ? size : 0;
+				}
+				else
+				{
+					size = chain_find(p + next, end, dest, &p);
+					if (!p)
+					{
+						return 0;
+					}
+				}
+				cut = NULL;		//(from here on it is the old list)
+			}
+			CHAIN_OLD[entries] = p - sram_copy;
+			entries += size != 0;
+			p += size;
+			dest += size;
+			continue;
 		}
 		if (lost ? rd32(p - lost) == 0 && rd32(p - lost + 4) + 1 <= 1 : rd16(p) == 0)	//(the end, or cleared behind it)
 		{
@@ -383,32 +595,56 @@ static int chain_repair(void)
 		{
 			p -= lost;	//stored after the damage
 		}
+		if (!size)
+		{
+			lost = chain_junk(p, end);
+			if (lost && chain_goes_on(p + lost, end, dest))
+			{
+				first = damaged ? first : dest;
+				damaged = 1;
+				p += lost;
+				continue;
+			}
+		}
 		if (!size && (size = chain_entry(p, end)))
 		{
-			if (!damaged)
+			if (!damaged && chain_goes_on(p + size, end, dest))
 			{
 				bytecopy(dest, (u8*)p, size);	//as it was
 			}
 			else
 			{
-				for (q = p + 4; q < p + size && !chain_take(q, end, dest); q++);	//a later one went into it
-				p = q;		//(none: it can't be unpacked, so it goes)
-				continue;
+				size = 0;	//(it can't be unpacked: a later one went into it, or cut, chain_cut)
 			}
 		}
-		if (size)
+		if (!size)
 		{
-			p += size;
-			dest += size;
-			continue;
+			size = chain_find(p + 1, end, dest, &q);
+			if (!q)
+			{
+				if (!damaged)
+				{
+					return 0;
+				}
+				break;
+			}
+			first = damaged ? first : dest;
+			damaged = 1;
+			p = q;
 		}
-		size = p[0] == 1 && chain_entry(p + 1, end) ? 1 : rd16(p);	//(one ROM: only the size's low byte)
-		if (size == 0 || size >= sizeof(stateheader))
-		{
-			return 0;
-		}
-		damaged = 1;
+		CHAIN_OLD[entries] = p - sram_copy;
+		entries += size != 0;
 		p += size;
+		dest += size;
+	}
+	if (!note && damaged)
+	{
+		note = LIVE32_START - CHAIN_NOTE_SIZE;
+		if (end <= sram_copy + LIVE32_START || !chain_free(p, note))
+		{
+			note = end - CHAIN_NOTE_SIZE - sram_copy;
+			note = chain_free(p, note) ? note : 0;
+		}
 	}
 	*(u32*)dest = 0;
 	((u32*)dest)[1] = 0xFFFFFFFF;
@@ -429,6 +665,9 @@ static int chain_repair(void)
 				&& chain_blank(CHAIN_UNPACK, rd32(f + 4)))
 			{
 				chain_remove(f, dest + 8);
+				first = f < first ? f : first;
+				for (k = 0, q = CHAIN_NEW; q < f; q += rd16(q), k++);
+				memmove(CHAIN_OLD + k, CHAIN_OLD + k + 1, (entries - k) * 2);
 			}
 			else
 			{
@@ -436,7 +675,7 @@ static int chain_repair(void)
 			}
 		}
 	}
-	if (cfg && cfg->sram_checksum)	//the live one too
+	if (!from && cfg && cfg->sram_checksum)	//the live one too
 	{
 		for (e = CHAIN_NEW; (size = rd16(e)) != 0; e += size)
 		{
@@ -449,6 +688,9 @@ static int chain_repair(void)
 				{
 					cfg->sram_checksum = 0;
 					cfg->live_sram = 0;
+					for (k = 0, q = CHAIN_NEW; q < (u8*)cfg; q += rd16(q), k++);
+					k = CHAIN_OLD[k] + ((u8*)&cfg->live_sram - (u8*)cfg);	//(where it was too: chain_write)
+					chain_clear(k, 1 + sizeof(cfg->sram_checksum));
 				}
 				break;
 			}
@@ -456,32 +698,57 @@ static int chain_repair(void)
 	}
 	for (dest = CHAIN_NEW; (size = rd16(dest)) != 0; dest += size);
 	size = dest + 8 - CHAIN_NEW;
+	sum = chain_sum(CHAIN_NEW, size);
+	if ((from && sum != rd32(m + 4)) || sram_copy + 4 + size > end)
+	{
+		return 0;
+	}
 	bytecopy(sram_copy + 4, CHAIN_NEW, size);
-	bytecopy(MEM_SRAM + 4, sram_copy + 4, size);
+	from = from ? from : 4 + (first - CHAIN_NEW);
+	if (from > 4)
+	{
+		bytecopy(MEM_SRAM + 4, sram_copy + 4, from - 4);
+	}
+	chain_write(from, 4 + size, sum, note);
 	return 1;
 }
 
-static void chain_check(void)
+static __attribute__((noinline)) void chain_check(void)	//(not in getsram, whose stack frame it would make bigger)
 {
-	u8 *p = sram_copy + 4, *end = sram_copy + save_start;
-	u32 size;
+	u8 *p = sram_copy + 4, *end = sram_copy + save_start, *last = NULL;
+	u32 size, note;
+	int in_order, done;
 	while (rd16(p) != 0 && (size = chain_entry(p, end)) != 0 && p + size + 8 <= end)
 	{
+		last = p;
 		p += size;
 	}
-	if (rd16(p) == 0)
-	{
-		return;		//in order
-	}
+	in_order = rd16(p) == 0;
 	if (base_save_start == 0 && using_flashcart())	//(getsram sets it) when switched on: later a new state is
-							//where this unpacks (savestate2)
-	{
-		size = chain_repair();
-		cleanup_ewram();
-		if (size)
+	{						//where this unpacks (savestate2)
+		//The end is 0 and FFFFFFFF. Only zeros: cleared by an old version, or switched off while the list was
+		//written, in an entry that had become bigger: then its data is not whole
+		in_order = in_order && rd32(p) == 0 && (rd32(p + 4) == 0xFFFFFFFF
+			|| (rd32(p + 4) == 0 && (!last || chain_whole(last, p - last))));
+		note = chain_noted();
+		done = note && on_stack(chain_repair, CHAIN_STACK, note);	//(too deep for the stack in IWRAM)
+		if (!done && note && in_order && p + 8 <= sram_copy + note)
 		{
-			return;
+			chain_clear(note, CHAIN_NOTE_SIZE);	//an old one
 		}
+		if (!done && !in_order)
+		{
+			done = on_stack(chain_repair, CHAIN_STACK, 0);
+		}
+		if (note || !in_order || rd32(p + 4) == 0)
+		{
+			cleanup_ewram();
+		}
+		in_order |= done;
+	}
+	if (in_order)
+	{
+		return;
 	}
 	*(u32*)p = 0;
 	((u32*)p)[1] = 0xFFFFFFFF;

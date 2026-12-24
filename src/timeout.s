@@ -940,6 +940,19 @@ autosave_look:	@the count runs: games that never let it end (sram.c auto_save_ch
 	mov lr,pc
 	bx r2
 	ldmfd sp!,{pc}
+	global_func on_stack
+on_stack:	@int on_stack(int (*f)(u32), u8 *sp, u32 arg) (C): f(arg) with its stack below sp
+	stmfd r1!,{r4,lr}
+	mov r4,sp
+	mov sp,r1
+	mov r1,r0
+	mov r0,r2
+	mov lr,pc
+	bx r1
+	mov r1,sp
+	mov sp,r4
+	ldmfd r1!,{r4,lr}
+	bx lr
 	global_func autosave_sum
 autosave_sum:	@u32 autosave_sum(const u8 *p, u32 size) (C). Each word changes the sum by a step that can be undone (add
 	stmfd sp!,{r4-r10}	@or eor, turned), so that a single other word never gives the same one
