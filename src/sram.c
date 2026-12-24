@@ -50,6 +50,7 @@ EWRAM_DATA u32 save_start = SAVE_START;
 #define LIVE32_MARGIN 0x1000	//room left for the owner's packed SRAM to grow
 EWRAM_BSS u32 base_save_start;	//save_start as probed
 EWRAM_BSS u8 sram_live32;
+static void chain_check(void);
 static int store_config(void);
 static void owner_room(void);
 EWRAM_BSS u8 sram_unpacked;	//backup_gb_sram found no room. Bit 0: for the owner's cart RAM, its live copy is the only
@@ -261,6 +262,230 @@ void flush_xgb_sram()
 
 
 
+//Up to v1.20 a state saved in the Save menu of a game list could leave as many bytes in place of its entry as there
+//are ROMs (rom_keys). The entries behind them are whole, but not at a multiple of 4, where the GBA writes words 1 to
+//3 bytes too low: over the end of the entry before, or, read with a wrong size, into the middle of one. Found when
+//the saves are read, and only then (a list whose sizes and types are right up to its end is not looked at further),
+//the list is put together again. If not everything up to the end can be read it ends at the damage, as it did.
+static u32 rd16(const u8 *p)
+{
+	return p[0] | p[1] << 8;
+}
+
+static u32 rd32(const u8 *p)
+{
+	return rd16(p) | rd16(p + 2) << 16;
+}
+
+#define CHAIN_UNPACK (sram_copy + 0xE000)	//0x10000 bytes, as loadstate2 has them
+#define CHAIN_NEW (sram_copy + 0x1E000)		//the list put together
+
+static u32 chain_entry(const u8 *p, const u8 *end)	//the size of what looks like an entry, or 0
+{
+	u32 size = p + sizeof(stateheader) <= end ? rd16(p) : 0;
+	return size >= sizeof(stateheader) && !(size & 3) && rd16(p + 2) <= CONFIGSAVE && size <= (u32)(end - p) ? size : 0;
+}
+
+static int chain_whole(const u8 *p, u32 size)	//can its data be unpacked?
+{
+	u32 type = rd16(p + 2), at = sizeof(stateheader);
+	int parts = 0;
+	if (type == CONFIGSAVE)
+	{
+		return !memcmp(p + 16, "CFG", 3);
+	}
+	if (type == SRAMSAVE)
+	{
+		return unpack(p + at, size - at, CHAIN_UNPACK, 0x10000) == rd32(p + 4);
+	}
+	while (at + 8 < size)
+	{
+		u32 full = rd32(p + at), packed = rd32(p + at + 4), got;
+		if (packed > size - at - 8 || (got = unpack(p + at + 8, packed, CHAIN_UNPACK, 0x10000)) < full || !got)
+		{
+			return 0;
+		}
+		at += 8 + packed;
+		parts++;
+	}
+	return at == size && parts > 0 && parts <= 2;
+}
+
+//the entry at p to dest (lost: so many of its last bytes may have been written over): its size, or 0
+static u32 chain_take(const u8 *p, const u8 *end, u8 *dest)
+{
+	static const u8 tail[] = {0x11, 0, 0, 0, 0, 0}, mark[] = {'R', 'T', 'C', '1'};
+	u32 size = chain_entry(p, end);
+	int k, lost = (p + size - sram_copy) & 3;
+	if (!size)
+	{
+		return 0;
+	}
+	bytecopy(dest, (u8*)p, size);
+	if (lost && rd16(p + 2) == SRAMSAVE && !memcmp(dest + size - 4, mark, 4 - lost))
+	{
+		memcpy(dest + size - lost, mark + 4 - lost, lost);	//its clock setting (rtc_rec)
+	}
+	for (k = 0; k < 5; k++)
+	{
+		if (chain_whole(dest, size))
+		{
+			return size;
+		}
+		if (!lost || k == 4)
+		{
+			break;
+		}
+		memcpy(dest + size - lost, tail + 3 + k - lost, lost);	//LZO's end marker and k bytes of padding
+	}
+	return 0;
+}
+
+static int chain_blank(const u8 *p, u32 size)
+{
+	while (size > 1)
+	{
+		if (p[--size] != p[0])
+		{
+			return 0;
+		}
+	}
+	return 1;
+}
+
+static void chain_remove(u8 *p, u8 *end)	//the entry at p; end: behind the list's terminator
+{
+	u32 size = rd16(p);
+	bytecopy(p, p + size, end - p - size);
+}
+
+static int chain_repair(void)
+{
+	const u8 *p = sram_copy + 4, *end = sram_copy + save_start, *q;
+	u8 *dest = CHAIN_NEW, *e, *f;
+	configdata *cfg = NULL;
+	u32 size;
+	int damaged = 0, lost;
+	for (;;)
+	{
+		lost = (p - sram_copy) & 3;
+		if (p + 8 > end)
+		{
+			return 0;
+		}
+		if (lost ? rd32(p - lost) == 0 && rd32(p - lost + 4) + 1 <= 1 : rd16(p) == 0)	//(the end, or cleared behind it)
+		{
+			break;
+		}
+		size = chain_take(p, end, dest);
+		if (!size && lost && (size = chain_take(p - lost, end, dest)))
+		{
+			p -= lost;	//stored after the damage
+		}
+		if (!size && (size = chain_entry(p, end)))
+		{
+			if (!damaged)
+			{
+				bytecopy(dest, (u8*)p, size);	//as it was
+			}
+			else
+			{
+				for (q = p + 4; q < p + size && !chain_take(q, end, dest); q++);	//a later one went into it
+				p = q;		//(none: it can't be unpacked, so it goes)
+				continue;
+			}
+		}
+		if (size)
+		{
+			p += size;
+			dest += size;
+			continue;
+		}
+		size = p[0] == 1 && chain_entry(p + 1, end) ? 1 : rd16(p);	//(one ROM: only the size's low byte)
+		if (size == 0 || size >= sizeof(stateheader))
+		{
+			return 0;
+		}
+		damaged = 1;
+		p += size;
+	}
+	*(u32*)dest = 0;
+	((u32*)dest)[1] = 0xFFFFFFFF;
+	//a game that didn't find its cart RAM any more started an empty one, which would hide it
+	for (e = CHAIN_NEW; (size = rd16(e)) != 0; e += size)
+	{
+		if (rd16(e + 2) == CONFIGSAVE)
+		{
+			cfg = (configdata*)e;
+		}
+		if (rd16(e + 2) != SRAMSAVE || !chain_whole(e, size) || chain_blank(CHAIN_UNPACK, rd32(e + 4)))
+		{
+			continue;
+		}
+		for (f = e + size; rd16(f) != 0; )
+		{
+			if (rd16(f + 2) == SRAMSAVE && rd32(f + 12) == rd32(e + 12) && chain_whole(f, rd16(f))
+				&& chain_blank(CHAIN_UNPACK, rd32(f + 4)))
+			{
+				chain_remove(f, dest + 8);
+			}
+			else
+			{
+				f += rd16(f);
+			}
+		}
+	}
+	if (cfg && cfg->sram_checksum)	//the live one too
+	{
+		for (e = CHAIN_NEW; (size = rd16(e)) != 0; e += size)
+		{
+			if (rd16(e + 2) == SRAMSAVE && rd32(e + 12) == cfg->sram_checksum && chain_whole(e, size)
+				&& !chain_blank(CHAIN_UNPACK, rd32(e + 4)))
+			{
+				u8 *live = cfg->live_sram && save_start == SAVE_START_64K ? MEM_SRAM + LIVE32_START : MEM_SRAM + save_start;
+				u32 n = rd32(e + 4);
+				if (chain_blank(live, n < 0x2000 || (cfg->live_sram && save_start == SAVE_START_64K) ? n : 0x2000))
+				{
+					cfg->sram_checksum = 0;
+					cfg->live_sram = 0;
+				}
+				break;
+			}
+		}
+	}
+	for (dest = CHAIN_NEW; (size = rd16(dest)) != 0; dest += size);
+	size = dest + 8 - CHAIN_NEW;
+	bytecopy(sram_copy + 4, CHAIN_NEW, size);
+	bytecopy(MEM_SRAM + 4, sram_copy + 4, size);
+	return 1;
+}
+
+static void chain_check(void)
+{
+	u8 *p = sram_copy + 4, *end = sram_copy + save_start;
+	u32 size;
+	while (rd16(p) != 0 && (size = chain_entry(p, end)) != 0 && p + size + 8 <= end)
+	{
+		p += size;
+	}
+	if (rd16(p) == 0)
+	{
+		return;		//in order
+	}
+	if (base_save_start == 0 && using_flashcart())	//(getsram sets it) when switched on: later a new state is
+							//where this unpacks (savestate2)
+	{
+		size = chain_repair();
+		cleanup_ewram();
+		if (size)
+		{
+			return;
+		}
+	}
+	*(u32*)p = 0;
+	((u32*)p)[1] = 0xFFFFFFFF;
+}
+
 void getsram()	//copy GBA sram to sram_copy
 {
 	//called by: managesram, deletemenu, savestatemenu, findstate, loadstatemenu
@@ -286,6 +511,7 @@ void getsram()	//copy GBA sram to sram_copy
 			sramCopy32[0] = STATEID;	//nope.  initialize
 			sramCopy32[1] = 0;
 		}
+		chain_check();
 		//a 32KB game's cart RAM live at LIVE32_START (from before a power-off, or still running)
 		base_save_start = save_start;
 		sram_live32 = 0;
@@ -1925,9 +2151,10 @@ void quicksave() {
 //With several ROMs another game takes the live area next, the ROM list's preview at once: the delete menu comes
 //again, until there is room. Not if deleting everything would not do, and not with one ROM: that game goes on
 //with its live copy (get_saved_sram).
-static int owner_must_fit(int called_from, int size)
+static int owner_must_fit(int called_from, int size, int grow)
 {
-	return called_from == 0 && roms > 1 && size + sizeof(configdata) + 12 <= save_start;
+	return called_from == 0 && roms > 1 && size + sizeof(configdata) + 12 <= save_start
+		&& totalstatesize + grow + 12 > save_start;	//(and only if room is what is missing)
 }
 
 int backup_gb_sram(int called_from)	//2: as 1, without messages and the delete menu
@@ -2105,7 +2332,7 @@ restart:
 			if (!success)
 			{
 				writeerror();
-				if (!already_tried_to_save || owner_must_fit(called_from, size))
+				if (!already_tried_to_save || owner_must_fit(called_from, size, grow))
 				{
 					already_tried_to_save = 1;
 					deletemenu(grow);
@@ -2142,7 +2369,7 @@ restart:
 				if (save_success <= 0)
 				{
 					writeerror();
-					if (!already_tried_to_save || owner_must_fit(called_from, -save_success))
+					if (!already_tried_to_save || owner_must_fit(called_from, -save_success, -save_success))
 					{
 						already_tried_to_save = 1;
 						deletemenu(-save_success);	//the new entry's size
