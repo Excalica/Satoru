@@ -1010,6 +1010,10 @@ int updatestates(int index,int erase,int type)
 	{
 		return 0;	//nothing to write: the entry there stays (this erased it)
 	}
+	if (!erase && (newdata->size < sizeof(stateheader) || (newdata->size & 3) || newdata->size > save_start))
+	{
+		return 0;	//not an entry: written, it would take all entries behind it along
+	}
 	
 	int stateFound = FindStateByIndex(index, type, &foundState);
 	int oldSize = 0;
@@ -1545,6 +1549,7 @@ void savestatemenu() {
 	i = savestate2();
 	if (i <= 0 || i >= 57344 - 64)
 	{
+		current_save_file = NULL;
 		writeerror();
 		return;
 	}
@@ -1581,6 +1586,7 @@ void savestatemenu() {
 	{
 		writeconfig();
 	}
+	current_save_file = NULL;	//(rom_keys)
 	drawui1();
 	scrollr(0);
 }
@@ -1791,6 +1797,7 @@ void quicksave() {
 	i=savestate2();
 	if (i == 0 || i >= 57344 - 64)
 	{
+		current_save_file = NULL;
 		writeerror();
 		scrollr(2);
 		//cls(2);
@@ -1813,6 +1820,7 @@ void quicksave() {
 		batteryless_save(0, -1);	//"Saving..." is on screen already
 	}
 #endif
+	current_save_file = NULL;	//(rom_keys)
 	scrollr(2);
 	cls(3);
 	make_ui_invisible();	//as the menu ends (ui): the full screen starts again only then
@@ -2268,9 +2276,10 @@ void setup_sram_after_loadstate() {
 
 //The keys of the ROMs on the cart (checksum_romnum, checksum_romnum_old) for the save menus, worked
 //out once and kept in the LZO workspace (sram_copy + 0x10000, past a 64KB save's copy and the config
-//that writeconfig builds at + 0xE000), which no one uses while a menu is up: [0] roms, [1] a hash of
-//the rest, then the key and the older key of each ROM. Compressing or loading a state runs over it;
-//the hash then no longer fits and the keys are worked out again.
+//that writeconfig builds at + 0xE000): [0] roms, [1] a hash of the rest, then the key and the older key of
+//each ROM. Compressing or loading a state runs over it; the hash then no longer fits and the keys are worked
+//out again. In the save menu the state to be stored is there (savestate2), and the keys go behind it: up to
+//v1.20 they ran over it, and the entry picked was lost with all behind it. 0: no room for them.
 static u32 rom_keys_hash(const u32 *k)
 {
 	u32 h = (u32)textstart ^ k[0];
@@ -2282,6 +2291,7 @@ static u32 rom_keys_hash(const u32 *k)
 	return h;
 }
 
+extern u8 QUICKHACK_STATE[];	//equates.h
 static const u32 *rom_keys(void)
 {
 	u32 *k;
@@ -2291,6 +2301,14 @@ static const u32 *rom_keys(void)
 		getsram();
 	}
 	k = (u32*)(sram_copy + 0x10000);
+	if ((void*)current_save_file == (void*)k)
+	{
+		k += current_save_file->size / 4;
+	}
+	if ((u8*)(k + 2 + 2 * roms) > QUICKHACK_STATE - 16)	//(and HDMA_ROMMAP below it: in use while a game runs)
+	{
+		return 0;
+	}
 	if (k[0] != (u32)roms || k[1] != rom_keys_hash(k))
 	{
 		u8 *p = findrom2(0);
@@ -2333,6 +2351,10 @@ int find_rom_number_by_checksum(u32 sum)
 static int rom_of_entry(const stateheader *sh, const u32 *keys)
 {
 	int i;
+	if (!keys)
+	{
+		return -1;
+	}
 	for (i=0;i<roms;i++)
 	{
 		if(sh->checksum==keys[2*i])
