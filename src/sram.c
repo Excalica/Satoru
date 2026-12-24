@@ -121,7 +121,7 @@ void scrollr(void);
 void waitframe(void);
 u32 getmenuinput(int);
 void writeconfig(void);
-void setup_sram_after_loadstate(void);
+void setup_sram_after_loadstate(int packed);
 void no_sram_owner();
 void register_sram_owner();
 
@@ -1883,6 +1883,9 @@ static const u8 list_magic[] = {'N', 'E', 'W'};
 //front of a new state. (Not on the stack in IWRAM: there is no room for an interrupt on top of that)
 #define LIST_COPY ((listnote*)(sram_copy + 0x10000 - LIST_NOTE))
 #define LIST_STACK ((u8*)LIST_COPY)
+//And the menus that can come in the middle of a game (deletemenu, not_saved), below what list_update needs with an
+//interrupt on top: from the quick load they were too deep for the one in IWRAM, and ran into CHR_DECODE
+#define MENU_STACK (LIST_STACK - 0x600)
 #define LIST_WORK (sram_copy + 0x10000)	//(the LZO workspace, 0xE000 bytes of it)
 #define DIFF_COPY ((u16*)(sram_copy + 0x14000))
 
@@ -3094,9 +3097,10 @@ static int wants_room(const stateheader *sh)	//the running game's cart RAM, or t
 
 //There was no room for the game's cart RAM, and the player has left the delete menu: says so, for the game will say
 //that it is saved. 1: back to the delete menu (the first line, so that no key pressed too often leaves this), 0: go on.
-//If there is nothing to delete it is only said.
-static int not_saved(void)
+//If there is nothing to delete it is only said. text: LANG->notsaved, or notloaded for a state (state_sram)
+static int not_saved_run(u32 lines)
 {
+	const char *const *text = (const char *const*)lines;
 	int old_ui_x = ui_x, old_selected = selected, items = 1, back, key, i;
 	stateheader *sh;
 	for (i = 0; FindStateByIndex(i, -1, &sh); i++)
@@ -3109,16 +3113,16 @@ static int not_saved(void)
 	ui_x = 0;
 	move_ui();
 	cls(2);
-	drawtext(32 + 7, LANG->notsaved[0], 0);
+	drawtext(32 + 7, text[0], 0);
 	selected = 0;
 	i = -30;	//(frames: keys pressed before do not count)
 	do
 	{
 		if (items == 2)
 		{
-			chipline(32 + 10, LANG->notsaved[1], selected == 0);
+			chipline(32 + 10, text[1], selected == 0);
 		}
-		chipline(32 + 10 + items, LANG->notsaved[2], selected == items - 1);
+		chipline(32 + 10 + items, text[2], selected == items - 1);
 		if (i == -30)
 		{
 			scrolll(0);
@@ -3143,12 +3147,14 @@ static int not_saved(void)
 	return back;
 }
 
-void deletemenu(int statesize)
+static int not_saved(const char *const *text)
 {
-	if (mbc30_raw)
-	{
-		return;
-	}
+	getsram();
+	return on_stack(not_saved_run, MENU_STACK, (u32)text);
+}
+
+static int deletemenu_run(u32 statesize)
+{
 	int old_ui_x = ui_x;
 	ui_x = 0;
 	move_ui();
@@ -3164,7 +3170,7 @@ void deletemenu(int statesize)
 	drawstates(DELETEMENU,&menuitems,&offset,statesize);
 	if (!menuitems)
 	{
-		return;
+		return 0;
 	}
 	scrolll(0);
 	do {
@@ -3189,6 +3195,17 @@ void deletemenu(int statesize)
 	scrollr(0);
 	ui_x = old_ui_x;
 	move_ui();
+	return 0;
+}
+
+void deletemenu(int statesize)
+{
+	if (mbc30_raw)
+	{
+		return;
+	}
+	getsram();
+	on_stack(deletemenu_run, MENU_STACK, statesize);
 }
 
 
@@ -3553,15 +3570,16 @@ void quicksave() {
 
 //The owner's cart RAM (size: its entry) did not go into the save, and the delete menu was left without making room.
 //With several ROMs another game takes the live area next, the ROM list's preview at once: the delete menu comes
-//again, until there is room. Not if deleting everything would not do, and not with one ROM: that game goes on
-//with its live copy (get_saved_sram).
+//again, until there is room. So too if the only ROM is another game. Not if deleting everything would not do, and not
+//with the owner as the only ROM: that game goes on with its live copy (get_saved_sram).
+static int save_new_entry(u8 *SRAM_SOURCE, u32 key);
 static int owner_must_fit(int called_from, int size, int grow)
 {
-	return called_from == 0 && roms > 1 && size + sizeof(configdata) + 12 <= save_start
+	return (called_from == 3 || (called_from == 0 && (roms > 1 || find_rom_number_by_checksum(sram_owner) < 0))) && size + sizeof(configdata) + 12 <= save_start
 		&& totalstatesize + grow + 12 > save_start;	//(and only if room is what is missing)
 }
 
-int backup_gb_sram(int called_from)	//2: as 1, without messages and the delete menu
+int backup_gb_sram(int called_from)	//2: as 1, without messages and the delete menu; 3: as 0, asks until there is room
 {
 	int quiet = called_from == 2;
 	if (quiet)
@@ -3615,7 +3633,7 @@ restart:
 			if (!success)
 			{
 				grow = LIST_MISSING(LIST_COPY) ? LIST_MISSING(LIST_COPY) : grow;
-				if (!quiet && (already_tried_to_save ? not_saved() : (writeerror(), 1)))
+				if (!quiet && (already_tried_to_save ? not_saved(LANG->notsaved) : (writeerror(), 1)))
 				{
 					already_tried_to_save = 1;
 					deletemenu(grow);
@@ -3643,7 +3661,7 @@ restart:
 			if (added <= 0)
 			{
 				//(what the game writes at its start is not a save yet: not_saved would only be in the way)
-				if (!quiet && (already_tried_to_save ? frametotal >= 1800 && not_saved() : (writeerror(), 1)))
+				if (!quiet && (already_tried_to_save ? frametotal >= 1800 && not_saved(LANG->notsaved) : (writeerror(), 1)))
 				{
 					already_tried_to_save = 1;
 					deletemenu(-added);
@@ -3754,20 +3772,22 @@ restart:
 			//could not find SRAM file, but we still have something to save!
 			int r;
 			r=find_rom_number_by_checksum(cfg->sram_checksum);
-			if (r>=0)
 			{
 				int save_success;
 				u32 oldromnum=romnum;
 				//u8* oldromstart=romstart;
 				//romstart=findrom2(r);
-				romnum=r;
-				save_success=save_new_sram(live);
+				if (r>=0)
+				{
+					romnum=r;
+				}
+				save_success=save_new_entry(live, r>=0 ? 0 : cfg->sram_checksum);	//(its ROM is not here: it was lost)
 				romnum=oldromnum;
 				//romstart=oldromstart;
 				if (save_success <= 0)
 				{
 					writeerror();
-					if (!already_tried_to_save || owner_must_fit(called_from, -save_success, -save_success))
+					if (!already_tried_to_save || (r>=0 && owner_must_fit(called_from, -save_success, -save_success)))
 					{
 						already_tried_to_save = 1;
 						deletemenu(-save_success);	//the new entry's size
@@ -3794,7 +3814,8 @@ restart:
 //make new saved sram (using XGB_SRAM contents)
 //this is to ensure that we have all info for this rom and can save it even after this rom is removed
 //returns 1, or if it doesn't fit minus the entry's size (the room the delete menu asks for)
-int save_new_sram(u8 *SRAM_SOURCE)
+//key: not 0 for a game whose ROM is not here: it finds its save again by it
+static int save_new_entry(u8 *SRAM_SOURCE, u32 key)
 {
 	int sramsize=0;
 	if (g_sramsize==1) sramsize=0x2000;			//8KB
@@ -3817,6 +3838,12 @@ int save_new_sram(u8 *SRAM_SOURCE)
 	current_save_file = (stateheader*) compressed_save;
 	
 	compressstate(sramsize,SRAMSAVE,SRAM_SOURCE,compressed_save,lzo_workspace);
+	if (key)
+	{
+		current_save_file->checksum = key;
+		memset(current_save_file->title, 0, sizeof(current_save_file->title));
+		current_save_file->title[0] = '?';
+	}
 	rtc_rec_add(current_save_file, 0);
 	int result = updatestates(65536,0,SRAMSAVE) ? 1 : -current_save_file->size;
 	cleanup_ewram();
@@ -3825,6 +3852,11 @@ int save_new_sram(u8 *SRAM_SOURCE)
 	compressed_save = NULL;
 	current_save_file = NULL;
 	return result;
+}
+
+int save_new_sram(u8 *SRAM_SOURCE)
+{
+	return save_new_entry(SRAM_SOURCE, 0);
 }
 
 //Clock menu (rtc.c known_start_set): n bytes of cart RAM at off were changed in the menu. Written
@@ -4026,21 +4058,25 @@ void no_sram_owner()
 	flush_end_sram();
 }
 
-void setup_sram_after_loadstate() {
+//packed: the state's cart RAM is in the game's entry already (state_sram)
+void setup_sram_after_loadstate(int packed) {
+	if (packed)
+	{
+		sram_unpacked = 0;
+		cleanup_ewram();
+	}
 	if (mbc30_raw)
 	{
 		return;	//no Satoru saves next to MBC30 cart RAM
 	}
 //need to check this
 	int i;
-	u32 chk;
 	configdata *cfg;
 
 	if(g_cartflags&MBC_SAV) {	//if rom uses SRAM
-		chk=checksum_this();
-		i=findstate(0,CONFIGSAVE,(stateheader**)&cfg);	//find config
-		if(i>=0) if(chk!=cfg->sram_checksum) {//if someone else was using sram, save it
-			backup_gb_sram(0);
+		if (!packed)
+		{
+			backup_gb_sram(3);	//whoever's cart RAM is live, this game's too: packed before that is written over
 		}
 		
 		//The live copy may be all there is of what the game has saved: the state's cart RAM is packed first, and that
@@ -4048,7 +4084,7 @@ void setup_sram_after_loadstate() {
 		if (g_sramsize != 3 && g_sramsize != 4)	//8KB or less, including MBC2 (5)
 		{
 			//For 8KB size or less:
-			if (repack_this_sram() && sram_owner)
+			if ((packed || repack_this_sram()) && sram_owner)
 			{
 				sram_owner = 0;
 				writeconfig();
@@ -4059,7 +4095,7 @@ void setup_sram_after_loadstate() {
 		else
 		{
 			//otherwise rewrite the SRAM to the save file immediately
-			int packed = sram_live32 && backup_gb_sram(2);
+			packed = packed || (sram_live32 && backup_gb_sram(2));
 			no_sram_owner();
 			i=findgame(SRAMSAVE,(stateheader**)&cfg);	//does packed SRAM for this rom exist?
 			if(i<0)						//if not, create it
@@ -4562,13 +4598,203 @@ static lzo_uint unpack(const u8 *src, u32 size, u8 *dest, u32 max)
 	return r == LZO_E_OK || r == LZO_E_INPUT_NOT_CONSUMED ? len : 0;
 }
 
-int loadstate2(int romNumber, stateheader *sh)
+//A state's two parts, each packed with LZO behind its sizes
+typedef struct
+{
+	const u8 *state, *sram;
+	u32 state_size, state_packed;
+	u32 sram_size, sram_packed;	//0: no cart RAM
+} state_parts;
+
+static int parts_of_state(const stateheader *sh, state_parts *p)	//0: sizes that can not be
+{
+	const u32 *w = (const u32*)(sh + 1);
+	u32 left = sh->size - sizeof(stateheader) - 8;
+	p->state_size = w[0];
+	p->state_packed = w[1];
+	p->state = (const u8*)(w + 2);
+	p->sram_size = p->sram_packed = 0;
+	if (sh->size < sizeof(stateheader) + 8 || p->state_size > 0x10000 || (p->state_size & 3)
+		|| p->state_packed > left || (p->state_packed & 3))
+	{
+		return 0;
+	}
+	left -= p->state_packed;
+	if (left != 0)
+	{
+		w = (const u32*)(p->state + p->state_packed);
+		p->sram_size = w[0];
+		p->sram_packed = w[1];
+		p->sram = (const u8*)(w + 2);
+		return left >= 8 && p->sram_packed == left - 8 && p->sram_size != 0 && p->sram_size <= 0x8000 && !(p->sram_size & 3)
+			&& p->sram_packed <= 0x8900 && !(p->sram_packed & 3);
+	}
+	return 1;
+}
+
+//The state's first part goes to uncompressed_save, and with load its cart RAM into the game's. Returns its size with the SGB
+//sections, 0: one of the two is damaged
+static __attribute__((noinline)) u32 state_unpack(const stateheader *sh, int load)
+{
+	state_parts p;
+	lzo_uint size;
+	uncompressed_save = sram_copy + 0xE000;
+	if (!parts_of_state(sh, &p)
+		|| (!load && p.sram_size && unpack(p.sram, p.sram_packed, uncompressed_save, 0x8000) != p.sram_size))
+	{
+		return 0;
+	}
+	size = unpack(p.state, p.state_packed, uncompressed_save, 0x10000);
+	if (size < p.state_size || !StateIsWhole(uncompressed_save, p.state_size))
+	{
+		return 0;
+	}
+	if (load && p.sram_size)
+	{
+		unpack(p.sram, p.sram_packed, XGB_SRAM, 0x8000);
+	}
+	return size;
+}
+
+typedef struct
+{
+	u32 size, framecount, checksum;
+} state_id;
+
+static int state_find(const state_id *id, stateheader **state)	//others may have moved it, or it was deleted: 0
+{
+	int i;
+	for (i = 0; FindStateByIndex(i, STATESAVE, state); i++)
+	{
+		if ((*state)->size == id->size && (*state)->framecount == id->framecount && (*state)->checksum == id->checksum)
+		{
+			return 1;
+		}
+	}
+	return 0;
+}
+
+//The state's cart RAM into its game's packed save. 1: it is in, -1: not needed, else no room: so many bytes are wanted
+static __attribute__((noinline)) int state_sram_put(int romNumber, const stateheader *sh)
+{
+	stateheader *old, *new;
+	state_parts p;
+	u32 key;
+	int i, need;
+	if (!parts_of_state(sh, &p))
+	{
+		return -1;
+	}
+	if (romNumber == romnum)
+	{
+		if (!(g_cartflags & MBC_SAV) || p.sram_size != (g_sramsize == 3 ? 0x8000 : 0x2000) || g_sramsize == 4)
+		{
+			return -1;
+		}
+		key = checksum_this();
+		i = findgame(SRAMSAVE, &old);
+	}
+	else
+	{
+		const u32 *keys = rom_keys();
+		for (i = 0; FindStateByIndex(i, SRAMSAVE, &old) && rom_of_entry(old, keys) != romNumber; i++);
+		if (!FindStateByIndex(i, SRAMSAVE, &old) || old->uncompressed_size > p.sram_size)
+		{
+			return -1;
+		}
+		key = keys[2 * romNumber];
+	}
+	compressed_save = sram_copy + 0xE000 + 0x10000;	//(as backup_gb_sram)
+	new = current_save_file = (stateheader*)compressed_save;
+	if (i < 0)
+	{
+		old = NULL;
+	}
+	*new = old ? *old : *sh;
+	new->type = SRAMSAVE;
+	new->size = sizeof(stateheader) + p.sram_packed;
+	new->checksum = key;
+	new->uncompressed_size = p.sram_size;
+	memcpy(new + 1, p.sram, p.sram_packed);
+	rtc_rec_add(new, old);
+	need = new->size - (old ? old->size : 0);
+	if (updatestates(old ? i : 65536, 0, SRAMSAVE))
+	{
+		need = 1;
+	}
+	else if (LIST_MISSING(LIST_COPY))
+	{
+		need = LIST_MISSING(LIST_COPY);
+	}
+	cleanup_ewram();
+	compressed_save = NULL;
+	current_save_file = NULL;
+	return need;
+}
+
+//Loading a state replaces the game's cart RAM. The state's goes into the packed save first, while the running game and its
+//live copy are as they were: so there is a whole save whenever the power goes, and without room for it the state is not
+//loaded. (It was written over the live copy all the same with 8KB, and switched off then the save was half of each.)
+//Not for another ROM's game that has no save yet. *state: the state, which may move or be deleted meanwhile.
+//1: it is in, -1: not needed, 0: do not load the state
+static __attribute__((noinline)) int state_sram(int romNumber, stateheader **state)	//(no big frame: backup_gb_sram goes deep)
+{
+	state_id id = { (*state)->size, (*state)->framecount, (*state)->checksum };
+	int result, asked = 0, released = 0;
+	if (romNumber != romnum && !backup_gb_sram(0))	//the live copy is another game's then: packed now
+	{
+		return 0;
+	}
+	while (state_find(&id, state))
+	{
+		result = state_sram_put(romNumber, *state);
+		if (result <= 1)
+		{
+			state_find(&id, state);
+			return result;
+		}
+		if (sram_live32 && sram_owner == checksum_this() && backup_gb_sram(2))
+		{
+			released = 1;	//the game's 32KB live copy is packed, and has given its room free
+			continue;
+		}
+		if (asked ? !not_saved(LANG->notloaded) : (writeerror(), 0))
+		{
+			break;
+		}
+		asked = 1;
+		deletemenu(result);
+	}
+	if (released && !take_live32())
+	{
+		auto_save_writer();	//the game goes on
+	}
+	return 0;
+}
+
+static __attribute__((noinline)) int state_fits_cart(const stateheader *sh)	//cart RAM in the state if the running game has some
+{
+	state_parts p;
+	return parts_of_state(sh, &p) && !p.sram_size == !g_sramsize;
+}
+
+int loadstate2(int romNumber, stateheader *sh)	//(no big frame: what LoadState calls goes deep)
 {
 	//sh will be of inside sram_copy
+	int packed;
+	u32 bytesDecompressed;
 	
 	if (sram_copy == NULL)
 	{
 		getsram();
+	}
+	
+	//both parts have to be whole before anything changes
+	if ((romNumber == romnum && !state_fits_cart(sh)) || !state_unpack(sh, 0) || !(packed = state_sram(romNumber, &sh)))
+	{
+		uncompressed_save = NULL;
+		cleanup_ewram();
+		return 0;
 	}
 	
 	if (romNumber != romnum)
@@ -4584,64 +4810,15 @@ int loadstate2(int romNumber, stateheader *sh)
 		doNotLoadSram = false;
 	}
 	
-	u8 *src = (u8*)(sh + 1);
-	u32 *src32 = (u32*)src;
-	u32 uncompressedStateSize = *src32++;
-	u32 compressedStateSize = *src32++;
-	src = (u8*)src32;
-	
-	u8 *src2 = src + compressedStateSize;
-	u32 uncompressedSramSize = 0;
-	u32 compressedSramSize = 0;
-	
-	if (g_sramsize == 0 && sh->size != compressedStateSize + 8 + sizeof(stateheader))
-	{
-		return 0;
-	}
-	
-	if (g_sramsize != 0)
-	{
-		//u8 *src2 = src + compressedStateSize;
-		src32 = (u32*)src2;
-		uncompressedSramSize = *src32++;
-		compressedSramSize = *src32++;
-		src2 = (u8*)src32;
-		
-		if (sh->size != compressedStateSize + compressedSramSize + 16 + sizeof(stateheader))
-		{
-			return 0;
-		}
-	}
-	
-	if (uncompressedStateSize > 0x10000 || 0 != (uncompressedStateSize & 3) ||
-		compressedStateSize > 0x10000 || 0 != (compressedStateSize & 3) ||
-		uncompressedSramSize > 0x8000 || 0 != (uncompressedSramSize & 3) ||
-		compressedSramSize > 0x8900 || 0 != (compressedSramSize & 3) )
-	{
-		return 0;
-	}
-	
-	uncompressed_save = sram_copy + 0xE000;
-	
-	//both parts have to be whole before anything of the running game changes: the cart RAM is unpacked here first
-	lzo_uint bytesDecompressed = 0;
-	if (uncompressedSramSize == 0 || unpack(src2, compressedSramSize, uncompressed_save, 0x8000) == uncompressedSramSize)
-	{
-		bytesDecompressed = unpack(src, compressedStateSize, uncompressed_save, 0x10000);
-	}
-	if (bytesDecompressed < uncompressedStateSize || !StateIsWhole(uncompressed_save, uncompressedStateSize))
+	if (!state_fits_cart(sh) || !(bytesDecompressed = state_unpack(sh, 1)))
 	{
 		uncompressed_save = NULL;
 		cleanup_ewram();
 		return 0;
 	}
-	if (uncompressedSramSize > 0)
-	{
-		unpack(src2, compressedSramSize, XGB_SRAM, 0x8000);
-	}
 	
 	u32 sound = ui_sound ? ui_sound : REG_SGCNT0_L;
-	int result = LoadState(uncompressed_save, uncompressedStateSize, bytesDecompressed);
+	int result = LoadState(uncompressed_save, *(u32*)(sh + 1), bytesDecompressed);
 	{
 		u32 now = REG_SGCNT0_L;
 		if (!(now & 0xFF00) && (*(vu16*)0x4000084 & 0x80))	//a state saved in the menu had NR51 0 up to v1.20:
@@ -4659,7 +4836,7 @@ int loadstate2(int romNumber, stateheader *sh)
 	}
 	
 	frametotal=sh->framecount;		//restore global frame counter
-	setup_sram_after_loadstate();		//handle sram packing
+	setup_sram_after_loadstate(packed > 0);	//handle sram packing
 	
 	return sh->size;
 }

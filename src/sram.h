@@ -70,7 +70,7 @@ int repack_this_sram(void);	//clock menu: the cart RAM into this game's packed s
 void cartram_menu_store(int off, int n);	//clock menu: n changed bytes of cart RAM at off into the save
 void register_sram_owner(void);
 void no_sram_owner(void);
-void setup_sram_after_loadstate(void);
+void setup_sram_after_loadstate(int packed);
 int find_rom_number_by_checksum(u32 sum);
 int find_rom_of_entry(const stateheader *sh);
 int findgame(int type, stateheader **stateptr);
