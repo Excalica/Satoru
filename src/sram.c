@@ -1864,13 +1864,16 @@ void memset8(u8 *p, int value, int size)
 //the old one and the new one goes there: a count, so many times (bytes that are new, where to go on in the old one, for
 //how many bytes), and the new bytes. Then the entry is changed piece by piece, from its start on, and each old piece goes
 //to a ring behind that before the new one comes to its place, for as long as a later piece may have something from it.
+//Or the new entry comes whole behind the list, but for its first 8 bytes, where the terminator is, and in one step they
+//come and the old entry goes (LIST_BEHIND): that wants room for the new one, not for both (list_replace).
 #define LIST_NOTE 32
 typedef struct
 {
 	u8 magic[4];
 	u16 at, out, in, end;	//at at so many bytes out, so many in; where the old list ended (its terminator)
 	u16 from;		//where the new bytes are until then; 0: they are zeros
-	u16 head;		//they are the last ones of the entry here, whose size changes with them; or 0
+	u16 head;		//they are the last ones of the entry here, whose size changes with them; or 0. in 0: the new entry's
+				//first 8 bytes, which are at from, come here
 	u8 done[8];		//so much of what is behind them has moved: low, high, both ^ $5A, 0, and that again
 	u32 sum;		//list_new_sum
 	u32 check;		//at to head, and sum
@@ -1878,6 +1881,8 @@ typedef struct
 static const u8 list_magic[] = {'N', 'E', 'W'};
 #define LIST_NEW 0xA5	//magic[3]
 #define LIST_DIFF 0xA6
+#define LIST_BEHIND(n) ((n)->head && !(n)->in)
+#define LIST_FAR 0xF800	//so far may it go meanwhile: behind that sram_copy has LIST_STACK
 #define PIECE 256
 //The note is made and read here, with the stack below it: behind sram_copy's list and store_config's new config, in
 //front of a new state. (Not on the stack in IWRAM: there is no room for an interrupt on top of that)
@@ -1953,7 +1958,7 @@ static void list_move(const listnote *n, u32 done)
 		k = size < way ? size : way;
 		memcpy32(dst + size - k, src + size - k, k);
 	}
-	if (n->head)
+	if (n->head && n->in)
 	{
 		*(u16*)(sram_copy + n->head) = n->at + n->in - n->head;
 	}
@@ -1963,6 +1968,10 @@ static void list_move(const listnote *n, u32 done)
 static __attribute__((noinline)) void list_write(const listnote *n, u8 *note, u32 done)
 {
 	u32 src = n->at + n->out, dst = n->at + n->in, size = n->end + 8 - src, way = dst < src ? src - dst : dst - src, k, p;
+	if (LIST_BEHIND(n) && !done)
+	{
+		bytecopy(MEM_SRAM + n->head, sram_copy + n->head - n->out, 8);
+	}
 	while (way)
 	{
 		list_done(note, done);
@@ -1980,14 +1989,14 @@ static __attribute__((noinline)) void list_write(const listnote *n, u8 *note, u3
 	{
 		bytecopy(MEM_SRAM + n->at, sram_copy + n->at, n->in);
 	}
-	if (n->head)
+	if (n->head && n->in)
 	{
 		bytecopy(MEM_SRAM + n->head, sram_copy + n->head, 2);
 	}
 	memset8(note, 0, LIST_NOTE);	//done, with its first byte
-	if (n->in && n->from)
+	if (n->from)
 	{
-		memset8(MEM_SRAM + n->from, 0, n->in);
+		memset8(MEM_SRAM + n->from, 0, n->in ? n->in : 8);
 	}
 	if (dst < src)
 	{
@@ -2220,6 +2229,17 @@ static int list_finish(u32 at)	//a note in GBA SRAM at at? What it says is finis
 			}
 			continue;
 		}
+		if (LIST_BEHIND(n))
+		{
+			if (n->end + 8 > save_start)
+			{
+				bytecopy(sram_copy + save_start, MEM_SRAM + save_start, n->end + 8 - save_start);
+			}
+			if (!done)
+			{
+				bytecopy(sram_copy + n->head, MEM_SRAM + n->from, 8);
+			}
+		}
 		list_move(n, done);
 		if (n->in && n->from)
 		{
@@ -2349,19 +2369,19 @@ static void list_patch(u32 at, u32 size)
 	on_stack(list_update_bytes, LIST_STACK, at | size << 16);
 }
 
-static void list_pad(stateheader *sh, int size)	//zeros at the end of a cart RAM entry, in front of its clock setting
+static void list_pad(stateheader *sh, int size)	//zeros at the end of a cart RAM entry, in front of its clock setting, or less
 {
 	int rec = rtc_rec(sh) ? RTC_REC : 0, more = size - sh->size;
 	u8 *end = (u8*)sh + sh->size - rec;
+	if (rec)
+	{
+		memmove(end + more, end, rec);
+	}
 	if (more > 0)
 	{
-		if (rec)
-		{
-			memmove(end + more, end, rec);
-		}
 		memset(end, 0, more);
-		sh->size = size;
 	}
+	sh->size = size;
 }
 
 //The cart RAM entry at at gets size bytes. It is good until it is written, and what is behind it is always whole. 0: no
@@ -2399,54 +2419,140 @@ static int list_grow(int at, int size, int end)
 	return list_change(keep);
 }
 
-//Not even that has room: how much would have to be deleted, for the delete menu (its needed_size). 0: it would not do.
-//Kept in LIST_COPY
+//No room: how much would have to be deleted, for the delete menu (its needed_size). 0: it would not do. Kept in LIST_COPY
 #define LIST_MISSING(n) ((n)->magic[0] == 'M' ? (int)(n)->sum : 0)
-static int list_missing(int need, int size, int end)
+
+//The new entry (current_save_file, size bytes) over the one at at, which has old bytes: so much room wants what is
+//different (DIFF_COPY), with the ring behind that. 0: too much
+static __attribute__((noinline)) u32 list_diff(int at, int old, int size, u32 *ring)
+{
+	int rec = rtc_rec((stateheader*)(sram_copy + at)) ? RTC_REC : 0, end = at + old - rec;
+	u32 clock[RTC_REC / 4], behind, len;
+	if (size > old)		//as it will be when it has got bigger (list_grow)
+	{
+		if (at + size > LIST_FAR)
+		{
+			return 0;
+		}
+		memcpy(clock, sram_copy + end, rec);
+		memset(sram_copy + end, 0, size - old);
+		memcpy(sram_copy + end + size - old, clock, rec);
+	}
+	len = diff_make(sram_copy + at, (u8*)current_save_file, size, &behind);
+	if (size > old)
+	{
+		bytecopy(sram_copy + end, MEM_SRAM + end, size - old + rec);
+	}
+	*ring = (behind + 2 * PIECE - 1) / PIECE * PIECE;	//(its last piece may be half written)
+	len = (len + 3) & ~3;
+	return len && len + *ring < 0x8000 ? len + *ring : 0;
+}
+
+//The new entry comes whole behind the list, and then the old one goes. The room for that is there (list_replace)
+static int list_behind(int at, int old, int end)
+{
+	static const u32 none[2] = { 0, 0xFFFFFFFF };
+	listnote *n = LIST_COPY;
+	stateheader *new = current_save_file;
+	int size = new->size, list, top = list_top(&list), note;
+	n->at = at;
+	n->out = old;
+	n->in = 0;
+	n->end = end + size;
+	n->head = end;
+	n->from = end + size + 8;
+	n->magic[3] = LIST_NEW;
+	note = (list < (int)n->from + 8 + LIST_NOTE ? top : list) - LIST_NOTE;
+	bytecopy(MEM_SRAM + end + 8, (u8*)new + 8, size - 8);
+	bytecopy(MEM_SRAM + end + size, (u8*)none, 8);
+	bytecopy(MEM_SRAM + n->from, (u8*)new, 8);
+	if (end > at + old)
+	{
+		memcpy32(sram_copy + at, sram_copy + at + old, end - at - old);
+	}
+	memcpy32(sram_copy + end - old, new, size);
+	memcpy32(sram_copy + end - old + size, none, 8);
+	totalstatesize = end - old + size;
+	return list_change(note);
+}
+
+//The new entry (current_save_file) for the one at at of old bytes, without room for it beside that. Only what is different
+//goes to the free room, or the new entry behind the list. It is not begun if the room does not do for all of it: the old
+//save stays as it is, and LIST_MISSING says how much has to be deleted, after which one of the two is possible. free: bytes
+//behind the list. 1: done, 0: not done, -1: a state, first the old one has to go, -2: deleting would not do
+static int list_replace(int at, int old, int end, int free)
 {
 	listnote *n = LIST_COPY;
-	const stateheader *sh;
-	int list, room = (int)save_start - 8 - end, others = end - 4 - size;	//free, and what could be deleted
-	int missing = need + LIST_NOTE + 16 - (list_top(&list) - 8 - end);
-	if (FindStateByIndex(0, CONFIGSAVE, (stateheader**)&sh))
+	stateheader *new = current_save_file, *sh;
+	int size = new->size, big = size > old ? size : old, grow = big - old, list, over = list_top(&list) - list;
+	int missing = grow > free ? grow - free : 0, by_diff = 0x10000, others = end - 4 - old;
+	u32 ring = 0, want, last[2];
+	if (new->type == SRAMSAVE)
+	{
+		list_pad(new, big);
+		memcpy(last, sram_copy + end, 8);
+		want = list_diff(at, old, big, &ring);
+		memcpy(sram_copy + end, last, 8);	//(the list's end is as list_update has it, whatever is in GBA SRAM there)
+		if (want)
+		{
+			by_diff = want > (u32)grow + RTC_REC ? want : grow + RTC_REC;	//(list_grow takes the clock setting along)
+			by_diff += LIST_NOTE + 16 - (free + missing - grow + over);
+			by_diff = missing + (by_diff > 0 ? by_diff : 0);
+		}
+		if (by_diff == 0)
+		{
+			if (grow)
+			{
+				if (!list_grow(at, big, end))
+				{
+					return 0;
+				}
+				if (grow + RTC_REC > 0x4000)
+				{
+					list_diff(at, big, big, &ring);		//(list_grow had something there)
+				}
+			}
+			totalstatesize = end + grow;
+			n->at = at;
+			n->out = n->in = big;
+			n->end = end + grow;
+			n->head = 0;
+			at = list_room(want);
+			n->magic[3] = LIST_DIFF;
+			n->out = ring;
+			n->head = n->from + want - ring;
+			memcpy32(sram_copy + n->at, new, big);
+			return list_change(at);
+		}
+		list_pad(new, size);
+	}
+	over = size + 8 + 8 + 8 + LIST_NOTE - (free + 8 + (over < LIST_FAR - list ? over : LIST_FAR - list));
+	missing = over > missing ? over : missing;
+	if (missing <= 0)
+	{
+		return list_behind(at, old, end);
+	}
+	if (new->type == STATESAVE)
+	{
+		return -1;
+	}
+	if (FindStateByIndex(0, CONFIGSAVE, &sh))
 	{
 		others -= sh->size;
 	}
+	missing = by_diff < missing ? by_diff : missing;
+	if (missing > others)
+	{
+		return -2;
+	}
 	n->magic[0] = 'M';
-	n->sum = missing > 0 && missing <= others ? missing + room : 0;
-	return n->sum;
-}
-
-//The new entry (current_save_file) over the one at at, both of size bytes, where there is only room for what is different.
-//0: not even that
-static int list_change_diff(int at, int size, int end)
-{
-	listnote *n = LIST_COPY;
-	u32 behind, note = 0, len = diff_make(sram_copy + at, (u8*)current_save_file, size, &behind), ring;
-	ring = (behind + 2 * PIECE - 1) / PIECE * PIECE;	//(its last piece may be half written)
-	len = (len + 3) & ~3;
-	n->at = at;
-	n->out = n->in = size;
-	n->end = end;
-	if (len && len + ring < 0x8000)
-	{
-		note = list_room(len + ring);
-	}
-	if (!note)
-	{
-		n->sum = len && len + ring < (u32)size ? len + ring : (u32)size;	//(it wants so much)
-		return 0;
-	}
-	n->magic[3] = LIST_DIFF;
-	n->out = ring;
-	n->head = n->from + len;
-	memcpy32(sram_copy + at, current_save_file, size);
-	return list_change(note);
+	n->sum = missing + 16 + free;	//(as drawstates counts it)
+	return 0;
 }
 
 //May a new state of size bytes come, with room bytes free? An entry is replaced safely if the new one fits in beside it
 //(list_room): with 8KB of GBA SRAM behind the list, if they are not a game's live cart RAM. So a state is refused if there
-//is another one for which this is so now, and was not any more. Cart RAM does not need that (list_change_diff, or it is
+//is another one for which this is so now, and was not any more. Cart RAM does not need that (list_replace, or it is
 //live), but it is worth more than a state, and has to have room to grow. Returns how much room a new state can have
 static int state_room(int size, int room)
 {
@@ -2501,13 +2607,20 @@ static int list_update(u32 arg)
 	int end = totalstatesize + 4;
 	int at = oldSize ? (u8*)foundState - sram_copy : end;
 	int room = (int)save_start - 8 - (end + newSize - oldSize);	//left free
-	int there = list_there(), more = 0, note = 0;
+	int there = list_there(), more = 0, note = 0, live;
+	const u8 *cfg;
 	
 	n->magic[0] = 0;	//(LIST_MISSING)
+	//Its cart RAM is live: that is the save until this is written, and then it is packed anew
+	live = type == SRAMSAVE && newSize && (cfg = cfg_find(MEM_SRAM, save_start)) && get32le(cfg + 8) == newdata->checksum;
 	//out of memory?
 	if (room < (newSize > oldSize ? reserve : 0) || (type == STATESAVE && newSize && !oldSize && index != LIST_AGAIN
 		&& state_room(newSize, room + newSize - reserve) < newSize))
 	{
+		if (type == SRAMSAVE && oldSize && there && !live)
+		{
+			list_replace(at, oldSize, end, (int)save_start - 8 - end - reserve);	//(how much is missing)
+		}
 		return 0;
 	}
 	if (there)	//the entries that stay are in GBA SRAM as in sram_copy, but for the clock settings, and a damaged list's end
@@ -2583,31 +2696,27 @@ static int list_update(u32 arg)
 	}
 	if (!note && there && newSize)	//no room for the new entry beside the old one
 	{
-		if (type != SRAMSAVE)
+		if (type == CONFIGSAVE)
 		{
-			return type == STATESAVE ? -1 : 0;
+			return 0;
 		}
+		newSize = newdata->size;
+		if (!live)
+		{
+			note = list_replace(at, oldSize, end, (int)save_start - 8 - end - (newSize > oldSize ? reserve : 0));
+			if (note != -2)
+			{
+				return note;
+			}
+			note = 0;
+		}
+		//Live, or not even deleting everything else would do: it is written in one go. (Its header stays)
 		more = newSize < oldSize ? oldSize - newSize : 0;
 		if (newSize <= oldSize || list_grow(at, newSize, end))
 		{
-			const u8 *cfg = cfg_find(MEM_SRAM, save_start);
 			newSize += more;
 			list_pad(newdata, newSize);
 			totalstatesize = end + newSize - oldSize;
-			//Its cart RAM is live: that is the save until this is written, and then it is packed anew. If not, and not
-			//even the difference has room, it is not written before something was deleted: the old save stays whole. Only
-			//if that would not do it is written in one go, which is not safe. (Its header stays)
-			if (!(cfg && get32le(cfg + 8) == newdata->checksum))
-			{
-				if (list_change_diff(at, newSize, totalstatesize))
-				{
-					return 1;
-				}
-				if (list_missing(n->sum, newSize, totalstatesize))
-				{
-					return 0;
-				}
-			}
 			memcpy32(sram_copy + at, newdata, newSize);
 			sram_put(MEM_SRAM + at, sram_copy + at, sizeof(stateheader));
 			bytecopy(MEM_SRAM + at + sizeof(stateheader), sram_copy + at + sizeof(stateheader), newSize - sizeof(stateheader));
@@ -2642,6 +2751,17 @@ static int list_update(u32 arg)
 	return 1;
 }
 
+static int same_cart_ram(u32 index)	//the entry has the cart RAM that the new one has, packed by another program (satorusave.py,
+{					//the Multi-Patcher): almost all of its bytes are different then
+	stateheader *old, *new = current_save_file;
+	const u8 *clock = rtc_rec(new);
+	u8 *a = sram_copy + 0xE000, *b = a + 0x8000;
+	u32 size;
+	return FindStateByIndex(index, SRAMSAVE, &old) && (!clock || (rtc_rec(old) && !memcmp(rtc_rec(old), clock, RTC_REC)))
+		&& (size = unpack((u8*)(old + 1), old->size - sizeof(stateheader), a, 0x8000)) != 0
+		&& unpack((u8*)(new + 1), new->size - sizeof(stateheader), b, 0x8000) == size && !memcmp(a, b, size);
+}
+
 //(sram_copy=copy of GBA SRAM, current_save_file=new data)
 //overwrite:  index=state#, erase=0
 //new:  index=big number (anything >=total saves), erase=0
@@ -2666,6 +2786,14 @@ int updatestates(int index,int erase,int type)
 		return 0;	//not an entry: written, it would take all entries behind it along
 	}
 	done = on_stack(list_update, LIST_STACK, LIST_ARG(index, erase, type));
+	if (!done && !erase && type == SRAMSAVE && LIST_MISSING(LIST_COPY))
+	{
+		u32 missing = LIST_COPY->sum;
+		//(not LIST_STACK: the cart RAM is unpacked over that. Behind the new entry there is room)
+		done = on_stack(same_cart_ram, (u8*)newdata + (newdata->size & ~7) + 0x800, index);
+		LIST_COPY->magic[0] = 'M';	//(it was there)
+		LIST_COPY->sum = missing;
+	}
 	if (done < 0)	//first the old state goes, then the new one comes: all others are safe
 	{
 		on_stack(list_update, LIST_STACK, LIST_ARG(index, 1, type));
@@ -3592,6 +3720,8 @@ int backup_gb_sram(int called_from)	//2: as 1, without messages and the delete m
 	}
 
 	int already_tried_to_save = 0;
+	int clean = 0;	//What LZO makes depends a little on what was in its workspace. If there is no room it starts from zeros: the
+			//delete menu says how much this one wants, and it is the same one after that
 //need to check this
 	int i;
 restart:
@@ -3620,6 +3750,10 @@ restart:
 		{
 			const stateheader *old = sh;
 			memcpy(compressed_save,sh,sizeof(stateheader));//use old info, in case the rom for this sram is gone and we can't look up its name.
+			if (clean)
+			{
+				memset32(lzo_workspace, 0, 0x10000);
+			}
 			lzo1x_1_compress(XGB_SRAM,0x8000,compressed_save+sizeof(stateheader),&compressedsize,lzo_workspace);	//workspace needs to be 64k
 			lzo_workspace = NULL;
 			sh=current_save_file;
@@ -3633,6 +3767,11 @@ restart:
 			if (!success)
 			{
 				grow = LIST_MISSING(LIST_COPY) ? LIST_MISSING(LIST_COPY) : grow;
+				if (!clean && !quiet)
+				{
+					clean = 1;
+					goto restart;
+				}
 				if (!quiet && (already_tried_to_save ? not_saved(LANG->notsaved) : (writeerror(), 1)))
 				{
 					already_tried_to_save = 1;
@@ -3735,6 +3874,10 @@ restart:
 			const stateheader *old = sh;
 
 			memcpy(compressed_save,sh,sizeof(stateheader));//use old info, in case the rom for this sram is gone and we can't look up its name.
+			if (clean)
+			{
+				memset32(lzo_workspace, 0, 0x10000);
+			}
 			lzo1x_1_compress(live,save_size,compressed_save+sizeof(stateheader),&compressedsize,lzo_workspace);	//workspace needs to be 64k
 			sh=(stateheader*)current_save_file;
 			sh->size=(compressedsize+sizeof(stateheader)+3)&~3;	//size of compressed state+header, word aligned
@@ -3747,6 +3890,11 @@ restart:
 			cleanup_ewram();
 			if (!success)
 			{
+				if (!clean)
+				{
+					clean = 1;
+					goto restart;
+				}
 				writeerror();
 				if (!already_tried_to_save || owner_must_fit(called_from, size, grow))
 				{
@@ -3837,6 +3985,7 @@ static int save_new_entry(u8 *SRAM_SOURCE, u32 key)
 	compressed_save = lzo_workspace + 0x10000;
 	current_save_file = (stateheader*) compressed_save;
 	
+	memset32(lzo_workspace, 0, 0x10000);	//(always the same size: as much is asked for as it takes)
 	compressstate(sramsize,SRAMSAVE,SRAM_SOURCE,compressed_save,lzo_workspace);
 	if (key)
 	{
