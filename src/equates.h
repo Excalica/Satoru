@@ -234,6 +234,11 @@ RECENT_TILENUM_SIZE = 128
  HDMA_ROMMAP = Next - 12
  Next = HDMA_ROMMAP
 
+@what the auto save knows of the cart RAM packed last (sram.c autosave_t). Save code may run over it: cleanup_ewram
+@makes it unknown
+ AUTOSAVE_STATE = Next - 280
+ Next = AUTOSAVE_STATE
+
 @ _FF41_PC_4 = Next - 168
 @ Next = _FF41_PC_4
 
@@ -377,7 +382,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ timermodulo,1
  _m_ timerctrl,1
  _m_ stctrl,1
- _m_ ,1
+ _m_ sram_dirty,1	@sram_dirty_flag (sram.c): a 32KB game's cart RAM was written to since it was packed
  _m_ frame,4
  _m_ nexttimeout,4
  _m_ nexttimeout_alt,4

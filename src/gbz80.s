@@ -3124,7 +3124,9 @@ _timerctrl:
 	.byte 0 @timerctrl
 _stctrl:
 	.byte 0 @stctrl
-	.byte 0 @_
+	.global sram_dirty_flag
+sram_dirty_flag:
+	.byte 0 @sram_dirty
 frametotal:		@let ui.c see frame count for savestates
 _frame:
 	.word 0 @frame

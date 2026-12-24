@@ -4,6 +4,7 @@
 	#include "gbz80mac.h"
 	
 	.global QUICKHACK_STATE
+	.global AUTOSAVE_STATE
 	
 	#include "gbz80.s"
 	#include "timeout.s"

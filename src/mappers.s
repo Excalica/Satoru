@@ -49,18 +49,17 @@ RamEnable:
 	cmp r0,#0x0A
 	beq 1f
 	@Auto save: RAM disabled after a 32KB game wrote to its cart RAM while it is not
-	@written through to GBA SRAM (sram_W4 sets sram_dirty_flag): pack it into the save
-	@once it stays disabled for 30 frames (frame_work in timeout.s). Only when it was
+	@written through to GBA SRAM (sram_W4 sets sram_dirty): pack it into the save
+	@once it stays disabled for 20 frames (frame_work in timeout.s). Only when it was
 	@enabled: a game that keeps writing the disable, or selects a RAM bank while it is
 	@disabled (RamSelect: Pocket Family GB2, every 20 frames), would start the count
 	@anew each time and never be saved
 	and r1,r1,#0x0F
 	cmp r1,#0x0A
 	bne 1f
-	ldr r1,=sram_dirty_flag
-	ldrb r1,[r1]
+	ldrb_ r1,sram_dirty
 	movs r1,r1
-	movne r1,#30
+	movne r1,#20
 	strneb_ r1,autosave_wait
 1:	cmp r0,#0x0A
 	ldrne r1,=empty_W

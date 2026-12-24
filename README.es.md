@@ -181,7 +181,9 @@ la partida. La fuente del menú no tiene diéresis ni acentos, así que se escri
 
 - **Las partidas sobreviven al apagado**: la RAM del cartucho del juego en marcha se escribe directamente en la SRAM
   de la GBA (siempre hasta 8 KB, 32 KB con 64 KB de SRAM de GBA). Si no, un autoguardado empaqueta la partida en
-  cuanto el juego desactiva la RAM del cartucho tras escribir, como hace Pokémon después de guardar.
+  cuanto el juego desactiva la RAM del cartucho tras escribir, como hace Pokémon después de guardar. Un juego que
+  escribe sin parar (Telefang en su mapa) también se guarda, normalmente en 10 segundos; los datos que no dejan de
+  cambiar, cada 30 segundos más o menos.
 - Todo se guarda en el guardado de la GBA: estados guardados y la RAM de cartucho de cada juego, comprimidos con LZO
   e identificados por una suma de comprobación de los primeros 16 KB de la ROM y su título en la cabecera, así que
   los juegos que solo difieren más adelante (Pokémon Oro y Plata) conservan sus propias partidas. Los menús de

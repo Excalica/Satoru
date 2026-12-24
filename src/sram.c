@@ -53,11 +53,12 @@ EWRAM_BSS u8 sram_live32;
 static void chain_check(void);
 static int store_config(void);
 static void owner_room(void);
-EWRAM_BSS u8 sram_unpacked;	//backup_gb_sram found no room. Bit 0: for the owner's cart RAM, its live copy is the only
+EWRAM_BSS u8 sram_flags[2];	//sram_unpacked: backup_gb_sram found no room. Bit 0: for the owner's cart RAM, its live copy is the only
 				//one that is up to date (get_saved_sram). Bit 1: for the running 32KB game's, which has no
-				//live copy: XGB_SRAM is (ui.c). Bit 2: and asked for room twice (auto_save_sram_hook)
+				//live copy: XGB_SRAM is (ui.c). Bit 3: to be asked for again (auto_save_sram_hook)
 extern u8 mbc30_raw;	//below: MBC30 cart RAM is GBA SRAM, Satoru saves off
-EWRAM_BSS u8 sram_dirty_flag;	//Auto save: set by sram_W4, checked when the game disables cart RAM
+extern u8 sram_dirty_flag;	//Auto save: set by sram_W4 (gbz80.s, sram_dirty), checked when the game disables cart RAM
+#define hacks_kept sram_flags[1]	//autosave_pack: cleanup_ewram leaves the hacks for the game's wait loops as they are
 
 
 
@@ -658,6 +659,172 @@ static void auto_save_writer(void)
 	}
 }
 
+//Some games write to their cart RAM in every few frames, so that the auto save's count never ends: Telefang on its map
+//the same values again and again, Loppi Puzzle Magazine new ones. They were never packed, and what the player had saved
+//was gone at power-off. So while the count runs it goes by what is in the cart RAM: a checksum for each KB, 4 of them
+//every 16th frame (timeout.s frame_work), all in a round of 128 frames, about 2 seconds.
+#define AUTOSAVE_BLOCKS 32
+typedef struct
+{
+	u32 packed[AUTOSAVE_BLOCKS];	//as it was packed last, if known
+	u32 seen[AUTOSAVE_BLOCKS];	//as it was in the last round
+	u32 moving, moved, moved2;	//blocks that changed in this round, in the one before and before that (bits)
+	u16 last;			//the round it was packed in
+	u16 since;			//the round in which something new was seen first
+	u16 round;			//the last one that was complete: moved and moved2 are from then
+	u8 known, waiting;		//waiting: there is something new (since)
+	u8 parts;			//of this round (bits)
+	u8 spare;
+} autosave_t;
+extern autosave_t AUTOSAVE_STATE;	//equates.h: borrowed EWRAM
+u32 autosave_sum(const u8 *p, u32 size);	//timeout.s
+
+static void autosave_unknown(void)	//cleanup_ewram: save code may have written over it, or an entry was deleted, a state
+{					//loaded, another game started
+	autosave_t *a = &AUTOSAVE_STATE;
+	memset32(a, 0, sizeof(*a));
+	a->last = (frametotal >> 7) - 0x100;	//(long ago)
+}
+
+static int autosave_same(const u32 *sums, u32 except)	//is the cart RAM still so?
+{
+	int i;
+	for (i = 0; i < AUTOSAVE_BLOCKS; i++)
+	{
+		if (!(except >> i & 1) && autosave_sum(XGB_SRAM + i * 0x400, 0x400) != sums[i])
+		{
+			return 0;
+		}
+	}
+	return 1;
+}
+
+#define QUICKHACK_SIZE 56		//equates.h
+#define QUICKHACK_KEPT 0x5150414B
+
+static void autosave_pack(void)
+{
+	autosave_t *a = &AUTOSAVE_STATE;
+	int i;
+	sram_dirty_flag = 0;
+#if SPEEDHACKS_NEW
+	//The hacks for the game's wait loops stay: found anew at another moment they were not always the same ones, and
+	//the game was slower from then on (Zen-Nihon Shounen Soccer Taikai, 8 %). What quickhackfinder knows of them is
+	//where this packs; it waits at the end of the copy of GBA SRAM, if the list does not go that far
+	extern u8 QUICKHACK_STATE[];
+	stateheader *sh;
+	u32 *keep;
+	FindStateByIndex(0, CONFIGSAVE, &sh);	//(sram_copy, totalstatesize)
+	keep = (u32*)(sram_copy + SAVE_START_64K) - (2 + QUICKHACK_SIZE / 4);
+	hacks_kept = sram_copy + 4 + totalstatesize + 8 <= (u8*)keep;
+	if (hacks_kept)
+	{
+		memcpy(keep + 1, QUICKHACK_STATE, QUICKHACK_SIZE);
+		keep[0] = keep[1 + QUICKHACK_SIZE / 4] = QUICKHACK_KEPT;
+	}
+#endif
+	backup_gb_sram(1);
+#if SPEEDHACKS_NEW
+	if (hacks_kept)
+	{
+		hacks_kept = 0;
+		if (keep[0] == QUICKHACK_KEPT && keep[1 + QUICKHACK_SIZE / 4] == QUICKHACK_KEPT)
+		{
+			memcpy(QUICKHACK_STATE, keep + 1, QUICKHACK_SIZE);
+		}
+		else
+		{
+			speedhack_reset();	//(the delete menu was there)
+		}
+	}
+#endif
+	//(also if there was no room and the player left the delete menu: it does not come again for the same)
+	for (i = 0; i < AUTOSAVE_BLOCKS; i++)
+	{
+		a->packed[i] = a->seen[i] = autosave_sum(XGB_SRAM + i * 0x400, 0x400);
+	}
+	a->known = 1;
+	a->last = frametotal >> 7;
+}
+
+//A block that is not as it was packed, but as it was a round ago, was saved by the player, or the game has put its
+//things in order: packed, at most every 8 seconds, for the game stands still for 5 GBA frames. A block that changes in
+//every round (a clock, work data) does not count, but if there is nothing else it is packed after 10 seconds and then
+//every 30. Not while the game may be in the middle of saving, for the good save would be replaced by half a new one:
+//if a block has changed that did not in both rounds before (Survival Kids), or one that did not since it was looked at.
+//If that goes on for a minute it is packed all the same, but for the last one.
+//part: 0-7; off: the game has cart RAM disabled at the moment
+void auto_save_check(int part, int off)
+{
+	autosave_t *a = &AUTOSAVE_STATE;
+	u32 sum, now = frametotal >> 7, fresh = 0, settled, since_last;
+	int i, due;
+	if (rom_preview || g_sramsize != 3 || sram_live32 || !using_flashcart() || (sram_unpacked & 2))	//(the last: the
+	{									//delete menu was left without making room)
+		return;
+	}
+	if (part == 0)
+	{
+		a->parts = 0;
+		a->moving = 0;
+		if (sram_dirty_flag)
+		{
+			sram_dirty_flag = 3;	//(a write makes it 1)
+		}
+	}
+	for (i = part * 4; i < part * 4 + 4; i++)
+	{
+		sum = autosave_sum(XGB_SRAM + i * 0x400, 0x400);
+		if (sum != a->seen[i])
+		{
+			a->seen[i] = sum;
+			a->moving |= 1 << i;
+		}
+	}
+	a->parts |= 1 << part;
+	if (a->parts != 0xFF)
+	{
+		return;
+	}
+	a->parts = 0;
+	for (i = 0; i < AUTOSAVE_BLOCKS; i++)
+	{
+		if (!a->known || a->seen[i] != a->packed[i])
+		{
+			fresh |= 1 << i;
+		}
+	}
+	settled = fresh & ~a->moving;
+	if (!fresh)
+	{
+		a->waiting = 0;
+		if (sram_dirty_flag == 3)
+		{
+			sram_dirty_flag = 0;	//as it was packed, and not written to
+		}
+	}
+	else if (!a->waiting)
+	{
+		a->waiting = 1;
+		a->since = now;
+	}
+	if ((u16)(now - a->round) > 2)
+	{
+		a->moved = 0;	//(no rounds while there is nothing new)
+	}
+	a->round = now;
+	fresh = a->moving & ~(a->moved & a->moved2);
+	a->moved2 = a->moved;
+	a->moved = a->moving;
+	since_last = (u16)(now - a->last);
+	due = off && (u16)(now - a->since) >= 5 && since_last >= 14;
+	if (a->waiting && ((settled && since_last >= 4) || due)
+		&& (!fresh || ((u16)(now - a->since) >= 28 && since_last >= 28)) && autosave_same(a->seen, a->moving))
+	{
+		autosave_pack();
+	}
+}
+
 void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirty_flag set
 {
 	if (rom_preview)
@@ -669,17 +836,28 @@ void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirt
 	{
 		return;	//written through already: packing now would release the live area
 	}
-	if ((sram_unpacked & 2) && findgame(SRAMSAVE, NULL) < 0)
+	autosave_t *a = &AUTOSAVE_STATE;
+	int no_room = (sram_unpacked & 2) != 0;
+	if (no_room && frametotal < 1800 && findgame(SRAMSAVE, NULL) < 0)
 	{
-		//no room for a new entry, and the delete menu was left so. That may have been for what games write to their
-		//cart RAM at the start: once more for the first save after half a minute, then not until Satoru's menu opens
-		if (!(sram_unpacked & 4) && frametotal >= 1800 && !backup_gb_sram(1))
-		{
-			sram_unpacked |= 4;
-		}
+		//no room for a new entry, and the delete menu was left so. That was for what games write to their cart RAM
+		//at the start: it comes again for each save after half a minute (the game says that it is saved)
 		return;
 	}
-	backup_gb_sram(1);
+	if (a->known && !(sram_unpacked & 8) && autosave_same(a->packed, 0))
+	{
+		return;		//(Zelda DX writes the same again each second)
+	}
+	if (no_room && (u16)((frametotal >> 7) - a->last) < 4)
+	{
+		//Pokemon Gold writes in 10 bursts and more for one save: every 8 seconds is enough. But then it comes, also if
+		//the cart RAM is again as it was when the player said no: the game may have said since that it is saved
+		sram_dirty_flag = 1;
+		sram_unpacked |= 8;
+		return;
+	}
+	sram_unpacked &= ~8;
+	autosave_pack();
 }
 
 //MBC3 clock settings (rtc.c rtc_slots) live in the config's spare bytes, after "CFG\0"
@@ -2579,6 +2757,7 @@ int get_saved_sram(void)
 		{
 			no_sram_owner();
 			auto_save_writer();
+			autosave_unknown();
 		}
 		else
 		{
@@ -3087,6 +3266,7 @@ void cleanup_ewram()
 {
 	//save code may have used the EWRAM below the canary, where the per-line palette state is
 	bgp_reset();
+	autosave_unknown();
 	{
 		extern u32 tb_state[];
 		tb_state[0] = 0;	//and the per-line register buffers: tobuffer (lcd.s) writes them again
@@ -3096,7 +3276,10 @@ void cleanup_ewram()
 		ff41_cache_clear();	//the STAT polling loops seen (FF41_CACHE) may have been overwritten
 	}
 #if SPEEDHACKS_NEW
-	speedhack_reset();	//and what quickhackfinder knows of the game's wait loops (QUICKHACK_STATE)
+	if (!hacks_kept)
+	{
+		speedhack_reset();	//and what quickhackfinder knows of the game's wait loops (QUICKHACK_STATE)
+	}
 #endif
 
 	//check EWRAM canaries and rebuild tables

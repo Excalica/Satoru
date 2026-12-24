@@ -82,7 +82,8 @@ static __inline u32 get_sram_owner()
 	return sram_owner;
 }
 void auto_save_sram_hook(void);
-extern u8 sram_unpacked;	//sram.c
+extern u8 sram_flags[2];	//sram.c (an array: two bytes apart cost 4 of .sbss)
+#define sram_unpacked sram_flags[0]
 extern u8 rom_preview;
 void sram_preview_leave(void);
 void sram_preview_end(void);

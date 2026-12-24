@@ -154,11 +154,8 @@ sram_W4:	@32KB cart RAM write while it is not written through (32K GBA SRAM, or 
 	@cart RAM writes are rare)
 	ldr_ r1,memmap_tbl+40
 	strb r0,[r1,addy]
-	stmfd sp!,{r0}
-	ldr r1,=sram_dirty_flag
-	mov r0,#1
-	strb r0,[r1]			@(1: written since frame_work last looked; it starts a running count again)
-	ldmfd sp!,{r0}
+	mov r1,#1			@(1: written since frame_work last looked; it starts a running count again)
+	strb_ r1,sram_dirty
 	mov pc,lr
 @----------------------------------------------------------------------------
 set_sram_writer:	@void set_sram_writer(int mode): cart RAM writes of a 32KB game
