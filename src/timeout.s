@@ -866,7 +866,8 @@ line0_work:	@from line0, every frame. r0,r1 = ?
 	ldr r2,=objl_learn_W		@(objl_learn_lit: full screen has fs_oam_W there for the rest of
 	str r2,[r0,#12]			@a frame with OAM writes during its lines, objl_band)
 	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
-	ldrb_ r1,autosave_wait		@frame_work (otherwise nothing to do)
+	ldrb_ r1,sram_dirty		@frame_work (otherwise nothing to do); or no count, if the game never
+					@disables its cart RAM. (A count that runs means nothing without a write)
 	cmp r0,#1
 	orreq r1,r1,#1
 	movs r1,r1
@@ -897,7 +898,7 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	@write (Zen-Nihon Shounen Soccer Taikai: 4.4k cycles a frame, 92.6 -> 90.3 % of full speed)
 	ldrb_ r0,autosave_wait
 	cmp r0,#0
-	ldmeqfd sp!,{pc}
+	beq autosave_look
 	ldrb_ r2,sram_dirty
 	cmp r2,#1
 	moveq r2,#2
@@ -922,7 +923,7 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	mov lr,pc
 	bx r1
 	ldmfd sp!,{pc}
-autosave_look:	@the count runs: games that never let it end (sram.c auto_save_check)
+autosave_look:	@games that never let the count end, or never start it (sram.c auto_save_check)
 	ldr_ r0,frame
 	tst r0,#15
 	ldmnefd sp!,{pc}
@@ -936,9 +937,10 @@ autosave_look:	@the count runs: games that never let it end (sram.c auto_save_ch
 	ldrb r2,[r2,#0x147]
 	cmp r2,#0xFE
 	moveq r1,#1
-2:	ldr r2,=auto_save_check
+2:	ldrb_ r2,autosave_wait
+	ldr r3,=auto_save_check
 	mov lr,pc
-	bx r2
+	bx r3
 	ldmfd sp!,{pc}
 	global_func on_stack
 on_stack:	@int on_stack(int (*f)(u32), u8 *sp, u32 arg) (C): f(arg) with its stack below sp

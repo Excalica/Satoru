@@ -182,8 +182,8 @@ dans la sauvegarde. La police du menu n'a ni trémas ni accents, ils sont donc o
 - **Les sauvegardes survivent à l'extinction** : la RAM de cartouche du jeu en cours est écrite directement dans la SRAM de
   la GBA (toujours jusqu'à 8 Ko, 32 Ko avec 64 Ko de SRAM GBA). Sinon, une sauvegarde automatique compresse la sauvegarde
   dès que le jeu désactive sa RAM de cartouche après l'écriture, comme le fait Pokémon après avoir sauvegardé. Un jeu
-  qui écrit sans arrêt (Telefang sur sa carte) est sauvegardé aussi, en général en 10 secondes ; les données qui ne
-  cessent de changer, toutes les 30 secondes environ.
+  qui écrit sans arrêt (Telefang sur sa carte) ou ne la désactive jamais (Survival Kids) est sauvegardé aussi, en
+  général en 10 secondes ; les données qui ne cessent de changer, toutes les 30 à 60 secondes.
 - Tout est conservé dans la sauvegarde GBA : les états de sauvegarde et la RAM de cartouche de chaque jeu, compressés avec
   LZO et retrouvés grâce à une somme de contrôle des 16 premiers Ko de la ROM et de son titre dans l'en-tête : les jeux
   qui ne diffèrent que plus loin (Pokémon Or et Argent) gardent chacun leurs sauvegardes. Les menus de sauvegarde

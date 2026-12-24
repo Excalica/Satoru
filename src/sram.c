@@ -928,7 +928,8 @@ static void auto_save_writer(void)
 
 //Some games write to their cart RAM in every few frames, so that the auto save's count never ends: Telefang on its map
 //the same values again and again, Loppi Puzzle Magazine new ones. They were never packed, and what the player had saved
-//was gone at power-off. So while the count runs it goes by what is in the cart RAM: a checksum for each KB, 4 of them
+//was gone at power-off. And about 50 never disable their cart RAM, so that no count starts: Survival Kids, Medarot. So
+//while the count runs, or without one if the cart RAM was written to, it goes by what is in the cart RAM: a checksum for each KB, 4 of them
 //every 16th frame (timeout.s frame_work), all in a round of 128 frames, about 2 seconds.
 #define AUTOSAVE_BLOCKS 32
 typedef struct
@@ -1017,17 +1018,30 @@ static void autosave_pack(void)
 //A block that is not as it was packed, but as it was a round ago, was saved by the player, or the game has put its
 //things in order: packed, at most every 8 seconds, for the game stands still for 5 GBA frames. A block that changes in
 //every round (a clock, work data) does not count, but if there is nothing else it is packed after 10 seconds and then
-//every 30. Not while the game may be in the middle of saving, for the good save would be replaced by half a new one:
+//every 30, without a count 60. Not while the game may be in the middle of saving, for the good save would be replaced by half a new one:
 //if a block has changed that did not in both rounds before (Survival Kids), or one that did not since it was looked at.
 //If that goes on for a minute it is packed all the same, but for the last one.
 //part: 0-7; off: the game has cart RAM disabled at the moment
-void auto_save_check(int part, int off)
+void auto_save_sram_hook(void);
+
+void auto_save_check(int part, int off, int count)
 {
 	autosave_t *a = &AUTOSAVE_STATE;
 	u32 sum, now = frametotal >> 7, fresh = 0, settled, since_last;
 	int i, due;
-	if (rom_preview || g_sramsize != 3 || sram_live32 || !using_flashcart() || (sram_unpacked & 2))	//(the last: the
-	{									//delete menu was left without making room)
+	if ((sram_unpacked & 8) && (u16)(now - a->last) >= 4)	//(the game may not write any more)
+	{
+		if (count && sram_dirty_flag != 3)
+		{
+			sram_dirty_flag = 3;	//Pokemon Crystal enables and disables its cart RAM in every other frame, and the
+			return;			//count never ends: when there was no write for 16 frames (it makes this 1)
+		}
+		auto_save_sram_hook();
+		return;
+	}
+	if (rom_preview || g_sramsize != 3 || sram_live32 || !using_flashcart() || !(count || sram_dirty_flag)
+		|| (sram_unpacked & 2))		//(the delete menu was left without making room)
+	{
 		return;
 	}
 	if (part == 0)
@@ -1084,9 +1098,9 @@ void auto_save_check(int part, int off)
 	a->moved2 = a->moved;
 	a->moved = a->moving;
 	since_last = (u16)(now - a->last);
-	due = off && (u16)(now - a->since) >= 5 && since_last >= 14;
+	due = (off || !count) && (u16)(now - a->since) >= 5 && since_last >= (count ? 14 : 28);
 	if (a->waiting && ((settled && since_last >= 4) || due)
-		&& (!fresh || ((u16)(now - a->since) >= 28 && since_last >= 28)) && autosave_same(a->seen, a->moving))
+		&& (!fresh || ((u16)(now - a->since) >= 28 && since_last >= (count ? 28 : 56))) && autosave_same(a->seen, a->moving))
 	{
 		autosave_pack();
 	}
