@@ -3983,6 +3983,18 @@ sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and win
 	bx r12
 	ldmfd sp!,{pc}
 @----------------------------------------------------------------------------
+	.global sgb_after_load
+sgb_after_load:	@AfterLoadState: the palettes of the state (savestate.c) to the display, and its attributes at the
+	@next VBlank
+@----------------------------------------------------------------------------
+	ldrb_ r0,sgbmode
+	movs r0,r0
+	bxeq lr
+	ldr r1,=sgb_attr_key
+	mvn r0,#0
+	str r0,[r1]
+	b_long update_sgb_palette
+@----------------------------------------------------------------------------
 sgb_attr_sprites:	@after display_sprites: SGB palette of each sprite from the cell under its centre
 @----------------------------------------------------------------------------
 	ldr r0,=sgb_attr_used

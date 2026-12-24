@@ -304,6 +304,7 @@ AfterLoadState:
 	mov r1,#0			@opl_state: a large one, Test Drive Le Mans'): no entries, no
 	str r1,[r0,#4]			@rows, before the two below look at them (cleanup_ewram clears
 					@the rest afterwards)
+	bl_long sgb_after_load		@the state's SGB colours
 	bl_long copy_gbc_palette
 	bl_long transfer_palette
 	bl_long display_sprites
