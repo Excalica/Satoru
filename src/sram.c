@@ -48,6 +48,8 @@ EWRAM_DATA u32 save_start = SAVE_START;
 #define LIVE32_MARGIN 0x1000	//room left for the owner's packed SRAM to grow
 EWRAM_BSS u32 base_save_start;	//save_start as probed
 EWRAM_BSS u8 sram_live32;
+static int store_config(void);
+static void owner_room(void);
 EWRAM_BSS u8 sram_unpacked;	//backup_gb_sram found no room. Bit 0: for the owner's cart RAM, its live copy is the only
 				//one that is up to date (get_saved_sram). Bit 1: for the running 32KB game's, which has no
 				//live copy: XGB_SRAM is (ui.c). Bit 2: and asked for room twice (auto_save_sram_hook)
@@ -831,6 +833,10 @@ void sram_preview_leave(void)
 void sram_preview_end(void)
 {
 	rom_preview = 0;
+	if (sram_owner && sram_owner == checksum_this() && !store_config())
+	{
+		owner_room();
+	}
 	if (sram_dirty_flag)
 	{
 		auto_save_sram_hook();
@@ -1028,6 +1034,8 @@ int updatestates(int index,int erase,int type)
 		return 0;	//not an entry: written, it would take all entries behind it along
 	}
 	
+	//without a config its room is kept free: a game's live cart RAM is only its own with one (store_config)
+	int reserve = type != CONFIGSAVE && !FindStateByIndex(0, CONFIGSAVE, &foundState) ? sizeof(configdata) : 0;
 	int stateFound = FindStateByIndex(index, type, &foundState);
 	int oldSize = 0;
 	int newSize;
@@ -1056,7 +1064,7 @@ int updatestates(int index,int erase,int type)
 	u8 *newSaveEnd = saveEnd + newSize - oldSize;
 	
 	//out of memory?
-	if (newSaveEnd - sram_copy + 8 > save_start)
+	if (newSaveEnd - sram_copy + 8 + (newSize > oldSize ? reserve : 0) > save_start)
 	{
 		return 0;
 	}
@@ -1323,7 +1331,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	int size;
 	int statecount;
 	int total;
-	int freespace;
+	int freespace, reserve;
 	char *s=str;
 	//char s[30];
 	stateheader *selectedstate;
@@ -1352,8 +1360,10 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	cls(2);
 	statecount=0;
 	total=8;	//header+null terminator
+	reserve=sizeof(configdata);	//(updatestates)
 	while(sh->size) {
 		size=sh->size;
+		if(sh->type==CONFIGSAVE) reserve=0;
 		if(sh->type==type || (menutype==DELETEMENU && sh->type!=CONFIGSAVE)  ) {
 			if(startline+statecount>=FIRSTLINE && startline+statecount<=LASTLINE) {
 				entry_line(sh, menutype, keys, cur, old);
@@ -1370,10 +1380,10 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		sh=(stateheader*)((u8*)sh+size);
 	}
 
-	freespace=save_start-total;
+	freespace=(int)save_start-total-reserve;
 
 	if(sel<statecount) {//not <NEW> (nor the quick key line)
-		getstatetimeandsize(s,time,selectedstatesize,freespace);
+		getstatetimeandsize(s,time,selectedstatesize,freespace<0?0:freespace);
 		drawtext(32+18,s,0);
 	}
 	else if(sel==statecount && menutype==SAVEMENU)
@@ -1385,7 +1395,7 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 			time=sh->framecount;
 			selectedstatesize=sh->size;
 
-			getstatetimeandsize(s,time,selectedstatesize,freespace);
+			getstatetimeandsize(s,time,selectedstatesize,freespace<0?0:freespace);
 			drawtext(32+18,s,0);
 		}
 	}
@@ -2355,7 +2365,19 @@ int get_saved_sram(void)
 void register_sram_owner()
 {
 	sram_owner=checksum_this();
-	writeconfig();
+	if (!store_config() && !rom_preview)
+	{
+		owner_room();
+	}
+}
+
+//no config and no room for one: the delete menu. Left without making room the game is played without its cart RAM
+//being kept, unless room is made in Satoru's menu, which writes the config when it closes
+static void owner_room(void)
+{
+	writeerror();
+	deletemenu(0);	//(drawstates counts the config's room)
+	store_config();
 }
 
 void no_sram_owner()
@@ -2581,15 +2603,22 @@ const configdata configtemplate={
 
 void writeconfig()
 {
+	store_config();
+}
+
+//returns 0 if there is no config and no room for one: then nothing says whose the live cart RAM is, and the next
+//start took the game's older packed one, or gave it to another game
+static int store_config(void)
+{
 	if (sram_copy == NULL)
 	{
 		getsram();
 	}
-	configdata *cfg;
-	int i,j;
+	configdata *cfg, *old = NULL;
+	int i,j,ok=1;
 
 	if(!using_flashcart())
-		return;
+		return 1;
 	
 	compressed_save = sram_copy + 0xE000;
 	current_save_file = (stateheader*)compressed_save;
@@ -2601,6 +2630,7 @@ void writeconfig()
 	} else if(cfg->size<sizeof(configdata)) {	//older, smaller config: rewritten at the full size
 		memcpy(compressed_save,&configtemplate,sizeof(configdata));
 		memcpy(compressed_save+4,(u8*)cfg+4,cfg->size-4);
+		old=cfg;
 		cfg=(configdata*)current_save_file;
 		i=-2;
 	}
@@ -2620,13 +2650,19 @@ void writeconfig()
 	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate | egg_seen << 6 | (joycfg & 0x800) >> 4;	//full screen frame rate (0 in older saves: auto); bit 6: the hidden picture was seen (ui.c egg_seen); bit 7: the menu opens with L+Select, not L+R (ui.c menukeyset)
 	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0xF8);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
 	if(i<0) {	//create new config (or replace an older, smaller one)
-		updatestates(0,0,CONFIGSAVE);
+		ok=updatestates(0,0,CONFIGSAVE);
+		if(!ok && old) {	//no room for the full size: what the old one has room for, sram_checksum and live_sram are in it
+			memcpy((u8*)old+4,(u8*)cfg+4,old->size-4);
+			bytecopy((u8*)old-sram_copy+MEM_SRAM,(u8*)old,old->size);
+			ok=1;
+		}
 	} else {		//config already exists, update sram directly (faster)
 		bytecopy((u8*)cfg-sram_copy+MEM_SRAM,(u8*)cfg,sizeof(configdata));
 	}
 	
 	compressed_save = NULL;
 	current_save_file = NULL;
+	return ok;
 }
 
 void readconfig() {
