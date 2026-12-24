@@ -31,6 +31,7 @@ extern u8 sgb_palette_number;
 extern u32 ewram_canary_1;
 extern u32 ewram_canary_2;
 void bgp_reset(void);
+void sgb_attr_now(void);	//a state loaded: its SGB attributes to the display (lcd.s)
 void set_sram_writer(int live32);
 
 #if !GCC

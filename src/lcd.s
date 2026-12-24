@@ -3995,6 +3995,39 @@ sgb_after_load:	@AfterLoadState: the palettes of the state (savestate.c) to the 
 	str r0,[r1]
 	b_long update_sgb_palette
 @----------------------------------------------------------------------------
+	global_func sgb_attr_now
+sgb_attr_now:	@From C, a state loaded: its attributes to the maps now, not a frame later. Not from AfterLoadState:
+	@sgb_attr_frame's stack does not fit under the state load's, with an interrupt on top it ran into
+	@CHR_DECODE (Adventures of Lolo's title: wrong tiles)
+@----------------------------------------------------------------------------
+	stmfd sp!,{r10,lr}
+	ldr globalptr,=GLOBAL_PTR_BASE
+	ldrb_ r0,sgbmode
+	movs r0,r0
+	beq 1f
+	ldrb_ r0,scrollX
+	ldrb_ r1,scrollY
+	orr r0,r0,r1,lsl#8
+	ldrb_ r1,lcdctrl
+	orr r0,r0,r1,lsl#16
+	ldrb_ r1,windowX
+	ldrb_ r2,windowY
+	orr r1,r1,r2,lsl#8
+	.if RESIZABLE
+	ldr_ r2,sgb_attributes
+	.else
+	ldr r2,=SGB_ATTRIBUTES
+	.endif
+	mov r3,#0			@(no lines yet: again with them at the next VBlank)
+	ldr r12,=sgb_attr_frame
+	mov lr,pc
+	bx r12
+	ldr r1,=sgb_attr_key
+	mvn r0,#0
+	str r0,[r1]
+1:	ldmfd sp!,{r10,lr}
+	bx lr
+@----------------------------------------------------------------------------
 sgb_attr_sprites:	@after display_sprites: SGB palette of each sprite from the cell under its centre
 @----------------------------------------------------------------------------
 	ldr r0,=sgb_attr_used

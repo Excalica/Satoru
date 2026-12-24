@@ -7,11 +7,11 @@
 void cleanup_ewram();
 int FindStateByIndex(int index, int type, stateheader **stateptr);
 
-extern int SaveState(u8 *dest);
-extern int LoadState(u8 *source, int maxLength);
+extern int SaveState(u8 *dest, int level, int *coreSize);
+extern int LoadState(u8 *source, int maxLength, int fullLength);
 
 int loadstate2(int romNumber, stateheader *sh);
-int savestate2(void);
+int savestate2(int level);
 
 #if !CARTSRAM
 #if !MOVIEPLAYER
@@ -1533,6 +1533,45 @@ void deletemenu(int statesize)
 
 
 
+#define STATE_MAX (57344 - 64)
+#define STATE_ROOM 0x2400	//left free if a state is stored with its border: 8KB of cart RAM, however it packs
+
+//savestate2, with as much of the SGB data as a state can have
+static int savestate_fit(void)
+{
+	int level = 3;
+	int i = savestate2(level);
+	while (i >= STATE_MAX && sgb_mode && level > 0)
+	{
+		i = savestate2(--level);
+	}
+	return i;
+}
+
+//The state made goes in. SGB: not enough room for all of it (with the border, STATE_ROOM is to stay free): first
+//without the border, then without the tables, then as up to v1.20, without any SGB data
+static int store_state(int index)
+{
+	stateheader *old;
+	int level = 3;
+	if (current_save_file == NULL || !sgb_mode)
+	{
+		return updatestates(index, 0, STATESAVE);
+	}
+	for (;;)
+	{
+		if (level == 3)
+		{
+			int size = current_save_file->size;
+			if (FindStateByIndex(index, STATESAVE, &old)) size -= old->size;	//(sets totalstatesize)
+			if (totalstatesize + size + 12 + STATE_ROOM <= save_start && updatestates(index, 0, STATESAVE)) return 1;
+		}
+		else if (updatestates(index, 0, STATESAVE)) return 1;
+		if (level-- == 0) return 0;
+		savestate2(level);
+	}
+}
+
 //The save menu opens on the running game's first state, without one on <NEW>: it was on the first entry,
 //whichever game's, and pressing A twice replaced that. Returns the number of lines, for drawstates to scroll
 static int savemenu_cursor(void)
@@ -1571,8 +1610,8 @@ void savestatemenu() {
 	
 	SAVE_FORBIDDEN;
 
-	i = savestate2();
-	if (i <= 0 || i >= 57344 - 64)
+	i = savestate_fit();
+	if (i <= 0 || i >= STATE_MAX)
 	{
 		current_save_file = NULL;
 		writeerror();
@@ -1598,7 +1637,7 @@ void savestatemenu() {
 			}
 		} else {
 			if(i&(A_BTN)) {
-				if(!updatestates(selected,0,STATESAVE))
+				if(!store_state(selected))
 					writeerror();
 			}
 			if(i&SELECT)
@@ -1794,6 +1833,7 @@ void quickload() {
 		ui_border_visible |= 1;	//as the menu does (ui): no full screen set up meanwhile (vbl_display), and
 		full_leave();		//back to the tile display first: the state load works in the EWRAM the
 		loadstate2(romnum,sh);	//full screen uses
+		sgb_attr_now();
 		make_ui_invisible();	//the full screen starts again from here
 	}
 }
@@ -1819,8 +1859,8 @@ void quicksave() {
 	drawtext_secondary(9,LANG->saving,0);
 	scrolll(1);
 	
-	i=savestate2();
-	if (i == 0 || i >= 57344 - 64)
+	i=savestate_fit();
+	if (i == 0 || i >= STATE_MAX)
 	{
 		current_save_file = NULL;
 		writeerror();
@@ -1835,7 +1875,7 @@ void quicksave() {
 	//compressstate(i,STATESAVE,buffer2,buffer1);
 	i=findgame(STATESAVE,&sh);
 	if(i<0) i=65536;	//make new save if one doesn't exist
-	if(!updatestates(i,0,STATESAVE))
+	if(!store_state(i))
 	{
 		writeerror();
 	}
@@ -2438,6 +2478,7 @@ void loadstatemenu() {
 			i=find_rom_of_entry(sh);
 			if(i>=0) {
 				loadstate2(i,sh);
+				sgb_attr_now();
 			} else {
 				cls(2);
 				drawtext(32+9,LANG->romnotfound,0);
@@ -2572,7 +2613,7 @@ void clean_gb_sram() {
 
 */
 
-int savestate2()
+int savestate2(int level)	//level: SaveState
 {
 	//if successful, updates compressed_save and current_save_file
 	bgp_reset();	//per-line palettes off before the EWRAM their state is in gets the data below
@@ -2586,7 +2627,8 @@ int savestate2()
 	u8 *workspace = lzo_workspace;
 	u8 *uncompressedState = uncompressed_save; //+ savestate_size_estimate * 17 / 16;
 	
-	int stateSize = SaveState(uncompressedState);
+	int coreSize;
+	int stateSize = SaveState(uncompressedState, level, &coreSize);
 	if (stateSize == 0) //does not happen for now
 	{
 		goto fail;
@@ -2601,6 +2643,7 @@ int savestate2()
 	u32 part1_size = ((compressedSize1 - 1) | 3) + 1;
 	
 	*((u32*)(out - 4)) = part1_size;
+	stateSize = coreSize;	//(the SGB section past it: savestate.c)
 	*((u32*)(out - 8)) = stateSize;
 	
 	int outSize = out + part1_size + 8 - compressed_save;
@@ -2822,7 +2865,7 @@ int loadstate2(int romNumber, stateheader *sh)
 		lzo1x_decompress(src2, compressedSramSize, XGB_SRAM, &bytesDecompressed2, NULL);
 	}
 	
-	int result = LoadState(uncompressed_save, uncompressedStateSize);
+	int result = LoadState(uncompressed_save, uncompressedStateSize, bytesDecompressed);
 	
 	uncompressed_save = NULL;
 	
