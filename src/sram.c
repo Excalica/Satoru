@@ -1533,6 +1533,31 @@ void deletemenu(int statesize)
 
 
 
+//The save menu opens on the running game's first state, without one on <NEW>: it was on the first entry,
+//whichever game's, and pressing A twice replaced that. Returns the number of lines, for drawstates to scroll
+static int savemenu_cursor(void)
+{
+	const stateheader *sh = (const stateheader*)(sram_copy + 4);
+	int n = 0;
+	selected = -1;
+	for (; sh->size; sh = (const stateheader*)((const u8*)sh + sh->size))
+	{
+		if (sh->type == STATESAVE)
+		{
+			if (selected < 0 && entry_is_this_game(sh))
+			{
+				selected = n;
+			}
+			n++;
+		}
+	}
+	if (selected < 0)
+	{
+		selected = n;
+	}
+	return n + 2;	//<NEW>, and the quick save line
+}
+
 void savestatemenu() {
 	if (mbc30_raw)
 	{
@@ -1557,7 +1582,7 @@ void savestatemenu() {
 
 	getsram();
 
-	selected=0;
+	menuitems=savemenu_cursor();
 	drawstates(SAVEMENU,&menuitems,&offset,0);
 	scrolll(0);
 	do {
