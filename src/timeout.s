@@ -43,7 +43,7 @@ line0:
 	and r2,r0,r3
 	cmp r2,r3		@both are held (C set, Z set)..
 	tsteq r1,r3		@and one of them was pressed now (Z clear)
-	ldrhi r1,=ui
+	ldrhi r1,=ui_key
 	bxhi r1			@do menu
 
 	tst r0,#0x100		@R is held and LEFT or RIGHT pressed now: the screen mode before or the
@@ -873,8 +873,29 @@ line0_work:	@from line0, every frame. r0,r1 = ?
 	movs r1,r1
 	bxeq lr
 @----------------------------------------------------------------------------
-frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_wait is set
+frame_work:	@from line0, once per frame while autoborderstate is 1 or cart RAM was written to
 @----------------------------------------------------------------------------
+	stmfd sp!,{lr}
+	bl frame_work_save
+	ldr r0,=AUTOSAVE_MENU		@the menu waits until the game has finished saving (sram.c ui_key)
+	ldrb r0,[r0]
+	cmp r0,#0
+	ldmeqfd sp!,{pc}
+	ldr r1,=ui_wait
+	mov lr,pc
+	bx r1
+	cmp r0,#0
+	ldmfd sp!,{lr}
+	bxeq lr
+	ldr r1,=REG_P1			@now: as the keys do it in line0
+	ldrh r0,[r1]
+	eor r0,r0,#0xff
+	eor r0,r0,#0x300
+	str_ r0,AGBjoypad
+	ldr lr,=line0x
+	ldr r1,=ui
+	bx r1
+frame_work_save:
 	stmfd sp!,{lr}
 	ldrb_ r0,autoborderstate
 	cmp r0,#1

@@ -55,7 +55,8 @@ static int store_config(void);
 static void owner_room(void);
 EWRAM_BSS u8 sram_flags[2];	//sram_unpacked: backup_gb_sram found no room. Bit 0: for the owner's cart RAM, its live copy is the only
 				//one that is up to date (get_saved_sram). Bit 1: for the running 32KB game's, which has no
-				//live copy: XGB_SRAM is (ui.c). Bit 3: to be asked for again (auto_save_sram_hook)
+				//live copy: XGB_SRAM is (ui.c). Bit 2: so is it while the menu is open, for the game is saving (ui_wait).
+				//Bit 3: to be asked for again (auto_save_sram_hook)
 extern u8 mbc30_raw;	//below: MBC30 cart RAM is GBA SRAM, Satoru saves off
 extern u8 sram_dirty_flag;	//Auto save: set by sram_W4 (gbz80.s, sram_dirty), checked when the game disables cart RAM
 #define hacks_kept sram_flags[1]	//autosave_pack: cleanup_ewram leaves the hacks for the game's wait loops as they are
@@ -943,6 +944,8 @@ typedef struct
 	u8 known, waiting;		//waiting: there is something new (since)
 	u8 parts;			//of this round (bits)
 	u8 spare;
+	u8 menu, still;			//ui_wait: frames that Satoru's menu has waited (AUTOSAVE_MENU), and how
+					//often nothing had changed since the look before
 } autosave_t;
 extern autosave_t AUTOSAVE_STATE;	//equates.h: borrowed EWRAM
 u32 autosave_sum(const u8 *p, u32 size);	//timeout.s
@@ -970,10 +973,34 @@ static int autosave_same(const u32 *sums, u32 except)	//is the cart RAM still so
 #define QUICKHACK_SIZE 56		//equates.h
 #define QUICKHACK_KEPT 0x5150414B
 
+//the blocks that changed in the last two rounds, if that is not long ago: kept over cleanup_ewram
+void autosave_work(u32 *work, int set)
+{
+	autosave_t *a = &AUTOSAVE_STATE;
+	u32 now = frametotal >> 7;
+	if (set)
+	{
+		a->moved = work[0];
+		a->moved2 = work[1];
+		a->round = now;
+	}
+	else if ((u16)(now - a->round) > 2)
+	{
+		work[0] = work[1] = 0;
+	}
+	else
+	{
+		work[0] = a->moved;
+		work[1] = a->moved2;
+	}
+}
+
 static void autosave_pack(void)
 {
 	autosave_t *a = &AUTOSAVE_STATE;
-	int i;
+	int i, menu = a->menu;
+	u32 work[2];
+	autosave_work(work, 0);
 	sram_dirty_flag = 0;
 #if SPEEDHACKS_NEW
 	//The hacks for the game's wait loops stay: found anew at another moment they were not always the same ones, and
@@ -1012,6 +1039,8 @@ static void autosave_pack(void)
 		a->packed[i] = a->seen[i] = autosave_sum(XGB_SRAM + i * 0x400, 0x400);
 	}
 	a->known = 1;
+	a->menu = menu;
+	autosave_work(work, 1);
 	a->last = frametotal >> 7;
 }
 
@@ -1040,7 +1069,7 @@ void auto_save_check(int part, int off, int count)
 		return;
 	}
 	if (rom_preview || g_sramsize != 3 || sram_live32 || !using_flashcart() || !(count || sram_dirty_flag)
-		|| (sram_unpacked & 2))		//(the delete menu was left without making room)
+		|| (sram_unpacked & 2) || a->menu)	//(the delete menu was left without making room; ui_wait looks itself)
 	{
 		return;
 	}
@@ -1104,6 +1133,71 @@ void auto_save_check(int part, int off, int count)
 	{
 		autosave_pack();
 	}
+}
+
+//Satoru's menu packs the cart RAM when it opens. In the middle of a save that replaced the good one by half a new one,
+//and switched off in the menu the game had none (Pokemon Red: only NEW GAME). So if there is something new in it, but
+//for work data, the menu waits until nothing has changed for 16 frames. After 36 it opens without packing (bit 2 of
+//sram_unpacked): the packed save stays, and what the game has written is packed after the menu, when it has finished.
+static int autosave_changed(void)	//since the last look, but for blocks that changed lately
+{
+	autosave_t *a = &AUTOSAVE_STATE;
+	u32 changed = 0, sum, work[2];
+	int i;
+	autosave_work(work, 0);
+	for (i = 0; i < AUTOSAVE_BLOCKS; i++)
+	{
+		sum = autosave_sum(XGB_SRAM + i * 0x400, 0x400);
+		if (sum != a->seen[i])
+		{
+			a->seen[i] = sum;
+			changed |= 1 << i;
+		}
+	}
+	a->moving |= changed;
+	return (changed & ~(work[0] | work[1])) != 0;
+}
+
+void ui_key(void)	//the keys for the menu (timeout.s line0)
+{
+	autosave_t *a = &AUTOSAVE_STATE;
+	u32 work[2];
+	autosave_work(work, 0);
+	if (sram_dirty_flag && g_sramsize == 3 && !sram_live32 && using_flashcart() && !(sram_unpacked & 2)
+		&& !(a->known && autosave_same(a->packed, work[0] | work[1])))
+	{
+		if (!a->menu)
+		{
+			autosave_changed();
+			a->menu = 1;
+			a->still = 0;
+		}
+		return;
+	}
+	a->menu = 0;
+	ui();
+}
+
+int ui_wait(void)	//every frame while it waits (timeout.s frame_work): 1: now
+{
+	autosave_t *a = &AUTOSAVE_STATE;
+	if (sram_dirty_flag)
+	{
+		if (++a->menu % 8 == 0)
+		{
+			a->still = autosave_changed() ? 0 : a->still + 1;
+		}
+		if (a->still < 2)
+		{
+			if (a->menu < 36)
+			{
+				return 0;
+			}
+			sram_unpacked |= 4;
+		}
+	}
+	a->menu = 0;
+	return 1;
 }
 
 void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirty_flag set

@@ -237,6 +237,7 @@ RECENT_TILENUM_SIZE = 128
 @what the auto save knows of the cart RAM packed last (sram.c autosave_t). Save code may run over it: cleanup_ewram
 @makes it unknown
  AUTOSAVE_STATE = Next - 280
+ AUTOSAVE_MENU = AUTOSAVE_STATE + 278	@(its byte menu)
  Next = AUTOSAVE_STATE
 
 @ _FF41_PC_4 = Next - 168

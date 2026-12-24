@@ -592,7 +592,9 @@ void ui()
 		*/
 	}
 #if CARTSRAM
-	savesuccess=backup_gb_sram(1);
+	u32 work[2], now = frametotal;
+	autosave_work(work, 0);
+	savesuccess=(sram_unpacked & 4) || backup_gb_sram(1);
 #endif
 	if (!savesuccess)
 	{
@@ -671,9 +673,17 @@ void ui()
 	} while(!(key&(B_BTN+R_BTN+L_BTN)));
 	icons_hide();
 #if CARTSRAM
-	if (get_sram_owner()==0 && (!(sram_unpacked & 2) || backup_gb_sram(2)))	//no room for the game's cart RAM, and still
+	if (sram_unpacked & 4)		//the game is in the middle of saving (sram.c ui_wait): its cart RAM stays as it is
+	{
+		sram_unpacked &= ~4;
+	}
+	else if (get_sram_owner()==0 && (!(sram_unpacked & 2) || backup_gb_sram(2)))	//no room for the game's cart RAM, and still
 	{							//none: it stays as it is, the packed one is older
 		get_saved_sram();
+	}
+	if (frametotal == now)
+	{
+		autosave_work(work, 1);		//(the same game goes on)
 	}
 #if !defined(EZFLASH_OMEGA_BUILD) || EZFLASH_DE_BUILD
 	writeconfig();			//save any changes
