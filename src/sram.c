@@ -49,11 +49,15 @@ EWRAM_DATA u32 save_start = SAVE_START;
 #define LIVE32_START 0x8000
 #define LIVE32_MARGIN 0x1000	//room left for the owner's packed SRAM to grow
 EWRAM_BSS u32 base_save_start;	//save_start as probed
-EWRAM_BSS u8 sram_live32;
+#define IN_ORDER __attribute__((no_reorder))	//single bytes that share a word of .sbss, wherever they are used first
+EWRAM_BSS IN_ORDER u8 sram_live32;
 static void chain_check(void);
+static void list_resume(void);
+static void list_patch(u32 at, u32 size);
+static u8 *cfg_find(u8 *base, u32 limit);
 static int store_config(void);
 static void owner_room(void);
-EWRAM_BSS u8 sram_flags[2];	//sram_unpacked: backup_gb_sram found no room. Bit 0: for the owner's cart RAM, its live copy is the only
+EWRAM_BSS IN_ORDER u8 sram_flags[2];	//sram_unpacked: backup_gb_sram found no room. Bit 0: for the owner's cart RAM, its live copy is the only
 				//one that is up to date (get_saved_sram). Bit 1: for the running 32KB game's, which has no
 				//live copy: XGB_SRAM is (ui.c). Bit 2: so is it while the menu is open, for the game is saving (ui_wait).
 				//Bit 3: to be asked for again (auto_save_sram_hook)
@@ -745,6 +749,18 @@ static __attribute__((noinline)) void chain_check(void)	//(not in getsram, whose
 		{
 			cleanup_ewram();
 		}
+		last = cfg_find(sram_copy, save_start);
+		if (in_order && !done && rd32(p + 4) == 0xFFFFFFFF && last)
+		{
+			//Zeros behind the list, as always, also if it was switched off while something was put there (list_change)
+			for (end = ((configdata*)last)->live_sram ? sram_copy + LIVE32_START : end, p += 8; p < end; p += 4)
+			{
+				if (*(u32*)p && MEM_SRAM[0] == (STATEID & 0xFF))
+				{
+					chain_clear(p - sram_copy, 4);
+				}
+			}
+		}
 		in_order |= done;
 	}
 	if (in_order)
@@ -775,6 +791,7 @@ void getsram()	//copy GBA sram to sram_copy
 	{
 		probe_sram_size();  //stop NO$GBA from copying out-of-range data
 		bytecopy(sramCopy, sram, save_start);	//copy everything to sram_copy
+		list_resume();
 		if(!(sramCopy32[0] == STATEID || sramCopy32[0] == STATEID2)) //valid gba save ram data?
 		{
 			sramCopy32[0] = STATEID;	//nope.  initialize
@@ -811,7 +828,7 @@ void getsram()	//copy GBA sram to sram_copy
 //compilation, not Pogoshell), 64KB of writable SRAM, and no other game's Satoru saves in it. Then
 //Satoru's own save system stays off (using_flashcart() is 0, and every writer to GBA SRAM checks
 //mbc30_raw as well): no config, saved states or packed saves. The GBA save is the plain cart RAM.
-EWRAM_BSS u8 mbc30_raw;
+EWRAM_BSS IN_ORDER u8 mbc30_raw;
 EWRAM_BSS u8 rom_preview;	//the ROM menu runs the game under its cursor (main.c rommenu): no auto save
 
 static int sram_is_64k(void)	//writable, and not mirrored at $8000. Byte 0 is put back.
@@ -1444,7 +1461,7 @@ void save_custom_palette(int n, const u16 *cols)	//palette editor: own palette n
 		cfg->custom_pal[n][i] = cols[i] & 0x7FFF;
 	}
 	cfg->custom_pal[n][0] |= 0x8000;
-	bytecopy((u8*)cfg - sram_copy + MEM_SRAM, (u8*)cfg, sizeof(configdata));
+	list_patch((u8*)cfg - sram_copy, sizeof(configdata));
 }
 
 static void note_game_palette(configdata *cfg)	//writeconfig: the running game's palette into game_pal
@@ -1517,6 +1534,18 @@ static void mbc30_rtc_load(void)
 	}
 }
 
+static void sram_put(u8 *p, const u8 *src, int size)	//to GBA SRAM, what is not so yet
+{
+	vu8 *to = p;
+	for (; size > 0; size--, to++, src++)
+	{
+		if (*to != *src)
+		{
+			*to = *src;
+		}
+	}
+}
+
 void rtc_store_config(void)	//rtc.c: the clock settings straight into GBA SRAM's config
 {
 	u8 *p;
@@ -1532,7 +1561,7 @@ void rtc_store_config(void)	//rtc.c: the clock settings straight into GBA SRAM's
 	p = cfg_rtc_bytes(MEM_SRAM, save_start);
 	if (p)
 	{
-		bytecopy(p, rtc_slots, RTC_SLOTS_SIZE);
+		sram_put(p, rtc_slots, RTC_SLOTS_SIZE);
 	}
 }
 
@@ -1821,27 +1850,768 @@ void memset8(u8 *p, int value, int size)
 }
 */
 
+//The list is changed in place, and what changes may be the only copy of a save. Switched off meanwhile, within some
+//milliseconds, the old one and the new one were gone, and the entries behind them: Pokemon Gold tidies up its cart RAM
+//two seconds after it has said that the game is saved, and that was packed again. So the new bytes go first where
+//nothing is: to the end of the room for the list, or of GBA SRAM if no game's cart RAM is live there. A note says what
+//is to be done with them, and counts from its first byte on, which is written last. Then the list is changed. What is
+//behind the entry moves in blocks that are not longer than the way it goes, so that each one is still there until it is
+//noted that it has moved. Then the new bytes come to their place. Switched off anywhere here, list_resume finishes it
+//when the saves are read, as often as it takes. If that does not give what the note is for (its sum), another version of
+//Satoru has written to the list since, and the note does not count.
+//
+//If there is no room for the new entry (a Pokemon save with full boxes has 16KB and more), only what is different between
+//the old one and the new one goes there: a count, so many times (bytes that are new, where to go on in the old one, for
+//how many bytes), and the new bytes. Then the entry is changed piece by piece, from its start on, and each old piece goes
+//to a ring behind that before the new one comes to its place, for as long as a later piece may have something from it.
+#define LIST_NOTE 32
+typedef struct
+{
+	u8 magic[4];
+	u16 at, out, in, end;	//at at so many bytes out, so many in; where the old list ended (its terminator)
+	u16 from;		//where the new bytes are until then; 0: they are zeros
+	u16 head;		//they are the last ones of the entry here, whose size changes with them; or 0
+	u8 done[8];		//so much of what is behind them has moved: low, high, both ^ $5A, 0, and that again
+	u32 sum;		//list_new_sum
+	u32 check;		//at to head, and sum
+} listnote;			//LIST_DIFF: from has the difference, and head is where the ring is, of out bytes; done: steps, two for each piece
+static const u8 list_magic[] = {'N', 'E', 'W'};
+#define LIST_NEW 0xA5	//magic[3]
+#define LIST_DIFF 0xA6
+#define PIECE 256
+//The note is made and read here, with the stack below it: behind sram_copy's list and store_config's new config, in
+//front of a new state. (Not on the stack in IWRAM: there is no room for an interrupt on top of that)
+#define LIST_COPY ((listnote*)(sram_copy + 0x10000 - LIST_NOTE))
+#define LIST_STACK ((u8*)LIST_COPY)
+#define LIST_WORK (sram_copy + 0x10000)	//(the LZO workspace, 0xE000 bytes of it)
+#define DIFF_COPY ((u16*)(sram_copy + 0x14000))
+
+static u32 list_sum(const u8 *p, u32 size)	//(p and size: multiples of 4)
+{
+	u32 at = size & ~31, sum = at ? autosave_sum(p, at) : 1;
+	for (; at < size; at += 4)
+	{
+		sum = (sum << 7 | sum >> 25) + *(const u32*)(p + at);
+	}
+	return sum;
+}
+
+static u32 list_check(const listnote *n)
+{
+	return list_sum((const u8*)&n->at, 12) ^ n->sum ^ 0x4C495354;
+}
+
+static void list_put(u8 *p, u32 value)	//a byte to GBA SRAM, now
+{
+	*(vu8*)p = value;
+}
+
+//So much is done. It is noted twice, and the one that is right already stays as it is (list_finish may have come here with
+//only one of them): then there always is one
+static void list_done(u8 *note, u32 done)
+{
+	u8 slot[4];
+	slot[0] = done;
+	slot[1] = done >> 8;
+	slot[2] = done ^ done >> 8 ^ 0x5A;
+	sram_put(note + 16, slot, 3);
+	sram_put(note + 20, slot, 3);
+}
+
+//The sum of what the note changes in the list, in sram_copy: the new bytes, and what moves. If the note is behind
+//save_start, where another version may leave it there though it writes to the list: of all of the list
+static u32 list_new_sum(const listnote *n, u32 note)
+{
+	u32 at = note < save_start ? n->at & ~3 : 0, end = (n->at + n->in + 3) & ~3;
+	if (note >= save_start || (n->magic[3] == LIST_NEW && n->in != n->out))
+	{
+		end = n->end + 8 + (n->magic[3] == LIST_NEW ? n->in - n->out : 0);
+	}
+	return list_sum(sram_copy + at, end - at);
+}
+
+static int list_there(void)	//a list in GBA SRAM? (else there is nothing to lose)
+{
+	vu8 *sram = MEM_SRAM;
+	return ((sram[0] | sram[1] << 8 | sram[2] << 16 | (u32)sram[3] << 24) | 1) == STATEID2;
+}
+
+//sram_copy has the old list, and of what moves, done bytes are where they go already: all of it. The new bytes are next
+static void list_move(const listnote *n, u32 done)
+{
+	u8 *src = sram_copy + n->at + n->out, *dst = sram_copy + n->at + n->in;
+	int size = n->end + 8 - n->at - n->out - done, way = dst - src, k;
+	if (size > 0 && way < 0)
+	{
+		memcpy32(dst + done, src + done, size);		//(what moves is whole words)
+	}
+	for (; size > 0 && way > 0; size -= k)
+	{
+		k = size < way ? size : way;
+		memcpy32(dst + size - k, src + size - k, k);
+	}
+	if (n->head)
+	{
+		*(u16*)(sram_copy + n->head) = n->at + n->in - n->head;
+	}
+}
+
+//the list in sram_copy over the old one in GBA SRAM, as the note says; so much of what moves is done
+static __attribute__((noinline)) void list_write(const listnote *n, u8 *note, u32 done)
+{
+	u32 src = n->at + n->out, dst = n->at + n->in, size = n->end + 8 - src, way = dst < src ? src - dst : dst - src, k, p;
+	while (way)
+	{
+		list_done(note, done);
+		if (done >= size)
+		{
+			break;
+		}
+		k = way < 256 ? way : 256;
+		k = size - done < k ? size - done : k;
+		p = dst < src ? dst + done : dst + size - done - k;	//down: from the start on, up: from the end on
+		bytecopy(MEM_SRAM + p, sram_copy + p, k);
+		done += k;
+	}
+	if (n->in)
+	{
+		bytecopy(MEM_SRAM + n->at, sram_copy + n->at, n->in);
+	}
+	if (n->head)
+	{
+		bytecopy(MEM_SRAM + n->head, sram_copy + n->head, 2);
+	}
+	memset8(note, 0, LIST_NOTE);	//done, with its first byte
+	if (n->in && n->from)
+	{
+		memset8(MEM_SRAM + n->from, 0, n->in);
+	}
+	if (dst < src)
+	{
+		memset8(MEM_SRAM + dst + size, 0, way);
+	}
+}
+
+static int diff_stays(u32 p)	//DIFF_COPY: does the piece at p stay as it is?
+{
+	const u16 *in = DIFF_COPY;
+	u32 n = *in++, at = 0;
+	for (; n && at <= p; n--, in += 3)
+	{
+		at += in[0];
+		if (at <= p && at == in[1] && at + in[2] >= p + PIECE)
+		{
+			return 1;
+		}
+		at += in[2];
+	}
+	return 0;
+}
+
+//LIST_DIFF: the entry in sram_copy over the old one in GBA SRAM, so many steps are done
+static __attribute__((noinline)) void list_pieces(const listnote *n, u8 *note, u32 done)
+{
+	u32 p, k;
+	for (; (p = done / 2 * PIECE) < n->in; done++)
+	{
+		if (!(done & 1) && diff_stays(p))
+		{
+			done++;
+			continue;
+		}
+		list_done(note, done);
+		k = n->in - p < PIECE ? n->in - p : PIECE;
+		if (done & 1)
+		{
+			bytecopy(MEM_SRAM + n->at + p, sram_copy + n->at + p, k);
+		}
+		else
+		{
+			bytecopy(MEM_SRAM + n->head + p % n->out, MEM_SRAM + n->at + p, k);
+		}
+	}
+	memset8(note, 0, LIST_NOTE);	//done, with its first byte
+	memset8(MEM_SRAM + n->from, 0, n->head + n->out - n->from);
+}
+
+//LIST_COPY says what to do, sram_copy has the new list, GBA SRAM the old one, with room for the note at at
+static int list_change(u32 at)
+{
+	listnote *n = LIST_COPY;
+	u8 *note = MEM_SRAM + at;
+	u32 k;
+	for (k = 0; k < 4; k++)
+	{
+		n->magic[k] = k < 3 ? list_magic[k] : n->magic[k];
+		n->done[k] = n->done[k + 4] = k == 2 ? 0x5A : 0;
+	}
+	n->sum = list_new_sum(n, at);
+	n->check = list_check(n);
+	if (n->magic[3] == LIST_DIFF)
+	{
+		bytecopy(MEM_SRAM + n->from, (u8*)DIFF_COPY, n->head - n->from);
+	}
+	else if (n->in && n->from)
+	{
+		bytecopy(MEM_SRAM + n->from, sram_copy + n->at, n->in);
+	}
+	bytecopy(note + 1, (u8*)n + 1, LIST_NOTE - 1);
+	list_put(note, n->magic[0]);
+	(n->magic[3] == LIST_DIFF ? list_pieces : list_write)(n, note, 0);
+	return 1;
+}
+
+static u32 diff_same(const u8 *a, const u8 *b, u32 max)	//so many bytes are the same
+{
+	u32 k = 0;
+	for (; ((u32)(a + k) & 3) && k < max; k++)
+	{
+		if (a[k] != b[k])
+		{
+			return k;
+		}
+	}
+	if (k + 8 <= max)	//(a whole piece of 10KB and more is not where it was before, by some bytes)
+	{
+		const u32 *x = (const u32*)(a + k), *y = (const u32*)(b + k - ((u32)(b + k) & 3));
+		u32 shift = ((u32)(b + k) & 3) * 8, next, word = *y++ >> shift;
+		for (; k + 8 <= max; k += 4)
+		{
+			next = shift ? *y << (32 - shift) : 0;
+			if (*x++ != (word | next))
+			{
+				break;
+			}
+			word = *y++ >> shift;
+		}
+	}
+	for (; k < max && a[k] == b[k]; k++);
+	return k;
+}
+
+#define DIFF_KEY(word) ((u32)((word) * 0x9E3779B1) >> 19)
+#define DIFF_BEHIND 0xF00	//a piece can have something from that far before it, at most
+//The difference between two entries of size bytes into DIFF_COPY: its size, or 0 if it is too big. *behind: see there
+static __attribute__((noinline)) u32 diff_make(const u8 *old, const u8 *new, u32 size, u32 *behind)
+{
+	u16 *table = (u16*)LIST_WORK, *out = DIFF_COPY;
+	u32 at = 0, start = 0, from, len, k, n = 0, shift = 0;
+	u8 *to;
+	memset32(table, -1, 0x2000 * 2);
+	for (k = 0; k + 4 <= size; k += 8)	//where the old one has which word (every second one)
+	{
+		table[DIFF_KEY(*(const u32*)(old + k))] = k;
+	}
+	*behind = 0;
+	while (at + 4 <= size && n < 1000)
+	{
+		from = at + shift;	//as before, or what is there from an indexed word on
+		len = from < size ? diff_same(old + from, new + at, size - (from > at ? from : at)) : 0;
+		if (len < 8)
+		{
+			k = new[at] | new[at + 1] << 8 | new[at + 2] << 16 | (u32)new[at + 3] << 24;
+			from = table[DIFF_KEY(k)];
+			len = from < size && from + DIFF_BEHIND >= at ? diff_same(old + from, new + at, size - (from > at ? from : at)) : 0;
+			if (len < 12)
+			{
+				at++;
+				continue;
+			}
+		}
+		out[1 + n * 3] = at - start;
+		out[2 + n * 3] = from;
+		out[3 + n * 3] = len;
+		n++;
+		if (from < at && at - from > *behind)
+		{
+			*behind = at - from;
+		}
+		shift = from - at;
+		at += len;
+		start = at;
+	}
+	out[1 + n * 3] = size - start;
+	out[2 + n * 3] = out[3 + n * 3] = 0;
+	*out = ++n;
+	to = (u8*)(out + 1 + n * 3);
+	for (k = 0, at = 0; k < n; k++)
+	{
+		len = out[1 + k * 3];
+		if (to + len > (u8*)out + 0x9000)
+		{
+			return 0;
+		}
+		if (len)
+		{
+			memcpy(to, new + at, len);
+		}
+		to += len;
+		at += len + out[3 + k * 3];
+	}
+	return to - (u8*)out;
+}
+
+//The new entry of size bytes from the old one and the difference (in DIFF_COPY, of max bytes), but its first start bytes
+static __attribute__((noinline)) int diff_build(u8 *to, const u8 *old, u32 size, u32 start, u32 max)
+{
+	const u16 *in = DIFF_COPY;
+	const u8 *from = (const u8*)(in + 1 + *in * 3), *end = (const u8*)in + max;
+	u32 n = *in * 2, at = 0, len, k;
+	for (in++; n; n--, in += n & 1 ? 0 : 3)
+	{
+		int is_new = !(n & 1);
+		const u8 *src = is_new ? from : old + in[1];
+		len = is_new ? in[0] : in[2];
+		if (at + len > size || (is_new ? src + len > end : in[1] + len > size))
+		{
+			return 0;	//(something else is there by now)
+		}
+		for (k = at < start ? start - at : 0; k < len; k++)
+		{
+			to[at + k] = src[k];
+		}
+		at += len;
+		from += is_new ? len : 0;
+	}
+	return at == size;
+}
+
+static int list_finish(u32 at)	//a note in GBA SRAM at at? What it says is finished. (on_stack)
+{
+	listnote *n = LIST_COPY;
+	u8 *note = MEM_SRAM + at;
+	const u8 *d = n->done;
+	u32 done;
+	bytecopy((u8*)n, note, LIST_NOTE);
+	if (memcmp(n->magic, list_magic, 3) || n->check != list_check(n))
+	{
+		return 0;
+	}
+	for (; d < n->done + 8; d += 4)
+	{
+		done = d[0] | d[1] << 8;
+		if ((d[0] ^ d[1] ^ 0x5A) != d[2] || done > (u32)(n->end + 8 - n->at - (n->magic[3] == LIST_DIFF ? 0 : n->out)))
+		{
+			continue;	//switched off while it was written: the other one
+		}
+		bytecopy(sram_copy, MEM_SRAM, save_start);
+		if (n->magic[3] == LIST_DIFF)
+		{
+			//the old entry, as far as it is still needed: some of its pieces are in the ring
+			u8 *old = LIST_WORK + 0xD000;
+			u32 p = done / 2 * PIECE, k = p + PIECE > n->out ? p + PIECE - n->out : 0;
+			memcpy(old, sram_copy + n->at, n->in);
+			bytecopy((u8*)DIFF_COPY, MEM_SRAM + n->from, n->head - n->from);
+			for (; k < p + (done & 1) * PIECE && k < n->in; k += PIECE)
+			{
+				if (!diff_stays(k))
+				{
+					bytecopy(old + k, MEM_SRAM + n->head + k % n->out, n->in - k < PIECE ? n->in - k : PIECE);
+				}
+			}
+			if (diff_build(sram_copy + n->at, old, n->in, p, n->head - n->from)
+				&& list_new_sum(n, at) == n->sum)
+			{
+				list_pieces(n, note, done);
+				break;
+			}
+			continue;
+		}
+		list_move(n, done);
+		if (n->in && n->from)
+		{
+			bytecopy(sram_copy + n->at, MEM_SRAM + n->from, n->in);
+		}
+		else if (n->in)
+		{
+			memset(sram_copy + n->at, 0, n->in);
+		}
+		if (list_new_sum(n, at) == n->sum)
+		{
+			list_write(n, note, done);
+			break;
+		}
+	}
+	if (d == n->done + 8)
+	{
+		list_put(note, 0);	//an old one
+	}
+	bytecopy(sram_copy, MEM_SRAM, save_start);
+	return 1;
+}
+
+static void list_resume(void)	//getsram: was it switched off while the list was changed?
+{
+	u32 top = save_start + 0x2000;
+	if (!using_flashcart() || !list_there())
+	{
+		return;
+	}
+	for (;;)
+	{
+		if (*(vu8*)(MEM_SRAM + top - LIST_NOTE) == list_magic[0])
+		{
+			if (on_stack(list_finish, LIST_STACK, top - LIST_NOTE))
+			{
+				cleanup_ewram();
+			}
+		}
+		if (top > save_start)
+		{
+			top = save_start;
+		}
+		else if (top > LIVE32_START)
+		{
+			top = LIVE32_START;
+		}
+		else
+		{
+			break;
+		}
+	}
+}
+
+//Where the room behind the list ends: at a game's live cart RAM, as Satoru has it, and as the config in GBA SRAM has it,
+//which counts when it is switched off. *list: where the part for the list ends
+static int list_top(int *list)
+{
+	const u8 *cfg = cfg_find(MEM_SRAM, save_start);
+	*list = save_start;
+	if (cfg && (cfg[8] | cfg[9] | cfg[10] | cfg[11]))	//configdata.sram_checksum, live_sram
+	{
+		if (cfg[7] && *list > LIVE32_START)
+		{
+			*list = LIVE32_START;
+		}
+		return *list;
+	}
+	return !sram_owner && save_start == base_save_start ? *list + 0x2000 : *list;	//no game's cart RAM is live there
+}
+
+//LIST_COPY says what to do: where is room for the note, and for keep new bytes until then (from)? 0: nowhere. The note is
+//below save_start if it can be: any other version clears that part with each entry it writes
+static __attribute__((noinline)) u32 list_room(int keep)
+{
+	listnote *n = LIST_COPY;
+	int list, top = list_top(&list), used = n->end - n->out + n->in, note, from;
+	used = (used > n->end ? used : n->end) + 8;
+	note = list - LIST_NOTE;
+	from = top - keep;
+	if (note < used || from < list)
+	{
+		if (note < used || note - keep < used)
+		{
+			note = top - LIST_NOTE;
+		}
+		from = note - keep;
+	}
+	n->from = keep ? from : 0;
+	n->magic[3] = LIST_NEW;
+	return from < used ? 0 : note;
+}
+
+static int list_update_bytes(u32 arg)
+{
+	u32 at = arg & 0xFFFF, size = arg >> 16, done = 0;
+	listnote *n = LIST_COPY;
+	const stateheader *sh = (const stateheader*)(sram_copy + 4);
+	vu8 *sram = MEM_SRAM;
+	for (; size && sram[at] == sram_copy[at]; at++, size--);
+	for (; size && sram[at + size - 1] == sram_copy[at + size - 1]; size--);
+	if (size && list_there())
+	{
+		u8 *p = cfg_rtc_bytes(MEM_SRAM, save_start), *q = cfg_rtc_bytes(sram_copy, save_start);
+		if (p && q && (sram_copy + at >= q + RTC_SLOTS_SIZE || sram_copy + at + size <= q))
+		{
+			bytecopy(q, p, RTC_SLOTS_SIZE);	//(its clock settings are newer in GBA SRAM: rtc_store_config)
+		}
+		for (; sh->size; sh = (const stateheader*)((const u8*)sh + sh->size));
+		n->at = at;
+		n->out = n->in = size;
+		n->end = (const u8*)sh - sram_copy;
+		n->head = 0;
+		done = list_room(size);
+		done = done && list_change(done);
+	}
+	if (!done)
+	{
+		sram_put(MEM_SRAM + at, sram_copy + at, size);
+	}
+	return 1;
+}
+
+//sram_copy has the list as it is in GBA SRAM but for size bytes at at, which are new
+static void list_patch(u32 at, u32 size)
+{
+	on_stack(list_update_bytes, LIST_STACK, at | size << 16);
+}
+
+static void list_pad(stateheader *sh, int size)	//zeros at the end of a cart RAM entry, in front of its clock setting
+{
+	int rec = rtc_rec(sh) ? RTC_REC : 0, more = size - sh->size;
+	u8 *end = (u8*)sh + sh->size - rec;
+	if (more > 0)
+	{
+		if (rec)
+		{
+			memmove(end + more, end, rec);
+		}
+		memset(end, 0, more);
+		sh->size = size;
+	}
+}
+
+//The cart RAM entry at at gets size bytes. It is good until it is written, and what is behind it is always whole. 0: no
+//room for that
+static int list_grow(int at, int size, int end)
+{
+	listnote *n = LIST_COPY;
+	stateheader *sh = (stateheader*)(sram_copy + at);
+	u8 *last = sram_copy + 0x10000;	//(the LZO workspace)
+	int rec = rtc_rec(sh) ? RTC_REC : 0, old = sh->size, keep;
+	for (;;)
+	{
+		keep = size - old + rec;
+		memset(last, 0, size - old);
+		memcpy(last + size - old, sram_copy + at + old - rec, rec);
+		n->at = at + old - rec;
+		n->out = rec;
+		n->in = keep;
+		n->end = end;
+		n->head = at;
+		keep = list_room(rec ? keep : 0);
+		if (keep || !rec)
+		{
+			break;
+		}
+		rec = 0;	//its clock setting stays where it was: it is in the config, too
+	}
+	if (!keep)
+	{
+		return 0;
+	}
+	list_move(n, 0);
+	memcpy(sram_copy + n->at, last, n->in);
+	rtc_into_copy(end + size - old + 8);
+	return list_change(keep);
+}
+
+//Not even that has room: how much would have to be deleted, for the delete menu (its needed_size). 0: it would not do.
+//Kept in LIST_COPY
+#define LIST_MISSING(n) ((n)->magic[0] == 'M' ? (int)(n)->sum : 0)
+static int list_missing(int need, int size, int end)
+{
+	listnote *n = LIST_COPY;
+	const stateheader *sh;
+	int list, room = (int)save_start - 8 - end, others = end - 4 - size;	//free, and what could be deleted
+	int missing = need + LIST_NOTE + 16 - (list_top(&list) - 8 - end);
+	if (FindStateByIndex(0, CONFIGSAVE, (stateheader**)&sh))
+	{
+		others -= sh->size;
+	}
+	n->magic[0] = 'M';
+	n->sum = missing > 0 && missing <= others ? missing + room : 0;
+	return n->sum;
+}
+
+//The new entry (current_save_file) over the one at at, both of size bytes, where there is only room for what is different.
+//0: not even that
+static int list_change_diff(int at, int size, int end)
+{
+	listnote *n = LIST_COPY;
+	u32 behind, note = 0, len = diff_make(sram_copy + at, (u8*)current_save_file, size, &behind), ring;
+	ring = (behind + 2 * PIECE - 1) / PIECE * PIECE;	//(its last piece may be half written)
+	len = (len + 3) & ~3;
+	n->at = at;
+	n->out = n->in = size;
+	n->end = end;
+	if (len && len + ring < 0x8000)
+	{
+		note = list_room(len + ring);
+	}
+	if (!note)
+	{
+		n->sum = len && len + ring < (u32)size ? len + ring : (u32)size;	//(it wants so much)
+		return 0;
+	}
+	n->magic[3] = LIST_DIFF;
+	n->out = ring;
+	n->head = n->from + len;
+	memcpy32(sram_copy + at, current_save_file, size);
+	return list_change(note);
+}
+
+#define LIST_AGAIN 0x10001	//index: new, but it was there: erased for this
+#define LIST_ARG(index, erase, type) ((index) | !!(erase) << 17 | (u32)(type) << 18)
+//updatestates (on_stack: all this would be too deep for the one in IWRAM). -1: a state, without room beside the old one
+static int list_update(u32 arg)
+{
+	int index = arg & 0x1FFFF, erase = arg >> 17 & 1, type = (int)arg >> 18;
+	listnote *n = LIST_COPY;
+	stateheader *newdata = current_save_file;
+	stateheader *foundState;
+	//without a config its room is kept free: a game's live cart RAM is only its own with one (store_config)
+	int reserve = type != CONFIGSAVE && !FindStateByIndex(0, CONFIGSAVE, &foundState) ? sizeof(configdata) : 0;
+	int oldSize = FindStateByIndex(index, type, &foundState) ? foundState->size : 0;
+	int newSize = erase ? 0 : newdata->size;
+	int end = totalstatesize + 4;
+	int at = oldSize ? (u8*)foundState - sram_copy : end;
+	int room = (int)save_start - 8 - (end + newSize - oldSize);	//left free
+	int there = list_there(), more = 0, note = 0;
+	
+	n->magic[0] = 0;	//(LIST_MISSING)
+	//out of memory?
+	if (room < (newSize > oldSize ? reserve : 0))
+	{
+		return 0;
+	}
+	if (there)	//the entries that stay are in GBA SRAM as in sram_copy, but for the clock settings, and a damaged list's end
+	{
+		rtc_store_config();
+		sram_put(MEM_SRAM + end, sram_copy + end, 8);
+	}
+	else
+	{
+		((u32*)(sram_copy + end))[0] = 0;
+		((u32*)(sram_copy + end))[1] = 0xFFFFFFFF;
+	}
+	rtc_into_copy(end + 8);
+	
+	if (type == SRAMSAVE && oldSize && newSize)
+	{
+		//Its place stays as big as it is if the new entry is a little smaller, and gets a little bigger than it has to:
+		//most of the time nothing has to move
+		more = oldSize - newSize;
+		if (more < 0)
+		{
+			more = 128 + (newSize / 16 & ~3);
+			more = more < room - reserve - LIST_NOTE ? more : room - reserve - LIST_NOTE;
+			more = more > 0 ? more : 0;
+		}
+		else if (more > 256)
+		{
+			more = 0;
+		}
+	}
+	if (oldSize && newSize + more == oldSize)
+	{
+		list_pad(newdata, oldSize);
+		if (there && !memcmp(foundState, newdata, oldSize))
+		{
+			totalstatesize = end;
+			return 1;	//nothing new
+		}
+	}
+	n->at = at;
+	n->out = oldSize;
+	n->in = newSize + more;
+	n->end = end;
+	n->head = 0;
+	if (there && newSize && !oldSize)
+	{
+		//new: it goes behind the end, and then the end behind it
+		totalstatesize = end + newSize;
+		memcpy32(sram_copy + end + 8, (u8*)newdata + 8, newSize - 8);
+		((u32*)(sram_copy + totalstatesize))[0] = 0;
+		((u32*)(sram_copy + totalstatesize))[1] = 0xFFFFFFFF;
+		bytecopy(MEM_SRAM + end + 8, sram_copy + end + 8, newSize);
+		memcpy32(sram_copy + end, newdata, 8);
+		n->out = n->in = 8;
+		n->end = totalstatesize;
+		note = list_room(8);
+		if (!note || !list_change(note))
+		{
+			sram_put(MEM_SRAM + end + 2, sram_copy + end + 2, 6);
+			sram_put(MEM_SRAM + end, sram_copy + end, 2);	//(its size last)
+		}
+		return 1;
+	}
+	if (there)
+	{
+		note = list_room(n->in);
+		if (!note && more && newSize > oldSize)
+		{
+			more = 0;
+			n->in = newSize;
+			note = list_room(newSize);
+		}
+	}
+	if (!note && there && newSize)	//no room for the new entry beside the old one
+	{
+		if (type != SRAMSAVE)
+		{
+			return type == STATESAVE ? -1 : 0;
+		}
+		more = newSize < oldSize ? oldSize - newSize : 0;
+		if (newSize <= oldSize || list_grow(at, newSize, end))
+		{
+			const u8 *cfg = cfg_find(MEM_SRAM, save_start);
+			newSize += more;
+			list_pad(newdata, newSize);
+			totalstatesize = end + newSize - oldSize;
+			//Its cart RAM is live: that is the save until this is written, and then it is packed anew. If not, and not
+			//even the difference has room, it is not written before something was deleted: the old save stays whole. Only
+			//if that would not do it is written in one go, which is not safe. (Its header stays)
+			if (!(cfg && get32le(cfg + 8) == newdata->checksum))
+			{
+				if (list_change_diff(at, newSize, totalstatesize))
+				{
+					return 1;
+				}
+				if (list_missing(n->sum, newSize, totalstatesize))
+				{
+					return 0;
+				}
+			}
+			memcpy32(sram_copy + at, newdata, newSize);
+			sram_put(MEM_SRAM + at, sram_copy + at, sizeof(stateheader));
+			bytecopy(MEM_SRAM + at + sizeof(stateheader), sram_copy + at + sizeof(stateheader), newSize - sizeof(stateheader));
+			return 1;
+		}
+		n->at = at;
+		n->out = oldSize;
+		n->in = newSize;
+		n->head = 0;
+	}
+	newSize = n->in;
+	if (newSize)
+	{
+		list_pad(newdata, newSize);
+	}
+	list_move(n, 0);
+	if (newSize)
+	{
+		memcpy32(sram_copy + at, newdata, newSize);
+	}
+	totalstatesize = end + newSize - oldSize;
+	rtc_into_copy(totalstatesize + 8);
+	if (note)
+	{
+		return list_change(note);
+	}
+	bytecopy(MEM_SRAM, sram_copy, totalstatesize + 8);
+	if (totalstatesize + 8 < save_start)	//(memset8 writes a byte even for a size of 0: the live cart RAM's first)
+	{
+		memset8(MEM_SRAM + totalstatesize + 8, 0, save_start - (totalstatesize + 8));
+	}
+	return 1;
+}
+
 //(sram_copy=copy of GBA SRAM, current_save_file=new data)
 //overwrite:  index=state#, erase=0
 //new:  index=big number (anything >=total saves), erase=0
 //erase:  index=state#, erase=1
 //returns TRUE if successful
-//IMPORTANT!!! totalstatesize is assumed to be current
 //need to check this
 int updatestates(int index,int erase,int type)
 {
+	stateheader *newdata = current_save_file;
+	int done;
 	if (mbc30_raw)
 	{
 		return 0;	//GBA SRAM is the MBC30 game's cart RAM
 	}
-	if (sram_copy == NULL)
-	{
-		getsram();
-	}
-	
-	stateheader *newdata = current_save_file;
-	stateheader *foundState;
-	
+	getsram();	//(not from list_update: list_finish has the same stack)
 	if (!erase && newdata == NULL)
 	{
 		return 0;	//nothing to write: the entry there stays (this erased it)
@@ -1850,67 +2620,13 @@ int updatestates(int index,int erase,int type)
 	{
 		return 0;	//not an entry: written, it would take all entries behind it along
 	}
-	
-	//without a config its room is kept free: a game's live cart RAM is only its own with one (store_config)
-	int reserve = type != CONFIGSAVE && !FindStateByIndex(0, CONFIGSAVE, &foundState) ? sizeof(configdata) : 0;
-	int stateFound = FindStateByIndex(index, type, &foundState);
-	int oldSize = 0;
-	int newSize;
-	if (erase)
+	done = on_stack(list_update, LIST_STACK, LIST_ARG(index, erase, type));
+	if (done < 0)	//first the old state goes, then the new one comes: all others are safe
 	{
-		newSize = 0;
+		on_stack(list_update, LIST_STACK, LIST_ARG(index, 1, type));
+		done = on_stack(list_update, LIST_STACK, LIST_ARG(LIST_AGAIN, 0, type));
 	}
-	else
-	{
-		newSize = newdata->size;
-	}
-	
-	u8 *saveEnd = sram_copy + 4 + totalstatesize;
-	u8 *dest;
-	
-	if (stateFound)
-	{
-		dest = (u8*)foundState;
-		oldSize = foundState->size;
-	}
-	else
-	{
-		dest = saveEnd;
-	}
-	
-	u8 *newSaveEnd = saveEnd + newSize - oldSize;
-	
-	//out of memory?
-	if (newSaveEnd - sram_copy + 8 + (newSize > oldSize ? reserve : 0) > save_start)
-	{
-		return 0;
-	}
-	
-	u8 *src = dest + oldSize;
-	u8 *copySrc = src;
-	u8 *copyDest = dest + newSize;
-	int copyCount = saveEnd - src;
-	if (copyCount > 0 && copyDest != copySrc)
-	{
-		memmove(copyDest, copySrc, copyCount);
-	}
-	if (newSize > 0)
-	{
-		memcpy32(dest, (void*)newdata, newSize);
-	}
-	
-	u32 *terminator = (u32*)newSaveEnd;
-	terminator[0] = 0;
-	terminator[1] = 0xFFFFFFFF;
-	
-	totalstatesize = newSaveEnd - sram_copy;
-	rtc_into_copy(totalstatesize + 8);
-	bytecopy(MEM_SRAM, sram_copy, totalstatesize + 8);
-	if (totalstatesize + 8 < save_start)	//(memset8 writes a byte even for a size of 0: the live cart RAM's first)
-	{
-		memset8(MEM_SRAM + totalstatesize + 8, 0, save_start - (totalstatesize + 8));
-	}
-	return 1;
+	return done;
 	/*
 	
 	
@@ -2664,7 +3380,7 @@ int findgame(int type, stateheader **stateptr)
 		if (sh->checksum == old && title_is(sh, romstart))
 		{
 			sh->checksum = key;
-			bytecopy(MEM_SRAM + ((u8*)&sh->checksum - sram_copy), (u8*)&sh->checksum, 4);
+			list_patch((u8*)&sh->checksum - sram_copy, 4);
 			if (stateptr != NULL)
 			{
 				*stateptr = sh;
@@ -2854,6 +3570,7 @@ restart:
 			cleanup_ewram();
 			if (!success)
 			{
+				grow = LIST_MISSING(LIST_COPY) ? LIST_MISSING(LIST_COPY) : grow;
 				if (!quiet && (already_tried_to_save ? not_saved() : (writeerror(), 1)))
 				{
 					already_tried_to_save = 1;
@@ -3089,7 +3806,7 @@ int repack_this_sram(void)
 	stateheader *sh;
 	lzo_uint compressedsize;
 	u32 chk;
-	int i, ok, size = g_sramsize == 5 ? 512 : (g_sramsize == 3 || g_sramsize == 4) ? 0x8000 : 0x2000;
+	int i, ok, size = (g_sramsize == 3 || g_sramsize == 4) ? 0x8000 : 0x2000;	//(as backup_gb_sram from the live copy)
 	if (!using_flashcart() || romstart == NULL)
 	{
 		return 1;
@@ -3222,6 +3939,11 @@ int get_saved_sram(void)
 		else
 		{
 			//otherwise, use the sram saving system
+			if (sram_owner)
+			{
+				sram_owner = 0;	//(nobody's while it is written: switched off, the packed one counts)
+				writeconfig();
+			}
 			bytecopy(MEM_SRAM+save_start,XGB_SRAM,0x2000);
 			register_sram_owner();//register new sram owner
 		}
@@ -3277,27 +3999,29 @@ void setup_sram_after_loadstate() {
 			backup_gb_sram(0);
 		}
 		
+		//The live copy may be all there is of what the game has saved: the state's cart RAM is packed first, and that
+		//counts while the live copy is written
 		if (g_sramsize != 3 && g_sramsize != 4)	//8KB or less, including MBC2 (5)
 		{
 			//For 8KB size or less:
+			if (repack_this_sram() && sram_owner)
+			{
+				sram_owner = 0;
+				writeconfig();
+			}
 			bytecopy(MEM_SRAM+save_start,XGB_SRAM,0x2000);		//copy gb sram to real sram
-		}
-		else
-		{
-			no_sram_owner();
-		}
-		i=findgame(SRAMSAVE,(stateheader**)&cfg);	//does packed SRAM for this rom exist?
-		if(i<0)						//if not, create it
-			save_new_sram(XGB_SRAM);
-		if (g_sramsize != 3 && g_sramsize != 4)	//8KB or less, including MBC2 (5)
-		{
-			//For 8KB size or less:
 			register_sram_owner();//register new sram owner
 		}
 		else
 		{
 			//otherwise rewrite the SRAM to the save file immediately
-			backup_gb_sram(1);
+			int packed = sram_live32 && backup_gb_sram(2);
+			no_sram_owner();
+			i=findgame(SRAMSAVE,(stateheader**)&cfg);	//does packed SRAM for this rom exist?
+			if(i<0)						//if not, create it
+				save_new_sram(XGB_SRAM);
+			else if (!packed)
+				backup_gb_sram(1);
 			if (g_sramsize == 3)
 			{
 				if (!take_live32())	//a quick load returns to the game without the menu loop
@@ -3524,11 +4248,11 @@ static int store_config(void)
 		ok=updatestates(0,0,CONFIGSAVE);
 		if(!ok && old) {	//no room for the full size: what the old one has room for, sram_checksum and live_sram are in it
 			memcpy((u8*)old+4,(u8*)cfg+4,old->size-4);
-			bytecopy((u8*)old-sram_copy+MEM_SRAM,(u8*)old,old->size);
+			list_patch((u8*)old-sram_copy,old->size);
 			ok=1;
 		}
 	} else {		//config already exists, update sram directly (faster)
-		bytecopy((u8*)cfg-sram_copy+MEM_SRAM,(u8*)cfg,sizeof(configdata));
+		list_patch((u8*)cfg-sram_copy,sizeof(configdata));
 	}
 	
 	compressed_save = NULL;
