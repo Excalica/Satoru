@@ -1822,20 +1822,35 @@ u32 checksum(u8 *p) {
 }
 #endif
 
-void writeerror() {
+static void error_text(const char *text, const char *more)	//more: another line, which has its time, or 0
+{
 	int i;
 	cls_secondary();
 	
-	drawtext_secondary(9,LANG->writeerr,0);
-	drawtext_secondary(10,LANG->deletesaves,0);
+	drawtext_secondary(9,text,0);
+	if (more)
+	{
+		drawtext_secondary(10,more,0);
+	}
+	drawtext_secondary(more ? 11 : 10,LANG->deletesaves,0);
 	
 	scrolll(0);
 	
-	for(i=90;i;--i)
+	for(i=more ? 150 : 90;i;--i)
 	{
 		waitframe();
 	}
 	scrollr(0);
+}
+
+void writeerror() {
+	error_text(LANG->writeerr, 0);
+}
+
+//A state was not stored: there is no room for it, or it is kept for the cart RAM of the games (state_room)
+static void state_error(void)
+{
+	error_text(LANG->nostate[0], current_save_file && totalstatesize + current_save_file->size + 12 <= save_start ? LANG->nostate[1] : 0);
 }
 
 
@@ -2419,6 +2434,7 @@ static int list_grow(int at, int size, int end)
 	return list_change(keep);
 }
 
+static int update_cart_ram(int index);
 //No room: how much would have to be deleted, for the delete menu (its needed_size). 0: it would not do. Kept in LIST_COPY
 #define LIST_MISSING(n) ((n)->magic[0] == 'M' ? (int)(n)->sum : 0)
 
@@ -2786,14 +2802,6 @@ int updatestates(int index,int erase,int type)
 		return 0;	//not an entry: written, it would take all entries behind it along
 	}
 	done = on_stack(list_update, LIST_STACK, LIST_ARG(index, erase, type));
-	if (!done && !erase && type == SRAMSAVE && LIST_MISSING(LIST_COPY))
-	{
-		u32 missing = LIST_COPY->sum;
-		//(not LIST_STACK: the cart RAM is unpacked over that. Behind the new entry there is room)
-		done = on_stack(same_cart_ram, (u8*)newdata + (newdata->size & ~7) + 0x800, index);
-		LIST_COPY->magic[0] = 'M';	//(it was there)
-		LIST_COPY->sum = missing;
-	}
 	if (done < 0)	//first the old state goes, then the new one comes: all others are safe
 	{
 		on_stack(list_update, LIST_STACK, LIST_ARG(index, 1, type));
@@ -2960,6 +2968,7 @@ u8 *findrom2_next(u8 *p);	//main.c
 static int rom_of_entry(const stateheader *sh, const u32 *keys);
 static int title_is(const stateheader *sh, const u8 *rom);
 static int entry_is_this_game(const stateheader *sh);
+static int wants_room(const stateheader *sh);
 //A menu line for an entry into str: '*' in front of the running game's entries (key, or an older
 //version's key and its title: findgame), in the delete menu its kind, in English in every language
 //("Save" cart RAM, "State" saved state), then the game's name in the game list (the Multi-Patcher's,
@@ -3111,7 +3120,8 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 		}
 	}
 	
-	if(statecount && !((menutype==SAVEMENU || menutype==LOADMENU) && sel==statecount+(menutype==SAVEMENU)))
+	if(statecount && !((menutype==SAVEMENU || menutype==LOADMENU) && sel==statecount+(menutype==SAVEMENU))
+		&& !(menutype==DELETEMENU && sel<statecount && wants_room(selectedstate)))
 		drawtext(32+19,LANG->selectdel,0);	//(not on the quick key line, the last one)
 	if(menutype==SAVEMENU) {
 		if(startline+statecount<=LASTLINE)
@@ -3218,26 +3228,66 @@ void managesram() {
 	scrollr(0);
 }
 
-static int wants_room(const stateheader *sh)	//the running game's cart RAM, or the live one's: not to be deleted for it
+typedef struct
 {
-	return sh->type == SRAMSAVE && (entry_is_this_game(sh) || (sram_owner && sh->checksum == sram_owner));
+	u32 size, framecount, checksum;
+} state_id;
+static int state_find(const state_id *id, stateheader **state);
+
+//The state that is to be loaded, while room is made for its cart RAM (state_sram): uncompressed_save is not used then
+static const stateheader *state_kept(void)
+{
+	return uncompressed_save > sram_copy && uncompressed_save < sram_copy + save_start ? (const stateheader*)uncompressed_save : NULL;
+}
+
+//the running game's cart RAM, the live one's, or the state to be loaded: not to be deleted for it
+static int wants_room(const stateheader *sh)
+{
+	return sh == state_kept() || (sh->type == SRAMSAVE && (entry_is_this_game(sh) || (sram_owner && sh->checksum == sram_owner)));
+}
+
+//Is there room for needed bytes more, as drawstates counts it? all: or would there be, with all deleted that may be?
+static int has_room(int needed, int all)
+{
+	const stateheader *sh = (const stateheader*)(sram_copy + 4);
+	int room = (int)save_start - 8, reserve = sizeof(configdata);
+	for (; sh->size; sh = (const stateheader*)((const u8*)sh + sh->size))
+	{
+		if (sh->type == CONFIGSAVE)
+		{
+			reserve = 0;
+		}
+		if (!all || sh->type == CONFIGSAVE || wants_room(sh))
+		{
+			room -= sh->size;
+		}
+	}
+	return needed + 4 <= room - reserve;
+}
+
+//updatestates for the cart RAM of an entry, before the player is asked for room: if the entry has it already, only packed in
+//another way, there is nothing to do
+static int update_cart_ram(int index)
+{
+	int done = updatestates(index, 0, SRAMSAVE);
+	if (!done && LIST_MISSING(LIST_COPY))
+	{
+		u32 missing = LIST_COPY->sum;
+		//(not LIST_STACK: the cart RAM is unpacked over that. Behind the new entry there is room)
+		done = on_stack(same_cart_ram, (u8*)current_save_file + (current_save_file->size & ~7) + 0x800, index);
+		LIST_COPY->magic[0] = 'M';	//(it was there)
+		LIST_COPY->sum = missing;
+	}
+	return done;
 }
 
 //There was no room for the game's cart RAM, and the player has left the delete menu: says so, for the game will say
 //that it is saved. 1: back to the delete menu (the first line, so that no key pressed too often leaves this), 0: go on.
-//If there is nothing to delete it is only said. text: LANG->notsaved, or notloaded for a state (state_sram)
-static int not_saved_run(u32 lines)
+//If deleting does not help it is only said. text: LANG->notsaved, or notloaded for a state (state_sram)
+static int not_saved_run(u32 lines)	//(bit 0: deleting helps)
 {
-	const char *const *text = (const char *const*)lines;
-	int old_ui_x = ui_x, old_selected = selected, items = 1, back, key, i;
-	stateheader *sh;
-	for (i = 0; FindStateByIndex(i, -1, &sh); i++)
-	{
-		if (!wants_room(sh))
-		{
-			items = 2;
-		}
-	}
+	const char *const *text = (const char *const*)(lines & ~1);
+	int old_ui_x = ui_x, old_selected = selected, items = lines & 1 ? 2 : 1, back, key, i;
 	ui_x = 0;
 	move_ui();
 	cls(2);
@@ -3275,15 +3325,23 @@ static int not_saved_run(u32 lines)
 	return back;
 }
 
-static int not_saved(const char *const *text)
+static int not_saved(const char *const *text, int helps)
 {
 	getsram();
-	return on_stack(not_saved_run, MENU_STACK, (u32)text);
+	return on_stack(not_saved_run, MENU_STACK, (u32)text | !!helps);
 }
 
 static int deletemenu_run(u32 statesize)
 {
 	int old_ui_x = ui_x;
+	const stateheader *kept = state_kept();
+	state_id id = { 0 };
+	if (kept)
+	{
+		id.size = kept->size;
+		id.framecount = kept->framecount;
+		id.checksum = kept->checksum;
+	}
 	ui_x = 0;
 	move_ui();
 	
@@ -3313,6 +3371,10 @@ static int deletemenu_run(u32 statesize)
 			{
 				updatestates(selected,1,-1);
 				if (selected==menuitems-1) selected--;
+				if (kept)
+				{
+					uncompressed_save = state_find(&id, &sh) ? (u8*)sh : NULL;	//(it may have moved)
+				}
 			}
 		}
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
@@ -3323,17 +3385,39 @@ static int deletemenu_run(u32 statesize)
 	scrollr(0);
 	ui_x = old_ui_x;
 	move_ui();
-	return 0;
+	return has_room(statesize, 0);
 }
 
-void deletemenu(int statesize)
+int deletemenu(int statesize)	//1: there is room for it now
 {
 	if (mbc30_raw)
 	{
-		return;
+		return 0;
 	}
 	getsram();
-	on_stack(deletemenu_run, MENU_STACK, statesize);
+	return on_stack(deletemenu_run, MENU_STACK, statesize);
+}
+
+//There is no room: needed bytes more are wanted, as drawstates counts it. 1: once more, 0: the player goes on without it, or
+//deleting would not help. *left: he has left the delete menu without making the room
+static __attribute__((noinline)) int ask_for_room(int needed, int *left, const char *const *text)
+{
+	int helps;
+	getsram();
+	helps = has_room(needed, 1);
+	if (*left || !helps)
+	{
+		if (!not_saved(text, helps))
+		{
+			return 0;
+		}
+	}
+	else
+	{
+		error_text(text == LANG->notloaded ? LANG->noload : LANG->writeerr, 0);
+	}
+	*left = !deletemenu(needed);
+	return 1;
 }
 
 
@@ -3443,7 +3527,7 @@ void savestatemenu() {
 		} else {
 			if(i&(A_BTN)) {
 				if(!store_state(selected))
-					writeerror();
+					state_error();
 			}
 			if(i&SELECT)
 				updatestates(selected,1,STATESAVE);
@@ -3682,7 +3766,7 @@ void quicksave() {
 	if(i<0) i=65536;	//make new save if one doesn't exist
 	if(!store_state(i))
 	{
-		writeerror();
+		state_error();
 	}
 #if FLASHCART
 	else
@@ -3705,6 +3789,13 @@ static int owner_must_fit(int called_from, int size, int grow)
 {
 	return (called_from == 3 || (called_from == 0 && (roms > 1 || find_rom_number_by_checksum(sram_owner) < 0))) && size + sizeof(configdata) + 12 <= save_start
 		&& totalstatesize + grow + 12 > save_start;	//(and only if room is what is missing)
+}
+
+static int cart_ram_used(const u8 *p, int size)	//not all of its bytes are the same
+{
+	int i;
+	for (i = 1; i < size && p[i] == p[0]; i++);
+	return i < size;
 }
 
 int backup_gb_sram(int called_from)	//2: as 1, without messages and the delete menu; 3: as 0, asks until there is room
@@ -3762,7 +3853,7 @@ restart:
 			sh->uncompressed_size=0x8000;	//size of compressed state
 			rtc_rec_add(sh, old);
 			int grow = sh->size - old->size;	//the new entry replaces the old one
-			int success = updatestates(i,0,SRAMSAVE);
+			int success = quiet ? updatestates(i,0,SRAMSAVE) : update_cart_ram(i);
 			cleanup_ewram();
 			if (!success)
 			{
@@ -3772,10 +3863,8 @@ restart:
 					clean = 1;
 					goto restart;
 				}
-				if (!quiet && (already_tried_to_save ? not_saved(LANG->notsaved) : (writeerror(), 1)))
+				if (!quiet && ask_for_room(grow, &already_tried_to_save, LANG->notsaved))
 				{
-					already_tried_to_save = 1;
-					deletemenu(grow);
 					goto restart;
 				}
 				compressed_save = NULL;
@@ -3800,10 +3889,9 @@ restart:
 			if (added <= 0)
 			{
 				//(what the game writes at its start is not a save yet: not_saved would only be in the way)
-				if (!quiet && (already_tried_to_save ? frametotal >= 1800 && not_saved(LANG->notsaved) : (writeerror(), 1)))
+				if (!quiet && (frametotal >= 1800 || (!already_tried_to_save && has_room(-added, 1)))
+					&& ask_for_room(-added, &already_tried_to_save, LANG->notsaved))
 				{
-					already_tried_to_save = 1;
-					deletemenu(-added);
 					goto restart;
 				}
 				sram_unpacked = 2;
@@ -3896,10 +3984,9 @@ restart:
 					goto restart;
 				}
 				writeerror();
-				if (!already_tried_to_save || owner_must_fit(called_from, size, grow))
+				if ((!already_tried_to_save || owner_must_fit(called_from, size, grow)) && has_room(grow, 1))
 				{
-					already_tried_to_save = 1;
-					deletemenu(grow);
+					already_tried_to_save = !deletemenu(grow);
 					goto restart;
 				}
 				compressed_save = NULL;
@@ -3920,6 +4007,11 @@ restart:
 			//could not find SRAM file, but we still have something to save!
 			int r;
 			r=find_rom_number_by_checksum(cfg->sram_checksum);
+			if (r<0 && !cart_ram_used(live, sram_live32 ? 0x8000 : 0x2000))	//(nobody's, or never written)
+			{
+				no_sram_owner();
+			}
+			else
 			{
 				int save_success;
 				u32 oldromnum=romnum;
@@ -3935,10 +4027,9 @@ restart:
 				if (save_success <= 0)
 				{
 					writeerror();
-					if (!already_tried_to_save || (r>=0 && owner_must_fit(called_from, -save_success, -save_success)))
+					if ((!already_tried_to_save || owner_must_fit(called_from, -save_success, -save_success)) && has_room(-save_success, 1))
 					{
-						already_tried_to_save = 1;
-						deletemenu(-save_success);	//the new entry's size
+						already_tried_to_save = !deletemenu(-save_success);	//the new entry's size
 						goto restart;
 					}
 					compressed_save = NULL;
@@ -4805,11 +4896,6 @@ static __attribute__((noinline)) u32 state_unpack(const stateheader *sh, int loa
 	return size;
 }
 
-typedef struct
-{
-	u32 size, framecount, checksum;
-} state_id;
-
 static int state_find(const state_id *id, stateheader **state)	//others may have moved it, or it was deleted: 0
 {
 	int i;
@@ -4867,7 +4953,7 @@ static __attribute__((noinline)) int state_sram_put(int romNumber, const statehe
 	memcpy(new + 1, p.sram, p.sram_packed);
 	rtc_rec_add(new, old);
 	need = new->size - (old ? old->size : 0);
-	if (updatestates(old ? i : 65536, 0, SRAMSAVE))
+	if (old ? update_cart_ram(i) : updatestates(65536, 0, SRAMSAVE))
 	{
 		need = 1;
 	}
@@ -4889,13 +4975,24 @@ static __attribute__((noinline)) int state_sram_put(int romNumber, const statehe
 static __attribute__((noinline)) int state_sram(int romNumber, stateheader **state)	//(no big frame: backup_gb_sram goes deep)
 {
 	state_id id = { (*state)->size, (*state)->framecount, (*state)->checksum };
-	int result, asked = 0, released = 0;
-	if (romNumber != romnum && !backup_gb_sram(0))	//the live copy is another game's then: packed now
+	int result, left = 0, released = 0;
+	if (romNumber != romnum)	//the live copy is another game's then: packed now
 	{
-		return 0;
+		uncompressed_save = (u8*)*state;	//(state_kept)
+		result = backup_gb_sram(0);
+		uncompressed_save = NULL;
+		if (!result)
+		{
+			return 0;
+		}
 	}
-	while (state_find(&id, state))
+	for (;;)
 	{
+		if (!state_find(&id, state))
+		{
+			not_saved(LANG->notloaded, 0);
+			break;
+		}
 		result = state_sram_put(romNumber, *state);
 		if (result <= 1)
 		{
@@ -4907,12 +5004,13 @@ static __attribute__((noinline)) int state_sram(int romNumber, stateheader **sta
 			released = 1;	//the game's 32KB live copy is packed, and has given its room free
 			continue;
 		}
-		if (asked ? !not_saved(LANG->notloaded) : (writeerror(), 0))
+		uncompressed_save = (u8*)*state;	//(state_kept)
+		result = ask_for_room(result, &left, LANG->notloaded);
+		uncompressed_save = NULL;
+		if (!result)
 		{
 			break;
 		}
-		asked = 1;
-		deletemenu(result);
 	}
 	if (released && !take_live32())
 	{

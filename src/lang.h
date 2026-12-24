@@ -10,6 +10,7 @@ typedef struct {
 	const char *bauto, *aauto, *lang, *langname, *display, *other, *speed, *sleep, *save, *load, *sram, *restart, *exit, *on, *by, *vsync, *fps, *autosleep, *swapab, *autoload, *gameboy, *sgbborder, *satoruborder, *gbmode, *gbmodeline, *gborder, *loading, *selectrom, *identgba, *palette, *gamma, *gbccolors, *screen, *sgbpalnum, *dblspeed, *lcdhack, *ewram, *romspeed, *statesave, *stateload, *erase, *selectdel, *new, *writeerr, *deletesaves, *saving, *freeup, *bytes, *enough, *romnotfound;
 	const char *notsaved[3];	//no room, and the delete menu was left: what that means, back, go on (sram.c not_saved)
 	const char *notloaded[3];	//the same for the cart RAM of a state to be loaded
+	const char *noload, *nostate[2];	//no room to load a state; or to save one, for it is kept for the games' cart RAM
 	const char *onoff[3];
 	const char *yesno[2];
 	const char *vsyncv[3];
