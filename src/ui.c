@@ -684,6 +684,10 @@ void ui()
 	if (frametotal == now)
 	{
 		autosave_work(work, 1);		//(the same game goes on)
+		if (!savesuccess)
+		{
+			autosave_went_on();
+		}
 	}
 #if !defined(EZFLASH_OMEGA_BUILD) || EZFLASH_DE_BUILD
 	writeconfig();			//save any changes

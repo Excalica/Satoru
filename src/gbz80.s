@@ -3112,7 +3112,9 @@ gbc_mode:
 _sgbmode:
 sgb_mode:
 	.byte 0 @sgbmode
-	.byte 0 @_
+	.global autosave_count
+autosave_count:
+	.byte 0 @autosave_wait
 
 _dividereg:
 	.word 0 @dividereg

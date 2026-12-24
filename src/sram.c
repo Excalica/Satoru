@@ -60,9 +60,10 @@ static void owner_room(void);
 EWRAM_BSS IN_ORDER u8 sram_flags[2];	//sram_unpacked: backup_gb_sram found no room. Bit 0: for the owner's cart RAM, its live copy is the only
 				//one that is up to date (get_saved_sram). Bit 1: for the running 32KB game's, which has no
 				//live copy: XGB_SRAM is (ui.c). Bit 2: so is it while the menu is open, for the game is saving (ui_wait).
-				//Bit 3: to be asked for again (auto_save_sram_hook)
+				//Bit 3: the player is to be asked for it (AUTOSAVE_STATE.wait)
 extern u8 mbc30_raw;	//below: MBC30 cart RAM is GBA SRAM, Satoru saves off
 extern u8 sram_dirty_flag;	//Auto save: set by sram_W4 (gbz80.s, sram_dirty), checked when the game disables cart RAM
+extern u8 autosave_count;	//frames until auto_save_sram_hook is called, from the last write on (autosave_wait, timeout.s frame_work)
 #define hacks_kept sram_flags[1]	//autosave_pack: cleanup_ewram leaves the hacks for the game's wait loops as they are
 
 
@@ -89,6 +90,8 @@ EWRAM_BSS stateheader *current_save_file = NULL;
 //EWRAM_BSS u8 *buffer3;
 
 EWRAM_BSS u8 doNotLoadSram;	//(a byte: rom_preview shares its word)
+EWRAM_BSS u8 autosave_early;	//(and these) timeout.s: autosave_count ends at that,
+EWRAM_BSS u8 autosave_writes;	//and in so many frames the game wrote while it ran
 
 /*
 #if LITTLESOUNDDJ
@@ -950,19 +953,33 @@ static void auto_save_writer(void)
 //while the count runs, or without one if the cart RAM was written to, it goes by what is in the cart RAM: a checksum for each KB, 4 of them
 //every 16th frame (timeout.s frame_work), all in a round of 128 frames, about 2 seconds.
 #define AUTOSAVE_BLOCKS 32
+#define AUTOSAVE_MORE 12	//no room: so many frames later the player is asked, if the game has not written on until then,
+#define AUTOSAVE_DENSE 4	//or so many, if it wrote in as many frames at least: then it does not make long breaks
+#define AUTOSAVE_CALM 16	//so long (x 16 frames, 4 seconds) without a write before: this is a save of the game
+#define AUTOSAVE_PAUSE 56	//rounds, 2 minutes: a game that writes all the time is not asked for more often
+#define AUTOSAVE_MINUTE 28	//one that never disables its cart RAM, if it was calm before
+#define AUTOSAVE_LONG 112	//4 minutes: one that has nothing but work data in it
+#define AUTOSAVE_BROKEN 16	//so many times it wrote on before the player was asked: it does so all the time
+#define AUTOSAVE_RETRY 0xFF
 typedef struct
 {
-	u32 packed[AUTOSAVE_BLOCKS];	//as it was packed last, if known
+	u32 packed[AUTOSAVE_BLOCKS];	//as it was packed last, or was to be when there was no room, if known
 	u32 seen[AUTOSAVE_BLOCKS];	//as it was in the last round
 	u32 moving, moved, moved2;	//blocks that changed in this round, in the one before and before that (bits)
-	u16 last;			//the round it was packed in
+	u16 last;			//the round it was packed in, or was tried
 	u16 since;			//the round in which something new was seen first
 	u16 round;			//the last one that was complete: moved and moved2 are from then
+	u16 asked;			//no room: the round in which the player was asked last, and
+	u16 wrote, changed;		//when the game wrote last, and something new (frames / 16)
 	u8 known, waiting;		//waiting: there is something new (since)
 	u8 parts;			//of this round (bits)
-	u8 spare;
+	u8 quick;			//questions since it was calm last
 	u8 menu, still;			//ui_wait: frames that Satoru's menu has waited (AUTOSAVE_MENU), and how
 					//often nothing had changed since the look before
+	u8 calm;			//waiting, and it was calm before
+	u8 wait;			//bit 3 of sram_unpacked: so many rounds after the last question; 0: AUTOSAVE_MORE;
+					//AUTOSAVE_RETRY: only tried again, 8 seconds after the last time
+	u8 broken, spare[3];		//AUTOSAVE_BROKEN
 	u32 rest[2];			//autosave_rest as it was packed, and as it was in the last round
 } autosave_t;
 extern autosave_t AUTOSAVE_STATE;	//equates.h: borrowed EWRAM
@@ -987,7 +1004,53 @@ static void autosave_unknown(void)	//cleanup_ewram: save code may have written o
 {					//loaded, another game started
 	autosave_t *a = &AUTOSAVE_STATE;
 	memset32(a, 0, sizeof(*a));
-	a->last = (frametotal >> 7) - 0x100;	//(long ago)
+	a->last = a->asked = (frametotal >> 7) - 0x100;	//(long ago)
+	a->wrote = a->changed = (frametotal >> 4) - 0x100;
+}
+
+static void autosave_note(void)	//the cart RAM as it is now was packed, or was to be
+{
+	autosave_t *a = &AUTOSAVE_STATE;
+	int i;
+	for (i = 0; i < AUTOSAVE_BLOCKS; i++)
+	{
+		a->packed[i] = a->seen[i] = autosave_sum(XGB_SRAM + i * 0x400, 0x400);
+	}
+	a->rest[0] = a->rest[1] = autosave_rest();
+	a->known = 1;
+}
+
+static void autosave_asked(void)	//there was no room for it, and the player goes on
+{
+	autosave_t *a = &AUTOSAVE_STATE;
+	a->asked = frametotal >> 7;
+	a->wrote = a->changed = frametotal >> 4;
+}
+
+void autosave_went_on(void)	//in Satoru's menu (ui)
+{
+	if (sram_unpacked & 2)
+	{
+		autosave_note();
+		autosave_asked();
+	}
+}
+
+//Blocks in which Pokemon Gold and Silver do not save: the windows under a menu ($BC00-$BFFF in bank 0, how many bytes depends
+//on the windows) and pictures ($A000). Their saves change others, too. If there is no room the player would be asked each
+//time the START menu opens
+static u32 autosave_scratch(void)
+{
+	const char *title = (const char*)romstart + 0x134;
+	return !strncmp(title, "POKEMON_GLD", 11) || !strncmp(title, "POKEMON_SLV", 11) ? 0x81 : 0;
+}
+
+//The Pokemon card games write their save in 15 frames without a break of more than one, and 3 frames later they can have
+//said that it is saved (22 with slow text): packed after 2 frames, and the player is asked at once
+static int autosave_is_early(void)
+{
+	const char *title = (const char*)romstart + 0x134;
+	return !strncmp(title, "POKECARD", 8) || !strncmp(title, "POKEMON CARD GB", 15) || !strncmp(title, "POKEMON-CG2", 11);
 }
 
 static int autosave_same(const u32 *sums, u32 except)	//is the cart RAM still so?
@@ -1028,10 +1091,11 @@ void autosave_work(u32 *work, int set)
 	}
 }
 
-static void autosave_pack(void)
+static void autosave_pack(int quiet)	//quiet: if there is no room the player is not asked
 {
 	autosave_t *a = &AUTOSAVE_STATE;
-	int i, menu = a->menu;
+	int menu = a->menu, quick = a->quick, broken = a->broken;
+	u16 asked = a->asked, wrote = a->wrote, changed = a->changed;
 	u32 work[2];
 	autosave_work(work, 0);
 	sram_dirty_flag = 0;
@@ -1051,7 +1115,7 @@ static void autosave_pack(void)
 		keep[0] = keep[1 + QUICKHACK_SIZE / 4] = QUICKHACK_KEPT;
 	}
 #endif
-	backup_gb_sram(1);
+	backup_gb_sram(quiet ? 2 : sram_unpacked & 2 ? 4 : 1);
 #if SPEEDHACKS_NEW
 	if (hacks_kept)
 	{
@@ -1066,16 +1130,23 @@ static void autosave_pack(void)
 		}
 	}
 #endif
-	//(also if there was no room and the player left the delete menu: it does not come again for the same)
-	for (i = 0; i < AUTOSAVE_BLOCKS; i++)
-	{
-		a->packed[i] = a->seen[i] = autosave_sum(XGB_SRAM + i * 0x400, 0x400);
-	}
-	a->rest[0] = a->rest[1] = autosave_rest();
-	a->known = 1;
+	autosave_note();
 	a->menu = menu;
 	autosave_work(work, 1);
 	a->last = frametotal >> 7;
+	a->quick = 0;
+	if (sram_unpacked & 2)
+	{
+		a->quick = quick + !quiet;
+		autosave_asked();
+		if (quiet)
+		{
+			a->broken = broken;
+			a->asked = asked;
+			a->wrote = wrote;
+			a->changed = changed;
+		}
+	}
 }
 
 //A block that is not as it was packed, but as it was a round ago, was saved by the player, or the game has put its
@@ -1085,25 +1156,40 @@ static void autosave_pack(void)
 //if a block has changed that did not in both rounds before (Survival Kids), or one that did not since it was looked at.
 //If that goes on for a minute it is packed all the same, but for the last one.
 //part: 0-7; off: the game has cart RAM disabled at the moment
-void auto_save_sram_hook(void);
+//If there was no room and the player went on, it is tried all the same, but he is asked only a minute after the last time if
+//it was calm before, else 2, and 4 if there is only work data: Survival Kids writes on and on. (Before, such a game was not
+//saved any more.)
+static void autosave_hook(int due);
+
+//No room for a new entry, and the delete menu was left so. That was for what games write to their cart RAM at the start:
+//it comes again after half a minute, for what was saved until then, and for each save after that
+static int autosave_too_soon(void)
+{
+	return (sram_unpacked & 2) && frametotal < 1800 && findgame(SRAMSAVE, NULL) < 0;
+}
 
 void auto_save_check(int part, int off, int count)
 {
 	autosave_t *a = &AUTOSAVE_STATE;
 	u32 sum, now = frametotal >> 7, fresh = 0, settled, since_last;
-	int i, due, pictures = autosave_pictures();
-	if ((sram_unpacked & 8) && (u16)(now - a->last) >= 4)	//(the game may not write any more)
+	int i, due, quiet, pictures = autosave_pictures();
+	if ((sram_unpacked & 8) && (!a->wait ? !count : a->wait == AUTOSAVE_RETRY ? (u16)(now - a->last) >= 4
+		: (u16)(now - a->asked) >= a->wait))	//(the game may not write any more)
 	{
+		if (autosave_too_soon())
+		{
+			return;
+		}
 		if (count && sram_dirty_flag != 3)
 		{
 			sram_dirty_flag = 3;	//Pokemon Crystal enables and disables its cart RAM in every other frame, and the
 			return;			//count never ends: when there was no write for 16 frames (it makes this 1)
 		}
-		auto_save_sram_hook();
+		autosave_hook(a->wait != AUTOSAVE_RETRY);
 		return;
 	}
 	if (rom_preview || g_sramsize != 3 || sram_live32 || !using_flashcart() || !(count || sram_dirty_flag)
-		|| (sram_unpacked & 2) || a->menu)	//(the delete menu was left without making room; ui_wait looks itself)
+		|| a->menu || autosave_too_soon())	//(ui_wait looks itself)
 	{
 		return;
 	}
@@ -1160,7 +1246,7 @@ void auto_save_check(int part, int off, int count)
 	if (!fresh)
 	{
 		a->waiting = 0;
-		if (sram_dirty_flag == 3)
+		if (sram_dirty_flag == 3 && !(sram_unpacked & 8))
 		{
 			sram_dirty_flag = 0;	//as it was packed, and not written to
 		}
@@ -1169,6 +1255,11 @@ void auto_save_check(int part, int off, int count)
 	{
 		a->waiting = 1;
 		a->since = now;
+		a->calm = (u16)((frametotal >> 4) - a->changed) >= AUTOSAVE_CALM;
+	}
+	if (a->moving & ~autosave_scratch())
+	{
+		a->changed = frametotal >> 4;
 	}
 	if ((u16)(now - a->round) > 2)
 	{
@@ -1184,7 +1275,15 @@ void auto_save_check(int part, int off, int count)
 		&& (!fresh || ((u16)(now - a->since) >= 28 && since_last >= (count ? 28 : 56))) 
 		&& autosave_same(a->seen, a->moving | (pictures ? 3 : 0)) && (!pictures || (a->moving & 2) || autosave_rest() == a->rest[1]))
 	{
-		autosave_pack();
+		int only = settled && !(settled & ~autosave_scratch());	//(not worth a question)
+		due = !settled ? AUTOSAVE_LONG : a->calm ? AUTOSAVE_MINUTE : AUTOSAVE_PAUSE;
+		quiet = only || ((sram_unpacked & 2) && (u16)(now - a->asked) < due);
+		autosave_pack(quiet);
+		if (quiet && !only && (sram_unpacked & 2))
+		{
+			a->wait = due;
+			sram_unpacked |= 8;
+		}
 	}
 }
 
@@ -1216,7 +1315,7 @@ void ui_key(void)	//the keys for the menu (timeout.s line0)
 	autosave_t *a = &AUTOSAVE_STATE;
 	u32 work[2];
 	autosave_work(work, 0);
-	if (sram_dirty_flag && g_sramsize == 3 && !sram_live32 && using_flashcart() && !(sram_unpacked & 2)
+	if (sram_dirty_flag && g_sramsize == 3 && !sram_live32 && using_flashcart()
 		&& !(a->known && autosave_same(a->packed, work[0] | work[1])))
 	{
 		if (!a->menu)
@@ -1253,7 +1352,11 @@ int ui_wait(void)	//every frame while it waits (timeout.s frame_work): 1: now
 	return 1;
 }
 
-void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirty_flag set
+//The game has not written for 20 frames. It is packed, and if there is no room the player is asked a little later, unless the
+//game writes on until then: after the last burst of a save, and before the game says that it is saved (Pokemon Gold, Silver
+//and Crystal 35 frames after the last write). Each save of the game is packed or asked for, also if he went on without saving
+//before. Zelda DX writes the same each second, and other games something new: they are asked for every 2 minutes.
+static void autosave_hook(int due)	//due: now
 {
 	if (rom_preview)
 	{
@@ -1265,27 +1368,98 @@ void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirt
 		return;	//written through already: packing now would release the live area
 	}
 	autosave_t *a = &AUTOSAVE_STATE;
-	int no_room = (sram_unpacked & 2) != 0;
-	if (no_room && frametotal < 1800 && findgame(SRAMSAVE, NULL) < 0)
+	u16 when = frametotal >> 4;
+	u32 all = 0, saved;
+	int i, ask, soon = autosave_too_soon(), dense = autosave_writes >= AUTOSAVE_DENSE, again = sram_unpacked & 8, wait = a->wait;
+	autosave_writes = 0;
+	for (i = 0; i < AUTOSAVE_BLOCKS; i++)
 	{
-		//no room for a new entry, and the delete menu was left so. That was for what games write to their cart RAM
-		//at the start: it comes again for each save after half a minute (the game says that it is saved)
+		all |= (u32)(!a->known || autosave_sum(XGB_SRAM + i * 0x400, 0x400) != a->packed[i]) << i;
+	}
+	saved = all & ~autosave_scratch();
+	if (again && (due || (!wait && !saved)))
+	{
+		autosave_pack(0);
 		return;
 	}
-	if (a->known && !(sram_unpacked & 8) && autosave_same(a->packed, 0))
+	if (!(sram_unpacked & 2))
 	{
-		return;		//(Zelda DX writes the same again each second)
+		if (!all)
+		{
+			return;
+		}
+		autosave_pack(1);
+		if (!saved)
+		{
+			return;		//(not worth a question)
+		}
+		ask = 1;
 	}
-	if (no_room && (u16)((frametotal >> 7) - a->last) < 4)
+	else if (saved)
 	{
-		//Pokemon Gold writes in 10 bursts and more for one save: every 8 seconds is enough. But then it comes, also if
-		//the cart RAM is again as it was when the player said no: the game may have said since that it is saved
-		sram_dirty_flag = 1;
+		if ((u16)(when - a->changed) >= AUTOSAVE_CALM)
+		{
+			a->quick = a->broken = 0;
+		}
+		else if (again && !wait && a->broken < AUTOSAVE_BROKEN)
+		{
+			a->broken++;
+		}
+		ask = a->quick < 3 || (u16)((frametotal >> 7) - a->asked) >= AUTOSAVE_PAUSE;
+		a->wrote = a->changed = when;
+		if (a->broken == AUTOSAVE_BROKEN && ask)
+		{
+			autosave_pack(0);
+			return;
+		}
+		if (!ask && (u16)((frametotal >> 7) - a->last) < 4)	//on and on: packing each time would cost much of its speed
+		{
+			a->wait = AUTOSAVE_RETRY;
+			sram_dirty_flag = 1;
+			sram_unpacked |= 8;
+			return;
+		}
+		autosave_pack(1);
+	}
+	else
+	{
+		if (all)
+		{
+			autosave_pack(1);
+		}
+		if (all || autosave_scratch())
+		{
+			if (again && (sram_unpacked & 2))
+			{
+				a->wait = wait;
+				sram_dirty_flag = 1;
+				sram_unpacked |= 8;
+			}
+			return;
+		}
+		ask = (u16)(when - a->wrote) >= AUTOSAVE_CALM || (u16)((frametotal >> 7) - a->asked) >= AUTOSAVE_PAUSE;
+		a->wrote = when;
+	}
+	if (sram_unpacked & 2)
+	{
+		a->wait = soon ? 4 : ask ? 0 : AUTOSAVE_PAUSE;
+		if (!a->wait && autosave_early)
+		{
+			autosave_pack(0);
+			return;
+		}
+		if (!a->wait)
+		{
+			autosave_count = dense ? AUTOSAVE_DENSE : AUTOSAVE_MORE;
+		}
+		sram_dirty_flag = 2;
 		sram_unpacked |= 8;
-		return;
 	}
-	sram_unpacked &= ~8;
-	autosave_pack();
+}
+
+void auto_save_sram_hook(void)	//from RamEnable (mappers.s), only with sram_dirty_flag set
+{
+	autosave_hook(0);
 }
 
 //MBC3 clock settings (rtc.c rtc_slots) live in the config's spare bytes, after "CFG\0"
@@ -3798,10 +3972,10 @@ static int cart_ram_used(const u8 *p, int size)	//not all of its bytes are the s
 	return i < size;
 }
 
-int backup_gb_sram(int called_from)	//2: as 1, without messages and the delete menu; 3: as 0, asks until there is room
-{
-	int quiet = called_from == 2;
-	if (quiet)
+int backup_gb_sram(int called_from)	//2: as 1, without messages and the delete menu; 3: as 0, asks until there is room;
+{					//4: as 1, after there was no room
+	int quiet = called_from == 2, again = called_from == 4;
+	if (quiet || again)
 	{
 		called_from = 1;
 	}
@@ -3811,7 +3985,7 @@ int backup_gb_sram(int called_from)	//2: as 1, without messages and the delete m
 	}
 
 	int already_tried_to_save = 0;
-	int clean = 0;	//What LZO makes depends a little on what was in its workspace. If there is no room it starts from zeros: the
+	int clean = again;	//What LZO makes depends a little on what was in its workspace. If there is no room it starts from zeros: the
 			//delete menu says how much this one wants, and it is the same one after that
 //need to check this
 	int i;
@@ -4166,12 +4340,13 @@ int get_saved_sram(void)
 	// 2 - file not found
 	
 	int j;
-	int retval;
+	int retval, packed=1;
 	configdata *cfg;
 	stateheader *sh;
 	lzo_uint statesize;
 
 	sram_unpacked &= 1;
+	autosave_early = autosave_is_early() ? 18 : 0;
 	if(!using_flashcart())
 	{
 		return 0;
@@ -4234,11 +4409,11 @@ int get_saved_sram(void)
 			}
 			#else
 			*/
-			unpack((u8*)(sh+1), statesize, XGB_SRAM, 0x8000);
+			packed=unpack((u8*)(sh+1), statesize, XGB_SRAM, 0x8000)!=0;
 			//#endif
 			retval=1;
 		} else { //pack new sram and save it.
-			save_new_sram(XGB_SRAM);
+			packed=save_new_sram(XGB_SRAM)>0;
 			retval=2;
 		}
 		
@@ -4251,6 +4426,10 @@ int get_saved_sram(void)
 			no_sram_owner();
 			auto_save_writer();
 			autosave_unknown();
+			if (packed)
+			{
+				autosave_note();
+			}
 		}
 		else
 		{

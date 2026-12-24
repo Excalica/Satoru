@@ -925,8 +925,17 @@ frame_work_save:
 	moveq r2,#2
 	streqb_ r2,sram_dirty
 	moveq r0,#20
+	ldreq r3,=autosave_writes	@(sram.c: does the game write in one frame, or in many?)
+	ldreqb r1,[r3]
+	addeq r1,r1,#1
+	streqb r1,[r3]
 	subs r0,r0,#1
+	ldrne r1,=autosave_early	@0, or 18: Pokemon TCG says so soon that it is saved
+	ldrneb r1,[r1]
+	cmpne r0,r1
+	movls r0,#0
 	strb_ r0,autosave_wait
+	cmp r0,#0
 	bne autosave_look
 	ldrb_ r0,mapperdata+2		@cart RAM still disabled?
 	and r0,r0,#0x0F
