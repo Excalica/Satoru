@@ -1089,7 +1089,10 @@ int updatestates(int index,int erase,int type)
 	totalstatesize = newSaveEnd - sram_copy;
 	rtc_into_copy(totalstatesize + 8);
 	bytecopy(MEM_SRAM, sram_copy, totalstatesize + 8);
-	memset8(MEM_SRAM + totalstatesize + 8, 0, save_start - (totalstatesize + 8));
+	if (totalstatesize + 8 < save_start)	//(memset8 writes a byte even for a size of 0: the live cart RAM's first)
+	{
+		memset8(MEM_SRAM + totalstatesize + 8, 0, save_start - (totalstatesize + 8));
+	}
 	return 1;
 	/*
 	
