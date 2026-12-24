@@ -59,8 +59,9 @@ class Harness:
 
     def stackstats(self):
         """(lowest user/system SP, lowest IRQ SP) seen while stepping since the last call.
-        PC and LR at the lowest user SP are kept in self.deepest."""
-        usr, irq, pc, lr = (int(x, 16) for x in self.cmd("stackstats")[0].split())
+        PC and LR at the lowest user SP are kept in self.deepest, the lowest user SP in EWRAM (sram.c LIST_STACK)
+        in self.ewram_sp."""
+        usr, irq, pc, lr, self.ewram_sp = (int(x, 16) for x in self.cmd("stackstats")[0].split())
         self.deepest = (pc, lr)
         return usr, irq
 

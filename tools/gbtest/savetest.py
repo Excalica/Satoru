@@ -247,11 +247,17 @@ def run(emu, elf, out):
     results["no config"] = run_no_config(emu, elf, logo, os.path.join(out, "no_config"))
     results["exactly full"] = run_exactly_full(emu, elf, logo, os.path.join(out, "exactly_full"))
     results["damaged list"] = run_damaged_list(emu, elf, logo, os.path.join(out, "damaged_list"))
+    results["switched off"] = run_switched_off(emu, elf, logo, os.path.join(out, "switched_off"))
+    results["load without room"] = run_load_no_room(emu, elf, logo, os.path.join(out, "load_no_room"))
+    results["load, or never"] = run_load_never(emu, elf, logo, os.path.join(out, "load_never"))
+    results["too different"] = run_too_different(emu, elf, logo, os.path.join(out, "too_different"))
+    results["enough space"] = run_enough_space(emu, elf, logo, os.path.join(out, "enough_space"))
     results["busy writer"] = run_busy_writer(emu, elf, logo, os.path.join(out, "busy_writer"))
     results["half a save"] = run_half_save(emu, elf, logo, os.path.join(out, "half_save"))
     results["menu in a save"] = run_menu_in_save(emu, elf, logo, os.path.join(out, "menu_in_save"))
     results["saved in time"] = run_saved_in_time(emu, elf, logo, os.path.join(out, "saved_in_time"))
     results["asked again"] = run_asked_again(emu, elf, logo, os.path.join(out, "asked_again"))
+    results["went on"] = run_went_on(emu, elf, logo, os.path.join(out, "went_on"))
     results["work data"] = run_work_data(emu, elf, logo, os.path.join(out, "work_data"))
     results["new entry"] = run_new_entry(emu, elf, logo, os.path.join(out, "new_entry"))
     results["delete menu"] = run_delete_menu(emu, elf, logo, os.path.join(out, "delete_menu"))
@@ -390,20 +396,23 @@ def run_save_menu_cursor(emu, elf, logo, out):
 def run_full_at_start(emu, elf, logo, out):
     """GBA SRAM so full that at the start the last game's cart RAM, which has grown, doesn't go into its entry, and the
     delete menu is left with B. One ROM: the game goes on with what it saved last, not with the older packed cart RAM
-    (up to v1.20 that ran over it). A game list, whose preview would run over it: the menu comes again until there is
-    room."""
+    (up to v1.20 that ran over it). A game list, whose preview would run over it, or one ROM that is another game: the menu
+    comes again until there is room. "no entry": there was no room for one, and then the cart RAM's ROM is not on the cart
+    any more: the menu comes again until there is, it is packed, and the game has it when it is back. "nobody": the same,
+    but all of the live cart RAM is $FF: nothing is asked for that, and it gets no entry."""
     import random
     os.makedirs(out, exist_ok=True)
     res, rnd = {}, random.Random(3)
-    for case, kind in (("8KB", "mbc2"), ("32KB", "mbc5_32k"), ("list", "mbc2")):
+    for case, kind in (("8KB", "mbc2"), ("32KB", "mbc5_32k"), ("list", "mbc2"), ("other game", "mbc2"), ("no entry", "mbc2"), ("nobody", "mbc2")):
         roms = []
-        for title in (b"SAVETEST",) + ((b"OTHER GAME",) if case == "list" else ()):
+        for title in (b"SAVETEST",) + ((b"OTHER GAME",) if case in ("list", "other game", "no entry", "nobody") else ()):
             rom = os.path.join(out, "full.gb")
             build_rom(rom, logo, kind, title)
             roms.append(open(rom, "rb").read())
         one, gba = os.path.join(out, "one.gba"), os.path.join(out, case + ".gba")
         open(one, "wb").write(open(emu, "rb").read() + roms[0])
-        open(gba, "wb").write(open(emu, "rb").read() + b"".join(roms[::-1]))      # the list: on the other game first
+        open(gba, "wb").write(open(emu, "rb").read() + (roms[1] if case in ("other game", "no entry", "nobody") else b"".join(roms[::-1])))   # the list:
+                                                                                                   # on the other game first
         sav = os.path.join(out, case + ".sav")
         if os.path.exists(sav):
             os.remove(sav)
@@ -422,17 +431,29 @@ def run_full_at_start(emu, elf, logo, out):
         struct.pack_into("<HHIII", fill, 0, n, satorusave.STATESAVE, 0, 0, 0x11111111)
         fill[16:22] = b"FILLER"
         data[4 + used:4 + used + n + 8] = fill + b"\0\0\0\0\xff\xff\xff\xff"
+        if case in ("no entry", "nobody"):
+            sv.entries = [e for e in sv.entries if e.type == satorusave.CONFIGSAVE]
+            fill_up(sv, 60)
+            data = bytearray(sv.write()[:sv.save_start]) + (data[sv.save_start:] if case == "no entry" else bytearray(b"\xFF" * 0x2000))
         open(sav, "wb").write(data)
         h = Harness(gba, save=sav, sram_kb=64); h.frames(400)
+        if case == "nobody":
+            shown = on_screen(type("", (), {"h": h})); h.frames(600); h.close()
+            left = [e.type for e in satorusave.SatoruSave(open(sav, "rb").read()).entries if e.type == satorusave.SRAMSAVE and e.title[:1] == "?"]
+            res[case] = [5 if shown is None else shown, 5 if not left else -1]
+            continue
 
         def tap(k, wait):
             h.cmd("keys %x" % k); h.frames(4); h.cmd("keys 0"); h.frames(wait)
-        tap(KEY_SELECT, 60)                                                                        # its own entry: stays
+        if case != "no entry":
+            tap(KEY_SELECT, 60)                                                                    # its own entry: stays
         for _ in range(20):
             tap(KEY_B, 100)
-        if case == "list":
+        if case in ("list", "other game", "no entry"):
             kept = h.read(0xE000000 + at, 1)[0] & 15
-            tap(0x080, 30); tap(KEY_SELECT, 60); tap(KEY_B, 400)                                   # FILLER goes: the list
+            if case != "no entry":                                                                 # (past the game's own)
+                tap(0x080, 30)
+            tap(KEY_SELECT, 60); tap(KEY_B, 400)                                   # FILLER goes: the list
             h.close()
             s = Session(one, elf, sav, 64); res[case] = [kept, s.report()]; s.close()
         else:
@@ -622,11 +643,13 @@ def run_full_32k(emu, elf, logo, out):
                 early = s.press_a()                    # (soon after the start: not again)
                 s.h.frames(240)
                 told += 10 * asked()
-                s.h.frames(1800)
+                told += come(1800)                     # but after half a minute, for that save
+                said += leave()
+                s.h.frames(300)
             count = [s.press_a()]
             for more in range(3):                      # each save later (the game says that it is saved)
                 if case == "new":
-                    told += come(900)                  # (8 seconds after the last time, without a further write)
+                    told += come(900)
                     said += leave(back=more == 1)
                     told += 10 * come(900)             # but not again for the same
                 if more < 2:
@@ -656,7 +679,7 @@ def run_full_32k(emu, elf, logo, out):
                 s = Session(gba, elf, sav, 32); boot = s.report(); s.close()
             first = 3
             res["%s, %s" % (case, "room made" if delete else "left")] = dict(count=count, told=told, said=said, next_boot=boot, ok=(
-                count == [first, first + 1, first + 2, first + 3] and told == (5 if case == "new" else 1)
+                count == [first, first + 1, first + 2, first + 3] and told == (6 if case == "new" else 1)
                 and boot == (first + 3 if delete else None)))
     res["ok"] = all(r["ok"] for r in res.values())
     return res
@@ -847,9 +870,11 @@ def run_damaged_list(emu, elf, logo, out):
             except RuntimeError:
                 got.append(None)
         try:
-            after = [bytes(e.raw) for e in satorusave.SatoruSave(open(sav, "rb").read()).entries
-                     if e.type != satorusave.CONFIGSAVE]
-        except SystemExit:                                              # still damaged
+            after = [e for e in satorusave.SatoruSave(open(sav, "rb").read()).entries if e.type != satorusave.CONFIGSAVE]
+            if len(after) > 1 and after[1].cart_ram()[0] & 15 == 2:     # B's cart RAM is its state's: packed with the quick load
+                after[1].raw[:] = ram[1]
+            after = [bytes(e.raw) for e in after]
+        except (SystemExit, ValueError, IndexError):                    # still damaged
             after = None
         if rest < 0:
             res["not whole"] = dict(got=got, ok=got[0] == [2, 3, 4] and got[1] is not None)
@@ -911,7 +936,7 @@ def run_busy_writer(emu, elf, logo, out):
     packed all the time. "beside": as counts, but A saves in another KB: 9 seconds later it is in GBA SRAM. "always on":
     the game never disables cart RAM (Survival Kids), it writes only when it saves; "always on, counts": as counts, at
     most 60 seconds; "always on, beside". "again": the same values every second (Zelda DX): they are not packed again,
-    but once Satoru's menu was open they are."""
+    nor after Satoru's menu was open."""
     os.makedirs(out, exist_ok=True)
     rom, gba, sav = (os.path.join(out, "w." + e) for e in ("gb", "gba", "sav"))
     build_rom(rom, logo, "mbc5_32k_close")
@@ -964,7 +989,7 @@ def run_busy_writer(emu, elf, logo, out):
         s.close()
         s = Session(gba, elf, sav, 32); s.h.frames(60)
         start = s.h.read(s.elf_symbols["XGB_HRAM"], 1)[0]; s.close()
-        ok = start == live[0] and len(packed) <= 3 and times in ([], [0, 1])
+        ok = start == live[0] and len(packed) <= 3 and not any(times)
         if counts and not beside:                                              # (every 11 frames: 164 in 30 seconds, 327 in 60)
             ok = ok and packed and frames_left <= (2000 if off else 3900)
         res[case] = dict(saved=live[0], next_start=start, packed_at=packed, again=times, ok=bool(ok))
@@ -1120,10 +1145,11 @@ def run_saved_in_time(emu, elf, logo, out):
 
 
 def on_screen(s):
-    """"ask": the delete menu, "said": "The game is NOT saved!", or None"""
+    """"ask": the delete menu, "said": "The game is NOT saved!", "kept": "The state is NOT loaded!", or None"""
     import namestest
     rows = [t.replace("&", " ") for _, t, _ in namestest.rows(s.h, -11, 31)]
-    return "ask" if any("free up" in t for t in rows) else "said" if any("NOT saved" in t for t in rows) else None
+    return "ask" if any("free up" in t for t in rows) else "said" if any("NOT saved" in t for t in rows) else \
+        "kept" if any("NOT loaded" in t for t in rows) else None
 
 
 def fill_up(sv, left=16):
@@ -1137,9 +1163,8 @@ def fill_up(sv, left=16):
 
 def asked_again(emu, elf, logo, out, toggles):
     """32KB game, no room for its save. It saves as Pokemon Gold does: first a mark that the save is not whole, 40 frames
-    later all is as before the mark. The player leaves the delete menu, and the game saves again within 8 seconds: the
-    menu has to come once more, on its own, though the cart RAM is what it was asked for. "state": with a quick save
-    before it comes. "toggles": the game enables cart RAM, reads and disables it in every other frame while it does not
+    later all is as before the mark. The player leaves the delete menu, and the game saves again a little more than four seconds
+    later: the menu has to come once more. "state": with a quick save before it comes. "toggles": the game enables cart RAM, reads and disables it in every other frame while it does not
     save, as Pokemon Crystal does on the map."""
     os.makedirs(out, exist_ok=True)
     rom, gba, sav = (os.path.join(out, "a." + e) for e in ("gb", "gba", "sav"))
@@ -1183,19 +1208,122 @@ def asked_again(emu, elf, logo, out, toggles):
     res["first"] = [asked(900), asked(900)]            # the mark, and the save
     for case in ("again", "state"):
         s.h.frames(600); s.press(KEY_A, hold=4, after=0)
-        first = asked(900)                             # (the mark, more than 8 seconds after the last time)
+        first = asked(900)                             # the mark
         second = asked(900)                            # the save
-        s.press(KEY_A, hold=4, after=120)              # and once more
+        s.h.frames(300); s.press(KEY_A, hold=4, after=0)       # and once more
         if case == "state":
-            s.hotkey(KEY_SELECT); s.press(KEY_B, after=60)      # (no room for it either)
-        res[case] = [first, second, asked(900), asked(900)]
+            s.hotkey(KEY_SELECT)                       # (no room for it either)
+        res[case] = [first, second, asked(900), asked(900), asked(900)]
     s.close()
-    res["ok"] = (None not in res["first"] and all(None not in res[c][:3] and res[c][3] is None for c in ("again", "state")))
+    res["ok"] = (None not in res["first"] and all(None not in res[c][:3] and res[c][4] is None for c in ("again", "state")))
     return res
 
 
 def run_asked_again(emu, elf, logo, out):
     res = {"disabled": asked_again(emu, elf, logo, out, False), "toggles": asked_again(emu, elf, logo, out, True)}
+    res["ok"] = all(r["ok"] for r in res.values())
+    return res
+
+
+def run_went_on(emu, elf, logo, out):
+    """32KB game, no room for its save, and the player goes on without saving. Then it saves again: 12 bursts of 512 bytes,
+    5 or 30 frames apart, and 35 frames after the last one it says that it is saved. By then the save has to be in GBA
+    SRAM, if there is room for it now ("fits"), or the player was asked for this one ("other", as big as the first), however
+    long the first question was ago. "same": what there was no room for once more. "window": before that the game writes to
+    a single KB, as Pokemon Gold does when the START menu opens. "always on": the game never disables its cart RAM (up to
+    v1.20 it was not saved any more then): within 8 seconds and a half, and asked for a minute after the last question. "card game": Pokemon TCG by its title writes in every
+    frame, and says so 4 frames after the last one."""
+    os.makedirs(out, exist_ok=True)
+    rom, gba, sav = (os.path.join(out, "o." + e) for e in ("gb", "gba", "sav"))
+    rnd = random.Random(8)
+    first, second = rnd.randbytes(6144), rnd.randbytes(6144)
+    small = rnd.randbytes(200) + bytes(5944)
+    res = {}
+    for off, pause, gap, then in ((1, 5, 0, small), (1, 5, 300, small), (1, 5, 600, small), (1, 30, 0, small), (1, 30, 300, small),
+                                  (1, 30, 600, small), (1, 5, 0, second), (1, 5, 300, second), (1, 5, 600, second),
+                                  (1, 30, 300, second), (1, 30, 600, second), (1, 5, 600, first), (1, 5, -150, second),
+                                  (0, 5, 600, small), (0, 5, 3600, second), (1, 1, 600, small), (1, 1, 600, second)):
+        case = "%s, %d, %s%d, %s" % ("disables" if off else "always on", pause, "window " if gap < 0 else "", abs(gap),
+                                     "fits" if then is small else "same" if then is first else "other")
+        if pause == 1:
+            case = "card game, " + case
+        build_rom(rom, logo, "mbc5_32k_close", b"POKECARD" if pause == 1 else b"SAVETEST")
+        disable = (0xAF, 0xEA, 0x00, 0x00) if off else (0, 0, 0, 0)
+        code = bytearray((0xF3, 0x31, 0xFE, 0xFF, 0x3E, 0x10, 0xE0, 0x00, 0xAF, 0xE0, 0x81))    # di / sp / buttons / said = 0
+        loop = len(code)
+        code += bytes((0xF0, 0x00, 0xE6, 0x02, 0x20, 0x0F, 0x3E, 0x0A, 0xEA, 0x00, 0x00, 0x21, 0x00, 0xBC, 0x34) + disable + (0, 0))
+        code += bytes((0xF0, 0x00, 0xE6, 0x01, 0x20, (loop - len(code) - 6) & 0xFF))            # B: inc ($BC00) / A?
+        code += bytes((0x21, 0x00, 0xC1, 0x11, 0x00, 0xA0, 0x0E, 0x0C))                         # $C100 to $A000 / 12 bursts
+        burst = len(code)
+        code += bytes((0x3E, 0x0A, 0xEA, 0x00, 0x00, 0x3E, 0x01, 0xEA, 0x00, 0x40, 0xC5, 0x01, 0x00, 0x02,  # bank 1, 512 bytes
+                       0x2A, 0x12, 0x13, 0x0B, 0x78, 0xB1, 0x20, 0xF8, 0xC1) + disable +
+                      (0x3E, 0x00, 0xEA, 0x00, 0x40, 0x06, pause, 0xCD, 0x00, 0x00, 0x0D, 0x20, 0x00))
+        code[-1] = (burst - len(code)) & 0xFF
+        code += bytes((0x06, 0x04 if pause == 1 else 0x22, 0xCD, 0x00, 0x00, 0xF0, 0x81, 0x3C, 0xE0, 0x81))    # 34 frames, or 4 / said + 1
+        code += bytes((0xF0, 0x00, 0xE6, 0x01, 0x28, 0xFA, 0x18, 0x00))                         # A let go
+        code[-1] = (loop - len(code)) & 0xFF
+        wait = struct.pack("<H", 0x150 + len(code))
+        code = code.replace(b"\xCD\x00\x00", b"\xCD" + wait)
+        code += bytes((0xF0, 0x44, 0xFE, 0x90, 0x20, 0xFA, 0xF0, 0x44, 0xFE, 0x90, 0x28, 0xFA, 0x05, 0x20, 0xF1, 0xC9))
+        data = bytearray(open(rom, "rb").read())
+        data[0x150:0x150 + len(code)] = code
+        open(gba, "wb").write(open(emu, "rb").read() + data)
+
+        def fill(s, new):
+            for i in range(0, 6144, 256):
+                s.h.write(s.elf_symbols["XGB_RAM"] + 0x100 + i, new[i:i + 256])
+
+        def said(s):
+            return s.h.read(s.elf_symbols["XGB_HRAM"] + 1, 1)[0]
+
+        def packed(s):
+            at = s.elf_symbols["XGB_SRAM"]
+            return last_entry(bytes(s.h.read(0xE000000, 0x8000))) == b"".join(bytes(s.h.read(at + i, 512)) for i in range(0, 0x8000, 512))
+
+        def go_on(s):
+            s.h.frames(60); s.press(KEY_B, after=120)
+            s.press(0x080, after=20); s.press(KEY_A, after=30)
+            return on_screen(s) is None
+
+        def watch(s, until, frames):                                    # -> (asked, packed, frames until then)
+            asked = 0
+            for n in range(0, frames, 3):
+                s.h.frames(3)
+                if on_screen(s) == "ask":
+                    asked += 1
+                    assert go_on(s)
+                if until(s):
+                    break
+            return asked, packed(s), n
+        def press(s, key):                                              # for 4 frames of the game: it may stand still
+            count = lambda: s.h.u32(s.elf_symbols["frametotal"])
+            begin = count()
+            while count() < begin + 4:
+                s.h.cmd("keys %x" % key); s.h.frames(3)
+                if on_screen(s) == "ask":
+                    s.h.cmd("keys 0"); go_on(s)
+                    begin = count()
+            s.h.cmd("keys 0")
+        if os.path.exists(sav):
+            os.remove(sav)
+        s = Session(gba, elf, sav, 32); s.h.frames(200); fill(s, bytes(6144)); s.press(KEY_A, hold=4, after=900); s.close()
+        sv = satorusave.SatoruSave(open(sav, "rb").read())
+        fill_up(sv, 300)
+        open(sav, "wb").write(sv.write())
+        s = Session(gba, elf, sav, 32); s.h.frames(300); fill(s, first)
+        s.press(KEY_A, hold=4, after=0)
+        begin = watch(s, lambda s: said(s) == 1, 1500)
+        if not off:
+            begin = watch(s, lambda s: on_screen(s) is not None, 1500)
+        watch(s, lambda s: False, max(0, gap) + 1)                      # (what else comes for the first one)
+        fill(s, then)
+        if gap < 0:
+            press(s, KEY_B); watch(s, lambda s: False, -gap)
+        press(s, KEY_A)
+        now = watch(s, (lambda s: said(s) == 2) if off else (lambda s: said(s) == 2 and packed(s)), 1500 if off else 1100)
+        s.close()
+        fine = now[1] if then is small else now[0] >= 1
+        res[case] = dict(first=begin[0], now=now, ok=fine and not begin[1] and (not off or now[0] <= 2))
     res["ok"] = all(r["ok"] for r in res.values())
     return res
 
@@ -1401,6 +1529,444 @@ def run_delete_menu(emu, elf, logo, out):
                 else [ask, "*Save  SAVETEST", " State FILLER ONE", " State FILLER TWO"])
         res[kind] = dict(menu=shown, entries=titles, next_boot=boot,
                          ok=shown == menu and titles == want and boot == 2)
+    res["ok"] = all(r["ok"] for r in res.values())
+    return res
+
+
+def run_switched_off(emu, elf, logo, out):
+    """The GBA is switched off while Satoru writes to the list of saves, at up to 10 moments of each case, and on again:
+    the old save or the new one is there, never half of each, and every other entry is byte for byte as before. So it is
+    for satorusave.py with the save as it was when the GBA was switched off.
+    "packed": the auto save of a 32KB game with 32KB of GBA SRAM, whose entry grows. "difference": the same with 12KB
+    that do not pack in it and 60 bytes free: no room for a copy of the new entry. "behind": a small entry becomes one of
+    9KB, with room for that behind the list, but not for both. "menu": Satoru's menu packs an 8KB
+    game's live cart RAM. "quick load": the state's cart RAM takes the place of what the game saved. "quick save": over
+    the game's own state. "deleted": the first entry of the save menu. (Up to v1.20 the list was written in one go: an
+    entry and what is behind it were gone.)"""
+    os.makedirs(out, exist_ok=True)
+    sy, res, rnd = symbols(elf), {}, random.Random(3)
+    rom, gba, sav, cut = (os.path.join(out, "o." + e) for e in ("gb", "gba", "sav", "cut"))
+
+    def image(h, kb):
+        return b"".join(bytes(h.read(0xE000000 + i, 512)) for i in range(0, kb * 1024, 512))
+
+    def parts(data):
+        """(cart RAM of the game, its live copy, its state, the others' entries) or None: the list is damaged"""
+        try:
+            sv = satorusave.SatoruSave(data)
+            mine = [e for e in sv.entries if e.title == "SAVETEST"]
+            ram = [e.cart_ram() for e in mine if e.type == satorusave.SRAMSAVE]
+            state = [bytes(e.raw) for e in mine if e.type == satorusave.STATESAVE]
+            return (ram[-1] if len(ram) == 1 else None, (sv.live() or (0, None))[1], state,
+                    [bytes(e.raw) for e in sv.entries if e.type != satorusave.CONFIGSAVE and e not in mine])
+        except (SystemExit, ValueError, IndexError):
+            return None
+
+    for case, kind, kb in (("packed", "mbc5_32k_close", 32), ("difference", "mbc5_32k_close", 32),
+                           ("behind", "mbc5_32k_close", 32), ("menu", "mbc2", 32),
+                           ("quick load", "mbc2", 64), ("quick save", "mbc2", 64), ("deleted", "mbc2", 32)):
+        build_rom(rom, logo, kind)
+        open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+        if os.path.exists(sav):
+            os.remove(sav)
+        s = Session(gba, elf, sav, kb); s.report(); s.report()
+        big, at = kind != "mbc2", sy["XGB_SRAM"]
+
+        def other():                                            # an 8KB game's cart RAM: here, and its live copy
+            for i in range(0x10, 0x1F0, 96):
+                data = rnd.randbytes(96)
+                s.h.write(at + i, data); s.h.write(0xE000000 + (0x6000 if kb == 32 else 0xE000) + i, data)
+        if big:
+            size = {"difference": 12000, "behind": 0}.get(case, 1000)
+            for i in range(0, size, 100):
+                s.h.write(at + 0x100 + i, rnd.randbytes(100))
+        else:
+            other()
+        s.press_a(); s.hotkey(KEY_SELECT); s.press_a(); s.menu(); s.close()
+        sv = satorusave.SatoruSave(open(sav, "rb").read())
+        if big:
+            sv.entries = [e for e in sv.entries if e.type != satorusave.STATESAVE]
+        for n in range(3):                                      # others' states behind it, and one that fills the list
+            raw = bytearray(rnd.randbytes(700 + 100 * n))
+            struct.pack_into("<HHIII", raw, 0, len(raw), satorusave.STATESAVE, 0, 0, 0x22222222 + n)
+            raw[16:48] = b"OTHER".ljust(32, b"\0")
+            sv.entries.append(satorusave.Entry(bytes(raw)))
+        if case in ("difference", "behind"):
+            fill_up(sv, 60 if case == "difference" else 9600)
+        live = open(sav, "rb").read()[sv.save_start:]
+        open(sav, "wb").write(sv.write()[:sv.save_start] + live)
+        s = Session(gba, elf, sav, kb); s.report(); s.h.frames(300)
+        if big:                                                 # what the game saves next is a little different
+            for i in range(0, size, 400):
+                s.h.write(at + 0x100 + i, rnd.randbytes(3))
+            for i in range(0, {"packed": 700, "behind": 9000}.get(case, 0), 100):
+                s.h.write(at + 0x4000 + i, rnd.randbytes(100))
+        else:
+            other(); s.press_a()
+        first = "loadstate2" if case == "quick load" else "updatestates"
+        s.quick_keys_on(); s.h.frames(60)
+        for k, n in {"packed": (), "difference": (), "behind": (), "menu": ((KEY_L, 4),), "quick load": ((KEY_R, 4),),
+                     "quick save": ((KEY_R, 4),), "deleted": ((KEY_L, 4), (KEY_MENU, 6), (0, 90), (KEY_A, 6), (0, 90))}[case]:
+            s.h.cmd("keys %x" % k); s.h.frames(n)
+        seen, still = [image(s.h, kb)], 0
+        s.h.cmd("keys %x" % {"packed": KEY_A, "difference": KEY_A, "behind": KEY_A, "menu": KEY_MENU, "quick load": KEY_R | KEY_START,
+                             "quick save": KEY_R | KEY_SELECT, "deleted": KEY_SELECT}[case])
+        if s.h.until(sy[first] & ~1, 900):
+            while still < 200 and len(seen) < 900:
+                s.h.step(500); now = image(s.h, kb)
+                still = still + 1 if now == seen[-1] and len(seen) > 1 else 0
+                if now != seen[-1]:
+                    seen.append(now)
+        s.h.close()
+        old, new, lost = parts(seen[0]), parts(seen[-1]), []
+
+        def fine(got):
+            if not got or not old or not new or got[3] != old[3] or got[2] not in (old[2], new[2]):
+                return False
+            if big:
+                return got[0] in (old[0], new[0])
+            ram = [(x[1] or x[0] or b"")[1:0x200] for x in (got, old, new)]      # in the live copy, or else packed
+            return len(ram[0]) == 0x1FF and ram[0] in ram[1:]                   # (its counter is one more)
+        for n in sorted(set(int(i * (len(seen) - 2) / 9) + 1 for i in range(10))) if len(seen) > 2 else ():
+            open(cut, "wb").write(seen[n])
+            h = Harness(gba, save=cut, sram_kb=kb); h.frames(40); got = parts(image(h, kb)); h.close()
+            if not fine(got) or not fine(parts(seen[n])):       # as Satoru has it then, and satorusave.py before that
+                lost.append(n)
+        res[case] = dict(moments=len(seen) - 1, lost=lost, ok=len(seen) > 3 and not lost)
+    res["ok"] = all(r["ok"] for r in res.values())
+    return res
+
+
+def run_load_no_room(emu, elf, logo, out):
+    """A state is loaded whose cart RAM packs badly (6000 random bytes), and the list of saves has only 60 bytes free: its
+    cart RAM does not fit in place of the game's save. The delete menu comes. "left": the state is not loaded, which is
+    said; the game goes on as it was, and what it saves next is there after switching off. "room made": it is loaded. And
+    switched off at any moment in between there is the whole save of the game, or the whole one of the state (with 8KB
+    the state's went over the live copy without a packed one: half of each). An 8KB game, a 32KB game whose cart RAM
+    is packed; "menu": an 8KB game's state from the Load menu while another 8KB game runs. "32KB live": a 32KB game's
+    live cart RAM, newer than its packed one, which is loaded without a question: the live copy gives its room free, but
+    only when it is packed (what the game had saved since its last packing was gone for up to 130 ms). "both": the moments
+    at which the state's cart RAM is packed already and the live copy still counts: the game's save is there then. "empty
+    card, bigger" and "smaller": nothing else in GBA SRAM, and all that the game saved is live, its packed cart RAM is as at
+    the first start: that one counted meanwhile, and the save was gone (Pokemon Red, 14KB of a state's do not pack)."""
+    os.makedirs(out, exist_ok=True)
+    sy, res, rnd = symbols(elf), {}, random.Random(5)
+    rom, rom2, gba, sav, cut = (os.path.join(out, "l." + e) for e in ("gb", "2.gb", "gba", "sav", "cut"))
+    DOWN, UP, RIGHT = 0x80, 0x40, 0x10
+
+    def image(h, kb):
+        return bytes(h.read(0xE000000, kb * 1024))
+
+    def battery(data, size):
+        """(cart RAM: the live copy, or else the packed one; the others' entries) or None"""
+        try:
+            sv = satorusave.SatoruSave(data)
+            key = [e.checksum for e in sv.entries if e.title == "SAVETEST" and e.type == satorusave.SRAMSAVE]
+            live = sv.live()
+            ram = live[1] if live and live[0] == key[0] else [e for e in sv.entries if e.type == satorusave.SRAMSAVE and e.checksum == key[0]][0].cart_ram()
+            return ram[:size], [bytes(e.raw) for e in sv.entries if e.title in ("OTHER", "SAVETEST2") and e.type != satorusave.SRAMSAVE]
+        except (SystemExit, ValueError, IndexError):
+            return None
+
+    def packed_ahead(data, size, end):
+        """The packed cart RAM is the state's already, and the live copy the game's, which counts"""
+        try:
+            sv = satorusave.SatoruSave(data)
+            mine = [e for e in sv.entries if e.title == "SAVETEST" and e.type == satorusave.SRAMSAVE][0]
+            live = sv.live()
+            return bool(live and live[0] == mine.checksum and end and mine.cart_ram()[:size] == end[0] != live[1][:size])
+        except (SystemExit, ValueError, IndexError):
+            return False
+
+    for name, kind, kb, size in (("8KB, 32", "mbc2", 32, 0x2000), ("8KB, 64", "mbc2", 64, 0x2000), ("32KB, 32", "mbc5_32k_close", 32, 0x8000),
+                                 ("32KB, 64", "mbc5_32k_close", 64, 0x8000), ("menu", "mbc2", 64, 0x2000), ("32KB live", "mbc5_32k", 64, 0x8000),
+                                 ("32KB live, room", "mbc5_32k", 64, 0x8000), ("32KB live, empty card, bigger", "mbc5_32k", 64, 0x8000),
+                                 ("32KB live, empty card, smaller", "mbc5_32k", 64, 0x8000)):
+        for case in ("loaded",) if name.startswith("32KB live") else ("left", "room made"):
+            build_rom(rom, logo, kind)
+            build_rom(rom2, logo, "mbc2", b"SAVETEST2")
+            open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+            if os.path.exists(sav):
+                os.remove(sav)
+            at, live = sy["XGB_SRAM"], 0xE000000 + (0x6000 if kb == 32 else 0xE000 if size == 0x2000 else 0x8000)
+
+            empty = "empty" in name
+            count = 16000 if empty else 6000
+            datas = [rnd.randbytes(count), bytes(count)][::-1 if name.endswith("smaller") else 1]      # the state's, the game's
+
+            def fill(s, data):                         # as the game's writes: its live copy too
+                for i in range(0, count, 100):
+                    s.h.write(at + 0x100 + i, data[i:i + 100])
+                    if kind != "mbc5_32k_close":
+                        s.h.write(live + 0x100 + i, data[i:i + 100])
+            s = Session(gba, elf, sav, kb); s.report(); s.report()
+            fill(s, datas[0]); s.hotkey(KEY_SELECT)
+            fill(s, datas[1]); s.press_a()
+            if not empty:
+                s.menu()
+            s.close()
+            sv = satorusave.SatoruSave(open(sav, "rb").read())
+            for n in range(2):
+                raw = bytearray(rnd.randbytes(700))
+                struct.pack_into("<HHIII", raw, 0, len(raw), satorusave.STATESAVE, 0, 0, 0x22222222 + n)
+                raw[16:48] = b"OTHER".ljust(32, b"\0")
+                sv.entries.append(satorusave.Entry(bytes(raw)))
+            sv.settle()
+            sv.config().set_owner(0, 0)
+            menu = name == "menu"
+            if menu:                                   # the other game first in the list; the state is the only one it can pick
+                open(gba, "wb").write(open(emu, "rb").read() + open(rom2, "rb").read() + open(rom, "rb").read())
+            fill_up(sv, 64 + (0x900 if menu else 0x7000 if name == "32KB live" else 0x9000 if case == "loaded" else 0))  # (live: up
+                                                       # to 4KB below it, or room for the state's beside the game's)
+            if not empty:
+                open(sav, "wb").write(sv.write().ljust(kb * 1024, b"\0"))
+            s = Session(gba, elf, sav, kb)
+            if menu:
+                s.h.frames(120); s.press(KEY_A, after=200)
+                s.report()
+                running = s.press_a()
+                s.h.frames(60); s.h.cmd("keys %x" % KEY_L); s.h.frames(4); s.press(KEY_MENU, after=90)
+                s.press(RIGHT); s.press(KEY_A, after=60)
+                key = KEY_A
+            else:
+                s.report()
+                running = s.press_a()                  # newer than what is packed, if it is live
+                s.quick_keys_on(); s.h.frames(120); s.h.cmd("keys %x" % KEY_R); s.h.frames(4)
+                key = KEY_R | KEY_START
+            seen = [image(s.h, kb)]
+
+            def watch(frames, seen=seen, s=s, kb=kb):  # each time something changes in GBA SRAM
+                end = s.h.frame() + frames
+                while s.h.frame() < end:
+                    s.h.step(1000); now = image(s.h, kb)
+                    if now != seen[-1]:
+                        seen.append(now)
+                        end = max(end, s.h.frame() + 30)
+            s.h.cmd("keys %x" % key); s.h.until(sy["loadstate2"] & ~1, 60); s.h.cmd("keys 0")
+            watch(20); s.h.frames(300)
+            shown = [on_screen(s)]
+            if case == "room made":
+                for _ in range(1 + menu):              # the last one: the filler (behind it the running game's own)
+                    s.press(UP, after=30)
+                s.press(KEY_SELECT, after=60)
+            if case != "loaded":
+                s.h.cmd("keys %x" % KEY_B); s.h.frames(6); s.h.cmd("keys 0")
+                watch(60); s.h.frames(240)
+            shown.append(on_screen(s))
+            if shown[-1] == "kept":
+                s.press(DOWN, after=20); s.press(KEY_A, after=120)
+            shown.append(on_screen(s))
+            if menu:
+                s.press(KEY_B, after=60); s.press(KEY_B, after=120)
+            seen.append(image(s.h, kb))
+            after = s.press_a()
+            s.h.frames(600); s.close()
+            old, end, lost = battery(seen[0], size), battery(seen[-1], size), []
+            both = [n for n in range(len(seen)) if packed_ahead(seen[n], size, end)]     # the state's is in, the live copy still counts
+            for n in sorted(set(int(i * (len(seen) - 1) / 24) for i in range(25)) | set(both[:1] + both[-1:])):
+                open(cut, "wb").write(seen[n])
+                h = Harness(gba, save=cut, sram_kb=kb); h.frames(40); got = battery(image(h, kb), size); h.close()
+                here = battery(seen[n], size)
+                if not got or not here or got[0] not in (old[0], end[0]) or here[0] not in (old[0], end[0]) or got[1] != old[1] \
+                        or (n in both and got[0] != old[0]):
+                    lost.append(n)
+            last = battery(open(sav, "rb").read(), size)
+            if case == "left":
+                ok = shown == ["ask", "kept", None] and end == old and after == running + 1 and (menu or last[0][0x6000 if size == 0x8000 else 0] & 15 == after)
+            else:
+                ok = shown == ["ask" if case == "room made" else None, None, None] and after == 2 and end[0] != old[0] and end[0][0x100:0x100 + count] == datas[0]
+            res["%s, %s" % (name, case)] = dict(shown=shown, running=running, after=after, moments=len(seen), both=len(both), lost=lost,
+                                                      ok=bool(ok) and not lost and bool(both) == (case != "left" and (name.startswith("8KB") or name.endswith(("room", "smaller")))))
+    res["ok"] = all(r["ok"] for r in res.values())
+    return res
+
+
+def run_load_never(emu, elf, logo, out):
+    """32KB game on 32KB of GBA SRAM: a state is loaded whose cart RAM does not pack, and there is no room to keep it. "9000",
+    bytes: with another save deleted there is. The state itself is in the list, and SELECT does nothing on it (it was
+    deleted, "We now have enough space" came, and the game went on without a word: it was lost, and nothing was loaded).
+    "13500": the state and its cart RAM do not go into the list together, whatever is deleted. That is said at once,
+    without the delete menu, and all saves stay as they are."""
+    os.makedirs(out, exist_ok=True)
+    rom, gba, sav = (os.path.join(out, "v." + e) for e in ("gb", "gba", "sav"))
+    res, rnd = {}, random.Random(9)
+    build_rom(rom, logo, "mbc5_32k_close")
+    open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+
+    def fill(s, data):
+        for i in range(0, len(data), 100):
+            s.h.write(s.elf_symbols["XGB_SRAM"] + 0x100 + i, data[i:i + 100])
+    for size in (9000, 13500):
+        data = rnd.randbytes(size)
+        for kb in (64, 32):                                            # the state comes from a cart with more room
+            if os.path.exists(sav):
+                os.remove(sav)
+            s = Session(gba, elf, sav, kb); s.report(); s.report()
+            if kb == 64:
+                fill(s, data); s.hotkey(KEY_SELECT)
+            s.press_a(); s.menu(); s.close()
+            sv = satorusave.SatoruSave(open(sav, "rb").read())
+            if kb == 64:
+                state = [e for e in sv.entries if e.type == satorusave.STATESAVE][0]
+        sv.entries.append(state)
+        raw = bytearray(rnd.randbytes(700))
+        struct.pack_into("<HHIII", raw, 0, len(raw), satorusave.STATESAVE, 0, 0, 0x22222222)
+        raw[16:48] = b"OTHER".ljust(32, b"\0")
+        sv.entries.append(satorusave.Entry(bytes(raw)))
+        fill_up(sv, 64)
+        open(sav, "wb").write(sv.write().ljust(0x8000, b"\0"))
+        types = [e.type for e in sv.entries if e.type != satorusave.CONFIGSAVE]
+        s = Session(gba, elf, sav, 32); s.report(); s.quick_keys_on(); s.h.frames(120)
+        image = lambda: bytes(s.h.read(0xE000000, 0x6000))
+        ram = lambda: b"".join(bytes(s.h.read(s.elf_symbols["XGB_SRAM"] + 0x100 + i, 100)) for i in range(0, size, 100))
+        before, was = image(), ram()
+        s.h.cmd("keys %x" % KEY_R); s.h.frames(4); s.h.cmd("keys %x" % (KEY_R | KEY_START)); s.h.frames(6); s.h.cmd("keys 0")
+        s.h.frames(400)
+        shown, same = [on_screen(s)], []
+        if shown[0] == "ask":
+            for _ in range(types.index(satorusave.STATESAVE)):
+                s.press(0x080, after=30)
+            s.press(KEY_SELECT, after=60)                              # the state itself: not deleted
+            same.append(image() == before); shown.append(on_screen(s))
+            for _ in range(len(types) - 1 - types.index(satorusave.STATESAVE)):
+                s.press(0x080, after=30)
+            s.press(KEY_SELECT, after=60)                              # the last one: the filler
+            s.press(KEY_B, after=400)
+        else:
+            same.append(image() == before)
+            s.press(KEY_A, after=120)                                  # "Go on without loading", the only line
+        shown.append(on_screen(s))
+        same.append(image() == before)
+        got = ram()
+        s.close()
+        states = [e for e in satorusave.SatoruSave(open(sav, "rb").read()).entries if e.type == satorusave.STATESAVE and e.title == "SAVETEST"]
+        res[str(size)] = dict(shown=shown, same=same, loaded=got == data, ok=len(states) == 1 and (
+            shown == ["ask", "ask", None] and same == [True, False] and got == data if size == 9000 else
+            shown == ["kept", None] and same == [True, True] and got == was != data))
+    res["ok"] = all(r["ok"] for r in res.values())
+    return res
+
+
+def run_too_different(emu, elf, logo, out):
+    """32KB game on 32KB of GBA SRAM, 12KB of its cart RAM do not pack, and the list is full: all of it is different at
+    once, and there is no room for a copy of the new entry, nor for the difference. It is not written then, for the old
+    save would not be whole meanwhile: the delete menu comes, and says how much it wants. "room made": saved. "left":
+    the game is told not to be saved, and the old save is there at the next start."""
+    os.makedirs(out, exist_ok=True)
+    rom, gba, sav = (os.path.join(out, "t." + e) for e in ("gb", "gba", "sav"))
+    build_rom(rom, logo, "mbc5_32k_close")
+    open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+    res, rnd = {}, random.Random(4)
+
+    def fill(s):
+        for i in range(0, 12000, 100):
+            s.h.write(s.elf_symbols["XGB_SRAM"] + 0x100 + i, rnd.randbytes(100))
+    for case in ("room made", "left"):
+        if os.path.exists(sav):
+            os.remove(sav)
+        s = Session(gba, elf, sav, 32); s.report(); s.report(); fill(s); s.press_a(); s.menu(); s.close()
+        sv = satorusave.SatoruSave(open(sav, "rb").read())
+        old = last_entry(open(sav, "rb").read())
+        for n in range(3):
+            raw = bytearray(1500)
+            struct.pack_into("<HHIII", raw, 0, len(raw), satorusave.STATESAVE, 0, 0, 0x11111111 + n)
+            raw[16:22] = b"FILLER"
+            sv.entries.append(satorusave.Entry(bytes(raw)))
+        fill_up(sv)
+        open(sav, "wb").write(sv.write())
+        s = Session(gba, elf, sav, 32); s.report(); s.h.frames(1900); fill(s)
+        s.h.cmd("keys %x" % KEY_A); s.h.frames(6); s.h.cmd("keys 0"); s.h.frames(200)
+        shown = [on_screen(s)]
+        whole = last_entry(b"".join(bytes(s.h.read(0xE000000 + i, 512)) for i in range(0, 0x8000, 512))) == old
+        import namestest
+        want = [int(t.split("free up")[1].split()[0]) for _, t, _ in namestest.rows(s.h, -11, 31) if "free up" in t]
+        if case == "room made":
+            s.press(0x080, after=60)                                    # not its own cart RAM: a FILLER
+            for _ in range(4):
+                if any("free up" in t for _, t, _ in namestest.rows(s.h, -11, 31)):
+                    s.press(KEY_SELECT, after=60)
+        s.press(KEY_B, after=300)
+        shown.append(on_screen(s))
+        if case == "left":
+            s.press(0x080, after=20); s.press(KEY_A, after=120)
+        at = s.elf_symbols["XGB_SRAM"]
+        new = b"".join(bytes(s.h.read(at + i, 512)) for i in range(0, 0x8000, 512))
+        s.close()
+        there = last_entry(open(sav, "rb").read())
+        res[case] = dict(shown=shown, whole=whole, wants=want, ok=shown[0] == "ask" and whole and bool(want) and want[0] > 0 and (
+            shown[1] is None and there == new if case == "room made" else shown[1] == "said" and there == old))
+    res["ok"] = all(r["ok"] for r in res.values())
+    return res
+
+
+def run_enough_space(emu, elf, logo, out):
+    """32KB game on 32KB of GBA SRAM, 5KB free. Its entry is small, and then 10KB that do not pack are saved. The delete
+    menu asks for no more than the entry grows by, nothing is written before that, and with a state of 6800 bytes deleted
+    ("enough space") the game is saved (the old entry was made bigger first, and then there was no room for the rest: "NOT
+    saved"). "same": an entry packed by satorusave.py, and no room: Satoru packs the same cart RAM into other bytes, but
+    there is nothing to save, and no question."""
+    import namestest
+    os.makedirs(out, exist_ok=True)
+    rom, gba, sav = (os.path.join(out, "e." + e) for e in ("gb", "gba", "sav"))
+    build_rom(rom, logo, "mbc5_32k_close")
+    open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+    res, rnd = {}, random.Random(6)
+    image = lambda s: bytes(s.h.read(0xE000000, 0x8000))
+
+    def fill(s, data):
+        for i in range(0, len(data), 100):
+            s.h.write(s.elf_symbols["XGB_SRAM"] + 0x100 + i, data[i:i + 100])
+
+    def wants(s):
+        return [int(t.split("free up")[1].split()[0]) for _, t, _ in namestest.rows(s.h, -11, 31) if "free up" in t]
+    for case in ("small entry", "same"):
+        if os.path.exists(sav):
+            os.remove(sav)
+        s = Session(gba, elf, sav, 32); s.report(); s.report()
+        if case == "same":                                             # (many short pieces come again: each packer finds others)
+            data = bytearray(rnd.randbytes(64))
+            while len(data) < 22000:
+                k = rnd.randrange(max(0, len(data) - 6000), len(data) - 12)
+                data += rnd.randbytes(rnd.randrange(1, 5)) + data[k:k + rnd.randrange(3, 12)]
+            fill(s, data)
+        s.press_a(); s.menu(); s.close()
+        sv = satorusave.SatoruSave(open(sav, "rb").read())
+        mine = [e for e in sv.entries if e.type == satorusave.SRAMSAVE][0]
+        if case == "same":
+            sv.entries[sv.entries.index(mine)] = satorusave.make_sram_entry(mine.cart_ram(), mine.checksum, None, mine, None)
+            fill_up(sv, 24)
+        else:
+            for n, size in enumerate((6800, sv.save_start - 12 - sum(e.size for e in sv.entries) - 6800 - 5000 & ~3)):
+                raw = bytearray(rnd.randbytes(size))
+                struct.pack_into("<HHIII", raw, 0, size, satorusave.STATESAVE, 0, 0, 0x33333333 + n)
+                raw[16:48] = b"OTHER%d".ljust(33, b"\0")[:32]
+                sv.entries.append(satorusave.Entry(bytes(raw)))
+        open(sav, "wb").write(sv.write().ljust(0x8000, b"\0"))
+        old = last_entry(open(sav, "rb").read())
+        s = Session(gba, elf, sav, 32); s.report(); s.h.frames(1900)
+        before = image(s)
+        if case == "same":                                             # A writes the counter that was there
+            count = s.elf_symbols["XGB_SRAM"] + 0x6000
+            s.h.write(count, bytes([bytes(s.h.read(count, 1))[0] - 1]))
+            s.h.cmd("keys %x" % KEY_A); s.h.frames(6); s.h.cmd("keys 0"); s.h.frames(300)
+            shown, kept = on_screen(s), last_entry(image(s)) == old
+            s.close()
+            res[case] = dict(shown=shown, kept=kept, ok=shown is None and kept)
+            continue
+        fill(s, rnd.randbytes(10000))
+        s.h.cmd("keys %x" % KEY_A); s.h.frames(6); s.h.cmd("keys 0"); s.h.frames(300)
+        shown, want, kept = [on_screen(s)], wants(s), image(s)[:0x6000] == before[:0x6000]
+        s.press(0x080, after=40)                                       # the state of 6800 bytes, behind its own entry
+        s.press(KEY_SELECT, after=60)
+        shown.append(bool(wants(s)))
+        s.press(KEY_B, after=300)
+        shown.append(on_screen(s))
+        at = s.elf_symbols["XGB_SRAM"]
+        new = b"".join(bytes(s.h.read(at + i, 512)) for i in range(0, 0x8000, 512))
+        s.close()
+        least = 48 + 10000 - mine.size - 5000                          # (the new entry has these bytes and a few more)
+        res[case] = dict(shown=shown, wants=want, least=least, kept=kept, ok=shown == ["ask", False, None] and kept and want
+                         and least < want[0] < least + 200 and last_entry(open(sav, "rb").read()) == new)
     res["ok"] = all(r["ok"] for r in res.values())
     return res
 
