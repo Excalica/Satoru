@@ -55,6 +55,7 @@ void screenset(void);
 void fsrateset(void);
 void fslinepalset(void);
 void designset(void);
+extern u32 ui_sound;	//the game's NR50 and NR51 while the menu has the sound off, with bit 16; 0: menu closed (sram.c)
 #define DESIGN_COUNT 12
 #define DESIGN_EGG 10	//"Easteregg", the white one (lcd.s _add_ui_border_2): in the list once the hidden picture was seen (egg_seen)
 #define DESIGN_XMAS 11	//"Christmas": snow (ui.c). In the list it comes before Easteregg, the last one there:

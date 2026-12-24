@@ -2744,7 +2744,9 @@ int savestate2(int level)	//level: SaveState
 	u8 *uncompressedState = uncompressed_save; //+ savestate_size_estimate * 17 / 16;
 	
 	int coreSize;
+	if (ui_sound) REG_SGCNT0_L = ui_sound;	//the menu has NR50 and NR51 at 0: not into the state
 	int stateSize = SaveState(uncompressedState, level, &coreSize);
+	if (ui_sound) REG_SGCNT0_L = 0;
 	if (stateSize == 0) //does not happen for now
 	{
 		goto fail;
@@ -2981,7 +2983,15 @@ int loadstate2(int romNumber, stateheader *sh)
 		lzo1x_decompress(src2, compressedSramSize, XGB_SRAM, &bytesDecompressed2, NULL);
 	}
 	
+	u32 sound = ui_sound ? ui_sound : REG_SGCNT0_L;
 	int result = LoadState(uncompressed_save, uncompressedStateSize, bytesDecompressed);
+	{
+		u32 now = REG_SGCNT0_L;
+		if (!(now & 0xFF00) && (*(vu16*)0x4000084 & 0x80))	//a state saved in the menu had NR51 0 up to v1.20:
+			now |= (sound & 0xFF00) ? (sound & 0xFF00) : 0xFF00;	//as it was before, or both sides
+		REG_SGCNT0_L = ui_sound ? 0 : now;
+		if (ui_sound) ui_sound = now | 0x10000;		//(the menu puts it back when it closes)
+	}
 	
 	uncompressed_save = NULL;
 	
