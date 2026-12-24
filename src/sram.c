@@ -2441,6 +2441,47 @@ static int list_change_diff(int at, int size, int end)
 	return list_change(note);
 }
 
+//May a new state of size bytes come, with room bytes free? An entry is replaced safely if the new one fits in beside it
+//(list_room): with 8KB of GBA SRAM behind the list, if they are not a game's live cart RAM. So a state is refused if there
+//is another one for which this is so now, and was not any more. Cart RAM does not need that (list_change_diff, or it is
+//live), but it is worth more than a state, and has to have room to grow. Returns how much room a new state can have
+static int state_room(int size, int room)
+{
+	const stateheader *first = (const stateheader*)(sram_copy + 4), *sh = first, *o;
+	int states = 0, keep = 0, need, grow;
+	for (;;)
+	{
+		grow = 0;
+		need = sh->size;
+		if (!need)
+		{
+			//the new one, if it is not the only one
+			need = !states ? 0 : g_sramsize == 1 || g_sramsize == 2 || g_sramsize == 5 || sram_live32 ? size : size - 0x2000;
+			need += need > 0 ? need / 16 + LIST_NOTE : 0;
+			keep = need > keep ? need : keep;
+			return room - keep;
+		}
+		if (sh->type == SRAMSAVE)
+		{
+			need = grow = need / 16 + 4 * LIST_NOTE;	//(as much as list_update gives it)
+		}
+		else if (sh->type == STATESAVE)
+		{
+			states++;
+			for (o = first; o->size && !(o->type == SRAMSAVE && o->checksum == sh->checksum
+				&& o->uncompressed_size <= 0x2000); o = (const stateheader*)((const u8*)o + o->size));
+			need += need / 16 + LIST_NOTE - (o->size ? 0 : 0x2000);
+		}
+		else
+		{
+			need = 0;
+		}
+		need = need < grow || need > room ? grow : need;
+		keep = need > keep ? need : keep;
+		sh = (const stateheader*)((const u8*)sh + sh->size);
+	}
+}
+
 #define LIST_AGAIN 0x10001	//index: new, but it was there: erased for this
 #define LIST_ARG(index, erase, type) ((index) | !!(erase) << 17 | (u32)(type) << 18)
 //updatestates (on_stack: all this would be too deep for the one in IWRAM). -1: a state, without room beside the old one
@@ -2461,7 +2502,8 @@ static int list_update(u32 arg)
 	
 	n->magic[0] = 0;	//(LIST_MISSING)
 	//out of memory?
-	if (room < (newSize > oldSize ? reserve : 0))
+	if (room < (newSize > oldSize ? reserve : 0) || (type == STATESAVE && newSize && !oldSize && index != LIST_AGAIN
+		&& state_room(newSize, room + newSize - reserve) < newSize))
 	{
 		return 0;
 	}
@@ -2917,6 +2959,8 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	}
 
 	freespace=(int)save_start-total-reserve;
+	if(menutype==SAVEMENU && current_save_file!=NULL)
+		freespace=state_room(current_save_file->size,freespace);
 
 	if(sel<statecount) {//not <NEW> (nor the quick key line)
 		getstatetimeandsize(s,time,selectedstatesize,freespace<0?0:freespace);
