@@ -173,54 +173,91 @@ _FF19W:@		NR24 - Channel 2 Frequency hi
 	@The GBA looks at its channels 262144 times a second, twice in a wave of 131 kHz and always at the same places in it:
 	@such a sound was twice as loud, right, or silent, by the moment it started. In a wave of 65 kHz it is four places,
 	@and with a duty of 75 % always three of them high. With 50 % (Gensan Quiz) the halves cancel out on the GBA, whose
-	@channels swing around the middle: 75 % then, until NR13 is written with something else. NR14 alone, as the sound
-	@goes on, is written as ever.
-	@Medarot 3 to 5 let the wave run at $7FF for so many cycles, to a place where it is high, and hold it there: they
-	@start the channel again, with $1FF, 16,000 times a second, before it goes on. Here it stood anywhere, and often the
-	@two channels cancelled out. The second start with the same frequency ($xFF) within two lines: held, and the
-	@GBA gets the 65 kHz and the 75 % for it, until NR13 or NR14 has another value or the sound is switched off
+	@channels swing around the middle: 75 % as long as it runs.
+	@Medarot 3 to 5, Telefang and Pocket Monsters Crystal let the wave run at $7FF for so many cycles, to a place where it
+	@is high, and hold it there: they start the channel again, with $1FF or $000, 16,000 times a second, before it goes on.
+	@Here it stood anywhere, and often the two channels cancelled out. So, behind such a run: the third start in a row with
+	@the same frequency, none more than two lines after the one before: held, and the GBA goes on with the 65 kHz and the 75 %,
+	@until NR13 or NR14 has another value or the sound is switched off.
+	@The entries of io_write_tbl are the state: _7FF, _pre (it runs), _first (NR13 is another one), _again (started with
+	@that), _held. r0-r2,addy = ?
+	.macro sq_to nr,to		@r1 = io_write_tbl
+	ldr r2,=\to
+	str r2,[r1,#0x\nr*4]
+	.endm
 	.macro sq_handlers c,a,b,rf,rd,sd,sl,sh
 _FF\b\()W_7FF:
-	ldrb_ r1,sound_shadow+\sl
-	cmp r1,#0xFF
-	bne 1f				@(no more)
 	mov addy,#REG_BASE
 	and r1,r0,#7
 	cmp r1,#7
-	bne 2f
+	bne 8f				@(another one: no more)
 	mov r1,#0xFE
 	strb r1,[addy,#\rf]
 	ldrb_ r1,sound_shadow+\sd
 	and r2,r1,#0xC0
 	cmp r2,#0x80
-	bne 1f
-	orr r1,r1,#0xC0
+	orreq r1,r1,#0xC0
+	streqb r1,[addy,#\rd]
+	ldr r1,=io_write_tbl
+	sq_to \a,_FF\a\()W_pre
+	sq_to \b,_FF\b\()W_pre
+	b _FF\b\()W
+_FF\a\()W_pre:
+	cmp r0,#0xFF
+	moveq pc,lr
+	ldrb_ r1,sound_shadow+\sd
+	mov addy,#REG_BASE
 	strb r1,[addy,#\rd]
 	ldr r1,=io_write_tbl
-	ldr r2,=_FF\a\()W_duty
-	str r2,[r1,#0x\a*4]
-1:	ldr r1,=io_write_tbl
-	ldr r2,=_FF\b\()W
-	str r2,[r1,#0x\b*4]
-	b _FF\b\()W
-2:	ldrb_ r1,sound_shadow+\sd	@another frequency, $xFF: the next NR14 is looked at, too. The duty is the game's
-	strb r1,[addy,#\rd]
-	mov r1,#0xFF
-	strb r1,[addy,#\rf]
-	tst r0,#0x80
+	sq_to \a,_FF\a\()W
+	sq_to \b,_FF\b\()W_first
+	b _FF\a\()W
+_FF\b\()W_pre:
+	ldrb_ r1,sound_shadow+\sh
+	mov addy,#REG_BASE
+	cmp r1,r0
+	streqb r0,[addy,#\rf+1]
+	moveq pc,lr
+	and r1,r0,#7
+	cmp r1,#7
 	beq _FF\b\()W
-	ldr_ r1,frame			@a start: the second in two lines (SQ_STATE), and with the same value?
+	mov r1,#0xFF			@$xFF
+	strb r1,[addy,#\rf]
+	ldrb_ r1,sound_shadow+\sd
+	strb r1,[addy,#\rd]
+_FF\b\()W_first:
+	tst r0,#0x80
+	beq 8f
+	ldr_ r1,frame
+	ldrb_ r2,scanline
+	orr r1,r2,r1,lsl#8
+	mov r1,r1,lsl#2			@SQ_STATE: when it was started, and how often since then
+	ldr r2,=SQ_STATE+(\c-1)*4
+	str r1,[r2]
+	ldr r1,=io_write_tbl
+	sq_to \a,_FF\a\()W_again
+	sq_to \b,_FF\b\()W_again
+	b _FF\b\()W
+_FF\b\()W_again:
+	ldrb_ r1,sound_shadow+\sh
+	cmp r1,r0
+	bne 8f
+	ldr_ r1,frame
 	ldrb_ r2,scanline
 	orr r1,r2,r1,lsl#8
 	ldr r2,=SQ_STATE+(\c-1)*4
 	ldr addy,[r2]
+	rsb addy,addy,r1,lsl#2		@lines * 4 - starts
+	add addy,addy,#3
+	cmp addy,#12
+	bhs 8f
+	ldr addy,[r2]
+	and addy,addy,#3
+	add addy,addy,#1
+	orr r1,addy,r1,lsl#2
 	str r1,[r2]
-	sub r1,r1,addy
-	cmp r1,#2
-	bhs _FF\b\()W
-	ldrb_ r2,sound_shadow+\sh
-	cmp r2,r0
-	bne _FF\b\()W
+	cmp addy,#2
+	blo _FF\b\()W
 	mov addy,#REG_BASE
 	mov r1,#0xFE
 	strb r1,[addy,#\rf]
@@ -228,43 +265,39 @@ _FF\b\()W_7FF:
 	orr r1,r1,#0xC0
 	strb r1,[addy,#\rd]
 	ldr r1,=io_write_tbl
-	ldr r2,=_FF\a\()W_held
-	str r2,[r1,#0x\a*4]
-	ldr r2,=_FF\b\()W_held
-	str r2,[r1,#0x\b*4]
+	sq_to \b,_FF\b\()W_held
 _FF\b\()W_held:
 	ldrb_ r1,sound_shadow+\sh
-	cmp r1,r0
 	mov addy,#REG_BASE
+	cmp r1,r0
 	orreq r1,r0,#7
 	streqb r1,[addy,#\rf+1]
 	moveq pc,lr
-	mov r1,#0xFF			@another value: no more (NR13 was $FF all the time)
+	ldrb_ r1,sound_shadow+\sd
+	strb r1,[addy,#\rd]
+8:	ldrb_ r1,sound_shadow+\sl	@as ever. NR13 is $FF (it was not written now): perhaps the next run
 	strb r1,[addy,#\rf]
-	ldrb_ r1,sound_shadow+\sd
-	strb r1,[addy,#\rd]
+	and r2,r0,#7
+	cmp r1,#0xFF
+	cmpeq r2,#7
+	beq _FF\b\()W_7FF
 	ldr r1,=io_write_tbl
-	ldr r2,=_FF\a\()W
-	str r2,[r1,#0x\a*4]
-	ldr r2,=_FF\b\()W_7FF
-	str r2,[r1,#0x\b*4]
-	b _FF\b\()W_7FF
-_FF\a\()W_held:
-	cmp r0,#0xFF
+	sq_to \a,_FF\a\()W
+	sq_to \b,_FF\b\()W
+	b _FF\b\()W
+_FF\a\()W_again:	@(and held)
+	ldrb_ r1,sound_shadow+\sl
+	cmp r1,r0
 	moveq pc,lr
-	ldr r1,=io_write_tbl
-	ldr r2,=_FF\b\()W
-	str r2,[r1,#0x\b*4]
-	b 1f
-_FF\a\()W_duty:
-	cmp r0,#0xFF
-	beq _FF\a\()W
-1:	ldr r1,=io_write_tbl
-	ldr r2,=_FF\a\()W
-	str r2,[r1,#0x\a*4]
-	ldrb_ r1,sound_shadow+\sd
 	mov addy,#REG_BASE
+	ldrb_ r1,sound_shadow+\sd
 	strb r1,[addy,#\rd]
+	ldrb_ r1,sound_shadow+\sh	@(the frequency's upper bits, without a start)
+	bic r1,r1,#0x80
+	strb r1,[addy,#\rf+1]
+	ldr r1,=io_write_tbl
+	sq_to \a,_FF\a\()W
+	sq_to \b,_FF\b\()W
 	b _FF\a\()W
 	.ltorg
 	.endm
