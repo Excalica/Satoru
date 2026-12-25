@@ -182,6 +182,8 @@ RECENT_TILENUM_SIZE = 128
  @the sample that pcm.c plays (pcm_state_t). Above both canaries too: its interrupt reads it at any time
  PCM_STATE = Next - 32
  Next = PCM_STATE
+ SQ_STATE = Next - 8		@sound.s _FF14W_7FF: when channels 1 and 2 were started last (frame << 8 | line). Anything may be there
+ Next = SQ_STATE
 
  @what lies in the fast RAM for this game, and where its translated code is (layout.c, which declares these). Above both
  @canaries too: the program counter's banks go by it, also right behind a save

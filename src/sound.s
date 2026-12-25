@@ -85,7 +85,7 @@ Sound_reset:
 	strh r0,[r1,#REG_SG4CNT_L]	@NR41,NR42
 	strh r0,[r1,#REG_SG4CNT_H]	@NR43,NR44
 
-	mov pc,lr
+	b sq_normal
 
 @----------------------------------------------------------------------------
 _FF10W:@		NR10 - Channel 1 Sweep register
@@ -172,35 +172,115 @@ _FF19W:@		NR24 - Channel 2 Frequency hi
 	@and games play recorded sounds by the volume of such a channel (Gauntlet II: NR12 and NR22, 5,000 times a second).
 	@The GBA looks at its channels 262144 times a second, twice in a wave of 131 kHz and always at the same places in it:
 	@such a sound was twice as loud, right, or silent, by the moment it started. In a wave of 65 kHz it is four places,
-	@and with a duty of 75 % always three of them high. NR14 alone, as the sound goes on, is written as ever
-_FF14W_7FF:
-	ldrb_ r1,sound_shadow+1
+	@and with a duty of 75 % always three of them high. With 50 % (Gensan Quiz) the halves cancel out on the GBA, whose
+	@channels swing around the middle: 75 % then, until NR13 is written with something else. NR14 alone, as the sound
+	@goes on, is written as ever.
+	@Medarot 3 to 5 let the wave run at $7FF for so many cycles, to a place where it is high, and hold it there: they
+	@start the channel again, with $1FF, 16,000 times a second, before it goes on. Here it stood anywhere, and often the
+	@two channels cancelled out. The second start with the same frequency ($xFF) within two lines: held, and the
+	@GBA gets the 65 kHz and the 75 % for it, until NR13 or NR14 has another value or the sound is switched off
+	.macro sq_handlers c,a,b,rf,rd,sd,sl,sh
+_FF\b\()W_7FF:
+	ldrb_ r1,sound_shadow+\sl
 	cmp r1,#0xFF
 	bne 1f				@(no more)
+	mov addy,#REG_BASE
 	and r1,r0,#7
 	cmp r1,#7
-	bne _FF14W			@(another frequency: the next NR14 is looked at, too)
+	bne 2f
 	mov r1,#0xFE
-	mov addy,#REG_BASE
-	strb r1,[addy,#REG_SG1CNT_X]
+	strb r1,[addy,#\rf]
+	ldrb_ r1,sound_shadow+\sd
+	and r2,r1,#0xC0
+	cmp r2,#0x80
+	bne 1f
+	orr r1,r1,#0xC0
+	strb r1,[addy,#\rd]
+	ldr r1,=io_write_tbl
+	ldr r2,=_FF\a\()W_duty
+	str r2,[r1,#0x\a*4]
 1:	ldr r1,=io_write_tbl
+	ldr r2,=_FF\b\()W
+	str r2,[r1,#0x\b*4]
+	b _FF\b\()W
+2:	ldrb_ r1,sound_shadow+\sd	@another frequency, $xFF: the next NR14 is looked at, too. The duty is the game's
+	strb r1,[addy,#\rd]
+	mov r1,#0xFF
+	strb r1,[addy,#\rf]
+	tst r0,#0x80
+	beq _FF\b\()W
+	ldr_ r1,frame			@a start: the second in two lines (SQ_STATE), and with the same value?
+	ldrb_ r2,scanline
+	orr r1,r2,r1,lsl#8
+	ldr r2,=SQ_STATE+(\c-1)*4
+	ldr addy,[r2]
+	str r1,[r2]
+	sub r1,r1,addy
+	cmp r1,#2
+	bhs _FF\b\()W
+	ldrb_ r2,sound_shadow+\sh
+	cmp r2,r0
+	bne _FF\b\()W
+	mov addy,#REG_BASE
+	mov r1,#0xFE
+	strb r1,[addy,#\rf]
+	ldrb_ r1,sound_shadow+\sd
+	orr r1,r1,#0xC0
+	strb r1,[addy,#\rd]
+	ldr r1,=io_write_tbl
+	ldr r2,=_FF\a\()W_held
+	str r2,[r1,#0x\a*4]
+	ldr r2,=_FF\b\()W_held
+	str r2,[r1,#0x\b*4]
+_FF\b\()W_held:
+	ldrb_ r1,sound_shadow+\sh
+	cmp r1,r0
+	mov addy,#REG_BASE
+	orreq r1,r0,#7
+	streqb r1,[addy,#\rf+1]
+	moveq pc,lr
+	mov r1,#0xFF			@another value: no more (NR13 was $FF all the time)
+	strb r1,[addy,#\rf]
+	ldrb_ r1,sound_shadow+\sd
+	strb r1,[addy,#\rd]
+	ldr r1,=io_write_tbl
+	ldr r2,=_FF\a\()W
+	str r2,[r1,#0x\a*4]
+	ldr r2,=_FF\b\()W_7FF
+	str r2,[r1,#0x\b*4]
+	b _FF\b\()W_7FF
+_FF\a\()W_held:
+	cmp r0,#0xFF
+	moveq pc,lr
+	ldr r1,=io_write_tbl
+	ldr r2,=_FF\b\()W
+	str r2,[r1,#0x\b*4]
+	b 1f
+_FF\a\()W_duty:
+	cmp r0,#0xFF
+	beq _FF\a\()W
+1:	ldr r1,=io_write_tbl
+	ldr r2,=_FF\a\()W
+	str r2,[r1,#0x\a*4]
+	ldrb_ r1,sound_shadow+\sd
+	mov addy,#REG_BASE
+	strb r1,[addy,#\rd]
+	b _FF\a\()W
+	.ltorg
+	.endm
+	sq_handlers 1,13,14,REG_SG1CNT_X,REG_SG1CNT_H,0,1,2
+	sq_handlers 2,18,19,REG_SG2CNT_H,REG_SG2CNT_L,3,4,5
+sq_normal:	@the sound is switched off, or a game starts: NR13, NR14, NR23, NR24 as ever. r1,r2 = ?
+	ldr r1,=io_write_tbl
+	ldr r2,=_FF13W
+	str r2,[r1,#0x13*4]
 	ldr r2,=_FF14W
 	str r2,[r1,#0x14*4]
-	b _FF14W
-_FF19W_7FF:
-	ldrb_ r1,sound_shadow+4
-	cmp r1,#0xFF
-	bne 1f				@(no more)
-	and r1,r0,#7
-	cmp r1,#7
-	bne _FF19W			@(another frequency: the next NR24 is looked at, too)
-	mov r1,#0xFE
-	mov addy,#REG_BASE
-	strb r1,[addy,#REG_SG2CNT_H]
-1:	ldr r1,=io_write_tbl
+	ldr r2,=_FF18W
+	str r2,[r1,#0x18*4]
 	ldr r2,=_FF19W
 	str r2,[r1,#0x19*4]
-	b _FF19W
+	bx lr
 	.ltorg
 
 @----------------------------------------------------------------------------
@@ -319,7 +399,11 @@ _FF26W:@		NR52 - Sound on/off
 	movne r0,#2
 	strneb r0,[addy,#REG_SGCNT_H]
 	mov pc,lr
-wave_power:	@NR52 changes. Off, the GBA selects bank 0 and shows bank 1: the wave goes there before that, and
+wave_power:
+	stmfd sp!,{r1,lr}
+	bl sq_normal
+	ldmfd sp!,{r1,lr}
+	@NR52 changes. Off, the GBA selects bank 0 and shows bank 1: the wave goes there before that, and
 	stmfd sp!,{r3-r6}		@back when it is on again, as the game may write it meanwhile. As little as
 	tst r0,#0x80			@possible after that: the GBA's length counters start with it
 	moveq r2,#0x40
