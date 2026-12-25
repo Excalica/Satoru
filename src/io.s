@@ -1154,13 +1154,29 @@ general_dma:
 	blx_long DoDma
 	ldmfd sp!,{r0-r12,pc}
     
+start_hdma_kind:	@start_hdma: hdma_kind is not 0
+	cmp r1,#2
+	beq general_dma			@For compatibility with Shantae and its multitude of speed hacks
+	ldrb_ r2,lcdctrl		@1 (gamespecific.s hack_snaphdma). The sprites were switched off during the lines (Gold and
+	tst r2,#0x02			@Glory, for its status bar), and tiles of sprites come ($8000-$8FFF): they are the next
+	bne start_hdma_7				@frame's. This one showed them, with the sprites as they were: the hero was in pieces for
+	ldr_ r2,dma_src			@a frame at every change of his pose
+	mov r2,r2,lsr#28
+	cmp r2,#8
+	bne start_hdma_7
+	stmfd sp!,{r0,r12,lr}
+	ldrb_ r2,lcdctrl
+	bl_long tiles_snap
+	ldmfd sp!,{r0,r12,lr}
+	b start_hdma_7
+
 start_hdma:
     ldrb_ r1,hdma_kind
     tst r1,#3
-    bne 8f
+    bne start_hdma_kind
 
     @ HDMA code below
-7:
+start_hdma_7:
     ldr r1,=hdma_early
     mov r2,#0
     strb r2,[r1]
@@ -1179,21 +1195,6 @@ start_hdma:
 	and r1,r1,#0xF0
 	cmp r1,#0xD0
 	beq 3f
-	b 2f
-8:	cmp r1,#2
-	beq general_dma			@For compatibility with Shantae and its multitude of speed hacks
-	ldrb_ r2,lcdctrl		@1 (gamespecific.s hack_snaphdma). The sprites were switched off during the lines (Gold and
-	tst r2,#0x02			@Glory, for its status bar), and tiles of sprites come ($8000-$8FFF): they are the next
-	bne 7b				@frame's. This one showed them, with the sprites as they were: the hero was in pieces for
-	ldr_ r2,dma_src			@a frame at every change of his pose
-	mov r2,r2,lsr#28
-	cmp r2,#8
-	bne 7b
-	stmfd sp!,{r0,r12,lr}
-	ldrb_ r2,lcdctrl
-	bl_long tiles_snap
-	ldmfd sp!,{r0,r12,lr}
-	b 7b
 2:	@started in the HBlank of a visible line: its first block moves now, as on hardware, not at
 	@the line's end (tick_hdma). The Little Mermaid II - Pinball Frenzy sends its map rows one
 	@block a line, started at the HBlank's start, and switches VBK right behind the second: the
