@@ -1,0 +1,20 @@
+# A small stand-in for devkitPro's gba_rules: with it the release can be rebuilt byte for byte with the ARM compiler that
+# Ubuntu and Debian ship (build_release.sh). With devkitPro installed it is not used.
+export SHELL	:=	/usr/bin/env bash
+PREFIX		:=	arm-none-eabi-
+export CC	:=	$(PREFIX)gcc
+export CXX	:=	$(PREFIX)g++
+export OBJCOPY	:=	$(PREFIX)objcopy
+
+%.o: %.c
+	@echo $(notdir $<)
+	@$(CC) -MMD -MP -MF $(DEPSDIR)/$*.d $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+%.o: %.s
+	@echo $(notdir $<)
+	@$(CC) -MMD -MP -MF $(DEPSDIR)/$*.d -x assembler-with-cpp $(CPPFLAGS) $(ASFLAGS) -c $< -o $@
+
+# a data file as an object: symbols name and name_end
+define bin2o
+bin2s $< > $(<F).s && $(CC) -x assembler-with-cpp $(ASFLAGS) -c $(<F).s -o $(<F).o && rm $(<F).s
+endef
