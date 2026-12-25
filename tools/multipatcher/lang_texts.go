@@ -5,7 +5,7 @@ package main
 
 var fr = texts{
 	title:     "Satoru-Multi-Patcher",
-	pickEmu:   "Choisir le fichier Satoru (par exemple satoru_v0.32.0_superchis.gba)",
+	pickEmu:   "Choisir le fichier Satoru (par exemple " + emulatorFiles + "_superchis.gba)",
 	pickGames: "Choisir la ROM Game Boy (plusieurs : un menu de sélection)",
 	pickOut:   "Enregistrer la ROM terminée sous",
 	noEmu:     "%s\n\nn'est pas un build de Satoru (pas de SATORU dans son en-tête GBA). Choisis le fichier .gba de l'émulateur.",
@@ -31,7 +31,7 @@ var fr = texts{
 
 	intro:     "Crée une ROM GBA jouable à partir de Satoru et de ton jeu Game Boy. Choisis les deux fichiers ci-dessous, puis appuie sur \"Créer la ROM\". Tu peux aussi déposer les fichiers sur cette fenêtre.",
 	h1:        "1.  Satoru (l'émulateur)",
-	hint1:     "Le fichier Satoru pour ta cartouche flash, par ex. satoru_xmas.gba",
+	hint1:     "Le fichier Satoru pour ta cartouche flash, par ex. " + emulatorFiles + ".gba",
 	choose:    "Choisir...",
 	emuOK:     "Build de Satoru reconnu (%s).",
 	emuNone:   "Aucun fichier choisi.",
@@ -61,7 +61,7 @@ var fr = texts{
 	nameMulti: "Une multicartouche : ses jeux gardent leurs propres titres.",
 
 	trBox:    "Translator : accélérer le jeu, s'il existe une traduction pour lui",
-	trNote:   "Fonctionne avec un seul jeu et Satoru Xmas.",
+	trNote:   "Fonctionne avec un seul jeu et Satoru " + emulator + ".",
 	trOne:    "Seul un jeu unique peut être traduit. Une compilation est créée comme toujours.",
 	trOther:  "Il n'y a pas de traductions pour ce fichier Satoru. Le jeu est créé comme d'habitude.",
 	trNone:   "Il n'y a pas de traduction pour ce jeu (ou cette version). Il est créé comme toujours.",
@@ -78,7 +78,7 @@ var fr = texts{
 
 var es = texts{
 	title:     "Satoru-Multi-Patcher",
-	pickEmu:   "Elige el archivo de Satoru (por ejemplo satoru_v0.32.0_superchis.gba)",
+	pickEmu:   "Elige el archivo de Satoru (por ejemplo " + emulatorFiles + "_superchis.gba)",
 	pickGames: "Elige la ROM de Game Boy (varias: un menú de selección)",
 	pickOut:   "Guardar la ROM terminada como",
 	noEmu:     "%s\n\nno es una compilación de Satoru (no hay SATORU en su cabecera de GBA). Elige el archivo .gba del emulador.",
@@ -104,7 +104,7 @@ var es = texts{
 
 	intro:     "Crea una ROM de GBA jugable a partir de Satoru y tu juego de Game Boy. Elige abajo los dos archivos y pulsa \"Crear ROM\". También puedes soltar los archivos sobre esta ventana.",
 	h1:        "1.  Satoru (el emulador)",
-	hint1:     "El archivo de Satoru para tu cartucho flash, p. ej. satoru_xmas.gba",
+	hint1:     "El archivo de Satoru para tu cartucho flash, p. ej. " + emulatorFiles + ".gba",
 	choose:    "Elegir...",
 	emuOK:     "Compilación de Satoru reconocida (%s).",
 	emuNone:   "Aún no se ha elegido ningún archivo.",
@@ -134,7 +134,7 @@ var es = texts{
 	nameMulti: "Un multicart: sus juegos conservan sus propios títulos.",
 
 	trBox:    "Translator: hacer el juego más rápido, si hay una traducción para él",
-	trNote:   "Funciona con un solo juego y Satoru Xmas.",
+	trNote:   "Funciona con un solo juego y Satoru " + emulator + ".",
 	trOne:    "Solo se puede traducir un juego único. Una recopilación se crea como siempre.",
 	trOther:  "No hay traducciones para este archivo de Satoru. El juego se crea como siempre.",
 	trNone:   "No hay traducción para este juego (o esta versión). Se crea como siempre.",
@@ -151,7 +151,7 @@ var es = texts{
 
 var it = texts{
 	title:     "Satoru-Multi-Patcher",
-	pickEmu:   "Scegli il file di Satoru (per esempio satoru_v0.32.0_superchis.gba)",
+	pickEmu:   "Scegli il file di Satoru (per esempio " + emulatorFiles + "_superchis.gba)",
 	pickGames: "Scegli la ROM Game Boy (più di una: un menu di selezione)",
 	pickOut:   "Salva la ROM finita come",
 	noEmu:     "%s\n\nnon è una build di Satoru (manca SATORU nell'intestazione GBA). Scegli il file .gba dell'emulatore.",
@@ -177,7 +177,7 @@ var it = texts{
 
 	intro:     "Crea una ROM GBA giocabile da Satoru e dal tuo gioco Game Boy. Scegli qui sotto i due file e poi premi \"Crea ROM\". Puoi anche trascinare i file su questa finestra.",
 	h1:        "1.  Satoru (l'emulatore)",
-	hint1:     "Il file di Satoru per la tua flashcart, ad es. satoru_xmas.gba",
+	hint1:     "Il file di Satoru per la tua flashcart, ad es. " + emulatorFiles + ".gba",
 	choose:    "Scegli...",
 	emuOK:     "Build di Satoru riconosciuta (%s).",
 	emuNone:   "Nessun file scelto.",
@@ -207,7 +207,7 @@ var it = texts{
 	nameMulti: "Una multicart: i suoi giochi mantengono i propri titoli.",
 
 	trBox:    "Translator: rendere il gioco più veloce, se c'è una traduzione",
-	trNote:   "Funziona con un solo gioco e Satoru Xmas.",
+	trNote:   "Funziona con un solo gioco e Satoru " + emulator + ".",
 	trOne:    "Si può tradurre solo un gioco singolo. Una raccolta viene creata come sempre.",
 	trOther:  "Non ci sono traduzioni per questo file di Satoru. Il gioco viene creato come sempre.",
 	trNone:   "Non c'è una traduzione per questo gioco (o questa versione). Viene creato come sempre.",

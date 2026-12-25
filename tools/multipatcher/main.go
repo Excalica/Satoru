@@ -25,6 +25,18 @@ import (
 // file names and the details Windows shows.
 var version = "1.61"
 
+// The release of Satoru this program belongs to, and the beginning of its files' names. The window's title and the
+// texts say it: the translator takes the files of that release only (tr_data.bin).
+const (
+	emulator      = "v1.26 XMas"
+	emulatorFiles = "satoru_v1.26XMas"
+)
+
+// programName is the window's title, and what the program says of itself on a command line.
+func programName(t *texts) string {
+	return t.title + " " + version + " (Satoru " + emulator + ")"
+}
+
 type texts struct {
 	title, pickEmu, pickGames, pickOut                                string
 	noEmu, noGame, sizeCode, noEnd, tooBig, holds, done, doneN, usage string
@@ -44,7 +56,7 @@ type texts struct {
 
 var en = texts{
 	title:     "Satoru-Multi-Patcher",
-	pickEmu:   "Choose the Satoru file (for example satoru_v0.32.0_superchis.gba)",
+	pickEmu:   "Choose the Satoru file (for example " + emulatorFiles + "_superchis.gba)",
 	pickGames: "Choose the Game Boy ROM (several: a selection menu)",
 	pickOut:   "Save the finished ROM as",
 	noEmu:     "%s\n\nis not a Satoru build (no SATORU in its GBA header). Choose the emulator's .gba file.",
@@ -70,7 +82,7 @@ var en = texts{
 
 	intro:     "Makes a playable GBA ROM from Satoru and your Game Boy game. Choose the two files below, then press \"Create ROM\". You can also drop the files on this window.",
 	h1:        "1.  Satoru (the emulator)",
-	hint1:     "The Satoru file for your flash cart, e.g. satoru_xmas.gba",
+	hint1:     "The Satoru file for your flash cart, e.g. " + emulatorFiles + ".gba",
 	choose:    "Choose...",
 	emuOK:     "Satoru build recognised (%s).",
 	emuNone:   "No file chosen yet.",
@@ -100,7 +112,7 @@ var en = texts{
 	nameMulti: "A multicart: its games keep their own titles.",
 
 	trBox:    "Translator: make the game faster, if there is a translation for it",
-	trNote:   "Works with a single game and Satoru Xmas.",
+	trNote:   "Works with a single game and Satoru " + emulator + ".",
 	trOne:    "Only a single game can be translated. A list of games is made as always.",
 	trOther:  "There are no translations for this Satoru file. The game is made as always.",
 	trNone:   "There is no translation for this game (or this version of it). It is made as always.",
@@ -117,7 +129,7 @@ var en = texts{
 
 var de = texts{
 	title:     "Satoru-Multi-Patcher",
-	pickEmu:   "Satoru-Datei auswählen (zum Beispiel satoru_v0.32.0_superchis.gba)",
+	pickEmu:   "Satoru-Datei auswählen (zum Beispiel " + emulatorFiles + "_superchis.gba)",
 	pickGames: "Game-Boy-ROM auswählen (mehrere: Auswahlmenü)",
 	pickOut:   "Fertige ROM speichern unter",
 	noEmu:     "%s\n\nist kein Satoru-Build (kein SATORU im GBA-Header). Wähle die .gba-Datei des Emulators.",
@@ -143,7 +155,7 @@ var de = texts{
 
 	intro:     "Erstellt aus Satoru und deinem Game-Boy-Spiel eine spielbare GBA-ROM. Wähle unten die beiden Dateien und drücke dann \"ROM erstellen\". Du kannst die Dateien auch auf dieses Fenster ziehen.",
 	h1:        "1.  Satoru (der Emulator)",
-	hint1:     "Die Satoru-Datei für dein Flashmodul. z.B. satoru_xmas.gba",
+	hint1:     "Die Satoru-Datei für dein Flashmodul, z.B. " + emulatorFiles + ".gba",
 	choose:    "Auswählen...",
 	emuOK:     "Satoru-Build erkannt (%s).",
 	emuNone:   "Noch keine Datei gewählt.",
@@ -173,7 +185,7 @@ var de = texts{
 	nameMulti: "Ein Multicart: Seine Spiele behalten ihre eigenen Titel.",
 
 	trBox:    "Translator: Spiel schneller machen, wenn es dafür eine Übersetzung gibt",
-	trNote:   "Geht mit einem einzelnen Spiel und Satoru Xmas.",
+	trNote:   "Geht mit einem einzelnen Spiel und Satoru " + emulator + ".",
 	trOne:    "Nur ein einzelnes Spiel lässt sich übersetzen. Eine Sammlung wird wie immer erstellt.",
 	trOther:  "Für diese Satoru-Datei gibt es keine Übersetzungen. Das Spiel wird wie immer erstellt.",
 	trNone:   "Für dieses Spiel (oder diese Fassung davon) gibt es keine Übersetzung. Es wird wie immer erstellt.",
@@ -239,7 +251,7 @@ func run(args []string) int {
 	for _, a := range args {
 		hasOut = hasOut || a == "-o"
 		if a == "-h" || a == "--help" {
-			fmt.Printf("%s %s\n", t.title, version)
+			fmt.Println(programName(t))
 			fmt.Print(t.usage, tt.pUsage, tt.sUsage)
 			return 0
 		}
@@ -248,7 +260,7 @@ func run(args []string) int {
 		return window(args) // the files given (dropped on the .exe) are filled in
 	}
 	if len(args) == 0 {
-		fmt.Fprintf(os.Stderr, "%s %s\n", t.title, version)
+		fmt.Fprintln(os.Stderr, programName(t))
 		fmt.Fprint(os.Stderr, t.usage, tt.pUsage, tt.sUsage)
 		return 2
 	}

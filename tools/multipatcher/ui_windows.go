@@ -1148,7 +1148,7 @@ func window(args []string) int {
 	wa := workArea()
 	x, y := (int(wa.left+wa.right)-w)/2, (int(wa.top+wa.bottom)-h)/2
 	x, y = max(x, int(wa.left)), max(y, int(wa.top))
-	mainWnd, _, _ = createWindow.Call(wsExAcceptFiles, uintptr(unsafe.Pointer(className)), uintptr(unsafe.Pointer(u16(t.title+" "+version))),
+	mainWnd, _, _ = createWindow.Call(wsExAcceptFiles, uintptr(unsafe.Pointer(className)), uintptr(unsafe.Pointer(u16(programName(t)))),
 		wsMain|wsClipChildren, uintptr(x), uintptr(y), uintptr(w), uintptr(h), 0, 0, instance, 0)
 	if mainWnd == 0 {
 		return 1
