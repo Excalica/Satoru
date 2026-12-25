@@ -260,6 +260,7 @@ RECENT_TILENUM_SIZE = 128
  AUTOSAVE_STATE = Next - 300
  AUTOSAVE_MENU = AUTOSAVE_STATE + 284	@(its byte menu)
  Next = AUTOSAVE_STATE
+
 @Game Genie codes in switched ROM banks (cheats.c gg_sync): 3 banks with the codes in them, where
 @INSTANT_PAGES points for those banks. Save code may run over them: they are built again before
 @the game goes on (cheat_stale, cheat_rebuild). Not more: a fourth would be in the save code's copy of the GBA's SRAM

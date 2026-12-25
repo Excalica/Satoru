@@ -150,8 +150,8 @@ mode3_hook_a:	mov r0,r0		@gamespecific.s: bl mode3_band_hook (Pocket Love 2)
 	strb_ r0,lcdctrl0midframe		@Chase HQ likes this
 	
 	ldrb_ r0,sgb_mask
-	movs r0,r0
-	bleq_long copy_gbc_palette_75
+	movs r0,r0			@(not 0: masked, nearly always nothing to do)
+	bl_long copy_gbc_palette_75
 	
 	@@@
 	@@@bl gbc_chr_update
@@ -338,6 +338,10 @@ vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank ST
 	ldrb r0,[r1]		@vbl flag
 	and r0,r0,#0xFC
 	orr r0,r0,#0x01
+	ldrb_ r2,lcdyc		@LYC 144: LY=LYC from the start of the line, not only with the VBlank interrupt 24
+	cmp r2,#144		@cycles later, which a loop polling for it never got past (Network Boukenki Bug
+	tsteq r0,#0x40		@Site, whose handler takes over a line). With its own interrupt on it comes with
+	orreq r0,r0,#0x04	@that as before (lyc_changed)
 	strb r0,[r1]		@vbl flag
 	strb r0,[r1,#-12] @FIXME
 	ldrb_ r0,gb_if

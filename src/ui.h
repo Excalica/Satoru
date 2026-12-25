@@ -4,6 +4,8 @@
 extern u8 autoA,autoB;				//0=off, 1=on, 2=R
 extern u8 stime;
 extern u8 autostate;
+#define AUTOSAVE_OFF 2	//autostate: the auto save of 32KB games is switched off (kept in the config, sram.c)
+#define AUTOSAVE_ONCE 4	//but for one: the menu opened while the game was saving (sram.c ui_wait)
 extern int selected;//selected menuitem.  used by all menus.
 extern u32 oldkey;//init this before using getmenuinput
 
@@ -44,6 +46,7 @@ void fadetowhite(void);
 void swapAB(void);
 void menukeyset(void);
 void autostateset(void);
+void autosaveset(void);
 void chpalette(void);
 void gbtype(void);
 void gbmodeset(void);

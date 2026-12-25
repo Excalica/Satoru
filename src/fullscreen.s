@@ -210,6 +210,16 @@
 	.if FS_ONCE + 4 > objl_state + OL_SIZE
 	.error "the full screen back buffer does not fit the per-line sprite state"
 	.endif
+ FS_HS		= SGB_PALS		@fs_hsave (CGB games only: they have no use for this): how many DMAs, bytes of
+				@tiles, the frame (FS_STAMP), the frame before which it does nothing, for
+				@fs_hbeam the next DMA and its tiles;
+ FS_HSE		= FS_HS + 24		@per DMA where in GB VRAM, the line that shows its tiles first << 16 | bytes;
+ FS_HSMAX	= 16
+ FS_HSD		= FS_HSE + 8*FS_HSMAX	@the tiles it overwrote
+ FS_HSBYTES	= 1024
+	.if FS_HSD + FS_HSBYTES + 16 > SGB_PALS + 4096
+	.error "fs_hsave: no room"
+	.endif
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
  FS_READY_ADDR	= FS_STATE + FS_READY
  FS_X		= 0x06008800	@more state in page 0's lines 144-159 (never shown): per line the
@@ -575,6 +585,9 @@ fs_line0b:	@line 0 itself comes back here (not to 1: d1h_put has its own, behind
 	cmp r1,#0
 	orrne r0,r0,#FS_EVSYNC
 	str r0,[r12,#FS_EVT]
+	ldreq r0,=fs_hsave		@lines drawn at line 144: the tiles an HBlank DMA overwrites are kept
+	ldreq r1,=fs_w55to
+	streq r0,[r1]
 	mvn r0,#0xFF000000
 	str r0,[r12,#FS_SNL]
 	ldr r0,=oband_state
@@ -927,6 +940,9 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 @----------------------------------------------------------------------------
 	ldr r0,=fs_idle_hook		@(nothing more until line 0)
 	str_ r0,scanlinehook
+	ldr r0,=FF55_W
+	ldr r1,=fs_w55to
+	str r0,[r1]
 	stmfd sp!,{r3-r9,r11,lr}
 	ldr r12,=FS_STATE		@per-line palettes: the rows from the last change on
 	ldr r0,[r12,#FS_RECON]
@@ -1274,7 +1290,8 @@ fs_burst_go:
 	mvn r0,#0
 	str r0,[r12,#FS_SMH]		@(FS_SMASK is built at the first line drawn)
 	mov r1,#0
-	ldr pc,=fs_beam
+	ldr pc,fs_beamptr
+fs_beamptr:	.word fs_beam		@or fs_hstart, fs_hbeam
 fs_burst_l:
 	stmfd sp!,{r1,r2}		@(r2: the line at which fs_beam looks again. r12 = FS_STATE here)
 	ldr r2,=FS_LNEW
@@ -1384,7 +1401,7 @@ fs_burst_l:
 	cmp r1,r2
 	blo fs_burst_l
 	cmp r1,#144
-	ldrne pc,=fs_beam
+	ldrne pc,fs_beamptr
 fs_burst_e:
 	ldr r12,=FS_STATE
 	ldr r0,[r12,#FS_READY]
@@ -3415,7 +3432,8 @@ fs_oam_mark:	@objl_band: the frame's first such write. r1, r12 = ?
 
 fs_w55:	@FF55 (HDMA5, CGB): a transfer writes tiles or maps. What it changes is seen at the
 	@next line (fs_dmachg, full_line_hook)
-	ldr pc,=FF55_W
+	ldr pc,fs_w55to
+fs_w55to:	.word FF55_W		@or fs_hsave
 
 fs_w4f:	@FF4F (VBK, CGB): the VRAM bank switch resets VRAM_chr_lastAddr, by which
 	@full_line_hook sees tiles written since the last line. Seen here then (Atlantis writes
@@ -3626,6 +3644,10 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r0,[r2,#FS_PPREF]
 	str r0,[r2,#FS_PTRY]
 	str r0,[r2,#FS_PFLIP]
+	ldr r2,=FS_HS			@(fs_hsave: whatever was there)
+	str r0,[r2,#8]
+	str r0,[r2,#12]
+	ldr r2,=FS_PAR
 	mov r0,#16
 	str r0,[r2,#FS_PWIN]
 	str r0,[r2,#FS_PWIN2]
@@ -3849,7 +3871,8 @@ fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses 
 fs_objlate:	@fs_present: a scene's first frame can be there before the game has loaded its OBJ palettes, in the
 	@VBlank after it (MTV Sports - T.J. Lavin's Ultimate BMX: the rider's face black). The frame has waited for the
 	@GBA's vblank, they are there by now: taken, if the BG has colours already (else the screen is blank, and stays
-	@so) and the sprites have one colour in all palettes. r0 = gbc_palette2 + 64, r1 = that colour, r3-r9 = ?
+	@so) and the sprites have one colour in all palettes. Not if the game has written new BG colours too: a fade, whose
+	@steps belong together (Mr. Driller, Magical Drop). r0 = gbc_palette2 + 64, r1 = that colour, r3-r9 = ?
 	ldr r2,=colorcorrect		@(those need copy_gbc_palette_cc)
 	ldrb r2,[r2]
 	ldrb_ r3,gbcmode
@@ -3873,8 +3896,16 @@ fs_objlate:	@fs_present: a scene's first frame can be there before the game has 
 	subs r3,r3,#4
 	bne 2b
 	bx lr
-3:	add r0,r0,#64
-	ldr r1,=gbc_palette+64
+3:	ldr r1,=gbc_palette
+	mov r3,#60
+4:	ldr r2,[r0,r3]
+	ldr r4,[r1,r3]
+	cmp r2,r4
+	bxne lr
+	subs r3,r3,#4
+	bpl 4b
+	add r0,r0,#64
+	add r1,r1,#64
 	.rept 2
 	ldmia r1!,{r2-r9}
 	stmia r0!,{r2-r9}
@@ -4509,6 +4540,8 @@ fs_beam:	@fs_burst: line r1 is drawn next, into the bitmap on screen. Its BG com
 	@the Dark - The New Nightmare, once in 200-400 frames). So if it is about to, the line is drawn
 	@aside (FS_ASIDE) and copied at once when done. Else r2 = the line before which it can not be
 	@near, on to fs_burst_l. Uses r0,r2-r5,r12 (a line drawn: as fs_burst)
+	mov r5,#144
+fs_beam2:	@r5 = the line at which it looks again at the latest
 	mov r0,#REG_BASE
 	ldrh r0,[r0,#REG_VCOUNT]
 	add r2,r1,r1,lsr#3		@(GBA line = line * 1.11)
@@ -4529,10 +4562,182 @@ fs_beam:	@fs_burst: line r1 is drawn next, into the bitmap on screen. Its BG com
 	movhi r2,r3,lsr#2
 3:	add r2,r2,r1
 	add r2,r2,#1
-	cmp r2,#144
-	movhi r2,#144
+	cmp r2,r5
+	movhi r2,r5
 	ldr pc,=fs_burst_l
 	.ltorg
+fs_hsave:	@FF55 written (r0) while the lines of a frame are noted that fs_burst will draw at line 144 (fs_w55to,
+	@fs_line0). The DMA is through by then, and the lines above it would show the new tiles too early: Bugs
+	@Bunny & Lola Bunny - Carrot Crazy loads its figure's next pose in lines 120-140 of every 2nd frame, with
+	@the sprites off by then: the figure was in pieces. So the tiles it overwrites are kept here, for
+	@fs_hstart. Not those for the BG only, nor a map: its dirty bits have the next frames drawn line by line.
+	@More than 16 DMAs or 1024 bytes in a frame: as before, for the next 32 frames. r1,r2 = ?
+	and r1,r0,#0x7C			@(less than 5 tiles: no figure, and some games send many of these)
+	cmp r1,#0
+	ldreq pc,=FF55_W
+	stmfd sp!,{r0,r3-r9,r11,r12,lr}
+	ldrb_ r2,scanline
+	cmp r2,#143
+	bhs 9f
+	tst cycles,#CYC_LCD_ENABLED
+	beq 9f
+	ldrb_ r1,dma_blocks_total	@(one is going on)
+	cmp r1,#0
+	bne 9f
+	ldrb_ r1,dmamode		@(packets, as fs_pkttiles has them)
+	cmp r1,#0
+	bne 8f
+	ldr_ r4,dma_src
+	mov r4,r4,lsr#16		@dma_dest
+	and r5,r0,#0x7F
+	add r5,r5,#1
+	tst r0,#0x80			@the line that shows it all first
+	addne r6,r2,r5
+	addeq r6,r2,#1
+	cmp r6,#144			@(not through at line 144: fs_line144 sees that)
+	bhs 9f
+	mov r5,r5,lsl#4			@bytes
+	add r3,r4,r5			@$8000-$8FFF, where sprites have their tiles. The others are the BG's: whole ones,
+	cmp r3,#0x9000			@maybe a frame early
+	bhi 9f
+	subs r4,r4,#0x8000
+	bmi 9f
+	ldr r7,=FS_HS
+	ldmia r7,{r1,r2,r3,lr}
+	ldr r9,=FS_STATE
+	ldr r9,[r9,#FS_STAMP]
+	mov r9,r9,lsr#12
+	cmp r9,lr
+	blo 8f
+	cmp r3,r9			@the first one in this frame
+	movne r1,#0
+	movne r2,#0
+	add r3,r2,r5
+	cmp r3,#FS_HSBYTES
+	cmpls r1,#FS_HSMAX-1
+	bhi 7f
+	ldrb_ r8,vrambank
+	add r4,r4,r8,lsl#13
+	ldr r8,=XGB_VRAM
+	add r4,r4,r8
+	movs r8,r5,lsr#6		@Rows 2-5 of three tiles in it are as they are there already: the same tiles
+	beq 2f				@once more (as this game sends them in every 2nd frame), most likely. Nothing
+	mov r8,r8,lsl#4			@to keep
+	ldr_ r0,dma_src
+	mov r0,r0,lsl#16
+	mov r12,r0,lsr#28
+	add lr,globalptr,#memmap_tbl
+	ldr lr,[lr,r12,lsl#2]
+	add lr,lr,r0,lsr#16
+	add lr,lr,#4
+	add r11,r4,#4
+	.rept 3
+	ldr r0,[lr,r8]!
+	ldr r12,[r11,r8]!
+	cmp r0,r12
+	ldreq r0,[lr,#4]
+	ldreq r12,[r11,#4]
+	cmpeq r0,r12
+	bne 2f
+	.endr
+	b 9f
+2:
+	orr r6,r5,r6,lsl#16
+	add r8,r7,r1,lsl#3
+	str r4,[r8,#FS_HSE-FS_HS]!
+	str r6,[r8,#4]
+	add r1,r1,#1
+	stmia r7,{r1,r3,r9}
+	cmp r1,#1
+	ldreq r6,=fs_hstart
+	ldreq r8,=fs_beamptr
+	streq r6,[r8]
+	add r7,r7,r2
+	add r7,r7,#FS_HSD-FS_HS
+1:	ldmia r4!,{r0-r3,r6,r8,r9,lr}	@(16 bytes more at the end: no matter)
+	stmia r7!,{r0-r3,r6,r8,r9,lr}
+	subs r5,r5,#32
+	bhi 1b
+	b 9f
+7:	add lr,r9,#32
+	mvn r9,#0
+	str r9,[r7,#8]			@(no frame: fs_hstart does nothing)
+	str lr,[r7,#12]
+8:	ldr r1,=FF55_W			@no more in this frame
+	ldr r2,=fs_w55to
+	str r1,[r2]
+9:	ldmfd sp!,{r0,r3-r9,r11,r12,lr}
+	ldr pc,=FF55_W
+	.ltorg
+
+fs_hstart:	@fs_beam for line r1 = 0 of a frame in which fs_hsave has kept tiles: they and the new ones change
+	@places, those of the last DMA first. fs_hbeam has them change back before the line that shows them.
+	@Uses r0,r2-r9,r11,r12,lr
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_STAMP]
+	ldr r12,=FS_HS
+	ldmia r12,{r2,r3,r4}
+	cmp r4,r0,lsr#12
+	bne 9f
+	ldr r0,=fs_dmachg		@(what was there already: nothing to do)
+	ldr r0,[r0]
+	cmp r0,#0
+	beq 9f
+	add r4,r12,r3
+	add r4,r4,#FS_HSD-FS_HS
+	add r5,r12,r2,lsl#3
+	add r5,r5,#FS_HSE-FS_HS
+1:	ldmdb r5!,{r6,r7}
+	mov r7,r7,lsl#16
+	mov r7,r7,lsr#16
+	sub r4,r4,r7
+	bl fs_hswap
+	subs r2,r2,#1
+	bne 1b
+	str r5,[r12,#16]
+	str r4,[r12,#20]
+	ldr r0,=fs_beamptr
+	ldr r2,=fs_hbeam
+	str r2,[r0]
+fs_hbeam:	@fs_beam while tiles are still to change back
+	ldr r12,=FS_HS
+	ldr r2,[r12]
+	add r3,r12,r2,lsl#3
+	add r3,r3,#FS_HSE-FS_HS		@behind the last DMA
+	ldr r5,[r12,#16]
+	ldr r4,[r12,#20]
+2:	cmp r5,r3
+	beq 9f
+	ldmia r5,{r6,r7}
+	mov r0,r7,lsr#16
+	cmp r0,r1
+	bhi 3f
+	mov r7,r7,lsl#16
+	mov r7,r7,lsr#16
+	bl fs_hswap
+	add r4,r4,r7
+	add r5,r5,#8
+	b 2b
+3:	str r5,[r12,#16]
+	str r4,[r12,#20]
+	mov r5,r0
+	ldr r12,=FS_STATE		@(fs_burst_l has it there)
+	b fs_beam2
+9:	ldr r0,=fs_beamptr
+	ldr r2,=fs_beam
+	str r2,[r0]
+	ldr r12,=FS_STATE
+	b fs_beam
+	.ltorg
+fs_hswap:	@r7 bytes (16 a tile) at r6 and at r4 change places. Keeps r1-r7,r12
+	stmfd sp!,{r1-r7,r12,lr}
+1:	ldmia r6,{r0-r3}
+	ldmia r4,{r8,r9,r11,r12}
+	stmia r6!,{r8,r9,r11,r12}
+	stmia r4!,{r0-r3}
+	subs r7,r7,#16
+	bne 1b
+	ldmfd sp!,{r1-r7,r12,pc}
 fs_beamline:	@the same line as in fs_burst's loop, but drawn aside
 	stmfd sp!,{r1}
 	ldr r12,=FS_STATE
@@ -4648,7 +4853,8 @@ fs_beamline:	@the same line as in fs_burst's loop, but drawn aside
 9:	ldmfd sp!,{r1}
 	add r1,r1,#1
 	cmp r1,#144
-	bne fs_beam
+	ldrne r0,=fs_beamptr
+	ldrne pc,[r0]
 	ldr pc,=fs_burst_e
 fs_aside:	@after fs_head: the line goes to FS_ASIDE. r0 nonzero: with what the bitmap has. Uses r0-r2,r12
 	ldr r12,=FS_STATE

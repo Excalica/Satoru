@@ -617,6 +617,7 @@ copy_gbc_palette:	@once a GB frame: the CGB palettes transfer_palette_ shows (r0
 	.pushsection .text
 copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for the vblank (FS_READY): it would
 	@be shown in the colours of the next one. That one is not drawn then (fs_line0)
+	bne 8f				@r0 = sgb_mask, flags of it
 	ldr_ r0,scanlinehook
 	ldr r1,=full_line_hook
 	cmp r0,r1
@@ -627,13 +628,39 @@ copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for 
 	ldr r1,[r1]
 	cmp r1,#0
 	beq copy_gbc_palette_t
+	ldrb_ r0,bg_cache_updateok	@bit 4: left out
+	orr r0,r0,#0x10
+	strb_ r0,bg_cache_updateok
 	ldr r1,=opl_state		@the OBJ palettes noted in this round (opl_ocps) are of lines that are not
-	ldr r0,[r1,#-4]			@drawn: forgotten, or the next round would have two frames' of them
+	ldr r0,[r1]			@drawn: forgotten, or the next round would have two frames' of them. But its
+	bics r0,r0,#0xFF000000		@end is the end before for the next one (Hamster Paradise 3: a red arrow was
+	bxeq lr				@white and blue for two frames)
+	ldr r0,[r1,#-4]
 	ldr r2,=OPL_MAGIC
 	cmp r0,r2
-	moveq r0,#0
-	streq r0,[r1,#OPL_RSUM]
-	streqb r0,[r1,#OPL_N]
+	bxne lr
+	stmfd sp!,{r4,r5,r12,lr}
+	mov r12,r1
+	bl_long opl_keep
+	mov r0,#0
+	str r0,[r12,#OPL_RSUM]
+	strb r0,[r12,#OPL_N]
+	ldmfd sp!,{r4,r5,r12,pc}
+8:	cmp r0,#1			@An SGB game has frozen the screen, and the palettes before that were left out:
+	bxne lr				@the picture gets them now (Super Snakey fades to black, the last step stayed
+	ldrb_ r0,bg_cache_updateok	@grey for 1.7 seconds)
+	tst r0,#0x10
+	bxeq lr
+	ldr r1,=FS_READY_ADDR
+	ldr r1,[r1]
+	cmp r1,#0
+	bxne lr
+	str lr,[sp,#-4]!
+	bl copy_gbc_palette_t
+	ldr lr,[sp],#4
+	mov r0,#2			@(only the palettes: full_vblank)
+	ldr r1,=FS_READY_ADDR
+	str r0,[r1]
 	bx lr
 5:	@The normal picture: a frame's palettes belong on screen with its registers, which newframe_vblank puts up
 	@at line 144. A game slower than real time has a vblank between line 75 and that one every other frame or
@@ -2695,7 +2722,8 @@ dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank inter
 	@dirty_map_words itself (fullscreen.s). r0-r7,r9,r11=?
 	@First the palettes: this frame's may be shown now (copy_gbc_palette_75), those that wait in PAL_NEXT are its own
 	ldrb_ r0,bg_cache_updateok
-	mov r1,#5
+	and r1,r0,#0x10			@(left out in full screen)
+	orr r1,r1,#5
 	strb_ r1,bg_cache_updateok
 	tst r0,#8
 	beq 0f
@@ -2807,17 +2835,19 @@ display_frame:	@called at vblank
 @	bl fill_line_buffers
 	bl_long add_ui_border
 	ldrb_ r0,bg_cache_updateok	@the palettes (copy_gbc_palette_75), unless they are of the frame that is
-	cmp r0,#0			@not done yet. A masked or white screen needs none
-	beq 2f
-	tst r0,#2
+	cmp r0,#0			@not done yet. A white screen does not wait, nor one that the SGB makes black or
+	beq 2f				@blank (sgb_mask 2 and 3), for as long as it is masked no frame is done (Millipede -
+	tst r0,#2			@Centipede: the text before it stayed)
 	beq 1f
 	ldrb_ r1,sgb_mask
 	ldrb_ r2,lcdctrl0frame
+	cmp r1,#2
+	bhs 1f
 	cmp r1,#0
 	tsteq r2,#0x80
 	beq 1f
 	ldrb_ r0,_ui_border_screen	@but the backdrop, as transfer_palette_ has it: an SGB border can come in while the
-	tst r0,#2			@screen is masked, and shows it through its colour 0 (Hermano: black for a second)
+	tst r0,#2			@screen is frozen, and shows it through its colour 0 (Hermano: black for a second)
 	ldr r0,=PALETTE_BASE
 	addne r1,r0,#0x100
 	ldrneh r1,[r1]

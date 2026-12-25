@@ -129,8 +129,13 @@ doReset:
 	#endif
 
 @----------------------------------------------------------------------------
-suspend:	@called from ui.c and 6502.s
+suspend:	@called from ui.c and timeout.s
 @----------------------------------------------------------------------------
+	stmfd sp!,{lr}
+	ldr r1,=auto_sleep		@(sram.c: what is not packed yet, with the auto save switched off)
+	mov lr,pc
+	bx r1
+	ldmfd sp!,{lr}
 	mov r3,#REG_BASE
 
 	ldr r1,=REG_P1CNT

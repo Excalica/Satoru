@@ -4,7 +4,7 @@
 
 EWRAM_BSS u8 autoA,autoB;				//0=off, 1=on, 2=R
 EWRAM_BSS u8 stime=0;
-EWRAM_BSS u8 autostate=0;
+EWRAM_BSS u8 autostate=0;	//bit 0: load the state at the start, bit 1: no auto save (AUTOSAVE_OFF)
 EWRAM_BSS int main_ui_selection;
 u32 ui_sound;	//ui.h (4 bytes of IWRAM: .sbss must not grow)
 //EWRAM_BSS int selected;//selected menuitem.  used by all menus.
@@ -109,7 +109,7 @@ savestatemenu,loadstatemenu,managesram,
 sleep_,
 restart,exit_,credits};
 
-const fptr fnlist2[]={vblset,fpsset,sleepset,autostateset,
+const fptr fnlist2[]={vblset,fpsset,sleepset,autostateset,autosaveset,
 #if SPEEDHACKS_OLD
 autodetect_speedhack,
 #endif
@@ -137,7 +137,7 @@ static const u8 vals1[]={3,3,LANG_COUNT,0,0,0,
 #endif
 0,
 0,0,0};
-static const u8 vals2[]={3,2,4,2,
+static const u8 vals2[]={3,2,4,2,2,
 #if SPEEDHACKS_OLD
 0,
 #endif
@@ -1066,7 +1066,16 @@ void drawui2()
 	print_2(L->fps,L->onoff[fpsenabled]);
 	print_2(L->autosleep,L->sleepv[stime]);
 	print_2(L->autoload,L->onoff[autostate&1]);
+	print_2(L->autosave,L->onoff[!(autostate&AUTOSAVE_OFF)]);
 	print_2(L->sgbborder,L->onoff[auto_border]);
+	if (autostate & AUTOSAVE_OFF)		//lines of plain text, no entries: what that means
+	{
+		int i;
+		for (i = 0; i < 3; i++)
+		{
+			drawtext(35+2+row+1+i, L->autosaveoff[i], 0);
+		}
+	}
 }
 
 void drawui3()
@@ -1566,7 +1575,12 @@ void menukeyset()	//the keys that open the menu in a game: L+R or L+Select (time
 
 void autostateset()
 {
-	autostate = (autostate^1)&1;
+	autostate ^= 1;
+}
+
+void autosaveset()	//sram.c auto_save_sram_hook, auto_save_check
+{
+	autostate ^= AUTOSAVE_OFF;
 }
 
 int palette_builtin_count(void)	//the palettes in GBPalettes (gbpalettes.s); own ones follow

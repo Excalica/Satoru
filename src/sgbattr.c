@@ -176,6 +176,21 @@ static void put_row(u8 *maps, int row, int mx, const u8 *attr, int n)
 #define LINE_SY 8
 #define LINE_MAP2 13		//TILEMAP2: BG0's screen base for the map at 9C00
 
+//the map cell under the centre of a cell row's first cell: column | row << 5 | map << 10
+static inline __attribute__((always_inline)) u32 row_cell(int y, u32 scroll, const u32 *lines)
+{
+	int sx = scroll & 0xFF, sy = (scroll >> 8) & 0xFF, m = scroll >> 19 & 1;
+	if (lines)
+	{
+		const u32 *e = lines + (y * 8 + 4) * LINE_WORDS;
+		sx = ((e[2] & 0xFFFF) + LINE_SX) & 0xFF;
+		sy = ((e[2] >> 16) + LINE_SY) & 0xFF;
+		m = ((e[0] >> 8) & 31) == LINE_MAP2;
+	}
+	return (((sx + 4) >> 3) & 31) | (((sy + 4) >> 3) & 31) << 5 | m << 10;
+}
+
+//(Little stack: the GBA's VBlank interrupt may come on top. With a table of the rows' cells there were 16 bytes left)
 void sgb_attr_frame(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
 {
 	int scx = scroll & 0xFF, scy = (scroll >> 8) & 0xFF, lcdc = (scroll >> 16) & 0xFF;
@@ -183,25 +198,13 @@ void sgb_attr_frame(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
 	int window = (lcdc & 0x20) && wy < 144 && wx < 167;
 	u8 *maps = XGB_VRAM + 0x2000 + 0x1800;	//attribute bytes of the two maps
 	int x, y;
-	u8 rmx[18], rmy[18];
-	u16 rmap[18];
 	u32 key = (((scx + 4) >> 3) & 31) | ((((scy + 4) >> 3) & 31) << 5) | ((lcdc & 0x48) << 7);
-	for (y = 0; y < 18; y++)	//each cell row: the map cell under its first cell's centre
+	if (lines)
 	{
-		int sx = scx, sy = scy, m = (lcdc & 0x08) ? 0x400 : 0;
-		if (lines)
+		for (y = 0; y < 18; y++)
 		{
-			const u32 *e = lines + (y * 8 + 4) * LINE_WORDS;
-			sx = ((e[2] & 0xFFFF) + LINE_SX) & 0xFF;
-			sy = ((e[2] >> 16) + LINE_SY) & 0xFF;
-			m = ((e[0] >> 8) & 31) == LINE_MAP2 ? 0x400 : 0;
-		}
-		rmx[y] = ((sx + 4) >> 3) & 31;
-		rmy[y] = ((sy + 4) >> 3) & 31;
-		rmap[y] = m;
-		if (lines)
-		{
-			key = key * 33 + (rmx[y] | (rmy[y] - y) << 5 | m);	//rows that scroll together: same key
+			u32 c = row_cell(y, scroll, lines);
+			key = key * 33 + ((c & 0x41F) | (int)((c >> 5 & 31) - y) << 5);	//rows that scroll together: same key
 		}
 	}
 	key &= 0x7FFFFFFF;
@@ -243,7 +246,8 @@ void sgb_attr_frame(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
 	//BG: the map entry under each cell's centre, with the scroll and map of the cell row's lines
 	for (y = 0; y < 18; y++)
 	{
-		put_row(maps, rmap[y] + ((rmy[y] + y) & 31) * 32, rmx[y], &CELL(0, y), 20);
+		u32 c = row_cell(y, scroll, lines);
+		put_row(maps, (c & 0x400) + (((c >> 5) + y) & 31) * 32, c & 31, &CELL(0, y), 20);
 	}
 	//window, over the BG where it shows
 	if (window)

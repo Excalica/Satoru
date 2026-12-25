@@ -1,4 +1,5 @@
 #include "includes.h"
+#include "rtcmenu.h"
 
 //findstate() only sets its out-pointer when it returns >=0, and callers check that;
 //initializing the pointers instead changes the generated code
@@ -1091,12 +1092,21 @@ void autosave_work(u32 *work, int set)
 	}
 }
 
+//Switched off in the menu (other settings): what the game has saved is packed when Satoru's menu opens, and before the
+//GBA goes to sleep by itself. If the menu opens in the middle of a save, the game finishes it after the menu: that one is
+//packed too. auto_save_check goes on looking, for the menu has to know what is only work data (ui_wait)
+static int autosave_off(void)
+{
+	return (autostate & (AUTOSAVE_OFF | AUTOSAVE_ONCE)) == AUTOSAVE_OFF;
+}
+
 static void autosave_pack(int quiet)	//quiet: if there is no room the player is not asked
 {
 	autosave_t *a = &AUTOSAVE_STATE;
 	int menu = a->menu, quick = a->quick, broken = a->broken;
 	u16 asked = a->asked, wrote = a->wrote, changed = a->changed;
 	u32 work[2];
+	autostate &= ~AUTOSAVE_ONCE;
 	autosave_work(work, 0);
 	sram_dirty_flag = 0;
 #if SPEEDHACKS_NEW
@@ -1173,7 +1183,7 @@ void auto_save_check(int part, int off, int count)
 	autosave_t *a = &AUTOSAVE_STATE;
 	u32 sum, now = frametotal >> 7, fresh = 0, settled, since_last;
 	int i, due, quiet, pictures = autosave_pictures();
-	if ((sram_unpacked & 8) && (!a->wait ? !count : a->wait == AUTOSAVE_RETRY ? (u16)(now - a->last) >= 4
+	if ((sram_unpacked & 8) && !autosave_off() && (!a->wait ? !count : a->wait == AUTOSAVE_RETRY ? (u16)(now - a->last) >= 4
 		: (u16)(now - a->asked) >= a->wait))	//(the game may not write any more)
 	{
 		if (autosave_too_soon())
@@ -1271,7 +1281,7 @@ void auto_save_check(int part, int off, int count)
 	a->moved = a->moving;
 	since_last = (u16)(now - a->last);
 	due = (off || !count) && (u16)(now - a->since) >= 5 && since_last >= (count ? 14 : 28);
-	if (a->waiting && ((settled && since_last >= 4) || due)
+	if (a->waiting && !autosave_off() && ((settled && since_last >= 4) || due)
 		&& (!fresh || ((u16)(now - a->since) >= 28 && since_last >= (count ? 28 : 56))) 
 		&& autosave_same(a->seen, a->moving | (pictures ? 3 : 0)) && (!pictures || (a->moving & 2) || autosave_rest() == a->rest[1]))
 	{
@@ -1284,6 +1294,14 @@ void auto_save_check(int part, int off, int count)
 			a->wait = due;
 			sram_unpacked |= 8;
 		}
+	}
+}
+
+void auto_sleep(void)	//the GBA goes to sleep (io.s suspend), by itself after some minutes or from the menu, which has packed
+{
+	if (sram_dirty_flag && autosave_off() && !rom_preview && g_sramsize == 3 && !sram_live32 && using_flashcart() && !(sram_unpacked & 6))
+	{
+		autosave_pack(1);
 	}
 }
 
@@ -1346,6 +1364,7 @@ int ui_wait(void)	//every frame while it waits (timeout.s frame_work): 1: now
 				return 0;
 			}
 			sram_unpacked |= 4;
+			autostate |= AUTOSAVE_ONCE;
 		}
 	}
 	a->menu = 0;
@@ -1361,6 +1380,10 @@ static void autosave_hook(int due)	//due: now
 	if (rom_preview)
 	{
 		return;	//the flag stays: packed if the game is chosen (sram_preview_end)
+	}
+	if (autosave_off())
+	{
+		return;
 	}
 	sram_dirty_flag = 0;
 	if (g_sramsize != 3 || sram_live32 || !using_flashcart())
@@ -1535,7 +1558,7 @@ int old_key_is_this(void)
 		{
 			break;
 		}
-		if (type != CONFIGSAVE && get32le(p + 12) == old	//stateheader.checksum, .title as title_is
+		if (type != CONFIGSAVE && get32le(p + 12) == old && !(p[16] == '?' && !p[17])	//stateheader.checksum, .title as title_is
 			&& !sram_title_is(p + 16, romstart + 0x134, 15)
 #if POGOSHELL
 			&& !(pogoshell && sram_title_is(p + 16, (const u8*)pogoshell_romname, 32))
@@ -3807,6 +3830,20 @@ static int entry_is_this_game(const stateheader *sh)
 	return cur && (sh->checksum == cur || (sh->checksum == checksum_this_old() && title_is(sh, romstart)));
 }
 
+static int title_unknown(const stateheader *sh)	//"?", from save_new_entry: its ROM was not here
+{
+	return sh->title[0] == '?' && !sh->title[1];
+}
+
+static void entry_title(stateheader *sh)	//here it is
+{
+	if (title_unknown(sh) && romstart)
+	{
+		strncpy(sh->title, (const char*)romstart + 0x134, 15);
+		list_patch((u8*)sh->title - sram_copy, 16);
+	}
+}
+
 //findstate for the running game: its entry, else an older version's entry with its title, which then
 //gets its key (straight into GBA SRAM too). Another game with the same first 16KB (Pokemon Silver
 //for Gold's entry) has another title and starts without one.
@@ -3814,7 +3851,15 @@ int findgame(int type, stateheader **stateptr)
 {
 	u32 key = checksum_this(), old = checksum_this_old();
 	stateheader *sh;
-	int i = findstate(key, type, stateptr), n = -1;
+	int i = findstate(key, type, &sh), n = -1;
+	if (i >= 0)
+	{
+		entry_title(sh);
+		if (stateptr != NULL)
+		{
+			*stateptr = sh;
+		}
+	}
 	if (i >= 0 || old == key)
 	{
 		return i;
@@ -3826,10 +3871,11 @@ int findgame(int type, stateheader **stateptr)
 			continue;
 		}
 		n++;
-		if (sh->checksum == old && title_is(sh, romstart))
+		if (sh->checksum == old && (title_is(sh, romstart) || title_unknown(sh)))
 		{
 			sh->checksum = key;
 			list_patch((u8*)&sh->checksum - sram_copy, 4);
+			entry_title(sh);
 			if (stateptr != NULL)
 			{
 				*stateptr = sh;
@@ -3974,9 +4020,29 @@ static int cart_ram_used(const u8 *p, int size)	//not all of its bytes are the s
 	return i < size;
 }
 
+//No room for the live copy's cart RAM. 1: once more, 0: it stays only there. load: the state is not loaded then
+static __attribute__((noinline)) int ask_for_owner(int load, int called_from, int size, int grow, int *left)
+{
+	if (load)
+	{
+		return ask_for_room(grow, left, LANG->notloaded);
+	}
+	writeerror();
+	if ((*left && !owner_must_fit(called_from, size, grow)) || !has_room(grow, 1))
+	{
+		return 0;
+	}
+	*left = !deletemenu(grow);
+	return 1;
+}
+
 int backup_gb_sram(int called_from)	//2: as 1, without messages and the delete menu; 3: as 0, asks until there is room;
-{					//4: as 1, after there was no room
-	int quiet = called_from == 2, again = called_from == 4;
+{					//4: as 1, after there was no room; 5: as 0, before a state of another ROM is loaded
+	int quiet = called_from == 2, again = called_from == 4, load = called_from == 5;
+	if (load)
+	{
+		called_from = 0;
+	}
 	if (quiet || again)
 	{
 		called_from = 1;
@@ -4159,10 +4225,8 @@ restart:
 					clean = 1;
 					goto restart;
 				}
-				writeerror();
-				if ((!already_tried_to_save || owner_must_fit(called_from, size, grow)) && has_room(grow, 1))
+				if (ask_for_owner(load, called_from, size, grow, &already_tried_to_save))
 				{
-					already_tried_to_save = !deletemenu(grow);
 					goto restart;
 				}
 				compressed_save = NULL;
@@ -4202,10 +4266,8 @@ restart:
 				//romstart=oldromstart;
 				if (save_success <= 0)
 				{
-					writeerror();
-					if ((!already_tried_to_save || owner_must_fit(called_from, -save_success, -save_success)) && has_room(-save_success, 1))
+					if (ask_for_owner(load, called_from, -save_success, -save_success, &already_tried_to_save))	//(the new entry's size)
 					{
-						already_tried_to_save = !deletemenu(-save_success);	//the new entry's size
 						goto restart;
 					}
 					compressed_save = NULL;
@@ -4742,6 +4804,7 @@ static int store_config(void)
 	cfg->display = (colorcorrect != 0) | QUICKKEY_ON(0) << 1 | (language << 2) | ((stretchmode != 0) << 5) | ((stretchmode == 2) << 6) | ((stretchmode == 3) << 7);	//store GBC colour, screen (bit 5 full, bit 6 4:3, bit 7 10:9; bit 1 was stretched) and menu language settings
 	cfg->sram_checksum=sram_owner;
 	cfg->live_sram=sram_live32;
+	cfg->reserved4[3] = autostate >> 1 & 1;		//(behind "CFG", 0 in older saves) no auto save (ui.h AUTOSAVE_OFF)
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate | egg_seen << 6 | (joycfg & 0x800) >> 4;	//full screen frame rate (0 in older saves: auto); bit 6: the hidden picture was seen (ui.c egg_seen); bit 7: the menu opens with L+Select, not L+R (ui.c menukeyset)
 	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0xF8);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
@@ -4867,7 +4930,7 @@ void readconfig() {
 		stime = i & 0x3;						//restore current autosleep time
 //		gbadetect = (i & 0x08)>>3;				//restore current gbadetect setting
 		request_gb_type = (i & 0x0C)>>2;		//restore current request_gb_type setting
-		autostate = (i & 0x10)>>4;				//restore current autostate setting
+		autostate = (i & 0x10)>>4 | (cfg->reserved4[3] & 1) << 1;	//restore current autostate setting, and the auto save's
 		gammavalue = (i & 0xE0)>>5;				//restore current gamma setting
 		colorcorrect = cfg->display & 1;		//restore GBC colour setting (1: redo all)
 		stretchmode = !(cfg->display & 0x20) ? 0 : (cfg->display & 0x80) ? 3 : 1 + ((cfg->display >> 6) & 1);	//restore screen setting (stretched, gone: normal; older builds read 10:9 as full)
@@ -4928,8 +4991,8 @@ int savestate2(int level)	//level: SaveState
 	u8 *workspace = lzo_workspace;
 	u8 *uncompressedState = uncompressed_save; //+ savestate_size_estimate * 17 / 16;
 	
-	int coreSize;
 	if (ui_sound) REG_SGCNT0_L = ui_sound;	//the menu has NR50 and NR51 at 0: not into the state
+	int coreSize;
 	int stateSize = SaveState(uncompressedState, level, &coreSize);
 	if (ui_sound) REG_SGCNT0_L = 0;
 	if (stateSize == 0) //does not happen for now
@@ -5256,7 +5319,7 @@ static __attribute__((noinline)) int state_sram(int romNumber, stateheader **sta
 	if (romNumber != romnum)	//the live copy is another game's then: packed now
 	{
 		uncompressed_save = (u8*)*state;	//(state_kept)
-		result = backup_gb_sram(0);
+		result = backup_gb_sram(5);
 		uncompressed_save = NULL;
 		if (!result)
 		{
@@ -5350,10 +5413,6 @@ int loadstate2(int romNumber, stateheader *sh)	//(no big frame: what LoadState c
 		REG_SGCNT0_L = ui_sound ? 0 : now;
 		if (ui_sound) ui_sound = now | 0x10000;		//(the menu puts it back when it closes)
 	}
-	{
-		extern void cheat_stale(void);
-		cheat_stale();		//the state's data was where the ROM banks with Game Genie codes are (GG_BANK)
-	}
 	
 	uncompressed_save = NULL;
 	
@@ -5363,6 +5422,7 @@ int loadstate2(int romNumber, stateheader *sh)	//(no big frame: what LoadState c
 		return 0;
 	}
 	
+	clock_frames(sh->framecount);
 	frametotal=sh->framecount;		//restore global frame counter
 	setup_sram_after_loadstate(packed > 0);	//handle sram packing
 	
