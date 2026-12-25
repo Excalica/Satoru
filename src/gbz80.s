@@ -2682,14 +2682,7 @@ emu_reset:	@called by loadcart (r0-r9 are free to use)
 	bl_long updatespeed
 cpu_reset:
 	@reset SRAM size - so it can tell the actual SRAM size detected
-	ldr r0,=save_start
-	ldr r0,[r0]
-	cmp r0,#0x6000			@32K GBA SRAM (any other save_start is a 64K layout)
-	
-	ldrne r0,sram_W2_instruction_save64
-	ldreq r0,sram_W2_instruction_save32
-	ldr r1,=sram_W2_modify
-	str r0,[r1]
+	bl_long sram_writer_linked	@(memory.s)
 
 	bl_long ff41_cache_clear	@no STAT polling loops known
 
