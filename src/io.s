@@ -1656,7 +1656,8 @@ tima_set:	@in: r0 = TIMA<<24 (and fraction of a tick). r0-r2=?
 	str_ r0,timercounter
 	mov pc,lr
 1:	ldrb_ r1,timermodulo
-	add r0,r0,r1,lsl#24
+	adds r0,r0,r1,lsl#24
+	movcs r0,r1,lsl#24		@(as in checkTimerIRQ)
 	str_ r0,timercounter
 	ldrb_ r0,gb_if
 	orr r0,r0,#0x04		@4=Timer

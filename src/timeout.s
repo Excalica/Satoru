@@ -652,12 +652,11 @@ checkTimerIRQ:
 	str_ r0,dividereg
 
 	ldrb_ r1,timerctrl
-	tst r1,#0x4
-	beq noTimer
-	ands r1,r1,#3
-	moveq r1,#4
-	mov r0,#18
-	sub r1,r0,r1,lsl#1
+	movs r1,r1,lsl#30	@bit 2 (on) to C
+	bcc noTimer
+	mov r1,r1,lsr#29	@bits 0-1, * 2
+	moveq r1,#8
+	rsb r1,r1,#18
 	@timercounter is TIMA<<24 half a line ahead (_FF05W), so the IRQ comes at the line
 	@start nearest the overflow
 	ldr_ r0,timercounter
@@ -667,7 +666,8 @@ checkTimerIRQ:
 	orr r1,r1,#0x04		@4=Timer
 	strb_ r1,gb_if
 	ldrb_ r1,timermodulo
-	add r0,r0,r1,lsl#24	@keep the ticks past the overflow
+	adds r0,r0,r1,lsl#24	@keep the ticks past the overflow
+	movcs r0,r1,lsl#24	@(more of them than TMA leaves to count: Yakouchuu, TMA $FF. It wrapped to 0 there)
 noTimerIRQ:
 	str_ r0,timercounter
 noTimer:
