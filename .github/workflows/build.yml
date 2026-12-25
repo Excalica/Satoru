@@ -21,6 +21,11 @@ on:
         description: 'Commit to build and tag (empty: the branch the run starts on)'
         required: false
         default: ''
+      multipatcher_only:
+        description: 'Put only the Multi-Patcher into that release: its text and the emulator files stay as they are'
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   build:
@@ -95,7 +100,7 @@ jobs:
           path: out/*
 
       - name: Publish release
-        if: github.ref_type == 'tag' || inputs.release_tag != ''
+        if: (github.ref_type == 'tag' || inputs.release_tag != '') && !inputs.multipatcher_only
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
@@ -146,7 +151,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          target_commitish: ${{ inputs.target || github.sha }}
+          target_commitish: ${{ !inputs.multipatcher_only && (inputs.target || github.sha) || '' }}
           files: |
             out/*.zip
             out/*.tar.gz
