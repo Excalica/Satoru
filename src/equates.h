@@ -555,8 +555,8 @@ RECENT_TILENUM_SIZE = 128
 @	_m_ dmamode,1
 
  _m_ sound_shadow,9
- _m_ speedhack_pass,2	@M-cycles of a pass of the two hacks' wait loops (gamespecific.s wait_apply1), or 0
- _m_ ,1
+ _m_ speedhack_pass,1	@gbz80.s speedhack_apply: M-cycles of a pass of the first hack's wait loop (1: the line ends with it), and
+ _m_ speedhack_recip,2	@65536 by that, rounded up (speedhack_m1). Read as a word with sound_shadow+8
  _m_ map_off,1		@display_bg's map rows: 0 dirty_map_words, 64 dirty_map_pending (lcd.s dirty_map_latch)
  _m_ bg_cache_updateok,1
 	_m_ lcdhack,1
@@ -591,7 +591,8 @@ RECENT_TILENUM_SIZE = 128
  _m_ joy3state,1
  _m_ joy0serial,1
  _m_ serialdata,1	@SB ($FF01), zeroed with joy0serial by IO_reset
-	_m_ ,2
+ _m_ speedhack_pass2,1	@the M-cycles for the second hack (gamespecific.s wait_apply2), 0: the line ends with it
+	_m_ ,1
 
 			@sgb.s (wram_globals4)
  _m_ packetcursor,4

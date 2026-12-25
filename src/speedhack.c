@@ -988,8 +988,8 @@ static const u8 *delay_form(const u8 *after)
 	return NULL;
 }
 
-//How long a pass of the wait loop l takes, in M-cycles, for the hack that keeps its place in the loop (gamespecific.s
-//wait_apply1): 0 if it has a jump or another branch back, or a branch that stays in it, or takes more than 31. And 0 in
+//How long a pass of the wait loop l takes, in M-cycles, for the hack that keeps its place in the loop (gbz80.s
+//speedhack_apply): 0 if it has a jump or another branch back, or a branch that stays in it, or takes more than 31. And 0 in
 //fast forward (speedhack_tempo): the hack that ends the line at once costs a third of it
 static int pass_length(const loop_t *l)
 {
