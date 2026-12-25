@@ -475,6 +475,7 @@ RECENT_TILENUM_SIZE = 128
 	_m_ windowyscroll,4
 	_m_ buffer_lastscanline,4
  wy_met = buffer_lastscanline+1	@a line of this frame met WY with the window on (lcd.s entermode1_n)
+ fs_wyline = buffer_lastscanline+2	@full screen: the line of the last LCDC, WX or WY write (fullscreen.s fs_wy)
 
  _m_ lcdctrl0midframe,1
  _m_ lcdctrl0frame,1

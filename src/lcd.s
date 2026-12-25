@@ -4051,11 +4051,17 @@ sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and win
 	@the sprite bands (ob_frame)
 	stmfd sp!,{lr}
 	bl ob_frame
-	ldr_ r0,scanlinehook		@full screen, a frame with nothing to draw
-	ldr r1,=fs_idle_hook
+	ldr_ r0,scanlinehook		@full screen: nobody reads the tile display's line registers (fullscreen.s fs_wy)
+	ldr r1,=full_line_hook
 	cmp r0,r1
-	bleq fs_idle144
-	bl_long bufferfinish		@first: the lines of the frame (sgb_attr_frame reads their scroll)
+	beq 1f
+	ldr r1,=fs_idle_hook		@(a frame with nothing to draw)
+	cmp r0,r1
+	bne 0f
+	bl fs_idle144
+	b 1f
+0:	bl_long bufferfinish		@first: the lines of the frame (sgb_attr_frame reads their scroll)
+1:
 	ldrb_ r0,sgbmode
 	movs r0,r0
 	ldmeqfd sp!,{pc}

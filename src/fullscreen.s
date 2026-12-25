@@ -2976,14 +2976,18 @@ fs_snap:	@r2 = line of the write, r12 = FS_STATE: the palettes before it. Return
 fs_w40:	fs_regw lcdctrl fs_w40t
 fs_w42:	fs_regw scrollY fs_w42t
 fs_w43:	fs_regw scrollX fs_w43t
-fs_w4a:	fs_regw windowY FF4A_W_
-fs_w4b:	fs_regw windowX FF4B_W_
+fs_w4a:	fs_regw windowY fs_w4at
+fs_w4b:	fs_regw windowX fs_w4bt
 
 	.pushsection .text		@(.vramfs is full; the HBlank's writes leave after 3 instructions)
 fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map alone (bits 4, 3), before the
 	@line's HBlank: this line is drawn with it, as SCY and SCX below. Frommer's Travel Guide
 	@switches the tile data at LY 96 by LYC interrupt, every frame: the line was drawn with
 	@the tiles of the lines above (a dashed line, or a row of pixels wrong under its text)
+	str lr,[sp,#-4]!
+	bl fs_wy
+	ldr lr,[sp],#4
+	ldr r12,=FS_STATE
 	ldrb_ r1,lcdctrl		@(FF40W_entry takes the old value in r1)
 	eor r2,r1,r0
 	bics r2,r2,#0x18
@@ -3002,18 +3006,65 @@ fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map alone (bits 4, 3), 
 	b fs_scroll_now
 0:	ldrb_ r1,lcdctrl
 	ldr pc,=FF40W_entry
+fs_w4at:	@WY changed (fs_w4a), WX (fs_w4b)
+	str lr,[sp,#-4]!
+	bl fs_wy
+	ldr lr,[sp],#4
+	ldr pc,=FF4A_W_
+fs_w4bt:
+	str lr,[sp,#-4]!
+	bl fs_wy
+	ldr lr,[sp],#4
+	ldr pc,=FF4B_W_
+fs_wy:	@Before LCDC, WX or WY changes: did a line since the last such write meet WY with the window on (wy_met,
+	@full_line_hook)? In the normal picture tobuffer sees to it, and fills the lines' registers for the GBA's
+	@tiles. Nobody reads those in full screen (full_leave makes them new), they took up to 20,000 cycles a
+	@frame, and the palettes by the line can lie there (FS_ROWSE): it is told that they are done. r0 kept
+	mov r1,#144
+	strb_ r1,buffer_lastscanline
+	ldrb_ r2,scanline		@the line that is next, as tobuffer counts it
+	ldr r1,=lcdstat
+	ldrb r1,[r1]
+	tst r1,#1
+	movne r2,#0
+	bne 1f
+	ldr_ r1,scanline_oam_position
+	cmp cycles,r1
+	addmi r2,r2,#1
+	cmpmi r2,#145
+	cmppl r2,#144
+	movge r2,#0
+1:	ldrb_ r1,fs_wyline
+	cmp r2,r1
+	bxls lr
+	strb_ r2,fs_wyline
+	ldrb_ r12,windowY
+	cmp r1,r12
+	bxhs lr
+	cmp r2,r12
+	bxlo lr
+	ldrb_ r1,lcdctrl
+	tst r1,#0x20
+	bxeq lr
+	mov r1,#1
+	strb_ r1,wy_met
+	bx lr
+fs_e42:	strb_ r0,scrollY
+	bx lr
+fs_e43:	strb_ r0,scrollX
+	bx lr
 fs_w42t:	@SCY changed (fs_w42). r0 = value, kept; r1,r2 free, r12 = FS_STATE
 	ldr_ r1,scanline_oam_position
 	cmp cycles,r1
-	ldrmi pc,=FF42W_entry		@in the HBlank: from the next line on
-	ldr r1,=FF42W_entry
+	bmi fs_e42			@in the HBlank: from the next line on
+	adr r1,fs_e42
 	mov r2,#16
 	b fs_scroll_now
 fs_w43t:	@SCX changed (fs_w43)
 	ldr_ r1,scanline_oam_position
 	cmp cycles,r1
-	ldrmi pc,=FF43W_entry
-	ldr r1,=FF43W_entry
+	bmi fs_e43
+	adr r1,fs_e43
 	mov r2,#8
 fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to draw, before the line's HBlank (as
 	@tobuffer counts it): the line is drawn with the new value, as in the normal picture.
@@ -3929,6 +3980,9 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	ldr r1,=hblankfptr
 	str r0,[r1]
 	bl fs_iotbl_off			@the I/O write handlers as normal (bgp_reset below: FF69)
+	mov r0,#0
+	strb_ r0,buffer_lastscanline	@(fs_wy)
+	bl_long scrollx_entry		@(fs_e42, fs_e43: xyscroll as SCX and SCY are now)
 	adr_ addy,bigbuffer		@the per-line BG registers of the tile display, which
 	ldmia addy,{r1-r4}		@tobuffer (lcd.s) does not write in this mode: every line
 	mov r5,r4			@as the registers are now, in both buffers, for the frames
