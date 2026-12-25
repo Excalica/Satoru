@@ -175,6 +175,10 @@ RECENT_TILENUM_SIZE = 128
  PCM_STATE = Next - 32
  Next = PCM_STATE
 
+ @the palettes copied at line 75 while those of the frame before wait for the vblank (lcd.s copy_gbc_palette_75)
+ PAL_NEXT = Next - 128
+ Next = PAL_NEXT
+
  TEXTMEM = Next - 632
  Next = TEXTMEM
 

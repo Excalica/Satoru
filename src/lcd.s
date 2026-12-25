@@ -622,7 +622,7 @@ copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for 
 	cmp r0,r1
 	ldrne r1,=fs_idle_hook
 	cmpne r0,r1
-	bne copy_gbc_palette_t
+	bne 5f
 	ldr r1,=FS_READY_ADDR
 	ldr r1,[r1]
 	cmp r1,#0
@@ -635,7 +635,37 @@ copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for 
 	streq r0,[r1,#OPL_RSUM]
 	streqb r0,[r1,#OPL_N]
 	bx lr
+5:	@The normal picture: a frame's palettes belong on screen with its registers, which newframe_vblank puts up
+	@at line 144. A game slower than real time has a vblank between line 75 and that one every other frame or
+	@so, and the palettes came a GBA frame before their picture (NASCAR 2000's title: black while its tiles and
+	@map were written, its colours showed them with the old LCDC). bg_cache_updateok: bit 1: gbc_palette2 is of
+	@the frame that is not done yet, the screen keeps its colours (display_frame). Bit 2: it is of a frame that
+	@is done and has not been on screen: the new ones wait in PAL_NEXT, bit 3, for line 144 (dirty_map_latch)
+	ldrb_ r1,bg_cache_updateok
+	tst r1,#4
+	orreq r1,r1,#2
+	orrne r1,r1,#8
+	strb_ r1,bg_cache_updateok
+	ldr r0,=gbc_palette2
+	beq 1f
+	stmfd sp!,{r3-r9}
+	mov r1,r0
+	ldr r0,=PAL_NEXT		@(copy_gbc_palette_cc converts the colours that change)
+	mov r2,r0
+	.rept 4
+	ldmia r1!,{r3-r9,r12}
+	stmia r0!,{r3-r9,r12}
+	.endr
+	mov r0,r2
+	ldmfd sp!,{r3-r9}
+	b 1f
 copy_gbc_palette_t:
+	ldrb_ r0,bg_cache_updateok	@(0: no frame since the reset)
+	cmp r0,#0
+	movne r0,#1
+	strb_ r0,bg_cache_updateok
+	ldr r0,=gbc_palette2
+1:	str r0,[sp,#-4]!
 	ldr r1,=opl_state		@OBJ palettes selected in the lines, or rows on screen
 	ldr r0,[r1]
 	bic r0,r0,#0xFF000000
@@ -655,7 +685,7 @@ copy_gbc_palette_t:
 	cmp r0,#0
 	cmpne r1,#0
 	ldr r1,=gbc_palette
-	ldr r0,=gbc_palette2
+	ldr r0,[sp],#4
 	mov r2,#128
 	beq_long memcpy32
 	b_long copy_gbc_palette_cc
@@ -2663,7 +2693,19 @@ dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank inter
 	@with the old scroll. So then the rows of the finished frame move to dirty_map_pending,
 	@which display_bg takes outside the wait (map_off 64). Not in full screen, which reads
 	@dirty_map_words itself (fullscreen.s). r0-r7,r9,r11=?
-	ldrb_ r0,novblankwait_
+	@First the palettes: this frame's may be shown now (copy_gbc_palette_75), those that wait in PAL_NEXT are its own
+	ldrb_ r0,bg_cache_updateok
+	mov r1,#5
+	strb_ r1,bg_cache_updateok
+	tst r0,#8
+	beq 0f
+	ldr r0,=PAL_NEXT
+	ldr r11,=gbc_palette2
+	.rept 4
+	ldmia r0!,{r1-r7,r9}
+	stmia r11!,{r1-r7,r9}
+	.endr
+0:	ldrb_ r0,novblankwait_
 	cmp r0,#1
 	ldrneb_ r0,vblank_happened
 	cmp r0,#0
@@ -2747,10 +2789,20 @@ display_frame:	@called at vblank
 	@fill line buffers
 @	bl fill_line_buffers
 	bl_long add_ui_border
-	ldrb_ r0,bg_cache_updateok
-	movs r0,r0
-	blne_long transfer_palette_
-
+	ldrb_ r0,bg_cache_updateok	@the palettes (copy_gbc_palette_75), unless they are of the frame that is
+	cmp r0,#0			@not done yet. A masked or white screen needs none
+	beq 2f
+	tst r0,#2
+	beq 1f
+	ldrb_ r1,sgb_mask
+	ldrb_ r2,lcdctrl0frame
+	cmp r1,#0
+	tsteq r2,#0x80
+	bne 2f
+1:	bic r0,r0,#4
+	strb_ r0,bg_cache_updateok
+	bl_long transfer_palette_
+2:
 	bl_long display_bg
 	
 	ldmfd sp!,{globalptr,pc}
@@ -4194,8 +4246,7 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	@@advance 
 	@ldr_ r0,bg_cache_cursor
 	@str_ r0,bg_cache_base
-	mov r0,#1
-	strb_ r0,bg_cache_updateok
+	@(bg_cache_updateok: dirty_map_latch)
 	
 	
 
