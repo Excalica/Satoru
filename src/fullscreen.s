@@ -4223,6 +4223,11 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	strh r1,[r2,#0x22]		@BG2PB
 	strh r1,[r2,#0x24]		@BG2PC
 	str r1,[r2,#0x2C]		@BG2Y
+	ldrb_ r0,sgb_mask		@MASK_EN 2: black, now. (The palettes only change with the next frame drawn, and a
+	cmp r0,#2			@picture that stands still has none: Super Chinese Land 1.2.3 kept its menu)
+	moveq r1,#16
+	streqh r1,[r2,#REG_BLDY]
+	moveq r1,#0xE4			@brightness decrease of BG2 and the backdrop
 	strh r1,[r2,#REG_BLDMOD]
 	ldr r0,=stretchmode
 	ldrb r0,[r0]
@@ -4254,7 +4259,10 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	strh r1,[r2,#REG_WIN0V]
 	ldr r1,=0x00300014		@WININ BG2 and sprites, WINOUT effects and sprites (the FPS meter)
 	str r1,[r2,#REG_WININ]
+	ldrb_ r0,sgb_mask
+	cmp r0,#2
 	mov r1,#0xE0			@brightness decrease of the backdrop
+	moveq r1,#0xE4			@(and of BG2)
 	strh r1,[r2,#REG_BLDMOD]
 	mov r1,#16
 	strh r1,[r2,#REG_BLDY]
