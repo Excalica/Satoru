@@ -173,6 +173,7 @@
  FS_BEHLEFT	= FS_PAGE + 32	@fs_behind: the frame from which on the frames count for a wait
  FS_UNNOTED	= FS_PAGE + 36	@fs_asdrawn: FS_STAMP when it left out a line above line 48
  FS_BEHMAX	= 320		@so many at most, 2 for a line
+ FS_OAMLAST	= FS_PAGE + 40	@fs_oam_W: the line of the last OAM write by the CPU during the lines (fs_bandline)
  FS_PAGESPARE	= 8		@lines to spare besides those of the wait
  FS_PAGEMAX	= 300		@so many frames count at most, 2 for a line
  FS_PAGELOOK	= 16		@and so many for looking at a page
@@ -954,6 +955,37 @@ fs_oamcheck:	@the OAM (the one the game sees, as OAM_R_rom) vs FS_OAMC, copied t
 	blne fs_oamperm
 	ldr pc,[sp],#4
 
+fs_bandline:	@OAM written by the CPU from line r1 on: r1 = the line from which the frame's last OAM is shown. A game
+	@that moves sprites down two a line (Godzilla - Monster Wars at lines 94-99, the upper half of its legs
+	@becomes the lower one) has them all until their line: those not moved yet were missing on lines 94 and
+	@95. So where the first one moved begins, at most the line after the last write. r0,r2-r5,r7 = ?
+	ldrb_ r0,gboamdirty		@(as OAM_R_rom)
+	tst r0,#0x80
+	ldreq_ r2,gb_oam_buffer_writing
+	ldrne_ r2,gb_oam_buffer_screen
+	ldr r3,=FS_OAMC
+	ldr r4,=FS_OAMLAST
+	ldr r4,[r4]
+	add r4,r4,#1
+	mov r5,#40
+1:	ldr r0,[r2],#4
+	ldr r7,[r3],#4
+	cmp r0,r7
+	beq 2f
+	and r0,r0,#0xFF
+	sub r0,r0,#1			@(hidden: 0, or 160 and more)
+	cmp r0,#159
+	bhs 2f
+	sub r0,r0,#15
+	cmp r0,r4
+	movlt r4,r0
+2:	subs r5,r5,#1
+	bne 1b
+	cmp r4,r1
+	movgt r1,r4
+	bx lr
+	.ltorg
+
 @----------------------------------------------------------------------------
 fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GBA's vblank
 	@(newframe_vblank) unless the game is behind: draw the frame noted
@@ -983,6 +1015,7 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r0,[r12,#FS_DMAL]
 	cmp r0,r1
 	beq 0f
+	bl fs_bandline
 	mov r6,r1
 	mov r2,r1
 	bl_long fs_oamsnap_r2
@@ -3955,6 +3988,9 @@ fs_oam_W:	@OAM_W's store (lcd.s objl_learning, objl_learn_lit) for the rest of a
 	bxhs lr
 	strb r0,[r1,r2]
 fs_oam_mark:	@objl_band: the frame's first such write. r1, r12 = ?
+	ldrb_ r12,scanline
+	ldr r1,=FS_OAMLAST
+	str r12,[r1]
 	ldr r12,=FS_STATE
 	ldr r1,[r12,#FS_SYNC]		@(only for lines drawn as they start. A frame drawn at line 144
 	cmp r1,#0			@has the frame's last OAM from the first write's line on,
@@ -4245,6 +4281,7 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r0,[r2,#28]
 	str r0,[r2,#32]
 	str r0,[r2,#36]
+	str r0,[r2,#40]
 	mov r0,#240
 	str r0,[r2,#8]
 	mov r0,#0
