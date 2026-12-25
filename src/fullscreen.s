@@ -3511,17 +3511,20 @@ fs_w4a:	fs_regw windowY fs_w4at
 fs_w4b:	fs_regw windowX fs_w4bt
 
 	.pushsection .text		@(.vramfs is full; the HBlank's writes leave after 3 instructions)
-fs_w40t:	@LCDC changed (fs_w40): the tile data, the BG map or the sprites (bits 4, 3, 1), before the
-	@line's HBlank: this line is drawn with it, as SCY and SCX below. Frommer's Travel Guide
-	@switches the tile data at LY 96 by LYC interrupt, every frame: the line was drawn with
-	@the tiles of the lines above (a dashed line, or a row of pixels wrong under its text).
-	@Cruis'n Exotica switches the sprites with them, under its status bar and over its dashboard
+fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map (bits 4, 3), before the line's HBlank:
+	@this line is drawn with it, as SCY and SCX below. Frommer's Travel Guide switches the
+	@tile data at LY 96 by LYC interrupt, every frame: the line was drawn with the tiles of
+	@the lines above (a dashed line, or a row of pixels wrong under its text). Cruis'n Exotica
+	@switches the sprites (bit 1) with them, under its status bar and over its dashboard. The
+	@sprites alone: the line stays as it is (Army Men 2 took 9 % longer at a fixed rate of 60)
 	str lr,[sp,#-4]!
 	bl fs_wy
 	ldr lr,[sp],#4
 	ldr r12,=FS_STATE
 	ldrb_ r1,lcdctrl		@(FF40W_entry takes the old value in r1)
 	eor r2,r1,r0
+	tst r2,#0x18
+	ldreq pc,=FF40W_entry
 	bics r2,r2,#0x1A
 	ldrne pc,=FF40W_entry
 	ldr r2,[r12,#FS_SYNC]		@lines drawn as they start are drawn again for it (fs_scroll_now):
