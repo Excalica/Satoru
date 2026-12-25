@@ -1842,6 +1842,7 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	.ltorg
 fs_dl:	.word 0,0,-1,0			@the line's sprites (FS_SMASK's 2 words) and LCDC bits 0-2 it is for, its end,
 	.space 10*20			@then 5 words a sprite. (Word access: VRAM)
+fs_dlmask:	.word 0			@OPL_MASK as of the last fs_opl_patch
 
 fs_sprdraw:	@fs_sprsel's sprites onto the line, the lowest priority first. Uses r0-r4,r6,r12
 	stmfd sp!,{r5,r7-r11,lr}
@@ -4162,7 +4163,10 @@ fs_opl:	@fs_sprdraw, a sprite whose palette has other colours on some lines (r1 
 	cmp r8,#0
 	bne 2f
 	mov r1,r4
+	str r10,[sp,#-4]!
+	ldr globalptr,=GLOBAL_PTR_BASE	@(opl_conv reads _gammavalue: Chiki Chiki Machine Mou Race's driver, "POS")
 	bl_long opl_assign
+	ldr r10,[sp],#4
 	mov r8,r0
 	sub r0,r0,#8			@its colours to the palette now: the lines are drawn after
 	add r1,r12,#OPL_GBA		@fs_present
@@ -4186,6 +4190,12 @@ fs_opl_patch:	@opl_frame_end, new rows: fs_sprsel makes its list anew, whose spr
 	ldr r1,=fs_dl
 	mvn r0,#0
 	str r0,[r1,#8]
+	ldrb r2,[r12,#OPL_MASK]		@A palette has no row any more: what the bitmap has of its sprites in other
+	ldr lr,[r1,#fs_dlmask-fs_dl]	@entries is drawn again, or keeps those colours (Dukes of Hazzard's map)
+	str r2,[r1,#fs_dlmask-fs_dl]
+	bics lr,lr,r2
+	ldrne r1,=FS_PKTB
+	strne r0,[r1]
 	cmp r0,r0			@(eq)
 	ldr pc,[sp],#4
 fs_hooked:	@the mode is set up (one of its scanline hooks is on)? eq: yes. r0,r1=?

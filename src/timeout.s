@@ -502,40 +502,57 @@ serial_internal:	@from checkTimerIRQ: a transfer on the internal clock is runnin
 
 	.pushsection .iwram.3, "ax", %progbits	@STAT polling on split lines (Pokémon Prism)
 FF41_R_split:	@STAT before HBlank on a split line: mode 2, then mode 3 (never mode 0)
-	ldr r1,=lcdstat
-	ldrb r0,[r1]
-	ldr r2,split_mode3
+	ldrb r0,lcdstat
+	adr r1,split_off
+	ldmia r1,{r1,r2}
 	orr r0,r0,#0x03
 	cmp cycles,r2			@mode 2 (OAM search) the first 80 dots
 	bicge r0,r0,#0x01
+	cmp r1,gb_pc			@a loop that had nothing to skip: as it is
+	bxeq lr
 	cmp cycles,#72*CYCLE		@time for two passes of a polling loop, or more?
-	bxlt lr
-	ldr pc,=FF41_split_poll
+	ldrge pc,=FF41_split_poll
+	bx lr
+split_off:	.word 0			@(FF41_split_poll)
 split_mode3:	.word (456-80-204)*CYCLE	@(updatespeed)
 	.popsection
 
 	.pushsection .text
-FF41_split_poll:	@from FF41_R_split, r0 = STAT. A loop that waits for mode 0 or 3 skips whole passes, as on other
-	@lines (lcd.s FF41_R_look_at_top_3): with T added cycles is what the handlers expect. What else a
-	@handler does (a wait for VBlank skips to the line's end) would pass the interrupt: taken back. Test
-	@Drive Le Mans waits so for the HBlank some 60 times a frame, 5 passes each, Chiki Chiki Machine Mou Race too
-	ldr_ r1,FF41_PC			@(a loop of no known form: nothing to skip)
-	cmp gb_pc,r1
-	ldreq_ r1,FF41_handler
-	ldreq r2,=FF41_null_handler
-	cmpeq r1,r2
-	bxeq lr
+FF41_split_poll:	@from FF41_R_split, r0 = STAT. A polling loop skips whole passes, as on other lines (lcd.s
+	@FF41_R_look_at_top_3): with T added cycles is what the handlers expect. Test Drive Le Mans waits so for the
+	@HBlank some 60 times a frame, 5 passes each, Chiki Chiki Machine Mou Race too. r1,r2 = ?
 	ldr r1,=mode0_start
 	ldr r1,[r1]			@T
-	stmfd sp!,{cycles,lr}
+	stmfd sp!,{r1,cycles,lr}
 	add cycles,cycles,r1
 	mov lr,pc
 	ldr pc,=FF41_R_look_at_top_3
-	ldr r1,=mode0_start
-	ldr r1,[r1]
+	ldr r2,[sp],#4
+	subs cycles,cycles,r2
 	ldmfd sp!,{r2,lr}
-	subs cycles,cycles,r1
-	movmi cycles,r2
+	bmi 1f
+	cmp cycles,r2			@Nothing skipped, and time enough? It waits for mode 3 or something else: left alone
+	bxne lr				@from now on, this way is much longer than such a read (Antz World Sportz, 4 reads a
+	cmp r2,#128*CYCLE		@line: 16 % slower)
+	ldrge r1,=split_off
+	strge gb_pc,[r1]
+	bx lr
+1:	@It waits for VBlank, the handler has skipped to the line's end and past the interrupt (Bear in the Big Blue
+	@House, Ottifanten - Kommando Stoertebeker): the whole passes before it, the last one reads mode 3. r1 = the
+	@M-cycles of a pass
+	mov cycles,r2
+	orr r0,r0,#0x01
+	mov r1,r1,lsl#(2+CYC_SHIFT)
+	cmp cycles,r1,lsl#4
+	subge cycles,cycles,r1,lsl#4
+	cmp cycles,r1,lsl#3
+	subge cycles,cycles,r1,lsl#3
+	cmp cycles,r1,lsl#2
+	subge cycles,cycles,r1,lsl#2
+	cmp cycles,r1,lsl#1
+	subge cycles,cycles,r1,lsl#1
+	cmp cycles,r1
+	subge cycles,cycles,r1
 	bx lr
 	.ltorg
 	.popsection

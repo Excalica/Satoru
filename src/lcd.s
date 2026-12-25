@@ -9252,10 +9252,12 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	cmp r8,#OPL_MAXN		@(save code may have run over the state)
 	movhi r8,#OPL_MAXN
 	cmp r8,#0
-	streqb r8,[r12,#OPL_SN]		@none: one set again
-	streqb r8,[r12,#OPL_MASK]
-	beq 0f
-	add r0,r0,r8			@the same entries and current colours as the rows were made
+	bne 1f
+	strb r8,[r12,#OPL_SN]		@none: one set again
+	strb r8,[r12,#OPL_MASK]
+	bl opl_keep			@(or the last fade's end would be "the round before" of the next one: Dukes of
+	b 0f				@Hazzard's map, its first step has the colours of the last one's last step)
+1:	add r0,r0,r8			@the same entries and current colours as the rows were made
 	ldr r5,=gbc_palette+64		@from (a checksum): nothing to do
 	mov r4,#16
 1:	ldr r1,[r5],#4
@@ -9317,14 +9319,7 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 3:	add r4,r4,#1
 	cmp r4,r8
 	blt 2b
-	ldr r5,=gbc_palette+64		@this round's end, for the next
-	add r2,r12,#OPL_PREV & 0xFF00
-	add r2,r2,#OPL_PREV & 0xFF
-	mov r4,#16
-2:	ldr r1,[r5],#4
-	str r1,[r2],#4
-	subs r4,r4,#1
-	bne 2b
+	bl opl_keep
 	ldr r1,=oaml0_on		@Obi-Wan (hack_obiwan): no fade, the round's end is in the middle of his
 	ldrb r1,[r1]			@lines, each with other colours
 	tst r1,#0x20
@@ -9425,6 +9420,16 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	orrne r0,r0,#0xC0
 	strneb r0,[r12,#OPL_NEXT]
 1:	ldmfd sp!,{r3-r9,r12,pc}
+opl_keep:	@this round's end, for the next (OPL_PREV). r12 = opl_state. r1,r2,r4,r5 = ?
+	ldr r5,=gbc_palette+64
+	add r2,r12,#OPL_PREV & 0xFF00
+	add r2,r2,#OPL_PREV & 0xFF
+	mov r4,#16
+0:	ldr r1,[r5],#4
+	str r1,[r2],#4
+	subs r4,r4,#1
+	bne 0b
+	bx lr
 opl_newslots:	@OPL_NEXT's bit 6 or 7 is set: no entry has a palette (and with bit 6 no palette
 	@is taken); the sprite lists are made again. r12 = opl_state. r0,r1,r5 = ?
 	ldrb r0,[r12,#OPL_NEXT]
