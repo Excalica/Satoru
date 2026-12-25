@@ -281,6 +281,9 @@ refreshNESjoypads:	@call every frame
 0:
 	ldrb_ r1,sgbmode		@new buttons: polling FF00 counts from here (joy0_R_subsequent_check).
 	cmp r1,#0
+	ldrne r1,=oaml0_on
+	ldrneb r1,[r1]
+	andnes r1,r1,#0x80
 	mvnne r1,#JOY_POLL_SGB-1
 	strb_ r1,joy_read_count		@Here, not in joy0_W_live: SGB games write FF00 through joy0_W_SGB,
 					@which never reads live, and their count never cleared (Millipede/
@@ -979,9 +982,10 @@ _FF70R:@		SVBK - CGB Mode Only - WRAM Bank
 
 @----------------------------------------------------------------------------
 JOY_POLL_LIMIT = 12		@joy0_R_subsequent_check: FF00 reads between two live button reads
-JOY_POLL_SGB = 24		@so many more in an SGB game, which gets new buttons once a frame only: Battle Arena Toshinden
-				@asks for four pads, 12 reads each time, twice in some frames and with interrupts off. Its LYC
-				@interrupt was a line late then, and line 24 had the scroll of the lines above
+JOY_POLL_SGB = 24		@so many more in Battle Arena Toshinden on an SGB (hack_toshinden), which gets new buttons once a
+				@frame only: it asks for four pads, 12 reads each time, twice in some frames and with interrupts
+				@off. Its LYC interrupt was a line late then, and line 24 had the scroll of the lines above. Not
+				@in every SGB game: the texts before Jeopardy! Teen Tournament went faster
 @----------------------------------------------------------------------------
 joy0_W:		@FF00 (IWRAM: Babe and Friends and Casper write it some 800 times a frame)
 @----------------------------------------------------------------------------

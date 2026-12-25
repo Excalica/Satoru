@@ -3462,7 +3462,7 @@ mode3_count:	.word 0		@byte 0: sprites of the band mode3_sprites is set for (0 a
 mode3_bands:	.skip 20	@sprites on each 8-line band (lines 0-143: 18), at the last OAM DMA
 mode3_banded:	.byte 0		@1: the bands differ, mode3_band_hook follows them line by line
 mode3_band_on:	.byte 0		@1: count the bands at each OAM DMA (set per game in gamespecific.s)
-oaml0_on:	.byte 0		@bit 0: oaml0_hold, bit 1: objoff_snap, bit 2: no rows per OBJ palette (opl_ocps), bit 3: not told it runs on a GBA (gbamode_now), bit 6: fs_oamperm, bit 4: no fs_behind, bit 5: rows of OBJ palette 0 whatever its colours at line 75 (opl_frame_end) (set per game in gamespecific.s); the next byte: frames
+oaml0_on:	.byte 0		@bit 0: oaml0_hold, bit 1: objoff_snap, bit 2: no rows per OBJ palette (opl_ocps), bit 3: not told it runs on a GBA (gbamode_now), bit 6: fs_oamperm, bit 4: no fs_behind, bit 5: rows of OBJ palette 0 whatever its colours at line 75 (opl_frame_end), bit 7: more reads of FF00 (io.s JOY_POLL_SGB) (set per game in gamespecific.s); the next byte: frames
 	.byte 0			@left since a sprite DMA at line 0, bit 7 = tiles held
 	.align 2
 mode3_band_hook:	@from the line handlers (timeout.s mode3_hook_a/b, Pocket Love 2), r1 = the line (kept):

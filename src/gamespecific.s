@@ -940,6 +940,8 @@ hack_table:
 	.word hack_oamperm		@konami gb collection vol.4 (e)
 	.word hack_pcm			@3d pocket pool (e)
 	.word hack_ldhl			@mickey's speedway
+	.word hack_toshinden		@battle arena toshinden (e, u)
+	.word hack_toshinden		@nettou toushinden (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1007,6 +1009,8 @@ hack_game_names:
 	.asciz "GB PACK 4"		@Konami GB Collection Vol.4 (E): Belmont's Revenge is in it
 	.asciz "3DPOCKTPOOLBVPP"	@3C9D: refills channel 3's wave RAM for its samples 480 times a second (hack_pcm)
 	.asciz "MIKSPEEDWAYBSNE"	@its logos write 40 palette bytes for every line in a loop timed to the cycle (hack_ldhl)
+	.asciz "BA.TOSHINDEN"		@asks for four SGB pads twice in some frames, with interrupts off (hack_toshinden)
+	.asciz "NETTOU TOSHINDE"
 	.byte 0
 	.align 2
 	
@@ -1156,10 +1160,13 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 	bic r0,r0,r1,lsr#3
 	bx lr
 
+hack_toshinden:	@Battle Arena Toshinden: more reads of FF00 in a frame (io.s JOY_POLL_SGB)
+	mov r0,#0x80
+	b 0f
 hack_oamperm:	@Castlevania II - Belmont's Revenge: the sprites are in another OAM order in every frame;
 	@full screen draws lines again only for other sprites (fs_oamperm)
-	ldr r1,=oaml0_on
 	mov r0,#0x40
+0:	ldr r1,=oaml0_on
 	strb r0,[r1]
 	b hack_countwait		@(as a game that is not in the list)
 

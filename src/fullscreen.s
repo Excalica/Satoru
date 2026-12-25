@@ -95,6 +95,8 @@
 				@GBA palette banks 0-7 for the BG: a status bar with its own colours)
  FS_WINBUF	= FS_STATE + 136	@window tiles (192 bytes; fs_tiles_line writes up to 8 bytes before them)
 
+ FS_LATE	= 196		@fs_burst: from this GBA line on
+ FS_LATELINES	= 100		@so many lines to draw take longer than the display
  FS_ROW		= 240		@bitmap row length
  FS_LPSIZE	= 68		@per-line palette entry, at most: GB line, mask of the palettes
 				@changed, its size, the GBA line showing the GB line first
@@ -1270,7 +1272,23 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	sub r0,r0,#160			@(full_vblank, FS_READY 2), so per-line palettes are not
 	cmp r0,#66			@started again in the middle of the picture
 	bhs_long fs_behind		@(FS_READY 2, and back at fs_burst_go)
-	mov r0,#0			@(the vblank and HBlank interrupts use the per-line
+	cmp r0,#FS_LATE-160		@Late in the vblank, with a new page to draw: the display overtakes it and showed
+	ldrhs r1,[r12,#FS_PALCHG]	@the old one in the new colours for a frame (Dogz, The Jungle Book). At the next
+	cmphs r1,#1			@one, too
+	blo 9f
+	ldr r3,=FS_LNEW+4
+	ldr r1,[r12,#FS_STAMP]
+	mov r4,#144
+	mov r5,#0
+8:	ldr r0,[r3],#8
+	eor r0,r0,r1
+	movs r0,r0,lsr#12
+	addeq r5,r5,#1
+	subs r4,r4,#1
+	bne 8b
+	cmp r5,#FS_LATELINES
+	bhs_long fs_behind
+9:	mov r0,#0			@(the vblank and HBlank interrupts use the per-line
 	strb r0,[r2,#REG_IME]		@palettes fs_present swaps)
 	stmfd sp!,{r4-r11}
 	bl_long fs_present
