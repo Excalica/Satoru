@@ -5033,7 +5033,7 @@ FF41_more:
 	cmp r1,#0xFA
 	bne ff41_notsupported
 	cmp r0,#0x20			@jr nz: until mode 1
-	ldreq r12,=FF41_want_mode1_line
+	ldreq r12,=FF41_want_mode1_8r
 	beq add_handler
 	cmp r0,#0x28			@jr z: while mode 1
 	ldreq r12,=FF41_want_not_mode1_8
@@ -5167,17 +5167,15 @@ FF41_end_of_mode3:	@ROM: the first read of that loop. The loop catches the chang
 	orrge r0,r0,#3
 	bx lr
 
-FF41_want_mode1_line:	@ROM: a loop waiting for STAT mode 1 (VBlank) ends this line, except
-	@line 143: skipping that left the loop's last instructions for line 144, where the
-	@VBlank interrupt then came before the loop saw mode 1 (as in ff44_want_ge)
-	and r2,r0,#3
-	cmp r2,#1
-	bxeq lr
-	ldrb_ r2,scanline
-	cmp r2,#143
-	andne cycles,cycles,#CYC_MASK
-	bx lr
-
+FF41_want_mode1_8r:	@ROM
+	ldr r1,=0x00082000
+	ldr pc,=FF41_want_mode1
+FF41_want_mode1_9:
+	ldr r1,=0x00091C72
+	ldr pc,=FF41_want_mode1
+FF41_want_mode1_14:
+	ldr r1,=0x000E124A
+	ldr pc,=FF41_want_mode1
 FF41_want_not_mode1_8:	@ROM: a loop waiting while STAT is mode 1 (VBlank) skips 8 M-cycles per pass
 	ldr r1,=0x00082000
 FF41_want_not_mode1:
@@ -5280,7 +5278,7 @@ FF41_want_not_mode1:
 	ldreq r12,=FF41_want_mode0_14
 	beq add_handler
 	cmp r0,#0x31			@until mode 1
-	ldreq r12,=FF41_want_mode1_line
+	ldreq r12,=FF41_want_mode1_14
 	beq add_handler
 	cmp r0,#0x20			@until mode 0 or 1
 	ldreq r12,=FF41_want_mode01_14
@@ -5353,7 +5351,7 @@ FF41_want_not_mode3_14:	@mode 3 skips whole passes to mode 0
 	cmpeq r12,#0x20
 	ldreqb r12,[gb_pc,#4]
 	cmpeq r12,#0xF9
-	ldreq r12,=FF41_want_mode1_line
+	ldreq r12,=FF41_want_mode1_9
 	beq add_handler
 	ldrb r12,[gb_pc,#3]
 .L_andx_jp:
@@ -5439,9 +5437,10 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	@check for 'jr nz, -8'
 	ldrb r1,[gb_pc,#4]
 	ldrb r2,[gb_pc,#5]
-	cmp r1,#0x20
+	cmp r1,#0x20			@(10 M-cycles a pass; with 8 it left the wait at another moment than unskipped)
 	cmpeq r2,#0xF8
-	beq add_wantmode1_handler_8
+	ldreq r12,=FF41_want_mode1_10
+	beq add_handler
 	
 	b ff41_notsupported
 
@@ -5451,9 +5450,10 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	@check for 'jr -8'
 	ldrb r1,[gb_pc,#4]
 	ldrb r2,[gb_pc,#5]
-	cmp r1,#0x18
+	cmp r1,#0x18			@(10: jr is 2 M-cycles, gbz80.s _18)
 	cmpeq r2,#0xF8
-	beq add_wantmode1_handler_11
+	ldreq r12,=FF41_want_mode1_10
+	beq add_handler
 	
 	b ff41_notsupported
 
@@ -5468,12 +5468,13 @@ FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes t
 	
 	ldrb r0,[gb_pc,#4]
 	@check for 'ret z, jr -7'
-	@10 * 4 cycles per repetition
+	@9 * 4 cycles per repetition (jr is 2 M-cycles, gbz80.s _18: with 10 the loop ended somewhere else than unskipped)
 	@(the ret z was compared with $4F, the second byte of the bit 1,a before it: never found)
 	cmp r2,#0xC8
 	cmpeq r12,#0x18
 	cmpeq r0,#0xF9
-	beq add_wantmode01_handler_10
+	ldreq r12,=FF41_want_mode01_9
+	beq add_handler
 	
 	b ff41_notsupported
 
@@ -5525,18 +5526,6 @@ add_wantmode01_handler_8:
 	ldr r12,=FF41_want_mode01_8
 	b add_handler
 
-add_wantmode01_handler_10:
-	ldr r12,=FF41_want_mode01_10
-	b add_handler
-
-add_wantmode1_handler_8:
-	ldr r12,=FF41_want_mode1_8
-	b add_handler
-	
-add_wantmode1_handler_11:
-	ldr r12,=FF41_want_mode1_11
-	b add_handler
-	
 add_wantmodeC_handler_7:
 	ldr r12,=FF41_want_modeC_7
 	b add_handler
@@ -5641,16 +5630,13 @@ FF41_want_mode0:
 	b stealcycles
 	@and cycles,cycles,#CYC_MASK
 	bx lr
-FF41_want_mode1_11:
-	ldr r1,=0x000B1746
-	b FF41_want_mode1
-FF41_want_mode1_8:
-	ldr r1,=0x00082000
-FF41_want_mode1:
-	and r2,r0,#3
-	cmp r2,#1
-	bne stealcycles
-	@andne cycles,cycles,#CYC_MASK
+FF41_want_mode1_10:
+	ldr r1,=0x000A199A
+FF41_want_mode1:	@Loops waiting for mode 1 (VBlank): whole passes to the end of each line, 143, too. (Not by the mode in r0:
+	ldr r12,=lcdstat		@with the LCD switched on in VBlank, FF40_W_onoff, STAT reads mode 3 on those lines and then 1.
+	ldrb r12,[r12]			@Boxxle 2 missed that and waited a frame longer)
+	tst r12,#1
+	beq stealcycles
 	bx lr
 
 FF41_want_modeC_7:
@@ -5743,16 +5729,13 @@ FF41_want_mode0:
 	b stealcycles
 	@and cycles,cycles,#CYC_MASK
 	bx lr
-FF41_want_mode1_11:
-	mov r1,#11
-	b FF41_want_mode1
-FF41_want_mode1_8:
-	mov r1,#8
+FF41_want_mode1_10:
+	mov r1,#10
 FF41_want_mode1:
-	and r2,r0,#3
-	cmp r2,#1
-	bne stealcycles
-	@andne cycles,cycles,#CYC_MASK
+	ldr r12,=lcdstat
+	ldrb r12,[r12]
+	tst r12,#1
+	beq stealcycles
 	bx lr
 
 FF41_want_modeC_7:
@@ -5824,12 +5807,12 @@ FF41_want_mode0:
 @	mov r11,r11
 	and cycles,cycles,#CYC_MASK
 	bx lr
-FF41_want_mode1_11:
-FF41_want_mode1_8:
+FF41_want_mode1_10:
 FF41_want_mode1:
-	and r2,r0,#3
-	cmp r2,#1
-	andne cycles,cycles,#CYC_MASK
+	ldr r12,=lcdstat
+	ldrb r12,[r12]
+	tst r12,#1
+	andeq cycles,cycles,#CYC_MASK
 	bx lr
 
 FF41_want_modeC_7:
