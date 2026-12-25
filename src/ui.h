@@ -60,9 +60,9 @@ void fslinepalset(void);
 void designset(void);
 extern u32 ui_sound;	//the game's NR50 and NR51 while the menu has the sound off, with bit 16; 0: menu closed (sram.c)
 #define DESIGN_COUNT 12
-#define DESIGN_EGG 10	//"Easteregg", the white one (lcd.s _add_ui_border_2): in the list once the hidden picture was seen (egg_seen)
-#define DESIGN_XMAS 11	//"Christmas": snow (ui.c). In the list it comes before Easteregg, the last one there:
-#define DESIGN_ROW(d) ((d) >= DESIGN_EGG ? DESIGN_EGG + DESIGN_XMAS - (d) : (d))	//design <-> its line in the list
+#define DESIGN_WHITE 10	//the white one (lcd.s _add_ui_border_2), in the list while white_seen is set
+#define DESIGN_XMAS 11	//"Christmas": snow (ui.c). In the list it comes before the white one, the last one there:
+#define DESIGN_ROW(d) ((d) >= DESIGN_WHITE ? DESIGN_WHITE + DESIGN_XMAS - (d) : (d))	//design <-> its line in the list
 #define DESIGN_NOW ((g_satoru_border >> 3) & 15)	//the menu's design: bits 3-6 of satoru_border (equates.h)
 #define DESIGN_SET(d) (g_satoru_border = (g_satoru_border & 0x87) | (d) << 3)
 //R+Select saves a state (n = 0), R+Start loads it (n = 1): only if switched on in the Save / Load menu
@@ -73,7 +73,7 @@ const u8 *design_colours(void);
 extern const char *const design_names[DESIGN_COUNT];
 extern u8 stretchmode;
 extern u8 fs_rate;
-#define egg_seen ((rtc >> 2) & 1)	//the hidden picture was shown once: bit 2 of rtc (main.c), kept in the config
+#define white_seen ((rtc >> 2) & 1)	//the white design is in the list: bit 2 of rtc (main.c), kept in the config
 extern u8 fs_linepal_off;
 void sgbpalnum(void);
 extern u8 colorcorrect;

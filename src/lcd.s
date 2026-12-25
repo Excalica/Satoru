@@ -2700,7 +2700,7 @@ _add_ui_border_2:
 	movne r2,#0x00BF
 	bne 0f
 	@Set BLDMOD: brightness down, all layers + obj + backdrop (the SGB border's transparent
-	@pixels show the backdrop). The menu design "Easteregg" (ui.h DESIGN_EGG, bits 3-6 of
+	@pixels show the backdrop). The white menu design (ui.h DESIGN_WHITE, bits 3-6 of
 	@satoru_border) is white: brightness up instead
 	ldrb_ r2,satoru_border
 	and r2,r2,#0x78

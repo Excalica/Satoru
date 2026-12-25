@@ -486,14 +486,14 @@ static void draw_design_list(void)
 	for (k = 0; head[k] && head[k] != ':'; k++);
 	head[k] = 0;
 	title3(" # ", head);
-	for (k = 0; k < DESIGN_COUNT - !egg_seen; k++)
+	for (k = 0; k < DESIGN_COUNT - !white_seen; k++)
 	{
 		chipline(35 + k, design_names[DESIGN_ROW(k)], selected == k);
 	}
 }
 void designset(void)
 {
-	int key, t = 0, from = DESIGN_ROW(DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0), count = DESIGN_COUNT - !egg_seen;
+	int key, t = 0, from = DESIGN_ROW(DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0), count = DESIGN_COUNT - !white_seen;
 	setdarkness(16);		//black behind the list, also while a preview of the game was fading
 	icons_take();
 	design_icons();
@@ -741,7 +741,7 @@ void ui()
 	int savesuccess=1;
 	int usefade=1;
 	int snow=0;
-	int egg=0, pend=0;	//how much of R L R L R L R L has been pressed; frames until L or R closes
+	int turns=0, pend=0;	//L and R in turn; frames until L or R closes
 
 	main_ui_selection = 0;
 	ui_border_visible |= 1;			//(the full screen is not set up again meanwhile)
@@ -824,17 +824,17 @@ void ui()
 		drawclock();
 		key=getmenuinput(0);
 		shoulder=key&(L_BTN+R_BTN);		//L or R closes the menu a third of a second later, unless
-		if((oldkey&(L_BTN+R_BTN))!=L_BTN+R_BTN) {	//the other follows: R L R L R L R L shows
-			key&=~(L_BTN+R_BTN);		//the hidden picture (L and R together: at once)
+		if((oldkey&(L_BTN+R_BTN))!=L_BTN+R_BTN) {	//the other follows (L and R together: at once)
+			key&=~(L_BTN+R_BTN);
 			if(key) {
-				egg=pend=0;
+				turns=pend=0;
 			} else if(shoulder) {
-				egg=shoulder==((egg&1)?L_BTN:R_BTN) ? egg+1 : shoulder==R_BTN;
+				turns=shoulder==((turns&1)?L_BTN:R_BTN) ? turns+1 : shoulder==R_BTN;
 				pend=20;
 			}
-			if(egg==8) {
-				egg=pend=0;
-				rtc|=4;		//egg_seen: the design list now has "Easteregg"
+			if(turns==8) {
+				turns=pend=0;
+				rtc|=4;		//white_seen
 				logo3d();
 				drawui1();
 				icons_show(selected);
@@ -2464,7 +2464,7 @@ static void ck_card(const gclock_t *c)		//the card: the clock in large digits
 static void ck_load(void)		//the chips, the bar's strip, the palette
 {
 	u16 *v = (u16*)ICON_VRAM + CK_ICONS * 16;
-	int k, x, y, egg = DESIGN_NOW == DESIGN_EGG;	//the white design: its font runs from white to dark
+	int k, x, y, white = DESIGN_NOW == DESIGN_WHITE;	//the white design: its font runs from white to dark
 	for (k = 0; k < 7; k++, v += 64)	//16x16: cells (0,0) (1,0) (0,1) (1,1)
 	{
 		int b = 3 + 2 * ck_hue[k];
@@ -2490,14 +2490,14 @@ static void ck_load(void)		//the chips, the bar's strip, the palette
 	v = (u16*)0x05000200 + CK_PAL * 16;	//palette 13: the card, the bar, the font's colours
 	for (k = 2; k < 10; k++)
 	{
-		v[k] = egg ? (6 + (k - 2) * 25 / 7) * 0x0421 : CK_FONTPAL[k];	//(the white design: greys up to white, for the dark card)
+		v[k] = white ? (6 + (k - 2) * 25 / 7) * 0x0421 : CK_FONTPAL[k];	//(the white design: greys up to white, for the dark card)
 	}
 	v[CK_FILL] = 0x1462;			//(22,26,40)
 	v[CK_LINE] = 0x2D07;			//(60,68,92)
-	v[CK_BAR] = egg ? 0x5B9E : 0x20A3;	//(28,44,70); the white design: pale gold (240,224,176)
+	v[CK_BAR] = white ? 0x5B9E : 0x20A3;	//(28,44,70); the white design: pale gold (240,224,176)
 	v[CK_GREEN] = 0x3324;			//(34,200,100)
 	v[CK_RED] = 0x2D3C;			//(225,75,95)
-	v[CK_BLUE] = egg ? ((const u16*)design_colours())[16 + 3] : CK_FONTPAL[16 + 8];	//the highlighted font's colour (white design: the chosen tile's)
+	v[CK_BLUE] = white ? ((const u16*)design_colours())[16 + 3] : CK_FONTPAL[16 + 8];	//the highlighted font's colour (white design: the chosen tile's)
 	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);	//the chips: as the icon tiles
 	CK_FONTPAL[16 + 1] = v[CK_BAR];		//the selected line's background
 }

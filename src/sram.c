@@ -4987,7 +4987,7 @@ static int store_config(void)
 	cfg->reserved4[3] = (autostate >> 1 & 1) | 2;	//(bit 1: the Xmas version has written it, readconfig)
 	//		//(behind "CFG", 0 in older saves) no auto save (ui.h AUTOSAVE_OFF)
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
-	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate | egg_seen << 6 | (joycfg & 0x800) >> 4;	//full screen frame rate (0 in older saves: auto); bit 6: the hidden picture was seen (ui.c egg_seen); bit 7: the menu opens with L+Select, not L+R (ui.c menukeyset)
+	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate | white_seen << 6 | (joycfg & 0x800) >> 4;	//full screen frame rate (0 in older saves: auto); bit 6: white_seen (ui.h); bit 7: the menu opens with L+Select, not L+R (ui.c menukeyset)
 	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0xF8);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
 	if(i<0) {	//create new config (or replace an older, smaller one)
 		ok=updatestates(0,0,CONFIGSAVE);
@@ -5119,7 +5119,7 @@ void readconfig() {
 		if (language >= LANG_COUNT) language = 0;
 		memcpy(rtc_slots, cfg->reserved4 + 4, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 		fs_rate = cfg->reserved4[4 + RTC_SLOTS_SIZE] & 0x3F;	//full screen frame rate
-		rtc = (rtc & ~4) | (cfg->reserved4[4 + RTC_SLOTS_SIZE] >> 4 & 4);	//egg_seen (ui.h)
+		rtc = (rtc & ~4) | (cfg->reserved4[4 + RTC_SLOTS_SIZE] >> 4 & 4);	//white_seen (ui.h)
 		if (fs_rate > 4) fs_rate = 0;
 		joycfg = (joycfg & ~0x800) | (cfg->reserved4[4 + RTC_SLOTS_SIZE] & 0x80) << 4;	//the menu opens with L+Select (0, as in older saves: L+R)
 		fs_linepal_off = cfg->reserved4[5 + RTC_SLOTS_SIZE] & 1;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The menu's designs (Display > Design, ui.c DESIGN_NAMES): colour sets for the icon tiles, the
-menu texts and tiles, and the 3D logo of the hidden picture. Only colours change: the tiles' and the
+menu texts and tiles, and the 3D logo. Only colours change: the tiles' and the
 logo's pixels stay (menuicons.bin, logo3d.bin).
 
     python3 tools/menuicons/make_designs.py [--preview out.png]
@@ -59,15 +59,15 @@ DESIGNS = [
     ("Classic", design(                 # the first Game Boy: greens, grey, magenta buttons
         [(90, 130, 60), (150, 40, 100), (110, 150, 70), (60, 100, 50), (130, 130, 140), (70, 110, 70)],
         [(160, 190, 60), (60, 110, 60)], (170, 200, 90))),
-    # the white one, in the list once the hidden picture was seen (ui.c egg_seen): the menu's
+    # the white one (ui.h DESIGN_WHITE): the menu's
     # background is white (lcd.s brightens what is behind it instead of darkening it), the text dark,
     # the tiles silver and the chosen one gold
-    ("Easteregg", dict(white=True, text=(0, 0, 8), accent=(120, 72, 0), chosen=(176, 124, 16),
+    ("White", dict(white=True, text=(0, 0, 8), accent=(120, 72, 0), chosen=(176, 124, 16),
         hues=[(124, 128, 138), (108, 112, 122), (134, 138, 148), (100, 104, 114), (116, 120, 130), (92, 96, 106)],
         tiles=[(168, 116, 16), (84, 86, 94), (150, 100, 8), (110, 112, 120), (180, 128, 24), (64, 66, 74)],
         logo=[(226, 228, 232), (196, 152, 56)])),
     # red, fir green and gold; ui.c puts snow on its tiles (colour 15) and lets some fall
-    # (DESIGN_XMAS). In the list before Easteregg, but its number is the later one: saves have it
+    # (DESIGN_XMAS). In the list before the white one, but its number is the later one: saves have it
     ("Christmas", dict(snow=(236, 243, 255),
         hues=[(18, 120, 58), (214, 32, 42), (32, 142, 78), (176, 22, 44), (206, 150, 36), (226, 48, 48)],
         tiles=[(232, 44, 50), (24, 148, 72), (32, 142, 78), (255, 208, 84), (206, 150, 36), (226, 48, 48)],

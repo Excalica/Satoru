@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the 3D Satoru logo of the icon menu's hidden picture (ui.c logo3d: R L R L R L R L in
-the icon menu) and writes it as GBA sprite data.
+"""Draws the 3D Satoru logo of the icon menu (ui.c logo3d) and writes it as GBA sprite data.
 
     python3 tools/menuicons/make_logo3d.py [--preview out.png]
 
