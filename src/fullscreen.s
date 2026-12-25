@@ -174,6 +174,7 @@
 	.error "the full screen back buffer does not fit the per-line sprite state"
 	.endif
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
+ FS_READY_ADDR	= FS_STATE + FS_READY
  FS_X		= 0x06008800	@more state in page 0's lines 144-159 (never shown): per line the
  FS_LREG	= FS_X		@registers it was drawn with (2 words: fs_bg; bits 10-11 of the 2nd: 0 no
 				@sprites on it, 1 sprites and a copy of the line without them in the

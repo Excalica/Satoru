@@ -151,7 +151,7 @@ mode3_hook_a:	mov r0,r0		@gamespecific.s: bl mode3_band_hook (Pocket Love 2)
 	
 	ldrb_ r0,sgb_mask
 	movs r0,r0
-	bleq_long copy_gbc_palette
+	bleq_long copy_gbc_palette_75
 	
 	@@@
 	@@@bl gbc_chr_update

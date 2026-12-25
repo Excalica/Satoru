@@ -615,6 +615,26 @@ copy_gbc_palette:	@once a GB frame: the CGB palettes transfer_palette_ shows (r0
 	ldr pc,=copy_gbc_palette_t
 
 	.pushsection .text
+copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for the vblank (FS_READY): it would
+	@be shown in the colours of the next one. That one is not drawn then (fs_line0)
+	ldr_ r0,scanlinehook
+	ldr r1,=full_line_hook
+	cmp r0,r1
+	ldrne r1,=fs_idle_hook
+	cmpne r0,r1
+	bne copy_gbc_palette_t
+	ldr r1,=FS_READY_ADDR
+	ldr r1,[r1]
+	cmp r1,#0
+	beq copy_gbc_palette_t
+	ldr r1,=opl_state		@the OBJ palettes noted in this round (opl_ocps) are of lines that are not
+	ldr r0,[r1,#-4]			@drawn: forgotten, or the next round would have two frames' of them
+	ldr r2,=OPL_MAGIC
+	cmp r0,r2
+	moveq r0,#0
+	streq r0,[r1,#OPL_RSUM]
+	streqb r0,[r1,#OPL_N]
+	bx lr
 copy_gbc_palette_t:
 	ldr r1,=opl_state		@OBJ palettes selected in the lines, or rows on screen
 	ldr r0,[r1]
