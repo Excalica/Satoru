@@ -11,6 +11,8 @@ GB X7 and Game Boy emulators. This tool converts between the two.
   satorusave.py export SATORU.sav ROM.gb OUT.sav        a game's cart RAM as a plain save
   satorusave.py import SATORU.sav ROM.gb IN.sav [--delete-states] [--out NEW.sav]
                                                        a plain save into the GBA save
+  satorusave.py repair SATORU.sav [NEW.sav] [--older] [--force] [--verbose]
+                                                       entries an older version's Save menu damaged
 
 ROM.gb is the Game Boy ROM (Satoru finds a game's save by a checksum of its first 16KB). import
 rewrites SATORU.sav in place unless --out is given; the original is kept as SATORU.sav.bak.
@@ -24,6 +26,12 @@ from the GBA cart's clock,
 taken here from this computer's local time; the block's timestamp lets the reader add the time since.
 import takes such a block (44 or 48 bytes) back as the game's clock setting, advanced to now.
 --no-clock leaves the clock out either way. The GBA cart's clock is taken to run on local time.
+
+repair: up to v1.20 a state saved in the Save menu of a game list could leave a few bytes in place of
+its entry. The entries behind them are whole, but new states were lost and the menus showed too few.
+repair shows what it finds; with NEW.sav it writes the save without those bytes there. SATORU.sav is
+never changed, and a NEW.sav that is there already only with --force. The state that was replaced then is
+gone, nothing can bring it back. (Newer versions of Satoru repair such a save themselves when they start.)
 """
 import argparse, calendar, os, shutil, struct, sys, time
 
@@ -545,6 +553,217 @@ class SatoruSave:
         return bytes(self.data)
 
 
+# ---------------------------------------------------------------- repair
+
+def entry_ok(raw):
+    """Is the entry's packed data whole?"""
+    e = Entry(raw)
+    try:
+        if e.type == CONFIGSAVE:
+            return True
+        if e.type == SRAMSAVE:
+            return len(lzo_decompress(bytes(raw[HEADER:]))) == e.uncompressed
+        at, parts = HEADER, 0           # a state: its own data, then the cart RAM's, sizes before each
+        while at < len(raw):
+            size, packed = struct.unpack_from("<II", raw, at)
+            got = len(lzo_decompress(bytes(raw[at + 8:at + 8 + packed])))
+            if got < size or (parts and got != size) or at + 8 + packed > len(raw):
+                return False            # (the state's may be longer: Super Game Boy data)
+            at, parts = at + 8 + packed, parts + 1
+        return parts in (1, 2)
+    except (IndexError, ValueError, struct.error):
+        return False
+
+
+def looks_like_entry(data, off, end):
+    if off + HEADER > end:
+        return False
+    size, type_, unpacked = struct.unpack_from("<HHI", data, off)
+    if size < HEADER or size & 3 or off + size > end or type_ not in TYPES:
+        return False
+    if type_ == CONFIGSAVE:
+        return bytes(data[off + 16:off + 19]) == b"CFG"
+    if type_ == SRAMSAVE:
+        return unpacked in (0, 512, 0x2000, 0x8000)     # (0: a battery, but no RAM)
+    if all(c >= 0x20 for c in bytes(data[off + 16:off + 48]).split(b"\0")[0]):
+        return True                     # (unlicensed games have titles of any bytes)
+    return entry_ok(data[off:off + size])
+
+
+def repair_entries(data, end):
+    """(entries, notes) of a save up to end. A piece left of an entry has a size that is no entry's (the number
+    of ROMs in the list). Behind it the entries were not at a multiple of 4 any more, where the GBA writes words
+    1 to 3 bytes too low: into the end of the entry before."""
+    entries, notes, off = [], [], 4
+
+    def mend(entry, lost):
+        """The last bytes of an entry, written over: the end of LZO's end marker and its padding, or of the
+        clock setting's mark."""
+        if entry.type == SRAMSAVE and entry.raw[-4:len(entry.raw) - lost] == b"RTC1"[:4 - lost]:
+            entry.raw[-lost:] = RTC_REC_ID[-lost:]          # its clock setting (LZO's end does not miss it)
+            return
+        for tail in [bytes(entry.raw[len(entry.raw) - lost:])] + [(b"\x11\0\0" + bytes(k))[-lost:] for k in range(4)] + [RTC_REC_ID[-lost:]]:
+            raw = entry.raw[:len(entry.raw) - lost] + tail
+            if entry_ok(raw) and (tail != RTC_REC_ID[-lost:] or raw[-7:] == RTC_REC_ID):
+                if raw != entry.raw:
+                    entry.raw = raw
+                    notes.append("%s: its last %d bytes mended" % (name(entry), lost))
+                return
+
+    def whole_at(at):
+        return (looks_like_entry(data, at, end)
+                and entry_ok(data[at:at + struct.unpack_from("<H", data, at)[0]]))
+
+    def name(entry):
+        return "%s %s" % (TYPES[entry.type], entry.title)
+    while off + 4 <= end:
+        lost = off & 3
+        if lost and looks_like_entry(data, off - lost, end) and not looks_like_entry(data, off, end):
+            notes.append("0x%x: an entry saved after the damage, no menu showed it" % (off - lost))
+            off -= lost
+        if looks_like_entry(data, off, end):
+            size = struct.unpack_from("<H", data, off)[0]
+            entries.append(Entry(data[off:off + size]))
+            if (off + size) & 3:
+                mend(entries[-1], (off + size) & 3)
+            if notes and not entry_ok(entries[-1].raw):
+                # behind an odd address the GBA read other sizes, and a later save went into this entry
+                at = next((o for o in range(off + 4, off + size - HEADER)
+                           if whole_at(o)), None)
+                if at is not None:
+                    notes.append("0x%x: %s is lost, a later save was written over it" % (off, name(entries.pop())))
+                    off = at
+                    continue
+            off += size
+            continue
+        size = struct.unpack_from("<H", data, off)[0]
+        if data[off - lost:off - lost + 8] == b"\0\0\0\0\xff\xff\xff\xff" if lost else not size:
+            break                       # the end
+        if data[off] == 1 and looks_like_entry(data, off + 1, end):
+            size = 1                        # (one ROM: only the size's low byte is left)
+        after = off + size
+        if 0 < size and (looks_like_entry(data, after, end) or looks_like_entry(data, after & ~3, end)
+                         or (after + 8 <= end and not any(data[after & ~3:(after & ~3) + 4]))):
+            notes.append("0x%x: %d bytes left of an entry, removed" % (off, size))
+            off = after
+            continue
+        at = next((o for o in range(off + 1, end - HEADER) if whole_at(o)), None)
+        if at is None:
+            notes.append("0x%x: not readable from here on" % off)
+            break
+        notes.append("0x%x: %d bytes not readable, left out" % (off, at - off))
+        off = at
+    if notes:                           # Satoru clears what is behind the end when it saves, so an entry there
+        off = (off + 3) & ~3            # was written after the damage, too
+        while off + HEADER <= end:
+            if whole_at(off):
+                size = struct.unpack_from("<H", data, off)[0]
+                entries.append(Entry(data[off:off + size]))
+                notes.append("0x%x: %s behind the end of the list, put back" % (off, name(entries[-1])))
+                off += size
+            else:
+                off += 1
+    return entries, notes
+
+
+def blank(ram):
+    return len(set(ram)) < 2
+
+
+def count(n, what):
+    return "%d %s%s" % (n, what, "" if n == 1 else "s")
+
+
+def readable(data, end):
+    """How many saves a Satoru without the repair finds: up to the first size that is no entry's."""
+    off, found = 4, 0
+    while off + HEADER <= end:
+        size, type_ = struct.unpack_from("<HH", data, off)
+        if size < HEADER or size & 3 or type_ not in TYPES or off + size > end:
+            break
+        found += type_ != CONFIGSAVE and entry_ok(data[off:off + size])
+        off += size
+    return found
+
+
+def cmd_repair(a):
+    data = open(a.satoru, "rb").read()
+    if a.out and os.path.exists(a.out):
+        if os.path.samefile(a.out, a.satoru):
+            raise SystemExit("NEW.sav has to be another file: %s stays as it is" % a.satoru)
+        if not a.force:
+            raise SystemExit("%s is there already, nothing written: choose another name, or add --force to replace it"
+                             % a.out)
+    if len(data) not in SAVE_START:
+        raise SystemExit("a Satoru GBA save is 32KB or 64KB, this one is %d bytes" % len(data))
+    if struct.unpack_from("<I", data, 0)[0] not in (STATEID, STATEID2):
+        raise SystemExit("no Satoru save in %s" % a.satoru)
+    end = SAVE_START[len(data)]
+    if b"CUT\xa5" in (data[at:at + 4] for at in ((end - 16, 0x7FF0) if end > 0x8000 else (end - 16,))):   # sram.c chain_note
+        raise SystemExit("Satoru was switched off while it repaired this save itself: start Satoru once with it, "
+                         "it goes on where it was. Nothing written")
+    cfg = next((e for e in repair_entries(data, end)[0] if e.type == CONFIGSAVE), None)
+    if cfg and cfg.owner and cfg.live_sram and len(data) == 0x10000:
+        end = LIVE32_START              # a 32KB game's live cart RAM lies behind it
+    entries, notes = repair_entries(data, end)
+    if notes:                           # a game that did not find its cart RAM any more started a new one
+        cfg = next((e for e in entries if e.type == CONFIGSAVE), None)
+        for key in dict.fromkeys(e.checksum for e in entries if e.type == SRAMSAVE):
+            same = [e for e in entries if e.type == SRAMSAVE and e.checksum == key and entry_ok(e.raw)]
+            new = [(e, e.cart_ram()) for e in same[1:]]
+            if cfg and cfg.owner == key and same:   # its live copy replaces the entry at the next start
+                live = data[LIVE32_START:] if end == LIVE32_START else data[end:end + 0x2000]
+                live = bytes(live[:same[0].uncompressed])
+                if live != same[-1].cart_ram():
+                    new.append((None, live))
+            if blank(same[0].cart_ram() if same else b""):
+                continue
+            for e, ram in new:
+                what = "cart RAM %s: %s" % (same[0].title, "a second one" if e else "the live copy")
+                if a.older or blank(ram):
+                    notes.append("%s, %s, removed" % (what, "empty" if blank(ram) else "newer"))
+                    if e:
+                        entries.remove(e)
+                    else:
+                        cfg.set_owner(0, 0)
+                elif len(same) > 1:
+                    notes.append("%s is newer, so Satoru uses it: the game may have started anew after the damage "
+                                 "(--older keeps the first one)" % what)
+    body = b"".join(bytes(e.raw) for e in entries)
+    saves = [e for e in entries if e.type != CONFIGSAVE]
+    bad = [e for e in saves if not entry_ok(e.raw)]
+    for e in saves:
+        print("  %-8s %-16s %5d bytes  %s" % (TYPES[e.type], e.title, e.size, "can't be read" if e in bad else "whole"))
+    changed = notes or data[4:4 + len(body)] != body
+    if changed:
+        for n in notes:
+            print("- " + (n if a.verbose or not n.startswith("0x") else n.split(": ", 1)[1]))
+        if 4 + len(body) + 8 > end:
+            raise SystemExit("the entries do not fit: nothing written")
+        if a.out:
+            start = data[:4] + body + struct.pack("<II", 0, 0xFFFFFFFF)
+            open(a.out, "wb").write(start + bytes(end - len(start)) + data[end:])
+        back = max(len(saves) - len(bad) - readable(data, end), 0)
+        print("%s %s. What could not be saved after the damage is not in the file." % (count(back, "save"),
+              "recovered" if a.out else "can be recovered"))
+        print("wrote %s; %s is unchanged" % (a.out, a.satoru) if a.out else
+              "nothing written: give a file name for the repaired save")
+    else:
+        print("no damage of the list: nothing to repair" + (", nothing written" if a.out else ""))
+    if bad:
+        print("note: %s can't be read, not by Satoru either. This can't be repaired; delete it in Satoru's menu"
+              % count(len(bad), "save"))
+    cfg = next((e for e in entries if e.type == CONFIGSAVE), None)
+    if cfg and cfg.owner:               # up to v1.20 a save list that was exactly full put a 0 there (updatestates)
+        for e in (e for e in saves if e.type == SRAMSAVE and e.checksum == cfg.owner and e not in bad):
+            ram = e.cart_ram()
+            live = data[LIVE32_START:] if end == LIVE32_START else data[end:end + 0x2000]
+            live = bytes(live[:len(ram)])
+            if ram and live and live[0] == 0 != ram[0] and live[1:] == ram[1:len(live)]:
+                print("note: the first byte of %s's cart RAM is 0, its last packed copy has %d there. A save list that "
+                      "was exactly full could do that up to v1.20. Nothing changed" % (e.title, ram[0]))
+
+
 # ---------------------------------------------------------------- commands
 
 def cmd_list(a):
@@ -680,8 +899,18 @@ def main():
     p.add_argument("--out", help="write here instead of rewriting SATORU.sav")
     p.add_argument("--no-clock", action="store_true", help="drop an MBC3 clock block")
     p.set_defaults(func=cmd_import)
+    p = sub.add_parser("repair", help="entries an older version's Save menu damaged")
+    p.add_argument("satoru")
+    p.add_argument("out", nargs="?", help="write the repaired save here (default: only show what there is)")
+    p.add_argument("--older", action="store_true", help="a game with two cart RAMs: keep the older one")
+    p.add_argument("--force", action="store_true", help="replace NEW.sav if it is there already")
+    p.add_argument("--verbose", action="store_true", help="show where in the save it was found")
+    p.set_defaults(func=cmd_repair)
     a = ap.parse_args()
-    a.func(a)
+    try:
+        a.func(a)
+    except OSError as e:
+        raise SystemExit("%s: %s" % (e.filename, e.strerror) if e.filename else str(e))
 
 
 if __name__ == "__main__":
