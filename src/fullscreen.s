@@ -1957,11 +1957,12 @@ fs_noted:	@out: r4 = the lines noted in this frame. Takes about three GBA lines.
 	bne 6b
 	b 4f
 	.ltorg
-4:	mov r2,#REG_BASE		@the palettes now, in the GBA's vblank. If the game is
+4:
+fs_burst_pal:	mov r2,#REG_BASE	@the palettes now, in the GBA's vblank. If the game is
 	ldrh r0,[r2,#REG_VCOUNT]	@behind and this is not the vblank: at the next one
 	sub r0,r0,#160			@(full_vblank, FS_READY 2), so per-line palettes are not
 	cmp r0,#66			@started again in the middle of the picture
-	bhs_long fs_behind		@(FS_READY 2, and back at fs_burst_go)
+	bhs_long fs_behind_disp		@(FS_READY 2, and back at fs_burst_go)
 	cmp r0,#FS_LATE-160		@Late in the vblank, with a new page to draw: the display overtakes it and showed
 	ldrhs r1,[r12,#FS_PALCHG]	@the old one in the new colours for a frame (Dogz, The Jungle Book). At the next
 	cmphs r1,#1			@one, too
@@ -5749,6 +5750,21 @@ fs_aside40:	@40 words from r1 to r2
 	ldmfd sp!,{r3-r10}
 	bx lr
 	.ltorg
+fs_behind_disp:	@fs_burst, the display is running: fs_behind. The vblank must not come between the look at VCOUNT and
+	@FS_READY 2: its interrupt found nothing to do then, and the palettes came at the one after, a picture behind the lines
+	@(Catz, whose frames end at line 158 to 160: its menu in the colours of the page before, for a frame). r2 = REG_BASE
+	mov r1,#0
+	strb r1,[r2,#REG_IME]
+	ldrh r0,[r2,#REG_VCOUNT]
+	sub r0,r0,#160
+	cmp r0,#66
+	ldrhs r12,=FS_STATE
+	movhs r0,#2
+	strhs r0,[r12,#FS_READY]
+	mov r1,#1
+	strb r1,[r2,#REG_IME]
+	bhs fs_behind_wait
+	ldr pc,=fs_burst_pal		@(it is here: now)
 fs_behind:	@fs_burst, the game is behind real time and the GBA is in the middle of its picture:
 	@the palettes at the next vblank (FS_READY 2). The lines are drawn into the bitmap on
 	@screen, and the display passing through them shows the upper ones new and the rest old
@@ -5762,6 +5778,7 @@ fs_behind:	@fs_burst, the game is behind real time and the GBA is in the middle 
 	ldr r12,=FS_STATE
 	mov r0,#2
 	str r0,[r12,#FS_READY]
+fs_behind_wait:
 	ldr r0,=oaml0_on		@not for Obi-Wan's Adventures (hack_obiwan): 5 % slower for nothing
 	ldrb r0,[r0]
 	tst r0,#0x10
