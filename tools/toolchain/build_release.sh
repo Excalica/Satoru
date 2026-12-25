@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the eight emulator files of the Satoru Xmas Edition without devkitPro and compares them with the released ones
+# Builds the eight emulator files of Satoru v1.26 XMas Edition without devkitPro and compares them with the released ones
 # (release.sha1). Usage, from the folder with the Makefile: sh tools/toolchain/build_release.sh [output folder]
 #
 # Needs make, python3 and the ARM compiler of Ubuntu 24.04: gcc-arm-none-eabi 15:13.2.rel1-2, binutils-arm-none-eabi
@@ -20,14 +20,14 @@ build() { # variant of the Makefile, name in the release
 	make DEVKITARM="$tools" VARIANT="$1" LIBS="$libs" > "$out/$2.log" 2>&1 || { tail -n 20 "$out/$2.log"; exit 1; }
 	mv "satoru${1:+_$1}.gba" "$out/$2.gba"
 }
-build "" satoru_xmas
-build everdrive satoru_xmas_everdrive
-build everdrive_tilt satoru_xmas_everdrive_pro_tilt_experimental
-build ezo satoru_xmas_ezo
-build ezode satoru_xmas_ezode
-build superchis satoru_xmas_superchis
-build rumble satoru_xmas_rumble
-build batteryless_carts satoru_xmas_batteryless_carts
+build "" satoru_v1.26XMas
+build everdrive satoru_v1.26XMas_everdrive
+build everdrive_tilt satoru_v1.26XMas_everdrive_pro_tilt_experimental
+build ezo satoru_v1.26XMas_ezo
+build ezode satoru_v1.26XMas_ezode
+build superchis satoru_v1.26XMas_superchis
+build rumble satoru_v1.26XMas_rumble
+build batteryless_carts satoru_v1.26XMas_batteryless_carts
 rm -f "$out/syscalls.o" "$out/libsyscalls.a"
 cd "$out"
 sha1sum -c "$tools/release.sha1"

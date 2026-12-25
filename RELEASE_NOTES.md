@@ -8,6 +8,74 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v1.26 XMas Edition (2026-12-25)
+
+The Christmas release: a translator that makes 445 games faster, built-in cheats, safer saving, and many picture and sound fixes. The first time you open the menu after switching on, it greets you with a tree, snow and Jingle Bells. The menu shows only "Xmas" as the version.
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher 1.61 works only with Satoru v1.26 XMas or newer.** Do not use it with older versions: for v1.20 and older keep Multi-Patcher 1.51. The translator accepts only the emulator files of this release.
+>
+> **Back up your GBA save (`.sav`) before the first start** and keep your previous version.
+>
+> **EverDrive GBA Pro:** switch on Tilt for Satoru in the EverDrive only with `satoru_v1.26XMas_everdrive_pro_tilt_experimental.gba`. With any other build it would damage saves.
+>
+> **Updating from v1.1 or older:** also read the notes of v1.11 below (new save key).
+
+**New**
+- **Translator**: Satoru-Multi-Patcher can turn the parts of a game that run most often into GBA instructions, from your own ROM. **445 games** are supported (442 on the SuperChis), 404 of them get at least 1 percentage point faster. Average speed: full screen 91 → 97 %, normal screen 94 → 99 %. Examples in full screen: Soccer Manager 73 → 99 %, Tony Hawk's Pro Skater 2 79 → 99 %, Return of the Ninja (Europe) 73 → 95 %, Aladdin (Europe) 82 → 97 %, Halloween Racer 75 → 93 %. All games are listed in `Translator_Games.txt`.
+  - Choose a single game. If a translation exists, its box is ticked automatically when the game gets faster. It works only with the exact game version that was tested, and with the standard, EverDrive, EZ-Flash Omega, EZ-Flash Omega DE and SuperChis builds. Compilations run without it.
+  - Translated games have no cheats. Saves and states work with and without a translation. If a translated game misbehaves, untick the box and create the file again.
+- **Cheats**: GameShark and Game Genie codes for 1,430 game versions are built in, on a tile of their own on the second menu page. Up to 16 codes at once; the choice is kept for each game.
+- **Christmas**: the greeting, and the Christmas design from the start. You can choose another design at any time.
+- **Autosave** switch under *Options*. Pokémon games save at once even when it is off.
+- **Unlicensed games**: the Multi-Patcher accepts 42 ROMs that it used to refuse, such as the Sachen and Rocket Games carts.
+
+**Saving**
+- "Saved" means saved: if a save no longer fits on the cart, Satoru asks for space and says clearly when the game is not saved.
+- If the power fails while saving, either the old or the new save stays whole. Tested at more than 250,000 points without a lost save, on a development build with the same save code.
+- About 50 games that only reached a 32 KB cart when the menu was opened are now saved by themselves.
+- One cause of a freeze when loading a state in full screen is fixed (a rarer one is listed under Known bugs). States include the volume, and in Super Game Boy games the colours and the border.
+
+**Picture, speed and sound**
+- **Missing sprites are back**: Barça Total 2000, O'Leary Manager 2000 and Total Soccer 2000 show all their players again, Quarth its ship. Parts that were missing in Asterix & Obelix, WWF Attitude, The Wild Thornberrys - Rambler, Lunar Lander (Japan), Alleyway, Pac-Man, Ms. Pac-Man, Spot and other games are visible again.
+- Pokémon Gold and Silver (Korea) show their Korean text. The title pictures of Puzzle Bobble Millennium, WWF Attitude and Aladdin (Game Boy Color) are correct.
+- Yars' Revenge no longer waits a minute at its logo, Cardcaptor Sakura (Japan) no longer stops at its title screen, and Yakouchuu (Japan) no longer stops at the Athena logo.
+- Colours, background and sprites of a frame appear together: in a comparison of 470 games in the normal screen the number of wrong frames halved, and 118 instead of 330 games still show any. Fades hardly skip any steps.
+- Super Game Boy games that turn the picture black for a moment show white in full screen far less often: 33 instead of 78 games.
+- Racing games gain the most speed without a translation, for example Chiki Chiki Machine Mou Race in full screen (64 → 73 %).
+- Pocket GT and Pocket Racing play their music, 3D Pocket Pool plays its music cleanly, and games that never set their volume are no longer silent or far too quiet.
+- The time and the tiles no longer flicker while you move through the menu.
+
+**Known bugs** (also those found after this version was finished; "new" means not in v1.20)
+- *States*: in rare cases a Game Boy game hangs after you load a State, for example Bubsy II, Legend of Prince Valiant (Europe), WWF Superstars 2, The Jungle Book (USA), Spirou (USA), Game & Watch Gallery 2 (Japan), Mogu Mogu Gombo (Japan) and Nokia 3310 (5 of 270 games in one test, the same as in v1.20). The State itself is not damaged, a fix is planned for the next version. Until then, also save inside the game where it offers that.
+- *Saving*:
+  - With 32 KB carts and Pokémon Red, Green and Blue (Japan), Pokémon Green (USA) and Polished Crystal: switch off only once the save message has disappeared.
+  - Chou Gals!, Game Boy Wars 3 and Mobile Golf: open the Satoru menu after saving. GB Harobots and Bouken! Dondoko-tou (Japan): open it once after their first start, the auto-save misses it when they set up their save memory.
+  - With *Autosave* off, games other than Pokémon are saved only when the Satoru menu is opened.
+  - Pokémon Crystal (Japan) alone on an empty 64 KB cart has no states, and Satoru does not say so.
+  - Before going back to v1.20 with a nearly full cart, free up space first. When updating from v1.1 or older, two sister games such as Pokémon Gold and Silver may have swapped saves: check both before starting a new game.
+- *Satoru border*: with it switched on, some Game Boy Color games show wrong colours in the normal screen, and in a few a menu or display cannot be read, for example in Tom and Jerry, Razor Freestyle Scooter and Dejiko no Mahjong Party (the same as in v1.20). Switch the border off, which is the default, or use full screen.
+- *Normal screen*:
+  - Single wrong colours in games with a border of their own: Tetris DX, Madden NFL 2000, Chase H.Q. - Secret Police, Dear Daniel no Sweet Adventure, Hello Kitty no Sweet Adventure, J.League Big Wave Soccer.
+  - Sprites in front of a window instead of behind it: Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey (Japan), Croc (ModRetro), Warau Inu no Bouken. In George Foreman's KO Boxing your boxer stands behind the opponent.
+  - Gold and Glory - The Road to El Dorado (Europe): the figure is in pieces for a single frame when it lands. Marie no Atelier GB: the upper edge of the text box jumps.
+  - The Wild Thornberrys - Rambler: a tiny heart above the status bar (new).
+- *Normal screen and full screen*:
+  - Road Rash: the rear-view mirror has wrong colours in the Game Boy Color version; in the Game Boy version the "m" after the distance is missing. ECW Hardcore Revolution: the left face has dark spots.
+  - European Super League: single sprites are missing. Mia Hamm Soccer Shootout: coloured stripes at the edge of the title picture.
+  - Super Black Bass Pocket and Nettou Garou 2 (Japan) on the Super Game Boy: the screen is cream instead of white for about a second at the start (new).
+  - Pokémon Yellow (Europe, Germany): pressing Start while Pikachu is surfing in the intro can take up to 15 seconds.
+  - Boxxle, Double Dragon 3 and Ferrari - Grand Prix Challenge (Japan) run with a slightly different timing than on a Game Boy.
+- *Full screen*:
+  - The Lion King (Germany, France): coloured dashes above the status bar, less often than in v1.20. Godzilla - The Series - Monster Wars: a yellow line through a leg, more often than in v1.20.
+  - With the frame rate fixed at 60, some games run up to 12 % slower than in v1.20 (new), for example The Wild Thornberrys - Rambler, Ren & Stimpy, Chicken Run, Pocket Bomberman, Jeff Gordon XS Racing, Army Men 2, Rocky and Bullwinkle (Game Boy) and Return of the Ninja. The default automatic frame rate is not affected.
+  - Torn frames can show for an instant when a game changes tiles and colours at once. They are rarest with the automatic frame rate. Catz (Europe): when the page changes, rarely one frame in the old colours.
+  - Pac-Panic (Japan): a short piece of one line at the top of the playfield can flicker (new). Moorhuhn 3: the lowest line is partly black. NASCAR Challenge: single lines of the status bar can be shifted.
+  - Madden '95: a half drawn picture for about 0.3 seconds when the menu changes (new). Super Chinese Land 1.2.3 Dash (Japan): the old selection picture stays for up to a second instead of black (new).
+  - Full screen draws at most 10 sprites per line, like a real Game Boy: in sports games, players standing side by side can flicker or miss parts. The normal screen shows them all.
+- *Sound*: recorded sounds can be almost silent, depending on the moment the game is started, in Gauntlet II (new), Ren & Stimpy: Veediots!, Medarot 3 to 5, Yakouchuu, Cardcaptor Sakura (Japan) and Gensan Quiz. Starting the game again helps. Kirby Tilt 'n' Tumble: the voice sounds choppy.
+- *Translated games*: when the scene changes, a wrong picture can flash for a single frame. Overall this is a little rarer than without the translation, but in a few games it is more frequent (new).
+
 ### Satoru v1.20 (2026-12-21)
 
 A GB mode page that lets games run as a plain Game Boy (often clearly faster), new key combinations, menus in the colours of the chosen design, game clocks that take the GBA's time, and picture fixes found by comparing the whole collection with mGBA.
@@ -740,6 +808,74 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 ## Deutsch
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+
+### Satoru v1.26 XMas Edition (25.12.2026)
+
+Die Weihnachtsfassung: ein Translator, der 445 Spiele schneller macht, eingebaute Cheats, sichereres Speichern und viele Korrekturen an Bild und Ton. Beim ersten Öffnen des Menüs nach dem Einschalten begrüßt es dich mit Baum, Schnee und Jingle Bells. Als Version steht im Menü nur „Xmas“.
+
+> [!CAUTION]
+> **Der Satoru-Multi-Patcher 1.61 passt nur zu Satoru v1.26 XMas und neuer.** Nicht mit älteren Fassungen verwenden: Für v1.20 und älter den Multi-Patcher 1.51 behalten. Der Translator nimmt nur die Emulatordateien dieses Releases an.
+>
+> **Vor dem ersten Start die GBA-Speicherdatei (`.sav`) sichern** und die bisherige Fassung behalten.
+>
+> **EverDrive GBA Pro:** Tilt für Satoru im EverDrive nur mit `satoru_v1.26XMas_everdrive_pro_tilt_experimental.gba` einschalten. Mit jedem anderen Build würde es Spielstände beschädigen.
+>
+> **Update von v1.1 oder älter:** zusätzlich die Notizen zu v1.11 unten lesen (neue Spielstand-Kennung).
+
+**Neu**
+- **Translator**: Der Satoru-Multi-Patcher kann die Teile eines Spiels, die am häufigsten laufen, in GBA-Befehle übersetzen, aus deiner eigenen ROM. **445 Spiele** werden unterstützt (442 auf der SuperChis), 404 davon werden mindestens 1 Prozentpunkt schneller. Tempo im Mittel: Vollbild 91 → 97 %, normales Bild 94 → 99 %. Beispiele im Vollbild: Soccer Manager 73 → 99 %, Tony Hawk's Pro Skater 2 79 → 99 %, Return of the Ninja (Europa) 73 → 95 %, Aladdin (Europa) 82 → 97 %, Halloween Racer 75 → 93 %. Alle Spiele stehen in `Uebersetzer_Spiele.txt`.
+  - Wähle ein einzelnes Spiel. Gibt es eine Übersetzung, ist der Haken von selbst gesetzt, wenn das Spiel dadurch schneller wird. Sie passt nur zur genau geprüften Fassung eines Spiels und nur zu den Builds Standard, EverDrive, EZ-Flash Omega, EZ-Flash Omega DE und SuperChis. Sammlungen laufen ohne sie.
+  - Übersetzte Spiele haben keine Cheats. Spielstände und States funktionieren mit und ohne Übersetzung. Macht ein übersetztes Spiel Ärger, den Haken entfernen und die Datei neu erstellen.
+- **Cheats**: GameShark- und Game-Genie-Codes für 1.430 Spielfassungen sind eingebaut, auf einer eigenen Kachel der zweiten Menüseite. Bis zu 16 Codes gleichzeitig; die Auswahl bleibt je Spiel erhalten.
+- **Weihnachten**: der Gruß, und von Anfang an das Weihnachtsdesign. Du kannst jederzeit ein anderes Design wählen.
+- Schalter **Autosave** unter *Option*. Pokémon-Spiele sichern auch dann sofort, wenn er aus ist.
+- **Unlizenzierte Spiele**: Der Multi-Patcher nimmt 42 ROMs an, die er bisher ablehnte, zum Beispiel die Module von Sachen und Rocket Games.
+
+**Speichern**
+- „Gesichert“ heißt gesichert: Passt ein Spielstand nicht mehr auf die Karte, fragt Satoru nach Platz und sagt deutlich, wenn das Spiel nicht gesichert ist.
+- Fällt beim Speichern der Strom aus, bleibt entweder der alte oder der neue Stand ganz. Geprüft an über 250.000 Stellen ohne verlorenen Stand, mit einem Entwicklungsbau mit demselben Speicherteil.
+- Rund 50 Spiele, die eine 32-KB-Karte bisher erst beim Öffnen des Menüs erreichten, werden jetzt von selbst gesichert.
+- Eine Ursache dafür, dass Satoru beim Laden eines States im Vollbild einfror, ist behoben (eine seltenere steht unter „Bekannte Fehler“). States enthalten die Lautstärke und bei Super-Game-Boy-Spielen die Farben und den Rahmen.
+
+**Bild, Tempo und Ton**
+- **Fehlende Figuren sind wieder da**: Barça Total 2000, O'Leary Manager 2000 und Total Soccer 2000 zeigen wieder alle Spieler, Quarth sein Schiff. Auch fehlende Teile in Asterix & Obelix, WWF Attitude, The Wild Thornberrys - Rambler, Lunar Lander (Japan), Alleyway, Pac-Man, Ms. Pac-Man, Spot und anderen Spielen sind wieder zu sehen.
+- Pokémon Gold und Silber (Korea) zeigen ihren koreanischen Text. Die Titelbilder von Puzzle Bobble Millennium, WWF Attitude und Aladdin (Game Boy Color) stimmen.
+- Yars' Revenge wartet nicht mehr eine Minute bei seinem Logo, Cardcaptor Sakura (Japan) bleibt nicht mehr im Titelbild stehen und Yakouchuu (Japan) nicht mehr beim Athena-Logo.
+- Farben, Hintergrund und Figuren eines Bilds erscheinen zusammen: In einem Vergleich von 470 Spielen im normalen Bild hat sich die Zahl falscher Bilder halbiert, und nur noch 118 statt 330 Spiele zeigen welche. Blenden lassen kaum noch Stufen aus.
+- Super-Game-Boy-Spiele, die das Bild kurz schwarz schalten, zeigen im Vollbild viel seltener Weiß: 33 statt 78 Spiele.
+- Rennspiele gewinnen ohne Übersetzung am meisten Tempo, zum Beispiel Chiki Chiki Machine Mou Race im Vollbild (64 → 73 %).
+- Pocket GT und Pocket Racing spielen ihre Musik, 3D Pocket Pool spielt seine Musik sauber, und Spiele, die ihre Lautstärke nie einstellen, sind nicht mehr stumm oder viel zu leise.
+- Uhrzeit und Kacheln flackern nicht mehr, während du dich durchs Menü bewegst.
+
+**Bekannte Fehler** (auch die nach der Fertigstellung gefundenen; „neu“ heißt: in v1.20 nicht vorhanden)
+- *States*: In seltenen Fällen bleibt ein Game-Boy-Spiel nach dem Laden eines States stehen, zum Beispiel Bubsy II, Legend of Prince Valiant (Europa), WWF Superstars 2, The Jungle Book (USA), Spirou (USA), Game & Watch Gallery 2 (Japan), Mogu Mogu Gombo (Japan) und Nokia 3310 (5 von 270 Spielen in einem Test, wie in v1.20). Der State selbst ist nicht beschädigt, eine Korrektur ist für die nächste Version geplant. Bis dahin bitte zusätzlich im Spiel speichern, wo es das anbietet.
+- *Speichern*:
+  - Mit 32-KB-Karten und Pokémon Rot, Grün und Blau (Japan), Pokémon Grün (USA) und Polished Crystal: erst ausschalten, wenn die Speichermeldung verschwunden ist.
+  - Chou Gals!, Game Boy Wars 3 und Mobile Golf: nach dem Speichern das Satoru-Menü öffnen. GB Harobots und Bouken! Dondoko-tou (Japan): es nach dem ersten Start einmal öffnen, denn das Einrichten ihres Speichers bemerkt Autosave nicht.
+  - Ist *Autosave* aus, werden andere Spiele als Pokémon nur beim Öffnen des Satoru-Menüs gesichert.
+  - Pokémon Kristall (Japan) allein auf einer leeren 64-KB-Karte hat keine States, und Satoru sagt das nicht.
+  - Vor der Rückkehr zu v1.20 mit einer fast vollen Karte zuerst Platz schaffen. Beim Update von v1.1 oder älter können zwei Schwesterspiele wie Pokémon Gold und Silber ihre Stände vertauscht haben: beide prüfen, bevor du ein neues Spiel beginnst.
+- *Satoru-Rahmen*: Ist er eingeschaltet, zeigen einige Game-Boy-Color-Spiele im normalen Bild falsche Farben, und bei wenigen ist ein Menü oder eine Anzeige nicht lesbar, zum Beispiel in Tom and Jerry, Razor Freestyle Scooter und Dejiko no Mahjong Party (wie in v1.20). Den Rahmen ausschalten, das ist die Voreinstellung, oder das Vollbild verwenden.
+- *Normales Bild*:
+  - Einzelne falsche Farben in Spielen mit eigenem Rahmen: Tetris DX, Madden NFL 2000, Chase H.Q. - Secret Police, Dear Daniel no Sweet Adventure, Hello Kitty no Sweet Adventure, J.League Big Wave Soccer.
+  - Figuren vor statt hinter einem Fenster: Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey (Japan), Croc (ModRetro), Warau Inu no Bouken. In George Foreman's KO Boxing steht dein Boxer hinter dem Gegner.
+  - Gold and Glory - The Road to El Dorado (Europa): Die Figur ist beim Landen ein einzelnes Bild lang zerstückelt. Marie no Atelier GB: Die Oberkante des Textkastens springt.
+  - The Wild Thornberrys - Rambler: ein winziges Herz über der Statusleiste (neu).
+- *Normales Bild und Vollbild*:
+  - Road Rash: Der Rückspiegel hat in der Game-Boy-Color-Fassung falsche Farben; in der Game-Boy-Fassung fehlt das „m“ hinter der Strecke. ECW Hardcore Revolution: Das linke Gesicht hat dunkle Stellen.
+  - European Super League: Einzelne Figuren fehlen. Mia Hamm Soccer Shootout: farbige Streifen am Rand des Titelbilds.
+  - Super Black Bass Pocket und Nettou Garou 2 (Japan) auf dem Super Game Boy: Beim Start ist der Schirm rund eine Sekunde creme statt weiß (neu).
+  - Pokémon Gelb (Europa, Deutschland): Start zu drücken, während Pikachu im Vorspann surft, kann bis zu 15 Sekunden dauern.
+  - Boxxle, Double Dragon 3 und Ferrari - Grand Prix Challenge (Japan) laufen mit etwas anderem Takt als auf einem Game Boy.
+- *Vollbild*:
+  - König der Löwen (Deutschland, Frankreich): bunte Striche über der Statusleiste, seltener als in v1.20. Godzilla - The Series - Monster Wars: eine gelbe Linie durch ein Bein, häufiger als in v1.20.
+  - Mit fester Bildrate 60 laufen einige Spiele bis zu 12 % langsamer als in v1.20 (neu), zum Beispiel The Wild Thornberrys - Rambler, Ren & Stimpy, Chicken Run, Pocket Bomberman, Jeff Gordon XS Racing, Army Men 2, Rocky and Bullwinkle (Game Boy) und Return of the Ninja. Die voreingestellte automatische Bildrate ist nicht betroffen.
+  - Wechselt ein Spiel Kacheln und Farben gleichzeitig, kann für einen Augenblick ein zerrissenes Bild zu sehen sein, am seltensten mit der automatischen Bildrate. Catz (Europa): beim Seitenwechsel selten ein Bild in den alten Farben.
+  - Pac-Panic (Japan): Ein kurzes Stück einer Zeile oben im Spielfeld kann flackern (neu). Moorhuhn 3: Die unterste Zeile ist teilweise schwarz. NASCAR Challenge: Einzelne Zeilen der Statusleiste können verschoben sein.
+  - Madden '95: beim Wechsel des Menüs rund 0,3 Sekunden ein halb gezeichnetes Bild (neu). Super Chinese Land 1.2.3 Dash (Japan): Das alte Auswahlbild bleibt bis zu einer Sekunde stehen statt Schwarz (neu).
+  - Das Vollbild zeichnet wie ein echter Game Boy höchstens 10 Figuren je Zeile: In Sportspielen können nebeneinander stehende Spieler flackern oder Teile verlieren. Das normale Bild zeigt alle.
+- *Ton*: Aufgenommene Klänge können fast stumm sein, je nachdem, in welchem Augenblick das Spiel startet: in Gauntlet II (neu), Ren & Stimpy: Veediots!, Medarot 3 bis 5, Yakouchuu, Cardcaptor Sakura (Japan) und Gensan Quiz. Ein neuer Start hilft. Kirby Tilt 'n' Tumble: Die Stimme klingt zerhackt.
+- *Übersetzte Spiele*: Beim Wechsel der Szene kann ein einzelnes falsches Bild aufblitzen. Insgesamt etwas seltener als ohne Übersetzung, in einigen Spielen aber häufiger (neu).
 
 ### Satoru v1.20 (21.12.2026)
 
@@ -1474,6 +1610,74 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v1.26 XMas Edition (25/12/2026)
+
+La edición navideña: un traductor que hace más rápidos 445 juegos, trucos integrados, guardado más seguro y muchas correcciones de imagen y sonido. La primera vez que abres el menú después de encender, te saluda con un árbol, nieve y Jingle Bells. Como versión, el menú muestra solo «Xmas».
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher 1.61 solo es compatible con Satoru v1.26 XMas o posterior.** No lo uses con versiones anteriores: para v1.20 y anteriores conserva Multi-Patcher 1.51. El traductor solo acepta los archivos del emulador de esta versión.
+>
+> **Haz una copia de tu partida del GBA (`.sav`) antes del primer arranque** y conserva la versión anterior.
+>
+> **EverDrive GBA Pro:** activa Tilt para Satoru en el EverDrive solo con `satoru_v1.26XMas_everdrive_pro_tilt_experimental.gba`. Con cualquier otro build dañaría las partidas guardadas.
+>
+> **Si actualizas desde v1.1 o anterior:** lee también las notas de v1.11 más abajo (nueva clave de las partidas).
+
+**Nuevo**
+- **Traductor (Translator)**: Satoru-Multi-Patcher puede convertir en instrucciones de GBA las partes de un juego que más se ejecutan, a partir de tu propia ROM. Admite **445 juegos** (442 en la SuperChis); 404 de ellos ganan al menos 1 punto porcentual. Velocidad media: pantalla completa 91 → 97 %, imagen normal 94 → 99 %. Ejemplos en pantalla completa: Soccer Manager 73 → 99 %, Tony Hawk's Pro Skater 2 79 → 99 %, Return of the Ninja (Europa) 73 → 95 %, Aladdin (Europa) 82 → 97 %, Halloween Racer 75 → 93 %. Todos los juegos están en `Translator_Games.txt`.
+  - Elige un solo juego. Si existe una traducción, la casilla se marca sola cuando el juego gana velocidad. Solo funciona con la versión exacta del juego que se probó y con los builds estándar, EverDrive, EZ-Flash Omega, EZ-Flash Omega DE y SuperChis. Las compilaciones funcionan sin ella.
+  - Los juegos traducidos no tienen trucos. Las partidas y los estados funcionan con y sin traducción. Si un juego traducido da problemas, desmarca la casilla y crea el archivo otra vez.
+- **Trucos**: códigos GameShark y Game Genie integrados para 1430 versiones de juegos, en una casilla propia de la segunda página del menú. Hasta 16 códigos a la vez; la selección se conserva para cada juego.
+- **Navidad**: el saludo, y el diseño navideño desde el principio. Puedes elegir otro diseño cuando quieras.
+- Interruptor **Autoguardado** en *Opcion*. Los juegos de Pokémon se guardan al momento aunque esté apagado.
+- **Juegos sin licencia**: el Multi-Patcher acepta 42 ROMs que antes rechazaba, por ejemplo los cartuchos de Sachen y Rocket Games.
+
+**Guardado**
+- «Guardado» significa guardado: si una partida ya no cabe en el cartucho, Satoru pide espacio y dice claramente cuando el juego no está guardado.
+- Si se va la corriente mientras guarda, queda entera la partida antigua o la nueva. Probado en más de 250 000 puntos sin perder ninguna, con un build de desarrollo con el mismo código de guardado.
+- Unos 50 juegos que en un cartucho de 32 KB solo se guardaban al abrir el menú se guardan ahora por sí solos.
+- Corregida una causa de los cuelgues al cargar un estado en pantalla completa (otra menos frecuente está en «Fallos conocidos»). Los estados incluyen el volumen y, en los juegos de Super Game Boy, los colores y el borde.
+
+**Imagen, velocidad y sonido**
+- **Vuelven los sprites que faltaban**: Barça Total 2000, O'Leary Manager 2000 y Total Soccer 2000 muestran otra vez a todos sus jugadores, y Quarth su nave. También se ven de nuevo partes que faltaban en Asterix & Obelix, WWF Attitude, The Wild Thornberrys - Rambler, Lunar Lander (Japón), Alleyway, Pac-Man, Ms. Pac-Man, Spot y otros juegos.
+- Pokémon Oro y Plata (Corea) muestran su texto coreano. Las imágenes del título de Puzzle Bobble Millennium, WWF Attitude y Aladdin (Game Boy Color) son correctas.
+- Yars' Revenge ya no espera un minuto en su logotipo, Cardcaptor Sakura (Japón) ya no se queda parado en el título ni Yakouchuu (Japón) en el logotipo de Athena.
+- Los colores, el fondo y los sprites de un fotograma aparecen juntos: en una comparación de 470 juegos en imagen normal, el número de imágenes erróneas se redujo a la mitad, y solo 118 juegos en vez de 330 muestran alguna. Los fundidos casi no se saltan pasos.
+- Los juegos de Super Game Boy que ponen la imagen en negro un momento muestran blanco en pantalla completa mucho menos: 33 juegos en vez de 78.
+- Los juegos de carreras son los que más velocidad ganan sin traducción, por ejemplo Chiki Chiki Machine Mou Race en pantalla completa (64 → 73 %).
+- Pocket GT y Pocket Racing tocan su música, 3D Pocket Pool toca la suya limpia, y los juegos que nunca ajustan el volumen ya no quedan mudos ni demasiado bajos.
+- La hora y las casillas ya no parpadean al moverte por el menú.
+
+**Fallos conocidos** (también los hallados después de terminar esta versión; «nuevo» significa que no está en v1.20)
+- *Estados*: en casos raros un juego de Game Boy se cuelga después de cargar un estado, por ejemplo Bubsy II, Legend of Prince Valiant (Europa), WWF Superstars 2, The Jungle Book (EE. UU.), Spirou (EE. UU.), Game & Watch Gallery 2 (Japón), Mogu Mogu Gombo (Japón) y Nokia 3310 (5 de 270 juegos en una prueba, igual que en v1.20). El estado en sí no está dañado; la corrección está prevista para la próxima versión. Hasta entonces, guarda también dentro del juego si lo permite.
+- *Guardado*:
+  - Con cartuchos de 32 KB y Pokémon Rojo, Verde y Azul (Japón), Pokémon Verde (EE. UU.) y Polished Crystal: apaga solo cuando haya desaparecido el mensaje de guardado.
+  - Chou Gals!, Game Boy Wars 3 y Mobile Golf: abre el menú de Satoru después de guardar. GB Harobots y Bouken! Dondoko-tou (Japón): ábrelo una vez después del primer arranque, porque el guardado automático no nota que preparan su memoria.
+  - Con *Autoguardado* apagado, los juegos que no son de Pokémon solo se guardan al abrir el menú de Satoru.
+  - Pokémon Cristal (Japón) solo en un cartucho vacío de 64 KB no tiene estados, y Satoru no lo dice.
+  - Antes de volver a v1.20 con un cartucho casi lleno, libera espacio. Al actualizar desde v1.1 o anterior, dos juegos hermanos como Pokémon Oro y Plata pueden tener las partidas cambiadas: comprueba ambos antes de empezar una partida nueva.
+- *Borde de Satoru*: encendido, algunos juegos de Game Boy Color muestran colores erróneos en imagen normal, y en unos pocos no se puede leer un menú o un indicador, por ejemplo en Tom and Jerry, Razor Freestyle Scooter y Dejiko no Mahjong Party (igual que en v1.20). Apaga el borde, que es lo predeterminado, o usa la pantalla completa.
+- *Imagen normal*:
+  - Algunos colores erróneos en juegos con borde propio: Tetris DX, Madden NFL 2000, Chase H.Q. - Secret Police, Dear Daniel no Sweet Adventure, Hello Kitty no Sweet Adventure, J.League Big Wave Soccer.
+  - Sprites delante de una ventana en vez de detrás: Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey (Japón), Croc (ModRetro), Warau Inu no Bouken. En George Foreman's KO Boxing tu boxeador está detrás del rival.
+  - Gold and Glory - The Road to El Dorado (Europa): la figura aparece en pedazos durante un solo fotograma al caer. Marie no Atelier GB: salta el borde superior del cuadro de texto.
+  - The Wild Thornberrys - Rambler: un corazón diminuto encima de la barra de estado (nuevo).
+- *Imagen normal y pantalla completa*:
+  - Road Rash: el retrovisor tiene colores erróneos en la versión de Game Boy Color; en la de Game Boy falta la «m» detrás de la distancia. ECW Hardcore Revolution: la cara izquierda tiene manchas oscuras.
+  - European Super League: faltan algunos sprites. Mia Hamm Soccer Shootout: franjas de colores en el borde de la imagen del título.
+  - Super Black Bass Pocket y Nettou Garou 2 (Japón) en Super Game Boy: al empezar, la pantalla es crema en vez de blanca durante cerca de un segundo (nuevo).
+  - Pokémon Amarillo (Europa, Alemania): pulsar Start mientras Pikachu surfea en la introducción puede tardar hasta 15 segundos.
+  - Boxxle, Double Dragon 3 y Ferrari - Grand Prix Challenge (Japón) funcionan con un ritmo algo distinto al de una Game Boy.
+- *Pantalla completa*:
+  - El Rey León (Alemania, Francia): trazos de colores encima de la barra de estado, menos a menudo que en v1.20. Godzilla - The Series - Monster Wars: una línea amarilla cruza una pierna, más a menudo que en v1.20.
+  - Con la frecuencia fija en 60, algunos juegos van hasta un 12 % más lentos que en v1.20 (nuevo), por ejemplo The Wild Thornberrys - Rambler, Ren & Stimpy, Chicken Run, Pocket Bomberman, Jeff Gordon XS Racing, Army Men 2, Rocky and Bullwinkle (Game Boy) y Return of the Ninja. La frecuencia automática, la predeterminada, no está afectada.
+  - Cuando un juego cambia tiles y colores a la vez, puede verse un instante una imagen partida; es más raro con la frecuencia automática. Catz (Europa): al cambiar de página, rara vez un fotograma con los colores antiguos.
+  - Pac-Panic (Japón): un trozo corto de una línea en la parte alta del campo puede parpadear (nuevo). Moorhuhn 3: la línea inferior está en parte negra. NASCAR Challenge: alguna línea de la barra de estado puede estar desplazada.
+  - Madden '95: una imagen a medio dibujar durante unos 0,3 segundos al cambiar de menú (nuevo). Super Chinese Land 1.2.3 Dash (Japón): la imagen de selección antigua se queda hasta un segundo en vez de negro (nuevo).
+  - La pantalla completa dibuja como máximo 10 sprites por línea, como una Game Boy real: en juegos deportivos, los jugadores que están uno al lado del otro pueden parpadear o perder partes. La imagen normal los muestra todos.
+- *Sonido*: los sonidos grabados pueden quedar casi mudos, según el momento en que arranca el juego, en Gauntlet II (nuevo), Ren & Stimpy: Veediots!, Medarot 3 a 5, Yakouchuu, Cardcaptor Sakura (Japón) y Gensan Quiz. Volver a arrancar el juego ayuda. Kirby Tilt 'n' Tumble: la voz suena entrecortada.
+- *Juegos traducidos*: al cambiar de escena puede aparecer una imagen errónea durante un solo fotograma. En conjunto es algo más raro que sin traducción, pero en algunos juegos es más frecuente (nuevo).
+
 ### Satoru v1.20 (21/12/2026)
 
 Una página Modo GB con la que los juegos funcionan como una Game Boy sencilla (a menudo claramente más rápido), nuevas combinaciones de botones, menús con los colores del diseño elegido, relojes de juego que toman la hora de la GBA y correcciones de imagen halladas al comparar toda la colección con mGBA.
@@ -2207,6 +2411,74 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v1.26 XMas Edition (25/12/2026)
+
+L'édition de Noël : un traducteur qui accélère 445 jeux, des codes de triche intégrés, des sauvegardes plus sûres et de nombreuses corrections d'image et de son. La première fois que vous ouvrez le menu après l'allumage, il vous accueille avec un sapin, de la neige et Jingle Bells. Comme version, le menu n'affiche que « Xmas ».
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher 1.61 n'est compatible qu'avec Satoru v1.26 XMas ou plus récent.** Ne l'utilisez pas avec des versions plus anciennes : pour v1.20 et avant, gardez Multi-Patcher 1.51. Le traducteur n'accepte que les fichiers de l'émulateur de cette version.
+>
+> **Sauvegardez votre fichier de sauvegarde GBA (`.sav`) avant le premier démarrage** et gardez votre version précédente.
+>
+> **EverDrive GBA Pro :** n'activez Tilt pour Satoru dans l'EverDrive qu'avec `satoru_v1.26XMas_everdrive_pro_tilt_experimental.gba`. Avec tout autre build, cela endommagerait les sauvegardes.
+>
+> **Mise à jour depuis v1.1 ou antérieure :** lisez aussi les notes de la v1.11 plus bas (nouvelle clé des sauvegardes).
+
+**Nouveau**
+- **Traducteur (Translator)** : Satoru-Multi-Patcher peut convertir en instructions GBA les parties d'un jeu qui s'exécutent le plus souvent, à partir de votre propre ROM. **445 jeux** sont pris en charge (442 sur la SuperChis), 404 d'entre eux gagnent au moins 1 point de pourcentage. Vitesse moyenne : plein écran 91 → 97 %, image normale 94 → 99 %. Exemples en plein écran : Soccer Manager 73 → 99 %, Tony Hawk's Pro Skater 2 79 → 99 %, Return of the Ninja (Europe) 73 → 95 %, Aladdin (Europe) 82 → 97 %, Halloween Racer 75 → 93 %. Tous les jeux sont dans `Translator_Games.txt`.
+  - Choisissez un seul jeu. S'il existe une traduction, la case est cochée d'elle-même quand le jeu y gagne en vitesse. Elle ne fonctionne qu'avec la version exacte du jeu qui a été testée, et avec les builds standard, EverDrive, EZ-Flash Omega, EZ-Flash Omega DE et SuperChis. Les compilations tournent sans elle.
+  - Les jeux traduits n'ont pas de codes de triche. Les sauvegardes et les états fonctionnent avec et sans traduction. Si un jeu traduit pose problème, décochez la case et créez de nouveau le fichier.
+- **Codes de triche** : des codes GameShark et Game Genie pour 1 430 versions de jeux sont intégrés, sur une tuile à part de la deuxième page du menu. Jusqu'à 16 codes à la fois ; le choix est gardé pour chaque jeu.
+- **Noël** : l'accueil, et le design de Noël dès le départ. Vous pouvez choisir un autre design à tout moment.
+- Réglage **Sauvegarde auto** dans *Options*. Les jeux Pokémon sont sauvegardés aussitôt même si elle est désactivée.
+- **Jeux sans licence** : le Multi-Patcher accepte 42 ROM qu'il refusait auparavant, par exemple les cartouches de Sachen et de Rocket Games.
+
+**Sauvegarde**
+- « Sauvegardé » veut dire sauvegardé : si une sauvegarde ne tient plus sur la cartouche, Satoru demande de la place et dit clairement quand le jeu n'est pas sauvegardé.
+- Si le courant est coupé pendant la sauvegarde, l'ancienne ou la nouvelle reste entière. Testé à plus de 250 000 endroits sans aucune perte, avec un build de développement au même code de sauvegarde.
+- Une cinquantaine de jeux qui n'arrivaient sur une cartouche de 32 Ko qu'à l'ouverture du menu sont maintenant sauvegardés d'eux-mêmes.
+- Une cause de blocage au chargement d'un état en plein écran est corrigée (une autre, plus rare, figure dans « Défauts connus »). Les états contiennent le volume et, pour les jeux Super Game Boy, les couleurs et la bordure.
+
+**Image, vitesse et son**
+- **Les sprites manquants sont de retour** : Barça Total 2000, O'Leary Manager 2000 et Total Soccer 2000 montrent de nouveau tous leurs joueurs, Quarth son vaisseau. Des parties qui manquaient dans Asterix & Obelix, WWF Attitude, The Wild Thornberrys - Rambler, Lunar Lander (Japon), Alleyway, Pac-Man, Ms. Pac-Man, Spot et d'autres jeux sont de nouveau visibles.
+- Pokémon Or et Argent (Corée) affichent leur texte coréen. Les images de titre de Puzzle Bobble Millennium, WWF Attitude et Aladdin (Game Boy Color) sont correctes.
+- Yars' Revenge n'attend plus une minute sur son logo, Cardcaptor Sakura (Japon) ne reste plus bloqué sur son titre, ni Yakouchuu (Japon) sur le logo Athena.
+- Les couleurs, le fond et les sprites d'une image apparaissent ensemble : dans une comparaison de 470 jeux en image normale, le nombre d'images fausses a été divisé par deux, et 118 jeux au lieu de 330 en montrent encore. Les fondus ne sautent presque plus d'étapes.
+- Les jeux Super Game Boy qui mettent l'image au noir un instant affichent bien plus rarement du blanc en plein écran : 33 jeux au lieu de 78.
+- Les jeux de course gagnent le plus de vitesse sans traduction, par exemple Chiki Chiki Machine Mou Race en plein écran (64 → 73 %).
+- Pocket GT et Pocket Racing jouent leur musique, 3D Pocket Pool joue la sienne proprement, et les jeux qui ne règlent jamais leur volume ne sont plus muets ni beaucoup trop faibles.
+- L'heure et les tuiles ne clignotent plus quand vous vous déplacez dans le menu.
+
+**Défauts connus** (y compris ceux trouvés après la fin de cette version ; « nouveau » veut dire absent de la v1.20)
+- *États* : dans de rares cas, un jeu Game Boy se bloque après le chargement d'un état, par exemple Bubsy II, Legend of Prince Valiant (Europe), WWF Superstars 2, The Jungle Book (USA), Spirou (USA), Game & Watch Gallery 2 (Japon), Mogu Mogu Gombo (Japon) et Nokia 3310 (5 jeux sur 270 dans un test, comme en v1.20). L'état lui-même n'est pas endommagé, une correction est prévue pour la prochaine version. D'ici là, sauvegardez aussi dans le jeu quand il le permet.
+- *Sauvegarde* :
+  - Avec des cartouches de 32 Ko et Pokémon Rouge, Vert et Bleu (Japon), Pokémon Vert (USA) et Polished Crystal : n'éteignez que lorsque le message de sauvegarde a disparu.
+  - Chou Gals!, Game Boy Wars 3 et Mobile Golf : ouvrez le menu de Satoru après avoir sauvegardé. GB Harobots et Bouken! Dondoko-tou (Japon) : ouvrez-le une fois après leur premier démarrage, car la sauvegarde automatique ne remarque pas qu'ils préparent leur mémoire.
+  - Avec *Sauvegarde auto* désactivée, les jeux autres que Pokémon ne sont sauvegardés qu'à l'ouverture du menu de Satoru.
+  - Pokémon Cristal (Japon) seul sur une cartouche vide de 64 Ko n'a pas d'états, et Satoru ne le dit pas.
+  - Avant de revenir à la v1.20 avec une cartouche presque pleine, libérez d'abord de la place. Lors d'une mise à jour depuis v1.1 ou antérieure, deux jeux jumeaux comme Pokémon Or et Argent peuvent avoir échangé leurs sauvegardes : vérifiez les deux avant de commencer une nouvelle partie.
+- *Bordure Satoru* : activée, certains jeux Game Boy Color montrent de fausses couleurs en image normale, et dans quelques-uns un menu ou un affichage est illisible, par exemple dans Tom and Jerry, Razor Freestyle Scooter et Dejiko no Mahjong Party (comme en v1.20). Désactivez la bordure, c'est le réglage par défaut, ou utilisez le plein écran.
+- *Image normale* :
+  - Quelques fausses couleurs dans des jeux qui ont leur propre bordure : Tetris DX, Madden NFL 2000, Chase H.Q. - Secret Police, Dear Daniel no Sweet Adventure, Hello Kitty no Sweet Adventure, J.League Big Wave Soccer.
+  - Des sprites devant une fenêtre au lieu d'être derrière : Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey (Japon), Croc (ModRetro), Warau Inu no Bouken. Dans George Foreman's KO Boxing, votre boxeur est derrière l'adversaire.
+  - Gold and Glory - The Road to El Dorado (Europe) : le personnage est en morceaux pendant une seule image quand il retombe. Marie no Atelier GB : le bord supérieur de la zone de texte saute.
+  - The Wild Thornberrys - Rambler : un minuscule cœur au-dessus de la barre d'état (nouveau).
+- *Image normale et plein écran* :
+  - Road Rash : le rétroviseur a de fausses couleurs dans la version Game Boy Color ; dans la version Game Boy, il manque le « m » après la distance. ECW Hardcore Revolution : le visage de gauche a des taches sombres.
+  - European Super League : quelques sprites manquent. Mia Hamm Soccer Shootout : des bandes de couleur au bord de l'image de titre.
+  - Super Black Bass Pocket et Nettou Garou 2 (Japon) sur Super Game Boy : au démarrage, l'écran est crème au lieu de blanc pendant environ une seconde (nouveau).
+  - Pokémon Jaune (Europe, Allemagne) : appuyer sur Start pendant que Pikachu surfe dans l'introduction peut prendre jusqu'à 15 secondes.
+  - Boxxle, Double Dragon 3 et Ferrari - Grand Prix Challenge (Japon) tournent avec un rythme légèrement différent de celui d'une Game Boy.
+- *Plein écran* :
+  - Le Roi Lion (Allemagne, France) : des traits colorés au-dessus de la barre d'état, moins souvent qu'en v1.20. Godzilla - The Series - Monster Wars : une ligne jaune à travers une jambe, plus souvent qu'en v1.20.
+  - Avec la fréquence fixée à 60, certains jeux sont jusqu'à 12 % plus lents qu'en v1.20 (nouveau), par exemple The Wild Thornberrys - Rambler, Ren & Stimpy, Chicken Run, Pocket Bomberman, Jeff Gordon XS Racing, Army Men 2, Rocky and Bullwinkle (Game Boy) et Return of the Ninja. La fréquence automatique, réglée par défaut, n'est pas concernée.
+  - Quand un jeu change en même temps ses tuiles et ses couleurs, une image déchirée peut se voir un instant, le plus rarement avec la fréquence automatique. Catz (Europe) : au changement de page, rarement une image dans les anciennes couleurs.
+  - Pac-Panic (Japon) : un petit morceau d'une ligne en haut du terrain peut clignoter (nouveau). Moorhuhn 3 : la ligne du bas est en partie noire. NASCAR Challenge : certaines lignes de la barre d'état peuvent être décalées.
+  - Madden '95 : une image à moitié dessinée pendant environ 0,3 seconde au changement de menu (nouveau). Super Chinese Land 1.2.3 Dash (Japon) : l'ancienne image de sélection reste jusqu'à une seconde au lieu du noir (nouveau).
+  - Le plein écran dessine au plus 10 sprites par ligne, comme une vraie Game Boy : dans les jeux de sport, des joueurs côte à côte peuvent clignoter ou perdre des morceaux. L'image normale les montre tous.
+- *Son* : les sons enregistrés peuvent être presque muets, selon l'instant où le jeu démarre, dans Gauntlet II (nouveau), Ren & Stimpy: Veediots!, Medarot 3 à 5, Yakouchuu, Cardcaptor Sakura (Japon) et Gensan Quiz. Relancer le jeu aide. Kirby Tilt 'n' Tumble : la voix est hachée.
+- *Jeux traduits* : au changement de scène, une fausse image peut apparaître le temps d'une seule image. Dans l'ensemble, c'est un peu plus rare que sans traduction, mais plus fréquent dans quelques jeux (nouveau).
+
 ### Satoru v1.20 (21/12/2026)
 
 Une page Mode GB qui fait tourner les jeux comme une simple Game Boy (souvent nettement plus vite), de nouvelles combinaisons de boutons, des menus aux couleurs du design choisi, des horloges de jeu qui prennent l'heure de la GBA et des corrections d'image trouvées en comparant toute la collection avec mGBA.
@@ -2939,6 +3211,74 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 ## Italiano
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+
+### Satoru v1.26 XMas Edition (25/12/2026)
+
+L'edizione di Natale: un traduttore che rende più veloci 445 giochi, trucchi integrati, salvataggi più sicuri e molte correzioni a immagine e suono. La prima volta che apri il menu dopo l'accensione ti saluta con un albero, la neve e Jingle Bells. Come versione il menu mostra solo «Xmas».
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher 1.61 è compatibile solo con Satoru v1.26 XMas o successivo.** Non usarlo con versioni precedenti: per v1.20 e precedenti conserva Multi-Patcher 1.51. Il traduttore accetta solo i file dell'emulatore di questa versione.
+>
+> **Fai una copia del salvataggio del GBA (`.sav`) prima del primo avvio** e conserva la versione precedente.
+>
+> **EverDrive GBA Pro:** attiva Tilt per Satoru nell'EverDrive solo con `satoru_v1.26XMas_everdrive_pro_tilt_experimental.gba`. Con ogni altro build danneggerebbe i salvataggi.
+>
+> **Aggiornamento da v1.1 o precedente:** leggi anche le note di v1.11 più sotto (nuova chiave dei salvataggi).
+
+**Novità**
+- **Traduttore (Translator)**: Satoru-Multi-Patcher può trasformare in istruzioni per GBA le parti di un gioco eseguite più spesso, a partire dalla tua ROM. Sono supportati **445 giochi** (442 sulla SuperChis); 404 di questi guadagnano almeno 1 punto percentuale. Velocità media: schermo intero 91 → 97 %, immagine normale 94 → 99 %. Esempi a schermo intero: Soccer Manager 73 → 99 %, Tony Hawk's Pro Skater 2 79 → 99 %, Return of the Ninja (Europa) 73 → 95 %, Aladdin (Europa) 82 → 97 %, Halloween Racer 75 → 93 %. Tutti i giochi sono in `Translator_Games.txt`.
+  - Scegli un solo gioco. Se esiste una traduzione, la casella è già spuntata quando il gioco diventa più veloce. Funziona solo con la versione esatta del gioco che è stata provata e con i build standard, EverDrive, EZ-Flash Omega, EZ-Flash Omega DE e SuperChis. Le raccolte girano senza traduzione.
+  - I giochi tradotti non hanno trucchi. Salvataggi e stati funzionano con e senza traduzione. Se un gioco tradotto dà problemi, togli la spunta e crea di nuovo il file.
+- **Trucchi**: codici GameShark e Game Genie integrati per 1.430 versioni di giochi, su una tessera propria nella seconda pagina del menu. Fino a 16 codici insieme; la scelta resta memorizzata per ogni gioco.
+- **Natale**: il saluto, e il design natalizio fin dall'inizio. Puoi scegliere un altro design quando vuoi.
+- Interruttore **Salvataggio auto** in *Opzioni*. I giochi Pokémon vengono salvati subito anche quando è spento.
+- **Giochi senza licenza**: il Multi-Patcher accetta 42 ROM che prima rifiutava, per esempio le cartucce di Sachen e Rocket Games.
+
+**Salvataggio**
+- «Salvato» vuol dire salvato: se un salvataggio non sta più sulla cartuccia, Satoru chiede spazio e dice chiaramente quando il gioco non è salvato.
+- Se manca la corrente durante il salvataggio, resta intero il vecchio o il nuovo. Provato in più di 250.000 punti senza perderne nessuno, con un build di sviluppo con lo stesso codice di salvataggio.
+- Circa 50 giochi che su una cartuccia da 32 KB venivano salvati solo aprendo il menu ora si salvano da soli.
+- Corretta una causa del blocco al caricamento di uno stato a schermo intero (un'altra, più rara, è in «Difetti noti»). Gli stati contengono il volume e, nei giochi Super Game Boy, i colori e il bordo.
+
+**Immagine, velocità e suono**
+- **Gli sprite mancanti sono tornati**: Barça Total 2000, O'Leary Manager 2000 e Total Soccer 2000 mostrano di nuovo tutti i giocatori, Quarth la sua nave. Sono di nuovo visibili anche parti che mancavano in Asterix & Obelix, WWF Attitude, The Wild Thornberrys - Rambler, Lunar Lander (Giappone), Alleyway, Pac-Man, Ms. Pac-Man, Spot e altri giochi.
+- Pokémon Oro e Argento (Corea) mostrano il testo coreano. Le immagini del titolo di Puzzle Bobble Millennium, WWF Attitude e Aladdin (Game Boy Color) sono corrette.
+- Yars' Revenge non aspetta più un minuto sul logo, Cardcaptor Sakura (Giappone) non si ferma più sul titolo e Yakouchuu (Giappone) non si ferma più sul logo Athena.
+- Colori, sfondo e sprite di un fotogramma compaiono insieme: in un confronto di 470 giochi con l'immagine normale il numero di immagini sbagliate si è dimezzato, e solo 118 giochi invece di 330 ne mostrano ancora. Le dissolvenze non saltano quasi più passaggi.
+- I giochi Super Game Boy che oscurano l'immagine per un momento mostrano il bianco a schermo intero molto più di rado: 33 giochi invece di 78.
+- I giochi di corse guadagnano più velocità di tutti senza traduzione, per esempio Chiki Chiki Machine Mou Race a schermo intero (64 → 73 %).
+- Pocket GT e Pocket Racing suonano la loro musica, 3D Pocket Pool la suona pulita, e i giochi che non impostano mai il volume non sono più muti o troppo bassi.
+- L'ora e le tessere non sfarfallano più mentre ti muovi nel menu.
+
+**Difetti noti** (anche quelli trovati dopo la fine di questa versione; «nuovo» vuol dire non presente in v1.20)
+- *Stati*: in rari casi un gioco Game Boy si blocca dopo il caricamento di uno stato, per esempio Bubsy II, Legend of Prince Valiant (Europa), WWF Superstars 2, The Jungle Book (USA), Spirou (USA), Game & Watch Gallery 2 (Giappone), Mogu Mogu Gombo (Giappone) e Nokia 3310 (5 giochi su 270 in un test, come in v1.20). Lo stato in sé non è danneggiato; la correzione è prevista per la prossima versione. Fino ad allora salva anche dentro il gioco, dove è possibile.
+- *Salvataggio*:
+  - Con cartucce da 32 KB e Pokémon Rosso, Verde e Blu (Giappone), Pokémon Verde (USA) e Polished Crystal: spegni solo quando il messaggio di salvataggio è scomparso.
+  - Chou Gals!, Game Boy Wars 3 e Mobile Golf: apri il menu di Satoru dopo aver salvato. GB Harobots e Bouken! Dondoko-tou (Giappone): aprilo una volta dopo il primo avvio, perché il salvataggio automatico non si accorge che preparano la loro memoria.
+  - Con *Salvataggio auto* spento, i giochi diversi da Pokémon vengono salvati solo aprendo il menu di Satoru.
+  - Pokémon Cristallo (Giappone) da solo su una cartuccia vuota da 64 KB non ha stati, e Satoru non lo dice.
+  - Prima di tornare a v1.20 con una cartuccia quasi piena, libera spazio. Aggiornando da v1.1 o precedente, due giochi gemelli come Pokémon Oro e Argento possono avere i salvataggi scambiati: controllali entrambi prima di iniziare una nuova partita.
+- *Bordo di Satoru*: se è attivo, alcuni giochi Game Boy Color mostrano colori sbagliati con l'immagine normale, e in pochi casi un menu o un indicatore non si legge, per esempio in Tom and Jerry, Razor Freestyle Scooter e Dejiko no Mahjong Party (come in v1.20). Spegni il bordo, che è l'impostazione predefinita, o usa lo schermo intero.
+- *Immagine normale*:
+  - Singoli colori sbagliati nei giochi con un bordo proprio: Tetris DX, Madden NFL 2000, Chase H.Q. - Secret Police, Dear Daniel no Sweet Adventure, Hello Kitty no Sweet Adventure, J.League Big Wave Soccer.
+  - Sprite davanti a una finestra invece che dietro: Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey (Giappone), Croc (ModRetro), Warau Inu no Bouken. In George Foreman's KO Boxing il tuo pugile sta dietro l'avversario.
+  - Gold and Glory - The Road to El Dorado (Europa): la figura è a pezzi per un solo fotogramma quando atterra. Marie no Atelier GB: il bordo superiore del riquadro di testo salta.
+  - The Wild Thornberrys - Rambler: un minuscolo cuore sopra la barra di stato (nuovo).
+- *Immagine normale e schermo intero*:
+  - Road Rash: lo specchietto ha colori sbagliati nella versione Game Boy Color; nella versione Game Boy manca la «m» dopo la distanza. ECW Hardcore Revolution: il volto a sinistra ha macchie scure.
+  - European Super League: mancano singoli sprite. Mia Hamm Soccer Shootout: strisce colorate sul bordo dell'immagine del titolo.
+  - Super Black Bass Pocket e Nettou Garou 2 (Giappone) su Super Game Boy: all'avvio lo schermo è color crema invece che bianco per circa un secondo (nuovo).
+  - Pokémon Giallo (Europa, Germania): premere Start mentre Pikachu fa surf nell'introduzione può richiedere fino a 15 secondi.
+  - Boxxle, Double Dragon 3 e Ferrari - Grand Prix Challenge (Giappone) girano con un ritmo leggermente diverso da quello di un Game Boy.
+- *Schermo intero*:
+  - Il Re Leone (Germania, Francia): trattini colorati sopra la barra di stato, meno spesso che in v1.20. Godzilla - The Series - Monster Wars: una linea gialla attraverso una gamba, più spesso che in v1.20.
+  - Con la frequenza fissa a 60 alcuni giochi sono fino al 12 % più lenti che in v1.20 (nuovo), per esempio The Wild Thornberrys - Rambler, Ren & Stimpy, Chicken Run, Pocket Bomberman, Jeff Gordon XS Racing, Army Men 2, Rocky and Bullwinkle (Game Boy) e Return of the Ninja. La frequenza automatica, quella predefinita, non è interessata.
+  - Quando un gioco cambia insieme tile e colori, per un istante si può vedere un'immagine spezzata; più di rado con la frequenza automatica. Catz (Europa): al cambio di pagina, raramente un fotogramma con i colori vecchi.
+  - Pac-Panic (Giappone): un breve pezzo di una riga in alto nel campo può sfarfallare (nuovo). Moorhuhn 3: la riga più bassa è in parte nera. NASCAR Challenge: singole righe della barra di stato possono essere spostate.
+  - Madden '95: un'immagine disegnata a metà per circa 0,3 secondi al cambio di menu (nuovo). Super Chinese Land 1.2.3 Dash (Giappone): la vecchia immagine di selezione resta fino a un secondo al posto del nero (nuovo).
+  - Lo schermo intero disegna al massimo 10 sprite per riga, come un vero Game Boy: nei giochi sportivi i giocatori uno accanto all'altro possono sfarfallare o perdere parti. L'immagine normale li mostra tutti.
+- *Suono*: i suoni registrati possono essere quasi muti, a seconda dell'istante in cui il gioco parte, in Gauntlet II (nuovo), Ren & Stimpy: Veediots!, Medarot da 3 a 5, Yakouchuu, Cardcaptor Sakura (Giappone) e Gensan Quiz. Riavviare il gioco aiuta. Kirby Tilt 'n' Tumble: la voce suona spezzettata.
+- *Giochi tradotti*: al cambio di scena può comparire un'immagine sbagliata per un solo fotogramma. Nel complesso è un po' più raro che senza traduzione, ma in alcuni giochi è più frequente (nuovo).
 
 ### Satoru v1.20 (21/12/2026)
 

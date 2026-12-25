@@ -4,7 +4,7 @@
 <h1 align="center">Satoru</h1>
 <p align="center">
   <b>Game Boy and Game Boy Color emulator for the Game Boy Advance</b><br>
-  Version 1.20 · runs on real hardware from any flash cart
+  Version 1.26 XMas Edition · runs on real hardware from any flash cart
 </p>
 <p align="center">
   <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Download</b></a> ·
@@ -17,8 +17,16 @@
   <b>English</b> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a>
 </p>
 
+<p align="center">
+  <img src="docs/satoru_xmas.png" alt="Satoru XMas Edition: the greeting and the Christmas menu" width="720"><br>
+  🎄 <b>Merry Christmas!</b> The first time you open the menu after switching on, Satoru greets you with a tree, snow and Jingle Bells. 🎄
+</p>
+
 > [!CAUTION]
-> **EverDrive GBA Pro:** switch on Tilt for Satoru in the EverDrive only with the experimental build `satoru_v1.20_everdrive_pro_tilt_experimental.gba`. With every other build it would damage saves.
+> **Satoru-Multi-Patcher 1.61 works only with Satoru v1.26 XMas or newer.** Do not use it with older versions: for v1.20 and older keep Multi-Patcher 1.51. The translator accepts only the emulator files of the v1.26 XMas release. The menu shows only "Xmas" as the version.
+
+> [!CAUTION]
+> **EverDrive GBA Pro:** switch on Tilt for Satoru in the EverDrive only with the experimental build `satoru_v1.26XMas_everdrive_pro_tilt_experimental.gba`. With every other build it would damage saves.
 
 > [!CAUTION]
 > **Updating from v1.1 or older: back up your GBA save (.sav) first.** Since v1.11, Satoru stores every game's save under a new key, so that games with the same first 16 KB (Pokémon Gold/Silver, Red/Blue, Medarot Kabuto/Kuwagata …) keep their own saves. An existing save is taken over the first time its game starts. If two such games shared one save in v1.1 (multi-ROM or Pogoshell), it goes to the game whose title is stored in it; the other game starts without a save. Once v1.11 or newer has run, v1.1 or older no longer finds these saves, so don't go back. To move saves in or out, use Satoru-Multi-Patcher 1.4 or newer (1.3 doesn't find saves of v1.11 or newer).
@@ -39,18 +47,20 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 
    | File | For |
    |---|---|
-   | `satoru_v1.20.gba` | all flash carts |
-   | `satoru_v1.20_everdrive.gba` | EverDrive GBA |
-   | `satoru_v1.20_everdrive_pro_tilt_experimental.gba` | EverDrive GBA Pro with its tilt sensor for Kirby Tilt 'n' Tumble and Command Master, **experimental**: not tested on hardware |
-   | `satoru_v1.20_ezo.gba` | EZ-Flash Omega |
-   | `satoru_v1.20_ezode.gba` | EZ-Flash Omega Definitive Edition (rumble through the cart) |
-   | `satoru_v1.20_rumble.gba` | carts with rumble on GPIO pin 3 |
-   | `satoru_v1.20_batteryless_carts.gba` | repro carts with SRAM but no save battery |
-   | `satoru_v1.20_superchis.gba` | SuperChis / SuperCard (SuperFW), test build |
+   | `satoru_v1.26XMas.gba` | all flash carts |
+   | `satoru_v1.26XMas_everdrive.gba` | EverDrive GBA |
+   | `satoru_v1.26XMas_everdrive_pro_tilt_experimental.gba` | EverDrive GBA Pro with its tilt sensor for Kirby Tilt 'n' Tumble and Command Master, **experimental**: not tested on hardware |
+   | `satoru_v1.26XMas_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v1.26XMas_ezode.gba` | EZ-Flash Omega Definitive Edition (rumble through the cart) |
+   | `satoru_v1.26XMas_rumble.gba` | carts with rumble on GPIO pin 3 |
+   | `satoru_v1.26XMas_batteryless_carts.gba` | repro carts with SRAM but no save battery |
+   | `satoru_v1.26XMas_superchis.gba` | SuperChis / SuperCard (SuperFW), test build |
+   | `satoru-multi-patcher_1.61_windows.zip`, `…_linux_x64`, `…_linux_arm64`, `…_macos_arm`, `…_macos_intel` (`.tar.gz`) | Satoru-Multi-Patcher for Windows, Linux and macOS, **only for v1.26 XMas and newer** |
+   | `Translator_Games.txt` | the 445 games with a translation, with their speed before and after |
 
 2. **Add your game.** Satoru-Multi-Patcher (Windows, Linux, macOS; in the release downloads) builds the
    playable ROM, also with several games and a selection menu that shows names you choose. Or append the game yourself:
-   `copy /b satoru.gba + game.gbc game.gba` (Windows) or `cat satoru.gba game.gbc > game.gba`.
+   `copy /b satoru.gba + game.gbc game.gba` (Windows) or `cat satoru.gba game.gbc > game.gba`. Only the Multi-Patcher can add a [translation](docs/Translator_Games.txt) that makes a game faster.
 3. **Play.** L+R opens the menu.
 
 <p align="center">
@@ -61,6 +71,8 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 
 ## Highlights
 
+- **Translator** (new): Satoru-Multi-Patcher turns the parts of a game that run most often into GBA instructions, from your own ROM.
+  [445 games](docs/Translator_Games.txt) are supported; on average they go from 91 to 97 % in full screen and from 94 to 99 % in the normal screen.
 - **Full screen** in three shapes (240x160, 4:3, 10:9), double buffered, drawing only the lines that changed.
 - **Automatic colours** for Game Boy games, chosen per game like on a Super Game Boy; all SGB palettes,
   the GBC's game palettes and three of your own with an editor.
@@ -72,7 +84,7 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 - **Waiting loops recognised** and skipped, so many games run at full speed on the GBA.
 - **Several games in one ROM** with a selection menu; Satoru-Multi-Patcher gives each game the name you want.
 - **Menu** with tiles, five languages (English, Deutsch, Español, Français, Italiano) and eleven designs.
-- **Cheats**: a menu tile with ready-made cheats for many games (GameShark and Game Genie codes, built in);
+- **Cheats**: a menu tile with ready-made cheats for 1,430 game versions (GameShark and Game Genie codes, built in);
   Satoru recognises the game by itself and keeps what is switched on for each game.
 
 ## Controls and menu
@@ -108,6 +120,7 @@ or accents, so they are written out (ae, oe, ue) or left off.
 | Lang | English, Deutsch, Espanol, Francais, Italiano |
 | GB mode | which Game Boy a game runs on, see below |
 | SRAM | the saves in the GBA save; Select deletes one |
+| Cheats | ready-made GameShark and Game Genie codes for the running game, up to 16 at once, kept for each game; translated games have none |
 | Clock | games with a clock only (MBC3, HuC-3, TAMA5): change it field by field, take the GBA cart's clock, +1 hour/day/week, reset; nothing reaches the game before *Save*; *Use the GBA clock: ON / OFF* |
 | Sleep | GBA sleep mode; Start+Select wakes it up (not on consoles with an IPS screen or LED mod: the keys may not wake them) |
 | Restart | restarts the game (with several games: back to the game selection) |
@@ -133,6 +146,7 @@ or accents, so they are written out (ae, oe, ue) or left off.
 | Autosleep: 5min / 10min / 30min / OFF | sleep after that long without input (default OFF; keep it OFF with an IPS screen or LED mod) |
 | Autoload state | load the last save state when the game starts |
 | Auto SGB border | show a game's Super Game Boy border |
+| Autosave: ON / OFF | *OFF*: games whose save is not written directly are saved only when the menu opens, without a short pause in the game; Pokémon games are saved at once all the same |
 
 | GB mode | What it does |
 |---|---|
@@ -278,6 +292,42 @@ within a line, which Satoru leaves out in favour of speed.
 
 ### Known issues
 
+<details>
+<summary><b>All known bugs of v1.26 XMas (also those found after it was finished)</b></summary>
+
+"New" means: not in v1.20.
+
+- *States*: in rare cases a Game Boy game hangs after you load a State, for example Bubsy II, Legend of Prince Valiant (Europe), WWF Superstars 2, The Jungle Book (USA), Spirou (USA), Game & Watch Gallery 2 (Japan), Mogu Mogu Gombo (Japan) and Nokia 3310 (5 of 270 games in one test, the same as in v1.20). The State itself is not damaged, a fix is planned for the next version. Until then, also save inside the game where it offers that.
+- *Saving*:
+  - With 32 KB carts and Pokémon Red, Green and Blue (Japan), Pokémon Green (USA) and Polished Crystal: switch off only once the save message has disappeared.
+  - Chou Gals!, Game Boy Wars 3 and Mobile Golf: open the Satoru menu after saving. GB Harobots and Bouken! Dondoko-tou (Japan): open it once after their first start, the auto-save misses it when they set up their save memory.
+  - With *Autosave* off, games other than Pokémon are saved only when the Satoru menu is opened.
+  - Pokémon Crystal (Japan) alone on an empty 64 KB cart has no states, and Satoru does not say so.
+  - Before going back to v1.20 with a nearly full cart, free up space first. When updating from v1.1 or older, two sister games such as Pokémon Gold and Silver may have swapped saves: check both before starting a new game.
+- *Satoru border*: with it switched on, some Game Boy Color games show wrong colours in the normal screen, and in a few a menu or display cannot be read, for example in Tom and Jerry, Razor Freestyle Scooter and Dejiko no Mahjong Party (the same as in v1.20). Switch the border off, which is the default, or use full screen.
+- *Normal screen*:
+  - Single wrong colours in games with a border of their own: Tetris DX, Madden NFL 2000, Chase H.Q. - Secret Police, Dear Daniel no Sweet Adventure, Hello Kitty no Sweet Adventure, J.League Big Wave Soccer.
+  - Sprites in front of a window instead of behind it: Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey (Japan), Croc (ModRetro), Warau Inu no Bouken. In George Foreman's KO Boxing your boxer stands behind the opponent.
+  - Gold and Glory - The Road to El Dorado (Europe): the figure is in pieces for a single frame when it lands. Marie no Atelier GB: the upper edge of the text box jumps.
+  - The Wild Thornberrys - Rambler: a tiny heart above the status bar (new).
+- *Normal screen and full screen*:
+  - Road Rash: the rear-view mirror has wrong colours in the Game Boy Color version; in the Game Boy version the "m" after the distance is missing. ECW Hardcore Revolution: the left face has dark spots.
+  - European Super League: single sprites are missing. Mia Hamm Soccer Shootout: coloured stripes at the edge of the title picture.
+  - Super Black Bass Pocket and Nettou Garou 2 (Japan) on the Super Game Boy: the screen is cream instead of white for about a second at the start (new).
+  - Pokémon Yellow (Europe, Germany): pressing Start while Pikachu is surfing in the intro can take up to 15 seconds.
+  - Boxxle, Double Dragon 3 and Ferrari - Grand Prix Challenge (Japan) run with a slightly different timing than on a Game Boy.
+- *Full screen*:
+  - The Lion King (Germany, France): coloured dashes above the status bar, less often than in v1.20. Godzilla - The Series - Monster Wars: a yellow line through a leg, more often than in v1.20.
+  - With the frame rate fixed at 60, some games run up to 12 % slower than in v1.20 (new), for example The Wild Thornberrys - Rambler, Ren & Stimpy, Chicken Run, Pocket Bomberman, Jeff Gordon XS Racing, Army Men 2, Rocky and Bullwinkle (Game Boy) and Return of the Ninja. The default automatic frame rate is not affected.
+  - Torn frames can show for an instant when a game changes tiles and colours at once. They are rarest with the automatic frame rate. Catz (Europe): when the page changes, rarely one frame in the old colours.
+  - Pac-Panic (Japan): a short piece of one line at the top of the playfield can flicker (new). Moorhuhn 3: the lowest line is partly black. NASCAR Challenge: single lines of the status bar can be shifted.
+  - Madden '95: a half drawn picture for about 0.3 seconds when the menu changes (new). Super Chinese Land 1.2.3 Dash (Japan): the old selection picture stays for up to a second instead of black (new).
+  - Full screen draws at most 10 sprites per line, like a real Game Boy: in sports games, players standing side by side can flicker or miss parts. The normal screen shows them all.
+- *Sound*: recorded sounds can be almost silent, depending on the moment the game is started, in Gauntlet II (new), Ren & Stimpy: Veediots!, Medarot 3 to 5, Yakouchuu, Cardcaptor Sakura (Japan) and Gensan Quiz. Starting the game again helps. Kirby Tilt 'n' Tumble: the voice sounds choppy.
+- *Translated games*: when the scene changes, a wrong picture can flash for a single frame. Overall this is a little rarer than without the translation, but in a few games it is more frequent (new).
+
+</details>
+
 - **Memory full**: if you choose *Go on without saving* several times, Satoru no longer asks at every save. Then open
   Satoru's menu and make room: your last save is stored at once.
 - **Switched off while saving**: start the cart once more with this version first, it puts the saves in order. After that
@@ -315,6 +365,9 @@ produces `satoru.gba` and `satoru.elf` (with debug symbols).
 `make game.gbc [OUT=name.gba]` builds a playable ROM, `make game1.gbc game2.gb ...` a compilation with a
 selection menu. Each ROM is padded or cut to the size in its header (a copier's 512-byte header is
 recognised); the result must fit in 32 MB.
+
+The files of the v1.26 XMas release can be built byte for byte without devkitPro: `sh tools/toolchain/build_release.sh out`, see
+[BUILDING.md](BUILDING.md). The translator of the Multi-Patcher accepts only those files.
 
 Every build has the header title `SATORU` and game code `SATR`. `make GAMECODE=XXXX` sets another code;
 flash carts and emulators may pick the save type by it, so test your own code on your carts first.

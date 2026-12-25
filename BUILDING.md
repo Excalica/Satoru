@@ -1,6 +1,6 @@
-# Building the Satoru Xmas Edition
+# Building Satoru v1.26 XMas Edition
 
-This archive holds the complete source code of the Satoru Xmas Edition: the emulator (`src/`, `Makefile`), the
+This repository holds the complete source code of the Satoru XMas Edition (v1.26): the emulator (`src/`, `Makefile`), the
 Satoru-Multi-Patcher (`tools/multipatcher/`) and the test tools (`tools/gbtest/`). It contains no games.
 
 ## Emulator: the released files, byte for byte
@@ -23,14 +23,14 @@ Install devkitPro with the GBA tools (devkitARM and libgba), then run `make`. `V
 
 | Command | Output | File in the release |
 |---|---|---|
-| `make` | `satoru.gba` | `satoru_xmas.gba` |
-| `make VARIANT=everdrive` | `satoru_everdrive.gba` | `satoru_xmas_everdrive.gba` |
-| `make VARIANT=everdrive_tilt` | `satoru_everdrive_tilt.gba` | `satoru_xmas_everdrive_pro_tilt_experimental.gba` |
-| `make VARIANT=ezo` | `satoru_ezo.gba` | `satoru_xmas_ezo.gba` |
-| `make VARIANT=ezode` | `satoru_ezode.gba` | `satoru_xmas_ezode.gba` |
-| `make VARIANT=superchis` | `satoru_superchis.gba` | `satoru_xmas_superchis.gba` |
-| `make VARIANT=rumble` | `satoru_rumble.gba` | `satoru_xmas_rumble.gba` |
-| `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | `satoru_xmas_batteryless_carts.gba` |
+| `make` | `satoru.gba` | `satoru_v1.26XMas.gba` |
+| `make VARIANT=everdrive` | `satoru_everdrive.gba` | `satoru_v1.26XMas_everdrive.gba` |
+| `make VARIANT=everdrive_tilt` | `satoru_everdrive_tilt.gba` | `satoru_v1.26XMas_everdrive_pro_tilt_experimental.gba` |
+| `make VARIANT=ezo` | `satoru_ezo.gba` | `satoru_v1.26XMas_ezo.gba` |
+| `make VARIANT=ezode` | `satoru_ezode.gba` | `satoru_v1.26XMas_ezode.gba` |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | `satoru_v1.26XMas_superchis.gba` |
+| `make VARIANT=rumble` | `satoru_rumble.gba` | `satoru_v1.26XMas_rumble.gba` |
+| `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | `satoru_v1.26XMas_batteryless_carts.gba` |
 
 devkitPro has another compiler version, so these files are not the same as the released ones. The translator of the
 Multi-Patcher accepts only the released files.

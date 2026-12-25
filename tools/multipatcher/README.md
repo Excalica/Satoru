@@ -2,6 +2,10 @@
 
 The program that was called ROM builder, with its own version number (1.61 now).
 
+> [!CAUTION]
+> **Multi-Patcher 1.61 works only with Satoru v1.26 XMas or newer.** Do not use it with older versions of Satoru: for v1.20
+> and older keep Multi-Patcher 1.51. The translator accepts only the emulator files of the v1.26 XMas release.
+
 Makes a playable GBA ROM: a Satoru build followed by one or more Game Boy ROMs, each padded or cut to
 the size its header declares, as `make game.gbc` does (see "Making a playable ROM" in the main README).
 For people who would rather not type `copy /b satoru.gba + game.gbc game.gba`.
@@ -26,7 +30,7 @@ dialogs; files can also be dropped on the window or on the .exe, and are told ap
 The dialogs offer only the file types the step takes (a game: .gb, .gbc, .sgb, .cgb, .gbx), and a
 dropped file of another type is refused.
 
-The row of colours under the title picks one of Satoru's ten menu designs, the chips beside it the
+The row of colours under the title picks one of ten of Satoru's menu designs, the chips beside it the
 language (English, German, Spanish, French, Italian, as in Satoru's own menu; at first the system's);
 both choices are kept in `Satoru-Multi-Patcher/design.txt` and `language.txt` in the user's settings
 folder (`%APPDATA%`). The texts differ in length from language to language, so nothing in the window
@@ -34,6 +38,25 @@ has a fixed place: every page is laid out for the language in use, with the line
 (`layout.go`; `layout_test.go` lays out every page in every language), and the window is as tall as
 its tallest page. On a low screen the games list gets fewer lines, then the pages lose their
 introductions.
+
+### Translator
+
+For 445 games (442 on the SuperChis) "Create ROM" can add a translation: the parts of the game's program that run most often
+then run directly as GBA instructions instead of being emulated step by step, and the game runs faster. On average the games
+go from 91 to 97 % of full speed in full screen and from 94 to 99 % in the normal screen (measured in mGBA). The list with
+the speed of every game is [Translator_Games.txt](../../docs/Translator_Games.txt).
+
+- Choose the Satoru file and **one** game. If there is a translation the box is ticked, except for 41 games that would gain
+  less than one percentage point: they keep their cheats that way. It can be changed at any time.
+- The program translates the ROM you give it; it contains no game code. At the end it compares the file with the checksum of
+  the one that was tested. If they differ, no file is written.
+- Only the exact version of a game that was tested, and only the released files of Satoru v1.26 XMas: standard, EverDrive,
+  EZ-Flash Omega, EZ-Flash Omega DE and SuperChis. Compilations and other builds run as before.
+- Translated games have no cheats. Their saves and save states work with and without the translation.
+- 10 games are translated for the normal screen only, 7 for full screen only.
+
+`tr_data.bin` holds what the translator knows about each game (places in the ROM, checksums, measured speeds); the emulator's
+side of it is `src/layout.c`.
 
 ### Names for Satoru's game list
 
