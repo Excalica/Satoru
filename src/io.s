@@ -1155,14 +1155,11 @@ general_dma:
 	ldmfd sp!,{r0-r12,pc}
     
 start_hdma:
-    ldrb_ r1,dmamode
-    cmp r1,#2
-    beq general_dma  @ For compatibility with Shantae and its multitude of speed hacks
+    ldrb_ r1,hdma_kind
+    cmp r1,#0
+    bne 8f
 
     @ HDMA code below
-	ldrb_ r2,lcdctrl		@(the sprites are off: tiles_snap)
-	tst r2,#0x02
-	beq 8f
 7:
     ldr r1,=hdma_early
     mov r2,#0
@@ -1183,9 +1180,14 @@ start_hdma:
 	cmp r1,#0xD0
 	beq 3f
 	b 2f
-8:	ldr_ r2,dma_src			@Tiles of sprites ($8000-$8FFF), and the sprites were switched off during the lines
-	mov r2,r2,lsr#28		@(Gold and Glory, for its status bar): they are the next frame's. This one showed
-	cmp r2,#8			@them, with the sprites as they were: the hero was in pieces for a frame
+8:	cmp r1,#2
+	beq general_dma			@For compatibility with Shantae and its multitude of speed hacks
+	ldrb_ r2,lcdctrl		@1 (gamespecific.s hack_snaphdma). The sprites were switched off during the lines (Gold and
+	tst r2,#0x02			@Glory, for its status bar), and tiles of sprites come ($8000-$8FFF): they are the next
+	bne 7b				@frame's. This one showed them, with the sprites as they were: the hero was in pieces for
+	ldr_ r2,dma_src			@a frame at every change of his pose
+	mov r2,r2,lsr#28
+	cmp r2,#8
 	bne 7b
 	stmfd sp!,{r0,r12,lr}
 	ldrb_ r2,lcdctrl

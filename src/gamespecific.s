@@ -845,6 +845,7 @@ game_specific_hacks_reset:
 	mov r0,#0
 	ldr r1,=_dmamode
 	strb r0,[r1]
+	strb_ r0,hdma_kind
 
 	@ld a,(nnnn) and cp (hl) without the RAM wait check (hack_rampoll, hack_cphlpoll)
 	ldr r1,=_FA
@@ -950,6 +951,7 @@ hack_table:
 	.word hack_phase		@boxxle (u, ue)
 	.word hack_phase		@double dragon 3 (u)
 	.word hack_phase		@ferrari - grand prix challenge (j)
+	.word hack_snaphdma		@gold and glory - the road to el dorado (e, u)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1023,6 +1025,7 @@ hack_game_names:
 	.asciz "BOXXLE"			@they run ahead of the GB when their wait loops begin anew in every line (hack_phase)
 	.asciz "DOUBLE DRAGON 3"
 	.asciz "FERRARI G-PRIX"
+	.asciz "EL DORADO"		@its hero's tiles by HBlank DMA from its status bar on, the sprites off (hack_snaphdma)
 	.byte 0
 	.align 2
 	
@@ -1171,6 +1174,11 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 	and r1,r1,#8
 	bic r0,r0,r1,lsr#3
 	bx lr
+
+hack_snaphdma:	@Gold and Glory: io.s start_hdma puts the tiles written so far away for this frame (tiles_snap)
+	mov r0,#1
+	strb_ r0,hdma_kind
+	b hack_countwait		@(as a game that is not in the list)
 
 hack_phase:	@The wait loops' passes that come back within the line are done at once, and the rest of the line is run: the
 	@CPU is where it would be on the GB as the line ends (phase_apply1). With the whole line gone (gbz80.s
@@ -2197,6 +2205,7 @@ wayforward_hacks:
 	mov r1,#2
 	ldr r2,=_dmamode
 	strb r1,[r2]
+	strb_ r1,hdma_kind
 	
 	adr r3,wayforward_hack_bytes
 	adr r4,wayforward_hack_instructions

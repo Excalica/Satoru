@@ -2775,18 +2775,20 @@ win_look:	@newframeinit: the last frame had a window from the middle of a line. 
 9:	ldmfd sp!,{r1,r3-r9,pc}
 	.ltorg
 winin_set:	@WININ and WINOUT for the frame on screen. r2 = REG_BASE. r0,r1 = ?
+	ldrb_ r0,gbcmode		@BG2 is only the window's (as win_own)? It shows there only (window 0)
+	cmp r0,#0
+	ldrne r0,=WIN_STATE
+	ldrneb r0,[r0,#1]
+	cmpne r0,#1			@(ne: not in a GBC game, as a rule)
+	ldr r1,=0xFFE0FBFC		@no extra layers
+	orrne r1,r1,#0x0400
 	ldr_ r0,_ui_border_screen
 	ands r0,r0,#3
-	ldr r1,=0xFFE0FFFC		@no extra layers
 	orrne r1,r1,#0x00080000		@one: BG3
 	cmp r0,#3
-	orreq r1,r1,#0x00040000		@two
-	beq 1f
-	stmfd sp!,{r3,lr}
-	bl win_own			@BG2 is only the window's: it shows there only (window 0)
-	bicne r1,r1,#0x0400
-	ldmfd sp!,{r3,lr}
-1:	ldr r0,=ui_icons		@(the icon menu's sprites show outside the game's window too)
+	orreq r1,r1,#0x00040000		@two: BG2, everywhere
+	orreq r1,r1,#0x0400
+	ldr r0,=ui_icons		@(the icon menu's sprites show outside the game's window too)
 	ldr r0,[r0]
 	cmp r0,#0
 	orrne r1,r1,#0x00100000
@@ -5373,6 +5375,20 @@ FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
 	movne r2,r0
 	blne tiles_snap
 5:	ldmfd sp!,{r0-r3,r12,lr}
+	cmp r2,#0x02			@The sprites alone, while the last quarter of the line is drawn: from the next
+	bne 4f				@line on (tobuffer: as in the HBlank), they are on this one as they were.
+	ldr_ r12,scanline_oam_position	@Pac-Panic switches them on by LYC interrupt around the HBlank of line 23, a few
+	sub r1,cycles,r12		@cycles before it or behind it: that line flickered
+	cmp r1,r12,lsr#2
+	ldrhs pc,=FF40_W_onoff_done
+	bic r1,r1,#CYC_MASK
+	add r1,r1,#CYCLE
+	stmfd sp!,{r1,lr}
+	sub cycles,cycles,r1
+	bl_long FF40_W_onoff_done
+	ldmfd sp!,{r1,lr}
+	add cycles,cycles,r1
+	bx lr
 4:
 	tst r2,#0x04		@sprite size switched while lines are drawn: Donkey Kong 2001's map has 8x8
 	beq 3f			@sprites down to line 20 (the place's name) and 8x16 below. The GBA's
@@ -5412,20 +5428,6 @@ FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
 	moveq r0,#0xFF
 7:	strb r0,[r2,#OPL_SZ1]
 6:	ldmfd sp!,{r0-r3}
-3:	cmp r2,#0x02			@The sprites alone, while the last quarter of the line is drawn: from the next
-	bne 3f				@line on (tobuffer: as in the HBlank), they are on this one as they were.
-	ldr_ r12,scanline_oam_position	@Pac-Panic switches them on by LYC interrupt around the HBlank of line 23, a few
-	sub r1,cycles,r12		@cycles before it or behind it: that line flickered
-	cmp r1,r12,lsr#2
-	ldrhs pc,=FF40_W_onoff_done
-	bic r1,r1,#CYC_MASK
-	add r1,r1,#CYCLE
-	stmfd sp!,{r1,lr}
-	sub cycles,cycles,r1
-	bl_long FF40_W_onoff_done
-	ldmfd sp!,{r1,lr}
-	add cycles,cycles,r1
-	bx lr
 3:	tst r2,#0xD8
 	ldreq pc,=FF40_W_onoff_done
 	tst r2,#0x58		@BG/window map or tile data switched in VBlank: a hi-colour game may show
