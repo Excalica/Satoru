@@ -147,11 +147,20 @@ jobs:
             out/*.tar.gz
 
       - name: Publish release
-        if: github.ref_type == 'tag' || inputs.release_tag != ''
+        if: (github.ref_type == 'tag' || inputs.release_tag != '') && !inputs.multipatcher_only
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          target_commitish: ${{ !inputs.multipatcher_only && (inputs.target || github.sha) || '' }}
+          target_commitish: ${{ inputs.target || github.sha }}
           files: |
             out/*.zip
             out/*.tar.gz
+
+      # Only the files: whoever changes the release itself needs more rights than this job has, once the workflow on
+      # the default branch is another one than the release's.
+      - name: Replace it in the release
+        if: inputs.release_tag != '' && inputs.multipatcher_only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: gh release upload "$TAG" out/*.zip out/*.tar.gz --clobber
