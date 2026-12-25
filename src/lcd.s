@@ -833,8 +833,11 @@ nomap:					@map rrrrrrrrggggggggbbbbbbbb  ->  0bbbbbgggggrrrrr
 	ldmfd sp!,{r4-r7,globalptr,lr}
 	bx lr
 
-transfer_palette:
-	b_long transfer_palette_
+transfer_palette:	@transfer_palette_ with all registers kept
+	stmfd sp!,{r0-r9,globalptr,lr}
+	bl_long transfer_palette_
+	ldmfd sp!,{r0-r9,globalptr,lr}
+	bx lr
 
 @----------------------------------------------------------------------------
 showfps_:		@fps output, r0-r3=used.
@@ -1836,7 +1839,7 @@ vcountstate: .word 0
 	.pushsection .text		@once a frame: out of IWRAM (room for the HBlank STAT path)
 vblankinterrupt:@
 @----------------------------------------------------------------------------
-	stmfd sp!,{r4-addy,lr}
+	stmfd sp!,{r4-r11,lr}		@(the BIOS has the others)
 	ldr globalptr,=GLOBAL_PTR_BASE
 	
 	@check canary: the stack ran into CHR_DECODE (canary_value_doesnt_match, ROM). Not while
@@ -1860,7 +1863,7 @@ vblankinterrupt:@
 
 	bl_long showfps_
 
-	ldmfd sp!,{r4-addy,pc}
+	ldmfd sp!,{r4-r11,pc}
 	.ltorg
 	.popsection
 
@@ -2771,7 +2774,7 @@ dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank inter
 	cmp r1,#5			@(lines 5 and 6: too late)
 	bhs 7f
 6:	stmfd sp!,{r0,lr}
-	bl_long transfer_palette_
+	bl_long transfer_palette
 	ldmfd sp!,{r0,lr}
 	mov r1,#1
 	strb_ r1,bg_cache_updateok
@@ -2990,9 +2993,9 @@ no_dirty_remaining:
 	bx lr
 	
 @----------------------------------------------------------------------------
-transfer_palette_:
+transfer_palette_:	@(r0-r9 = ?. The VBlank interrupt has them saved already, and it has to fit on any stack)
 @----------------------------------------------------------------------------
-	stmfd sp!,{r0-r9,globalptr,lr}
+	stmfd sp!,{lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
 	
 	ldrb_ r0,update_border_palette
@@ -3071,8 +3074,7 @@ pal_loop3:
 	subs r2,r2,#1
 	bne pal_loop3
 	
-	ldmfd sp!,{r0-r9,globalptr,lr}
-	bx lr
+	ldmfd sp!,{pc}
 
 	.pushsection .text
 _transfer_palette_sgb:	
@@ -7787,7 +7789,7 @@ ob_frame_sz:	@ob_frame, the sprite size having been switched in the frame: the l
 
 ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen as GBA OAM
 	@40 on, and the 40 hidden where only the bands' lines show them
-	stmfd sp!,{r4-r9,lr}
+	stmfd sp!,{lr}			@(r0-r9 = ?)
 	ldr r9,=oband_state
 	ldrb r8,[r9,#OB_SN]
 	ldrb r1,[r9,#OB_SFIRST]
@@ -7859,7 +7861,7 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	strlo r5,[r3],#8
 	addlo r8,r8,#1
 	blo 4b
-	ldmfd sp!,{r4-r9,pc}
+	ldmfd sp!,{pc}
 
 display_sprites_lines:	@vblank: GB sprites, then the per-line ones of the frame on screen
 	stmfd sp!,{lr}
@@ -8038,6 +8040,8 @@ objl_off:
  OB_SENT	= OB_ENT + OB_MAX*4	@the frame on screen
  OB_SIZE	= OB_SENT + OB_MAX*4
  oband_state = objl_state + OL_SIZE
+	.global LOAD_STACK
+ LOAD_STACK = oband_state	@sram.c loadstate2 has its stack below, where the second OL_TAB is
 @OBJ palettes changed during the lines (opl_ocps): GBC. A round goes from one copy_gbc_palette
 @(line 75) to the next; a line's key counts from there (line 75: 0, line 74: 153)
  OPL_N		= 0		@entries of this round

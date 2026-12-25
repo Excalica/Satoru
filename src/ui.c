@@ -1286,6 +1286,14 @@ static void draw_cheats_menu(const cheat_list_t *l, int n, int sel, int msg, int
 		e = cheat_num(e, top / CHEAT_ROWS + 1);
 		*e++ = '/';
 		cheat_num(e, (n + CHEAT_ROWS - 1) / CHEAT_ROWS);
+		for (e = str; strlen(str) > 29 && *e; e++)	//" 100/100" is one more than fits: a space less in front of "<"
+		{
+			if (e[0] == ' ' && e[1] == ' ')
+			{
+				char *p;
+				for (p = e; (p[0] = p[1]) != 0; p++);
+			}
+		}
 	}
 	drawtext(51, str, -1);
 }
@@ -1293,13 +1301,14 @@ static int cheat_msg(int r)		//the line for what cheat_set says
 {
 	return r > 0 ? 3 : r < 0 ? 5 : 2;
 }
-static void cheats_menu(void)
+static int cheats_menu_run(u32 unused)
 {
+	(void)unused;
 	cheat_list_t l;
 	int n = cheat_game(&l), sel = 0, key, msg = 3, edit = -1, rep = 0, changed = 0;
 	if (n <= 0)
 	{
-		return;
+		return 0;
 	}
 	draw_cheats_menu(&l, n, sel, msg, edit);
 	scrolll(0);
@@ -1391,6 +1400,12 @@ static void cheats_menu(void)
 		writeerror();
 	}
 #endif
+	return 0;
+}
+
+static void cheats_menu(void)
+{
+	menu_stack(cheats_menu_run, 0);
 }
 
 //Credits (main menu): the people and projects Satoru builds on, as in the README's list

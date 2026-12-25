@@ -978,10 +978,14 @@ const char *rom_listname(int n)
 }
 
 //the name the game list shows for ROM n: the Multi-Patcher's (romnames), else the header's
+static int headername(u32 n)
+{
+	return (int)getcartname(findrom(n));
+}
 static char *menuname(int n)
 {
 	const char *s = rom_listname(n);
-	return s ? (char*)s : getcartname(findrom(n));
+	return s ? (char*)s : (char*)menu_stack(headername, n);	//(where a ROM begins goes deep)
 }
 
 //returns options for selected rom

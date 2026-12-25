@@ -1272,7 +1272,9 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	bhs_long fs_behind		@(FS_READY 2, and back at fs_burst_go)
 	mov r0,#0			@(the vblank and HBlank interrupts use the per-line
 	strb r0,[r2,#REG_IME]		@palettes fs_present swaps)
+	stmfd sp!,{r4-r11}
 	bl_long fs_present
+	ldmfd sp!,{r4-r11}
 	mov r2,#REG_BASE
 	mov r0,#1
 	strb r0,[r2,#REG_IME]
@@ -3770,8 +3772,8 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	strh r1,[r2,#REG_BLDY]
 	ldmfd sp!,{pc}
 
-fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses r0-r3,r12
-	stmfd sp!,{r4-r11,lr}
+fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses r0-r9,r11,r12
+	stmfd sp!,{lr}
 	ldr r0,=gbc_palette2+64		@its OBJ colours all the same?
 	ldmia r0,{r1,r2}
 	cmp r1,r1,ror#16
@@ -3866,13 +3868,13 @@ fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses 
 	ldr r0,=AGB_PALETTE
 	bl fs_palset
 4:	bl fs_lparm
-	ldmfd sp!,{r4-r11,pc}
+	ldmfd sp!,{pc}
 
 fs_objlate:	@fs_present: a scene's first frame can be there before the game has loaded its OBJ palettes, in the
 	@VBlank after it (MTV Sports - T.J. Lavin's Ultimate BMX: the rider's face black). The frame has waited for the
 	@GBA's vblank, they are there by now: taken, if the BG has colours already (else the screen is blank, and stays
-	@so) and the sprites have one colour in all palettes. Not if the game has written new BG colours too: a fade, whose
-	@steps belong together (Mr. Driller, Magical Drop). r0 = gbc_palette2 + 64, r1 = that colour, r3-r9 = ?
+	@so) and the sprites have one colour in all palettes. Not if the new ones are all the same too: a step of a fade, which
+	@belongs together with the BG's (Mr. Driller, Magical Drop). r0 = gbc_palette2 + 64, r1 = that colour, r3-r9 = ?
 	ldr r2,=colorcorrect		@(those need copy_gbc_palette_cc)
 	ldrb r2,[r2]
 	ldrb_ r3,gbcmode
@@ -3896,16 +3898,18 @@ fs_objlate:	@fs_present: a scene's first frame can be there before the game has 
 	subs r3,r3,#4
 	bne 2b
 	bx lr
-3:	ldr r1,=gbc_palette
+3:	ldr r1,=gbc_palette+64
+	ldr r2,[r1]
+	cmp r2,r2,ror#16
+	bne 5f
 	mov r3,#60
-4:	ldr r2,[r0,r3]
-	ldr r4,[r1,r3]
-	cmp r2,r4
-	bxne lr
+4:	ldr r4,[r1,r3]
+	cmp r4,r2
+	bne 5f
 	subs r3,r3,#4
-	bpl 4b
-	add r0,r0,#64
-	add r1,r1,#64
+	bne 4b
+	bx lr
+5:	add r0,r0,#64
 	.rept 2
 	ldmia r1!,{r2-r9}
 	stmia r0!,{r2-r9}

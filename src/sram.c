@@ -1,4 +1,5 @@
 #include "includes.h"
+#include "cheats.h"
 #include "rtcmenu.h"
 
 //findstate() only sets its out-pointer when it returns >=0, and callers check that;
@@ -19,6 +20,7 @@ int savestate2(int level);
 #if !CARTSRAM
 #if !MOVIEPLAYER
 int repack_this_sram(void) { return 1; }
+int menu_stack(int (*f)(u32), u32 arg) { return f(arg); }
 void cartram_menu_store(int off, int n) {}
 int get_saved_sram(void)
 {
@@ -90,9 +92,9 @@ EWRAM_BSS stateheader *current_save_file = NULL;
 //EWRAM_BSS u8 *buffer2;
 //EWRAM_BSS u8 *buffer3;
 
-EWRAM_BSS u8 doNotLoadSram;	//(a byte: rom_preview shares its word)
-EWRAM_BSS u8 autosave_early;	//(and these) timeout.s: autosave_count ends at that,
-EWRAM_BSS u8 autosave_writes;	//and in so many frames the game wrote while it ran
+EWRAM_BSS IN_ORDER u8 doNotLoadSram;	//(a byte: rom_preview shares its word)
+EWRAM_BSS IN_ORDER u8 autosave_early;	//(and these) timeout.s: autosave_count ends at that,
+EWRAM_BSS IN_ORDER u8 autosave_writes;	//and in so many frames the game wrote while it ran
 
 /*
 #if LITTLESOUNDDJ
@@ -833,7 +835,7 @@ void getsram()	//copy GBA sram to sram_copy
 //Satoru's own save system stays off (using_flashcart() is 0, and every writer to GBA SRAM checks
 //mbc30_raw as well): no config, saved states or packed saves. The GBA save is the plain cart RAM.
 EWRAM_BSS IN_ORDER u8 mbc30_raw;
-EWRAM_BSS u8 rom_preview;	//the ROM menu runs the game under its cursor (main.c rommenu): no auto save
+EWRAM_BSS IN_ORDER u8 rom_preview;	//the ROM menu runs the game under its cursor (main.c rommenu): no auto save
 
 static int sram_is_64k(void)	//writable, and not mirrored at $8000. Byte 0 is put back.
 {
@@ -1100,33 +1102,29 @@ static int autosave_off(void)
 	return (autostate & (AUTOSAVE_OFF | AUTOSAVE_ONCE)) == AUTOSAVE_OFF;
 }
 
-static void autosave_pack(int quiet)	//quiet: if there is no room the player is not asked
-{
-	autosave_t *a = &AUTOSAVE_STATE;
-	int menu = a->menu, quick = a->quick, broken = a->broken;
-	u16 asked = a->asked, wrote = a->wrote, changed = a->changed;
-	u32 work[2];
-	autostate &= ~AUTOSAVE_ONCE;
-	autosave_work(work, 0);
-	sram_dirty_flag = 0;
 #if SPEEDHACKS_NEW
-	//The hacks for the game's wait loops stay: found anew at another moment they were not always the same ones, and
-	//the game was slower from then on (Zen-Nihon Shounen Soccer Taikai, 8 %). What quickhackfinder knows of them is
-	//where this packs; it waits at the end of the copy of GBA SRAM, if the list does not go that far
-	extern u8 QUICKHACK_STATE[];
+//The hacks for the game's wait loops stay: found anew at another moment they were not always the same ones, and
+//the game was slower from then on (Zen-Nihon Shounen Soccer Taikai, 8 %). What quickhackfinder knows of them is
+//where this packs; it waits at the end of the copy of GBA SRAM, if the list does not go that far
+#define HACKS_COPY ((u32*)(sram_copy + SAVE_START_64K) - (2 + QUICKHACK_SIZE / 4))
+extern u8 QUICKHACK_STATE[];
+static __attribute__((noinline)) void hacks_keep(void)
+{
 	stateheader *sh;
 	u32 *keep;
 	FindStateByIndex(0, CONFIGSAVE, &sh);	//(sram_copy, totalstatesize)
-	keep = (u32*)(sram_copy + SAVE_START_64K) - (2 + QUICKHACK_SIZE / 4);
+	keep = HACKS_COPY;
 	hacks_kept = sram_copy + 4 + totalstatesize + 8 <= (u8*)keep;
 	if (hacks_kept)
 	{
 		memcpy(keep + 1, QUICKHACK_STATE, QUICKHACK_SIZE);
 		keep[0] = keep[1 + QUICKHACK_SIZE / 4] = QUICKHACK_KEPT;
 	}
-#endif
-	backup_gb_sram(quiet ? 2 : sram_unpacked & 2 ? 4 : 1);
-#if SPEEDHACKS_NEW
+}
+
+static __attribute__((noinline)) void hacks_again(void)
+{
+	const u32 *keep = HACKS_COPY;
 	if (hacks_kept)
 	{
 		hacks_kept = 0;
@@ -1139,24 +1137,65 @@ static void autosave_pack(int quiet)	//quiet: if there is no room the player is 
 			speedhack_reset();	//(the delete menu was there)
 		}
 	}
+}
 #endif
+
+typedef struct	//what autosave_pack takes over the packing, which goes deep: AUTOSAVE_STATE is where it works
+{
+	u32 work[2];
+	u16 asked, wrote, changed;
+	u8 quick, broken, menu, quiet;
+} autosave_kept;
+
+static __attribute__((noinline)) void autosave_keep(autosave_kept *k)
+{
+	const autosave_t *a = &AUTOSAVE_STATE;
+	k->asked = a->asked;
+	k->wrote = a->wrote;
+	k->changed = a->changed;
+	k->quick = a->quick;
+	k->broken = a->broken;
+	k->menu = a->menu;
+	autostate &= ~AUTOSAVE_ONCE;
+	autosave_work(k->work, 0);
+	sram_dirty_flag = 0;
+}
+
+static __attribute__((noinline)) void autosave_packed(autosave_kept *k)
+{
+	autosave_t *a = &AUTOSAVE_STATE;
 	autosave_note();
-	a->menu = menu;
-	autosave_work(work, 1);
+	a->menu = k->menu;
+	autosave_work(k->work, 1);
 	a->last = frametotal >> 7;
 	a->quick = 0;
 	if (sram_unpacked & 2)
 	{
-		a->quick = quick + !quiet;
+		a->quick = k->quick + !k->quiet;
 		autosave_asked();
-		if (quiet)
+		if (k->quiet)
 		{
-			a->broken = broken;
-			a->asked = asked;
-			a->wrote = wrote;
-			a->changed = changed;
+			a->broken = k->broken;
+			a->asked = k->asked;
+			a->wrote = k->wrote;
+			a->changed = k->changed;
 		}
 	}
+}
+
+static void autosave_pack(int quiet)	//quiet: if there is no room the player is not asked
+{
+	autosave_kept k;
+	k.quiet = !!quiet;
+	autosave_keep(&k);
+#if SPEEDHACKS_NEW
+	hacks_keep();
+#endif
+	backup_gb_sram(k.quiet ? 2 : sram_unpacked & 2 ? 4 : 1);
+#if SPEEDHACKS_NEW
+	hacks_again();
+#endif
+	autosave_packed(&k);
 }
 
 //A block that is not as it was packed, but as it was a round ago, was saved by the player, or the game has put its
@@ -1178,7 +1217,9 @@ static int autosave_too_soon(void)
 	return (sram_unpacked & 2) && frametotal < 1800 && findgame(SRAMSAVE, NULL) < 0;
 }
 
-void auto_save_check(int part, int off, int count)
+enum { CHECK_HOOK = 1, CHECK_DUE = 2, CHECK_PACK = 4, CHECK_QUIET = 8 };	//what auto_save_check does then; << 8: the wait after it
+
+static __attribute__((noinline)) u32 autosave_look_at(int part, int off, int count)
 {
 	autosave_t *a = &AUTOSAVE_STATE;
 	u32 sum, now = frametotal >> 7, fresh = 0, settled, since_last;
@@ -1188,20 +1229,19 @@ void auto_save_check(int part, int off, int count)
 	{
 		if (autosave_too_soon())
 		{
-			return;
+			return 0;
 		}
 		if (count && sram_dirty_flag != 3)
 		{
 			sram_dirty_flag = 3;	//Pokemon Crystal enables and disables its cart RAM in every other frame, and the
-			return;			//count never ends: when there was no write for 16 frames (it makes this 1)
+			return 0;			//count never ends: when there was no write for 16 frames (it makes this 1)
 		}
-		autosave_hook(a->wait != AUTOSAVE_RETRY);
-		return;
+		return a->wait != AUTOSAVE_RETRY ? CHECK_HOOK | CHECK_DUE : CHECK_HOOK;
 	}
 	if (rom_preview || g_sramsize != 3 || sram_live32 || !using_flashcart() || !(count || sram_dirty_flag)
 		|| a->menu || autosave_too_soon())	//(ui_wait looks itself)
 	{
-		return;
+		return 0;
 	}
 	if (part == 0)
 	{
@@ -1234,7 +1274,7 @@ void auto_save_check(int part, int off, int count)
 	a->parts |= 1 << part;
 	if (a->parts != 0xFF)
 	{
-		return;
+		return 0;
 	}
 	a->parts = 0;
 	for (i = 0; i < AUTOSAVE_BLOCKS; i++)
@@ -1288,10 +1328,24 @@ void auto_save_check(int part, int off, int count)
 		int only = settled && !(settled & ~autosave_scratch());	//(not worth a question)
 		due = !settled ? AUTOSAVE_LONG : a->calm ? AUTOSAVE_MINUTE : AUTOSAVE_PAUSE;
 		quiet = only || ((sram_unpacked & 2) && (u16)(now - a->asked) < due);
-		autosave_pack(quiet);
-		if (quiet && !only && (sram_unpacked & 2))
+		return CHECK_PACK | (quiet ? CHECK_QUIET : 0) | (only ? 0 : due << 8);
+	}
+	return 0;
+}
+
+void auto_save_check(int part, int off, int count)
+{
+	u32 todo = autosave_look_at(part, off, count);
+	if (todo & CHECK_HOOK)
+	{
+		autosave_hook(todo & CHECK_DUE);
+	}
+	else if (todo & CHECK_PACK)
+	{
+		autosave_pack(todo & CHECK_QUIET);
+		if ((todo & CHECK_QUIET) && todo >> 8 && (sram_unpacked & 2))
 		{
-			a->wait = due;
+			AUTOSAVE_STATE.wait = todo >> 8;
 			sram_unpacked |= 8;
 		}
 	}
@@ -1302,6 +1356,13 @@ void auto_sleep(void)	//the GBA goes to sleep (io.s suspend), by itself after so
 	if (sram_dirty_flag && autosave_off() && !rom_preview && g_sramsize == 3 && !sram_live32 && using_flashcart() && !(sram_unpacked & 6))
 	{
 		autosave_pack(1);
+		if (sram_unpacked & 2)	//no room: the player is asked as soon as the GBA is awake (auto_save_check)
+		{
+			autostate |= AUTOSAVE_ONCE;
+			AUTOSAVE_STATE.wait = 0;
+			sram_dirty_flag = 2;
+			sram_unpacked |= 8;
+		}
 	}
 }
 
@@ -1375,25 +1436,34 @@ int ui_wait(void)	//every frame while it waits (timeout.s frame_work): 1: now
 //game writes on until then: after the last burst of a save, and before the game says that it is saved (Pokemon Gold, Silver
 //and Crystal 35 frames after the last write). Each save of the game is packed or asked for, also if he went on without saving
 //before. Zelda DX writes the same each second, and other games something new: they are asked for every 2 minutes.
-static void autosave_hook(int due)	//due: now
+enum
+{
+	HOOK_PACK = 1, HOOK_ASK = 2,	//to be packed: without a question, or with it if there is no room
+	HOOK_THEN = 4,			//if there was no room (autosave_then): the player is to be asked,
+	HOOK_NOW = 8, HOOK_SOON = 16, HOOK_DENSE = 32,	//when,
+	HOOK_AGAIN = 64			//or as it was before: the wait of then, << 8
+};
+
+static __attribute__((noinline)) u32 autosave_decide(int due)
 {
 	if (rom_preview)
 	{
-		return;	//the flag stays: packed if the game is chosen (sram_preview_end)
+		return 0;	//the flag stays: packed if the game is chosen (sram_preview_end)
 	}
 	if (autosave_off())
 	{
-		return;
+		return 0;
 	}
 	sram_dirty_flag = 0;
 	if (g_sramsize != 3 || sram_live32 || !using_flashcart())
 	{
-		return;	//written through already: packing now would release the live area
+		return 0;	//written through already: packing now would release the live area
 	}
 	autosave_t *a = &AUTOSAVE_STATE;
 	u16 when = frametotal >> 4;
-	u32 all = 0, saved;
-	int i, ask, soon = autosave_too_soon(), dense = autosave_writes >= AUTOSAVE_DENSE, again = sram_unpacked & 8, wait = a->wait;
+	u32 all = 0, saved, then;
+	int i, ask, again = sram_unpacked & 8, wait = a->wait;
+	then = HOOK_THEN | (autosave_too_soon() ? HOOK_SOON : 0) | (autosave_writes >= AUTOSAVE_DENSE ? HOOK_DENSE : 0);
 	autosave_writes = 0;
 	for (i = 0; i < AUTOSAVE_BLOCKS; i++)
 	{
@@ -1402,23 +1472,13 @@ static void autosave_hook(int due)	//due: now
 	saved = all & ~autosave_scratch();
 	if (again && (due || (!wait && !saved)))
 	{
-		autosave_pack(0);
-		return;
+		return HOOK_ASK;
 	}
 	if (!(sram_unpacked & 2))
 	{
-		if (!all)
-		{
-			return;
-		}
-		autosave_pack(1);
-		if (!saved)
-		{
-			return;		//(not worth a question)
-		}
-		ask = 1;
+		return !all ? 0 : !saved ? HOOK_PACK : HOOK_PACK | then | HOOK_NOW;	//(!saved: not worth a question)
 	}
-	else if (saved)
+	if (saved)
 	{
 		if ((u16)(when - a->changed) >= AUTOSAVE_CALM)
 		{
@@ -1432,51 +1492,61 @@ static void autosave_hook(int due)	//due: now
 		a->wrote = a->changed = when;
 		if (a->broken == AUTOSAVE_BROKEN && ask)
 		{
-			autosave_pack(0);
-			return;
+			return HOOK_ASK;
 		}
 		if (!ask && (u16)((frametotal >> 7) - a->last) < 4)	//on and on: packing each time would cost much of its speed
 		{
 			a->wait = AUTOSAVE_RETRY;
 			sram_dirty_flag = 1;
 			sram_unpacked |= 8;
-			return;
+			return 0;
 		}
-		autosave_pack(1);
+		return HOOK_PACK | then | (ask ? HOOK_NOW : 0);
+	}
+	if (all || autosave_scratch())
+	{
+		return (all ? HOOK_PACK : 0) | (again ? HOOK_AGAIN | wait << 8 : 0);
+	}
+	ask = (u16)(when - a->wrote) >= AUTOSAVE_CALM || (u16)((frametotal >> 7) - a->asked) >= AUTOSAVE_PAUSE;
+	a->wrote = when;
+	return then | (ask ? HOOK_NOW : 0);
+}
+
+static __attribute__((noinline)) int autosave_then(u32 todo)	//1: the player is asked now
+{
+	autosave_t *a = &AUTOSAVE_STATE;
+	if (todo & HOOK_AGAIN)
+	{
+		a->wait = todo >> 8;
+		sram_dirty_flag = 1;
 	}
 	else
 	{
-		if (all)
-		{
-			autosave_pack(1);
-		}
-		if (all || autosave_scratch())
-		{
-			if (again && (sram_unpacked & 2))
-			{
-				a->wait = wait;
-				sram_dirty_flag = 1;
-				sram_unpacked |= 8;
-			}
-			return;
-		}
-		ask = (u16)(when - a->wrote) >= AUTOSAVE_CALM || (u16)((frametotal >> 7) - a->asked) >= AUTOSAVE_PAUSE;
-		a->wrote = when;
-	}
-	if (sram_unpacked & 2)
-	{
-		a->wait = soon ? 4 : ask ? 0 : AUTOSAVE_PAUSE;
+		a->wait = todo & HOOK_SOON ? 4 : todo & HOOK_NOW ? 0 : AUTOSAVE_PAUSE;
 		if (!a->wait && autosave_early)
 		{
-			autosave_pack(0);
-			return;
+			return 1;
 		}
 		if (!a->wait)
 		{
-			autosave_count = dense ? AUTOSAVE_DENSE : AUTOSAVE_MORE;
+			autosave_count = todo & HOOK_DENSE ? AUTOSAVE_DENSE : AUTOSAVE_MORE;
 		}
 		sram_dirty_flag = 2;
-		sram_unpacked |= 8;
+	}
+	sram_unpacked |= 8;
+	return 0;
+}
+
+static void autosave_hook(int due)	//due: now. (In steps: packing goes deep, and nothing else is to be on the stack then)
+{
+	u32 todo = autosave_decide(due);
+	if (todo & (HOOK_PACK | HOOK_ASK))
+	{
+		autosave_pack(todo & HOOK_PACK);
+	}
+	if ((todo & (HOOK_THEN | HOOK_AGAIN)) && (sram_unpacked & 2) && autosave_then(todo))
+	{
+		autosave_pack(0);
 	}
 }
 
@@ -1558,7 +1628,7 @@ int old_key_is_this(void)
 		{
 			break;
 		}
-		if (type != CONFIGSAVE && get32le(p + 12) == old && !(p[16] == '?' && !p[17])	//stateheader.checksum, .title as title_is
+		if (type != CONFIGSAVE && get32le(p + 12) == old	//stateheader.checksum, .title as title_is
 			&& !sram_title_is(p + 16, romstart + 0x134, 15)
 #if POGOSHELL
 			&& !(pogoshell && sram_title_is(p + 16, (const u8*)pogoshell_romname, 32))
@@ -2021,25 +2091,33 @@ u32 checksum(u8 *p) {
 }
 #endif
 
-static void error_text(const char *text, const char *more)	//more: another line, which has its time, or 0
+static int error_text_run(u32 lines)
 {
+	const char *const *text = (const char *const*)lines;
 	int i;
 	cls_secondary();
 	
-	drawtext_secondary(9,text,0);
-	if (more)
+	drawtext_secondary(9,text[0],0);
+	if (text[1])
 	{
-		drawtext_secondary(10,more,0);
+		drawtext_secondary(10,text[1],0);
 	}
-	drawtext_secondary(more ? 11 : 10,LANG->deletesaves,0);
+	drawtext_secondary(text[1] ? 11 : 10,LANG->deletesaves,0);
 	
 	scrolll(0);
 	
-	for(i=more ? 150 : 90;i;--i)
+	for(i=text[1] ? 150 : 90;i;--i)
 	{
 		waitframe();
 	}
 	scrollr(0);
+	return 0;
+}
+
+static void error_text(const char *text, const char *more)	//more: another line, which has its time, or 0
+{
+	const char *lines[2] = { text, more };
+	menu_stack(error_text_run, (u32)lines);
 }
 
 void writeerror() {
@@ -2105,6 +2183,11 @@ static const u8 list_magic[] = {'N', 'E', 'W'};
 //And the menus that can come in the middle of a game (deletemenu, not_saved), below what list_update needs with an
 //interrupt on top: from the quick load they were too deep for the one in IWRAM, and ran into CHR_DECODE
 #define MENU_STACK (LIST_STACK - 0x600)
+//f(arg) with its stack there, unless it is in EWRAM already. Not while the LZO workspace is in use, which is there too
+__attribute__((noinline)) int menu_stack(int (*f)(u32), u32 arg)
+{
+	return sram_copy == NULL || (u32)__builtin_frame_address(0) < 0x3000000 ? f(arg) : on_stack(f, MENU_STACK, arg);
+}
 #define LIST_WORK (sram_copy + 0x10000)	//(the LZO workspace, 0xE000 bytes of it)
 #define DIFF_COPY ((u16*)(sram_copy + 0x14000))
 
@@ -3232,10 +3315,15 @@ static void entry_line(const stateheader *sh, int menutype, const u32 *keys, u32
 
 //sram_copy holds copy of SRAM
 //draw save/loadstate menu and update global totalstatesize
-//returns a pointer to current selected state
-//update *states on exit
-stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_size)
+typedef struct
 {
+	int menutype, *menuitems, *menuoffset, needed_size;
+} states_list;
+
+static int drawstates_run(u32 arg)
+{
+	int menutype = ((const states_list*)arg)->menutype, needed_size = ((const states_list*)arg)->needed_size;
+	int *menuitems = ((const states_list*)arg)->menuitems, *menuoffset = ((const states_list*)arg)->menuoffset;
 	if (sram_copy == NULL)
 	{
 		getsram();
@@ -3358,30 +3446,21 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	}
 	*menuitems=statecount;
 	totalstatesize=total;
-	return selectedstate;
+	return (int)selectedstate;
 }
 
-//compress src into dest (adding header), using 64k of workspace
-void compressstate(lzo_uint size,u16 type,const u8 *src,u8 *dest, void *workspace)
+//returns a pointer to current selected state
+//update *states on exit
+stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_size)
 {
-	//called by save_new_sram only
-	
-	lzo_uint compressedsize;
-	stateheader *sh;
+	states_list l = { menutype, menuitems, menuoffset, needed_size };
+	return (stateheader*)menu_stack(drawstates_run, (u32)&l);
+}
 
-	if (workspace == NULL) {
-		memcpy(dest+sizeof(stateheader),src,size);
-		compressedsize=size;
-	} else {
-		lzo1x_1_compress(src,size,dest+sizeof(stateheader),&compressedsize,workspace);	//workspace needs to be 64k
-	}
-
-	//setup header:
-	sh=(stateheader*)dest;
-	sh->size=(compressedsize+sizeof(stateheader)+3)&~3;	//size of compressed state+header, word aligned
-	sh->type=type;
-	sh->uncompressed_size=size;	//size of compressed state
-	sh->framecount=frametotal;
+static int entry_game(u32 unused)	//the game's key and title into its new entry (menu_stack: the ROMs before it are looked through)
+{
+	stateheader *sh = current_save_file;
+	(void)unused;
 	sh->checksum=checksum_romnum(romnum);	//checksum
 #if POGOSHELL
     if(pogoshell)
@@ -3393,7 +3472,7 @@ void compressstate(lzo_uint size,u16 type,const u8 *src,u8 *dest, void *workspac
     {
 		strncpy(sh->title,(char*)findrom(romnum)+0x134,15);
     }
-	//(no cleanup_ewram yet: what it clears may lie in the new entry, from its 6.3rd KB on)
+	return 0;
 }
 
 void managesram() {
@@ -3527,7 +3606,7 @@ static int not_saved_run(u32 lines)	//(bit 0: deleting helps)
 static int not_saved(const char *const *text, int helps)
 {
 	getsram();
-	return on_stack(not_saved_run, MENU_STACK, (u32)text | !!helps);
+	return menu_stack(not_saved_run, (u32)text | !!helps);
 }
 
 static int deletemenu_run(u32 statesize)
@@ -3594,29 +3673,42 @@ int deletemenu(int statesize)	//1: there is room for it now
 		return 0;
 	}
 	getsram();
-	return on_stack(deletemenu_run, MENU_STACK, statesize);
+	return menu_stack(deletemenu_run, statesize);
 }
 
-//There is no room: needed bytes more are wanted, as drawstates counts it. 1: once more, 0: the player goes on without it, or
-//deleting would not help. *left: he has left the delete menu without making the room
-static __attribute__((noinline)) int ask_for_room(int needed, int *left, const char *const *text)
+typedef struct
 {
+	int needed, *left;
+	const char *const *text;
+} room_ask;
+
+static int ask_for_room_run(u32 arg)
+{
+	const room_ask *a = (const room_ask*)arg;
 	int helps;
 	getsram();
-	helps = has_room(needed, 1);
-	if (*left || !helps)
+	helps = has_room(a->needed, 1);
+	if (*a->left || !helps)
 	{
-		if (!not_saved(text, helps))
+		if (!not_saved(a->text, helps))
 		{
 			return 0;
 		}
 	}
 	else
 	{
-		error_text(text == LANG->notloaded ? LANG->noload : LANG->writeerr, 0);
+		error_text(a->text == LANG->notloaded ? LANG->noload : LANG->writeerr, 0);
 	}
-	*left = !deletemenu(needed);
+	*a->left = !deletemenu(a->needed);
 	return 1;
+}
+
+//There is no room: needed bytes more are wanted, as drawstates counts it. 1: once more, 0: the player goes on without it, or
+//deleting would not help. *left: he has left the delete menu without making the room
+static __attribute__((noinline)) int ask_for_room(int needed, int *left, const char *const *text)
+{
+	room_ask a = { needed, left, text };
+	return menu_stack(ask_for_room_run, (u32)&a);
 }
 
 
@@ -3638,26 +3730,31 @@ static int savestate_fit(void)
 
 //The state made goes in. SGB: not enough room for all of it (with the border, STATE_ROOM is to stay free): first
 //without the border, then without the tables, then as up to v1.20, without any SGB data
-static int store_state(int index)
+static __attribute__((noinline)) int store_level(int index, int level)
 {
 	stateheader *old;
+	if (level == 3)
+	{
+		int size = current_save_file->size;
+		if (FindStateByIndex(index, STATESAVE, &old)) size -= old->size;	//(sets totalstatesize)
+		if (totalstatesize + size + 12 + STATE_ROOM > save_start) return 0;
+	}
+	return updatestates(index, 0, STATESAVE);
+}
+
+static inline __attribute__((always_inline)) int store_state(int index)	//(inline: savestate2 goes deep, from the menu)
+{
 	int level = 3;
 	if (current_save_file == NULL || !sgb_mode)
 	{
 		return updatestates(index, 0, STATESAVE);
 	}
-	for (;;)
+	while (!store_level(index, level))
 	{
-		if (level == 3)
-		{
-			int size = current_save_file->size;
-			if (FindStateByIndex(index, STATESAVE, &old)) size -= old->size;	//(sets totalstatesize)
-			if (totalstatesize + size + 12 + STATE_ROOM <= save_start && updatestates(index, 0, STATESAVE)) return 1;
-		}
-		else if (updatestates(index, 0, STATESAVE)) return 1;
 		if (level-- == 0) return 0;
 		savestate2(level);
 	}
+	return 1;
 }
 
 //The save menu opens on the running game's first state, without one on <NEW>: it was on the first entry,
@@ -3830,20 +3927,6 @@ static int entry_is_this_game(const stateheader *sh)
 	return cur && (sh->checksum == cur || (sh->checksum == checksum_this_old() && title_is(sh, romstart)));
 }
 
-static int title_unknown(const stateheader *sh)	//"?", from save_new_entry: its ROM was not here
-{
-	return sh->title[0] == '?' && !sh->title[1];
-}
-
-static void entry_title(stateheader *sh)	//here it is
-{
-	if (title_unknown(sh) && romstart)
-	{
-		strncpy(sh->title, (const char*)romstart + 0x134, 15);
-		list_patch((u8*)sh->title - sram_copy, 16);
-	}
-}
-
 //findstate for the running game: its entry, else an older version's entry with its title, which then
 //gets its key (straight into GBA SRAM too). Another game with the same first 16KB (Pokemon Silver
 //for Gold's entry) has another title and starts without one.
@@ -3851,15 +3934,7 @@ int findgame(int type, stateheader **stateptr)
 {
 	u32 key = checksum_this(), old = checksum_this_old();
 	stateheader *sh;
-	int i = findstate(key, type, &sh), n = -1;
-	if (i >= 0)
-	{
-		entry_title(sh);
-		if (stateptr != NULL)
-		{
-			*stateptr = sh;
-		}
-	}
+	int i = findstate(key, type, stateptr), n = -1;
 	if (i >= 0 || old == key)
 	{
 		return i;
@@ -3871,11 +3946,10 @@ int findgame(int type, stateheader **stateptr)
 			continue;
 		}
 		n++;
-		if (sh->checksum == old && (title_is(sh, romstart) || title_unknown(sh)))
+		if (sh->checksum == old && title_is(sh, romstart))
 		{
 			sh->checksum = key;
 			list_patch((u8*)&sh->checksum - sram_copy, 4);
-			entry_title(sh);
 			if (stateptr != NULL)
 			{
 				*stateptr = sh;
@@ -4127,7 +4201,7 @@ restart:
 		{
 			//no entry: there was no room for one when the game started. It played on, and what it saved was
 			//gone without a word
-			int added = save_new_sram(XGB_SRAM);
+			int added = save_new_entry(XGB_SRAM, 0);
 			if (added <= 0)
 			{
 				//(what the game writes at its start is not a save yet: not_saved would only be in the way)
@@ -4294,6 +4368,7 @@ restart:
 //key: not 0 for a game whose ROM is not here: it finds its save again by it
 static int save_new_entry(u8 *SRAM_SOURCE, u32 key)
 {
+	lzo_uint compressedsize;
 	int sramsize=0;
 	if (g_sramsize==1) sramsize=0x2000;			//8KB
 	else if (g_sramsize==2) sramsize=0x2000;	//8KB
@@ -4315,7 +4390,13 @@ static int save_new_entry(u8 *SRAM_SOURCE, u32 key)
 	current_save_file = (stateheader*) compressed_save;
 	
 	memset32(lzo_workspace, 0, 0x10000);	//(always the same size: as much is asked for as it takes)
-	compressstate(sramsize,SRAMSAVE,SRAM_SOURCE,compressed_save,lzo_workspace);
+	lzo1x_1_compress(SRAM_SOURCE,sramsize,compressed_save+sizeof(stateheader),&compressedsize,lzo_workspace);	//workspace needs to be 64k
+	current_save_file->size=(compressedsize+sizeof(stateheader)+3)&~3;	//size of compressed state+header, word aligned
+	current_save_file->type=SRAMSAVE;
+	current_save_file->uncompressed_size=sramsize;	//size of compressed state
+	current_save_file->framecount=frametotal;
+	menu_stack(entry_game, 0);
+	//(no cleanup_ewram yet: what it clears may lie in the new entry, from its 6.3rd KB on)
 	if (key)
 	{
 		current_save_file->checksum = key;
@@ -4355,11 +4436,12 @@ void cartram_menu_store(int off, int n)
 //Clock menu (tama5.c, whose clock lives in cart RAM): the menu packed the cart RAM when it opened
 //(backup_gb_sram) and unpacks it when it closes (get_saved_sram), so a change made in the menu goes
 //into this game's packed save. Returns 0 if it could not be written.
-int repack_this_sram(void)
+static int repack_run(u32 unused)
 {
 	stateheader *sh;
 	lzo_uint compressedsize;
 	u32 chk;
+	(void)unused;
 	int i, ok, size = (g_sramsize == 3 || g_sramsize == 4) ? 0x8000 : 0x2000;	//(as backup_gb_sram from the live copy)
 	if (!using_flashcart() || romstart == NULL)
 	{
@@ -4393,6 +4475,20 @@ int repack_this_sram(void)
 	cleanup_ewram();
 	compressed_save = NULL;
 	current_save_file = NULL;
+	return ok;
+}
+
+int repack_this_sram(void)
+{
+	extern u8 LOAD_STACK[];
+	int ok;
+	if ((u32)__builtin_frame_address(0) < 0x3000000)
+	{
+		return repack_run(0);
+	}
+	bgp_reset();	//(as loadstate2)
+	ok = on_stack(repack_run, LOAD_STACK, 0);
+	bgp_reset();
 	return ok;
 }
 
@@ -4614,10 +4710,30 @@ static u32 rom_keys_hash(const u32 *k)
 }
 
 extern u8 QUICKHACK_STATE[];	//equates.h
+static int rom_keys_fill(u32 at)	//(menu_stack: where a ROM ends goes deep, and it is most of the time of a long list)
+{
+	u32 *k = (u32*)at;
+	u8 *p = findrom2(0);
+	int i;
+	k[0] = roms;
+	for (i = 0; i < roms; i++, p = findrom2_next(p))
+	{
+		u32 old = checksum_rom2_old(p);
+#if USETRIM
+		const u8 *page0 = *(u32*)p == TRIM ? p + ((u32*)p)[2] : p;	//findrom
+#else
+		const u8 *page0 = p;
+#endif
+		k[2 + 2 * i] = old ^ header_mix(page0);	//checksum_romnum
+		k[3 + 2 * i] = old;
+	}
+	k[1] = rom_keys_hash(k);
+	return 0;
+}
+
 static const u32 *rom_keys(void)
 {
 	u32 *k;
-	int i;
 	if (sram_copy == NULL)
 	{
 		getsram();
@@ -4633,20 +4749,7 @@ static const u32 *rom_keys(void)
 	}
 	if (k[0] != (u32)roms || k[1] != rom_keys_hash(k))
 	{
-		u8 *p = findrom2(0);
-		k[0] = roms;
-		for (i = 0; i < roms; i++, p = findrom2_next(p))
-		{
-			u32 old = checksum_rom2_old(p);
-#if USETRIM
-			const u8 *page0 = *(u32*)p == TRIM ? p + ((u32*)p)[2] : p;	//findrom
-#else
-			const u8 *page0 = p;
-#endif
-			k[2 + 2 * i] = old ^ header_mix(page0);	//checksum_romnum
-			k[3 + 2 * i] = old;
-		}
-		k[1] = rom_keys_hash(k);
+		menu_stack(rom_keys_fill, (u32)k);
 	}
 	return k + 2;
 }
@@ -5365,10 +5468,11 @@ static __attribute__((noinline)) int state_fits_cart(const stateheader *sh)	//ca
 	return parts_of_state(sh, &p) && !p.sram_size == !g_sramsize;
 }
 
-int loadstate2(int romNumber, stateheader *sh)	//(no big frame: what LoadState calls goes deep)
+static int loadstate2_run(u32 args)
 {
-	//sh will be of inside sram_copy
-	int packed;
+	int romNumber = ((const u32*)args)[0];
+	stateheader *sh = (stateheader*)((const u32*)args)[1];	//sh will be of inside sram_copy
+	int packed, other = romNumber != romnum;
 	u32 bytesDecompressed;
 	
 	if (sram_copy == NULL)
@@ -5384,8 +5488,9 @@ int loadstate2(int romNumber, stateheader *sh)	//(no big frame: what LoadState c
 		return 0;
 	}
 	
-	if (romNumber != romnum)
+	if (other)
 	{
+		cheat_clear();	//they were the last game's: they wrote to this one's RAM and cart RAM
 		//Don't load SRAM while loading state
 		doNotLoadSram = true;
 		//Do not switch to SGB mode (for initial border) while loading state
@@ -5401,6 +5506,10 @@ int loadstate2(int romNumber, stateheader *sh)	//(no big frame: what LoadState c
 	{
 		uncompressed_save = NULL;
 		cleanup_ewram();
+		if (other)
+		{
+			cheat_restore();
+		}
 		return 0;
 	}
 	
@@ -5425,8 +5534,26 @@ int loadstate2(int romNumber, stateheader *sh)	//(no big frame: what LoadState c
 	clock_frames(sh->framecount);
 	frametotal=sh->framecount;		//restore global frame counter
 	setup_sram_after_loadstate(packed > 0);	//handle sram packing
+	if (other)
+	{
+		cheat_restore();	//the cheats switched on in this game the last time. Last of all: the copies of its
+	}				//ROM banks are where the state was unpacked
 	
 	return sh->size;
+}
+
+//From the menu the stack in IWRAM is too short for this: the running game's cart RAM is packed, the player may be asked for
+//room, and an interrupt can come at any time. It ran into CHR_DECODE. The tables of the per-line sprites are not needed
+//meanwhile, and are not in the way of what is packed and unpacked here (LOAD_STACK, lcd.s)
+int loadstate2(int romNumber, stateheader *sh)
+{
+	extern u8 LOAD_STACK[];
+	u32 args[2] = { romNumber, (u32)sh };
+	int size;
+	bgp_reset();
+	size = on_stack(loadstate2_run, LOAD_STACK, (u32)args);
+	bgp_reset();	//(in full screen its back buffer goes that far: every line is drawn again)
+	return size;
 }
 
 

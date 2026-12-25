@@ -54,7 +54,6 @@ int updatestates(int index,int erase,int type);
 int twodigits(int n,char *s);
 void getstatetimeandsize(char *s,int time,u32 size,u32 freespace);
 stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_size);
-void compressstate(lzo_uint size,u16 type,const u8 *src, u8 *dest, void *workspace);
 void managesram(void);
 void savestatemenu(void);
 int findstate(u32 checksum,int type,stateheader **stateptr);
@@ -63,6 +62,7 @@ int using_flashcart(void);
 void quickload(void);
 void quicksave(void);
 int backup_gb_sram(int called_from);
+int menu_stack(int (*f)(u32), u32 arg);	//f(arg) with its stack in EWRAM: for what goes deep in a menu
 int save_new_sram(u8 *SRAM_SOURCE);	//1, or minus the new entry's size if it doesn't fit
 int get_saved_sram(void);
 void autosave_work(u32 *work, int set);

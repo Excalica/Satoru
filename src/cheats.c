@@ -137,15 +137,21 @@ static int table_game(const u8 *t, const u8 *rom, u32 key, cheat_list_t *l)
 	return 0;
 }
 
-//the cheats of the game that runs: their number (0: none)
-int cheat_game(cheat_list_t *l)
+static int cheat_game_run(u32 list)
 {
+	cheat_list_t *l = (cheat_list_t*)list;
 	const u8 *rom = rom_page(romstart, 0);	//the cart's first bank: its copy in VRAM can have speed hacks and
 						//Game Genie codes in it, and the sum is of the ROM
 	u32 key = cheat_key(rom);
 	const u8 *t = cheat_table_ext();
 	int n = t ? table_game(t, rom, key, l) : 0;
 	return n ? n : table_game(cheatdb_bin, rom, key, l);
+}
+
+//the cheats of the game that runs: their number (0: none)
+int cheat_game(cheat_list_t *l)
+{
+	return menu_stack(cheat_game_run, (u32)l);	//(the menu asks for it each time it draws its tiles, and is deep then)
 }
 
 const u8 *cheat_next(const u8 *c)		//the cheat behind c
@@ -449,9 +455,10 @@ static int cheat_place(const u8 *c)		//where the codes of a cheat that is on beg
 
 //The cheats switched on now, into the config, in the order they were switched on (of two for the
 //same address, the later one counts); 0: no room there
-int cheat_remember(void)
+static int remember(u32 unused)
 {
 	cheat_list_t l;
+	(void)unused;
 	u32 rec[CHEAT_MAX];
 	u8 place[CHEAT_MAX];
 	const u8 *c;
@@ -474,15 +481,21 @@ int cheat_remember(void)
 	return config_cheats_store(checksum_this(), (u8*)rec, on);
 }
 
-void cheat_restore(void)			//rommenu, a game was chosen: its cheats on again
+int cheat_remember(void)
 {
+	return menu_stack(remember, 0);
+}
+
+static int restore(u32 unused)
+{
+	(void)unused;
 	cheat_list_t l;
 	u32 rec[CHEAT_MAX];
 	const u8 *found[CHEAT_MAX], *c;
 	int on = config_cheats_load((u8*)rec, CHEAT_MAX), n, i, k;
 	if (!on)
 	{
-		return;
+		return 0;
 	}
 	memset(found, 0, sizeof(found));
 	n = cheat_game(&l);
@@ -505,6 +518,12 @@ void cheat_restore(void)			//rommenu, a game was chosen: its cheats on again
 		}
 	}
 	gg_changed();
+	return 0;
+}
+
+void cheat_restore(void)			//rommenu, a game was chosen, and sram.c loadstate2: its cheats on again
+{
+	menu_stack(restore, 0);
 }
 
 //lcd.s dirty_map_latch, once a frame while a code is switched on
