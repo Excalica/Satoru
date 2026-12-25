@@ -612,7 +612,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ irq_pc,4
  _m_ FF41_PC_4,4		@the third LY polling place (lcd.s FF44_analyze_code)
  _m_ FF41_handler_4,4
- _m_ lcd_fresh,4		@$80: the LCD was turned on, the screen white, in the frame being recorded: not shown
+ _m_ lcd_fresh,4		@$80: the LCD was turned on, the screen white, in the frame being recorded: not shown. The bits above: white_palette
 				@(lcd.s FF40_W_onoff, newframe_vblank; was FF41_PC_5)
  _m_ speedhack_uses2,4
  _m_ speedhack_pattern2,4

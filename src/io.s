@@ -1170,7 +1170,11 @@ start_hdma:
 	stmia r2!,{r0,r1}
 	ldrb_ r1,vrambank
 	str r1,[r2]
-	@started in the HBlank of a visible line: its first block moves now, as on hardware, not at
+	ldrb_ r1,dma_src+1		@from $D000-$DFFF: FF70_W_hdma
+	and r1,r1,#0xF0
+	cmp r1,#0xD0
+	beq 3f
+2:	@started in the HBlank of a visible line: its first block moves now, as on hardware, not at
 	@the line's end (tick_hdma). The Little Mermaid II - Pinball Frenzy sends its map rows one
 	@block a line, started at the HBlank's start, and switches VBK right behind the second: the
 	@attributes of the map's right half went to bank 0 and its four columns showed other tiles
@@ -1183,6 +1187,10 @@ start_hdma:
 	cmp cycles,r2
 	bxge lr
 	b FF55_hblank			@(r1 = the line; hdma_early = 0: this line's block is not moved yet)
+3:	ldr r1,=io_write_tbl
+	ldr r2,=FF70_W_hdma
+	str r2,[r1,#0x70*4]
+	b 2b
 	.ltorg
 	.popsection
 	
@@ -1733,7 +1741,7 @@ _FF02R:@		SC - Serial Transfer Ctrl
 @----------------------------------------------------------------------------
 _FF56R:@		RP - Infrared Port
 @----------------------------------------------------------------------------
-	mov r0,#0
+	mov r0,#0x3E			@bits 2-5 read as 1, bit 1: no light (Pocket GT has no music while this reads 0)
 	mov pc,lr
 @----------------------------------------------------------------------------
 _FF04R:@		DIV - Divider Register
@@ -2054,6 +2062,28 @@ hdma_flush:	@an HBlank DMA still pending is copied now (all registers kept). Its
 	ldr r1,=_dma_blocks_remaining
 	strb r0,[r1]
 0:	ldmfd sp!,{r0-r3,r12,pc}
+
+FF70_W_hdma:	@SVBK, from the start of an HBlank DMA whose source is $D000-$DFFF: it takes the bank it started with, so what is
+	@still pending is copied before another one is mapped (Pokemon Gold and Silver (K) send their Korean letters from
+	@bank 2, two blocks, and map bank 1 before Satoru had moved them: there was no text)
+	stmfd sp!,{r2,lr}
+	ldrb_ r1,dma_blocks_total
+	cmp r1,#0
+	beq 1f
+	ldrb_ r1,dma_src+1
+	and r1,r1,#0xF0
+	cmp r1,#0xD0
+	bne 1f
+	ldrb_ r1,rambank
+	eor r1,r1,r0
+	tst r1,#7
+	beq 2f
+	bl hdma_flush
+1:	ldr r1,=io_write_tbl		@no such DMA any more
+	ldr r2,=_FF70W
+	str r2,[r1,#0x70*4]
+2:	ldmfd sp!,{r2,lr}
+	ldr pc,=_FF70W
 
 FF51_W:	@HDMA1  Src High
 	ldrb_ r1,dma_blocks_total	@a DMA still pending: copy it first (hdma_flush)

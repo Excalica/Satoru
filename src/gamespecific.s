@@ -942,6 +942,7 @@ hack_table:
 	.word hack_ldhl			@mickey's speedway
 	.word hack_toshinden		@battle arena toshinden (e, u)
 	.word hack_toshinden		@nettou toushinden (j)
+	.word hack_mode3_bands		@puzzle bobble millennium (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1011,6 +1012,7 @@ hack_game_names:
 	.asciz "MIKSPEEDWAYBSNE"	@its logos write 40 palette bytes for every line in a loop timed to the cycle (hack_ldhl)
 	.asciz "BA.TOSHINDEN"		@asks for four SGB pads twice in some frames, with interrupts off (hack_toshinden)
 	.asciz "NETTOU TOSHINDE"
+	.asciz "PUZ BUB MILBP5J"	@its title writes 32 palette bytes a line, and has 8 sprites on a few lines (hack_mode3_bands)
 	.byte 0
 	.align 2
 	

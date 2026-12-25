@@ -646,6 +646,20 @@ copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for 
 	str r0,[r12,#OPL_RSUM]
 	strb r0,[r12,#OPL_N]
 	ldmfd sp!,{r4,r5,r12,pc}
+sgb_frozen_colours:	@new colours while the screen is frozen: they wait for the end of that. But if they are all the same, the game
+	@wants an empty screen now (Super Black Bass Pocket: a cream one for half a second, not white)
+	ldr r0,=gbc_palette
+	ldr r1,[r0]
+	cmp r1,r1,ror#16
+	bxne lr
+	add r2,r0,#32
+2:	ldr r12,[r0],#4
+	cmp r12,r1
+	bxne lr
+	cmp r0,r2
+	blo 2b
+	mov r1,#0x30
+	b sgb_freeze_colours
 sgb_freeze_colours:	@MASK_EN 1, r1 = bg_cache_updateok. An SGB waits some frames after each packet, which Satoru
 	@leaves out: new colours and the freeze come in one frame, and the colours were not on screen yet. The picture that
 	@stays gets them now (Pokonyan!: an empty screen in the old colour for 3 seconds. Super Snakey fades to black: the
@@ -658,18 +672,34 @@ sgb_freeze_colours:	@MASK_EN 1, r1 = bg_cache_updateok. An SGB waits some frames
 	cmpne r0,r2
 	bne 1f
 	tst r1,#0x30			@(left out for a finished frame that waits, a packet's)
-	ldreq pc,[sp],#4
-	bl copy_gbc_palette_t
-	ldr r1,=FS_READY_ADDR
+	bne 6f
+	tst r1,#4			@But a finished frame that was not drawn can be the last step of a fade: if its colours are all
+	ldreq pc,[sp],#4		@the same, they go on screen (Pocket Kyoro-chan fades to white twice, once with the picture on)
+	ldr r2,=gbc_palette2
+	ldr r0,[r2]
+	cmp r0,r0,ror#16
+	ldrne pc,[sp],#4
+	add r1,r2,#32
+7:	ldr r12,[r2],#4
+	cmp r12,r0
+	ldrne pc,[sp],#4
+	cmp r2,r1
+	blo 7b
+	b 8f
+6:	bl copy_gbc_palette_t
+8:	ldr r1,=FS_READY_ADDR
 	ldr r0,[r1]
 	cmp r0,#0
 	moveq r0,#2			@(only the palettes: full_vblank)
 	streq r0,[r1]
 	ldr pc,[sp],#4
 1:	tst r1,#0x3A			@(or of a frame that is not done yet)
-	beq 2f
-	bl copy_gbc_palette_t
-	ldr r0,=PALETTE_BASE+0x100	@at once: with the LCD off all is in the SGB's colour 0 of this moment (Superman),
+	bne 3f
+	tst r1,#4			@A finished one's, not on screen yet, too (Pocket Kyoro-chan fades to white: the old picture
+	beq 2f				@stayed for half a second)
+	b 4f
+3:	bl copy_gbc_palette_t
+4:	ldr r0,=PALETTE_BASE+0x100	@at once: with the LCD off all is in the SGB's colour 0 of this moment (Superman),
 	ldrh r1,[r0]			@a screen of one colour, too (white_palette would leave that as it is)
 	eor r1,r1,#1
 	strh r1,[r0,#2]
@@ -1200,12 +1230,14 @@ found_dirty_tile:
 	bne update_dirty_tiles_done
 	tst r1,#0x40
 	beq update_dirty_tiles_done
-	@peek ahead to see if next bit is set
+	@The next word's first bit, too? It is read once: this also runs outside the vblank interrupt (full_leave,
+	@AfterLoadState), which may render all the tiles itself and clear the words. Between a look at the bit and the
+	@word's read that made the search run past the table's end, for good (Taxi 2, a state loaded in full screen)
 	ldr bits_ptr,=DIRTY_TILE_BITS
-	ldrb r1,[bits_ptr,r1,lsr#4]!
-	tst r1,#1
+	ldr bits,[bits_ptr,r1,lsr#4]
+	tst bits,#1
 	beq update_dirty_tiles_done
-	b 1b
+	b GetNextTileAndLength_dirty
 	
 dirty_tiles_row_finished:
 	ands tileNumberMasked,tileNumber,#0x3F
@@ -3254,6 +3286,10 @@ white_palette:
 	ldrneb_ r0,lcdctrl		@blank screen changed once more for a frame (Street Fighter II: black, white, the title)
 	tstne r0,#0x80
 	beq 2f
+	ldr_ r0,lcd_fresh		@(Not for a second one: Nettou Samurai Spirits turns the LCD off and on in every
+	tst r0,#0x10000			@vblank, and its blank screen never got the new colours: beige, not black)
+	tsteq r0,#0x100
+	bne 2f
 	ldr r0,[r4]
 	cmp r0,r0,ror#16
 	bne 2f
@@ -3954,7 +3990,55 @@ mode3_band_next:	@r1 = a line (kept): mode3_sprites for its band if that differs
 .popsection
 
 	.pushsection .text
-mode3_set:	@after_upload_sprites_early: r0 = sprites in the busiest 8-line band of this OAM DMA
+mode3_hidden:	@mode3_set: more than 10 sprites start in one 8-line band. Is the last one hidden, left or right of the screen
+	@(X = 0, or from 168 on)? Then those the game does not use are all there: Aladdin (GBC) has its 40 at Y 150, X 0
+	@behind its pictures. Taken for ten on every line, they had STAT show mode 0 late on all of them, by 58 dots, and
+	@the last one or two of the 32 palette bytes the game writes from there on came in the next line's mode 3 and were
+	@dropped (dark lines beside the logo, green dots in it). So the others are counted. in: r1 = the end of the OAM
+	ldrb r2,[r1,#-3]
+	sub r2,r2,#1
+	cmp r2,#167
+	blo 1f
+	ldrb r2,[r1,#-4]
+	sub r2,r2,#1
+	cmp r2,#159
+	bhs 1f
+	stmfd sp!,{r3-r5}
+	sub sp,sp,#20			@20 band counts
+	mov r0,#0
+	str r0,[sp]
+	str r0,[sp,#4]
+	str r0,[sp,#8]
+	str r0,[sp,#12]
+	str r0,[sp,#16]
+	ldr r5,[r1,#-4]
+	sub r1,r1,#160
+0:	ldr r3,[r1],#4
+	cmp r3,r5			@(from the first one that is like the last)
+	beq 2f
+	mov r4,r3,lsl#16
+	mov r4,r4,lsr#24
+	sub r4,r4,#1
+	cmp r4,#167
+	bhs 0b
+	and r3,r3,#0xFF
+	sub r3,r3,#1
+	cmp r3,#159
+	bhs 0b
+	mov r3,r3,lsr#3
+	ldrb r4,[sp,r3]
+	add r4,r4,#1
+	strb r4,[sp,r3]
+	cmp r4,r0
+	movhi r0,r4
+	b 0b
+2:	add sp,sp,#20
+	ldmfd sp!,{r3-r5}
+	b 1f
+mode3_set:	@after_upload_sprites_early: r0 = sprites in the busiest 8-line band of this OAM DMA, r1 = the OAM's end
+	cmp r0,#10			@more than a line can have
+	bhi mode3_hidden
+1:
 	ldr r2,=mode3_count
 	strb r0,[r2,#1]
 	ldrb_ r1,lcdctrl
@@ -4717,7 +4801,7 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	ldr_ r1,lcd_fresh		@(the frame the LCD was turned on in: as off)
 	bic r0,r0,r1
 	strb_ r0,lcdctrl0frame
-	mov r1,#0
+	mov r1,r1,lsl#8			@(bit 15 for the next frame: this one was blank. And bit 8 to 16)
 	str_ r1,lcd_fresh
 	
 	@swap "big" buffer
@@ -5078,13 +5162,15 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	str_ r2,nexttimeout
 	mov r2,#0
 	strb_ r2,scanline
+	stmfd sp!,{r0,r1,lr}
 	ldrb_ r2,lcdctrl0frame		@the screen is white, the LCD having been off: it stays so for
 	mvn r2,r2			@the frame that starts here, as on hardware (blank for the
 	and r2,r2,#0x80			@first frame after LCD on). Games do not set that frame up
-	str_ r2,lcd_fresh		@(Bionic Commando: half-loaded tiles), and a hi-colour picture
-					@has no palettes for its first lines yet (Army Men). A picture
-					@still on screen (off and on within a frame) goes on as before
-	stmfd sp!,{r0,r1,lr}		@The frame starts at line 0: what is noted of its lines, registers and
+	ldr_ r0,lcd_fresh		@(Bionic Commando: half-loaded tiles), and a hi-colour picture
+	tst r0,#0x8000			@has no palettes for its first lines yet (Army Men). A picture
+	orrne r2,r2,#0x100		@still on screen (off and on within a frame) goes on as before.
+	str_ r2,lcd_fresh		@Bit 8: the frame before was a blank one with the LCD on, too (white_palette)
+					@The frame starts at line 0: what is noted of its lines, registers and
 	bl_long newframeinit		@palettes, is of the time the LCD was off (Bubble Bobble: a new screen
 	bl_long perline_restart		@with the old one's registers, then its colours, for a frame)
 	ldmfd sp!,{r0,r1,lr}
@@ -5110,7 +5196,12 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	ldr r1,=FF41_R_ptr
 	str r2,[r1]
 	ldmfd sp!,{r1}
-	ldr pc,=FF40_W_onoff_done
+	tst r0,#0x80
+	ldreq pc,=FF40_W_onoff_done
+	stmfd sp!,{r0,lr}		@On: the frame's lines start here (newframeinit). Without tobuffer: it takes this (cycles = 0)
+	strb_ r0,lcdctrl		@for line 0's HBlank, and line 0 had the registers of the time before (Hyper Black Bass)
+	bl_long newmode
+	ldmfd sp!,{r0,pc}
 FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
 	tst r2,#0x02		@sprites switched: mode 3 gets shorter or longer (mode3_obj)
 	beq 4f
@@ -7741,9 +7832,10 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	ldrhs r1,[r12,#CP_DISPLAY]
 	cmphs r1,#1
 	blo 6f
-	cmp r3,#8			@Nor one that starts with other colours than the last: a picture with its own colours on some
+	cmp r3,#24			@Nor one that starts with other colours than the last: a picture with its own colours on some
 	bhi 4f				@lines has those of the top there again, a fade that takes two frames has not (Dragon Dance:
-	add r5,r4,#CP_PALS		@the upper 18 lines were two frames behind). Not for many parts, they take long to record
+	add r5,r4,#CP_PALS		@the upper 18 lines were two frames behind. Othello Millennium's has 12 parts). Not for more,
+					@they take long to record
 	add r6,r1,#CP_PALS
 	mov r7,#8
 7:	ldmia r5!,{r1,r2}
@@ -7822,6 +7914,19 @@ cgbp_same_early:	@lines_same, a frame that has recorded a table, or shows one: i
 	subhs r1,r0,#CP_SAME
 	bxhs lr
 	stmfd sp!,{r4-r9,lr}
+	ldr r9,=DIRTY_TILE_BITS		@Not if the game has written tiles, too: while a frame waits to be shown, it writes the
+	ldr r1,[r9,#RECENT_TILENUM-DIRTY_TILE_BITS]	@next one's, and the frame that waits had some of them (Le Roi Lion: two
+	.rept 2				@lines in every 8th frame)
+	ldmia r9!,{r2-r7}
+	orr r1,r1,r2
+	orr r1,r1,r3
+	orr r1,r1,r4
+	orr r1,r1,r5
+	orr r1,r1,r6
+	orr r1,r1,r7
+	.endr
+	cmp r1,#0
+	bne 9f
 	ldr r2,[r12,#CP_DISPLAY]
 	cmp r0,#0
 	cmpne r2,#0

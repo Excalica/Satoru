@@ -3,7 +3,7 @@
 #include "rtcmenu.h"
 
 EWRAM_BSS u8 autoA,autoB;				//0=off, 1=on, 2=R
-EWRAM_BSS u8 stime=0;
+extern u8 stime;			//(sgbattr.c)
 EWRAM_BSS u8 autostate=0;	//bit 0: load the state at the start, bit 1: no auto save (AUTOSAVE_OFF)
 EWRAM_BSS int main_ui_selection;
 u32 ui_sound;	//ui.h (4 bytes of IWRAM: .sbss must not grow)
@@ -223,6 +223,8 @@ typedef struct { u8 id; fptr fn; } tile_t;
 static void tile_palette(void);
 static void rtc_menu(void);
 static void cheats_menu(void);
+static void tile_name(int sel, int on);
+static void tile_names(void);
 static const tile_t tiles_cart[] = {
 #if CARTSRAM
 	{T_SAVE,savestatemenu}, {T_LOAD,loadstatemenu},
@@ -247,7 +249,7 @@ static int tile_hidden(int id)
 	cheat_list_t l;
 	return (id == T_CLOCK && clock_kind() == CLK_NONE) || (id == T_CHEATS && cheat_game(&l) <= 0);
 }
-static const tile_t *grid_at(int i)
+static const tile_t * __attribute__((noinline)) grid_at(int i)	//(not in ui(): its stack)
 {
 	const tile_t *t = UI_MB ? tiles_multi : tiles_cart;
 	int n = UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart), k;
@@ -263,6 +265,21 @@ static const tile_t *grid_at(int i)
 		}
 	}
 	return t;
+}
+//The ids of up to n tiles from tile first on: how many there are. For a whole page at once, as tile_hidden asks the
+//cheat tables: with grid_at for every tile a page was not drawn before the screen came to it
+static int grid_ids(int first, int n, u8 *id)
+{
+	const tile_t *t = UI_MB ? tiles_multi : tiles_cart;
+	int all = UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart), k, got = 0;
+	for (k = 0; k < all && got < n; k++)
+	{
+		if (!tile_hidden(t[k].id) && first-- <= 0)
+		{
+			id[got++] = t[k].id;
+		}
+	}
+	return got;
 }
 static int grid_count(void)
 {
@@ -329,32 +346,16 @@ static void icons_take(void)		//the sprites for the menu: the game's kept (icons
 }
 //The Christmas design: snow lies on the icon tiles (drawn over their pictures, in colour 15) and
 //falls behind them and the texts. Only while tiles show; nothing of it is kept anywhere.
-static u32 *icon_row(int k, int x, int y)	//the 8 pixels of the tile picture in cells k with x, y in them
-{						//(y < 32: its 32x32 and 16x32 sprites)
-	int cell = x < 32 ? (y >> 3) * 4 + (x >> 3) : 16 + (y >> 3) * 2 + ((x - 32) >> 3);
-	return (u32*)(ICON_VRAM + k * ICON_BYTES + cell * 32) + (y & 7);
-}
-static void icon_snow(int k)
-{
-	static const char deep[] = "334455666666554433333344555554443334456677776655";	//how far down it hangs
-	int x, y, n;
-	for (x = 0; x < 48; x++)
-	{
-		int s = (x & 7) * 4;
-		for (y = 0; y < 12 && !(*icon_row(k, x, y) >> s & 15); y++);	//the tile's upper edge
-		for (n = deep[(x + k * 11) % 48] - '0'; n > 0 && y < 12; n--, y++)
-		{
-			u32 *p = icon_row(k, x, y);
-			*p = (*p & ~(15 << s)) | (n > 1 ? 15 : 1) << s;	//(its lower edge a little darker)
-		}
-	}
-}
+#define SNOWED_BYTES 384			//behind the pictures: the 12 upper cells of each with the snow on them
+#define SNOWED(id) (menuicons_bin + (T_CHEATS + 1) * ICON_BYTES + (id) * SNOWED_BYTES)	//(tools/menuicons/make_snow.py)
 static void icon_picture(int k, int id)		//tile id's picture into cells k
 {
-	memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + id * ICON_BYTES, ICON_BYTES);
+	u8 *to = ICON_VRAM + k * ICON_BYTES;
+	memcpy32(to, menuicons_bin + id * ICON_BYTES, ICON_BYTES);
 	if (DESIGN_NOW == DESIGN_XMAS)
 	{
-		icon_snow(k);
+		memcpy32(to, SNOWED(id), 256);						//(8 cells of the 32x32 sprite,
+		memcpy32(to + 16 * 32, SNOWED(id) + 256, 128);		//4 of the 16x32 one)
 	}
 }
 static void snow_fall(int t)			//every frame t the tiles show (after icons_take)
@@ -389,13 +390,13 @@ static void snow_none(void)
 		AGB_OAM16[(SNOW_OAM + i) * 4] = 0x02A0;
 	}
 }
-static void icons_load(int page)	//the pictures of a page's tiles
+static void icons_load(int page)	//the pictures of a page's tiles (after icons_take)
 {
-	int k;
-	icons_take();
-	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
+	u8 id[TILES_PAGE];
+	int k, n = grid_ids(page * TILES_PAGE, TILES_PAGE, id);
+	for (k = 0; k < n; k++)
 	{
-		icon_picture(k, grid_at(page * TILES_PAGE + k)->id);
+		icon_picture(k, id[k]);
 	}
 	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);
 }
@@ -411,11 +412,26 @@ static void icon_at(int k, int x, int y, int pal)	//the tile in cells k at x, y 
 }
 static void icons_draw(int sel)		//the page of tile sel, that one in the bright palette
 {
-	int page = sel / TILES_PAGE, k;
-	icons_blank();
-	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
+	int n = grid_n - sel / TILES_PAGE * TILES_PAGE, k;
+	for (k = 0; k < TILES_PAGE; k++)
 	{
-		icon_at(k, 6 + 60 * (k & 3), 10 + 74 * (k >> 2), page * TILES_PAGE + k == sel ? 15 : 14);
+		icon_at(k, 6 + 60 * (k & 3), k < n ? 10 + 74 * (k >> 2) : 160, k == sel % TILES_PAGE ? 15 : 14);	//(160: off the screen)
+	}
+}
+static void icons_show(int sel)		//the page of tile sel, no tiles having been there
+{
+	icons_take();
+	icons_load(sel / TILES_PAGE);
+	waitframe();
+	icons_draw(sel);
+}
+static void icon_light(int sel, int on)		//tile sel of the page that shows in the bright palette, or not
+{
+	u16 *o = AGB_OAM16 + (96 + sel % TILES_PAGE * 4) * 4;
+	int k;
+	for (k = 2; k < 16; k += 4)
+	{
+		o[k] = (o[k] & 0x0FFF) | (on ? 15 : 14) << 12;
 	}
 }
 static void tile_palette(void)		//the palette list of Display, straight from its tile
@@ -542,6 +558,26 @@ static void logo3d(void)
 	}
 	icons_blank();
 }
+//Tile sel is the selected one now. getmenuinput has waited for the vblank: this has to be done before the screen comes to
+//it. (All was cleared and drawn again here, too late for the header's time and, on a slow cart, the upper tiles.) Not in
+//ui(): below it the stack is deepest, a state saved from the menu
+static void __attribute__((noinline)) tile_step(int sel)
+{
+	int was=selected;
+	selected=sel;
+	main_ui_selection=sel;
+	if(sel/TILES_PAGE==was/TILES_PAGE) {
+		icon_light(was,0);
+		icon_light(sel,1);
+		tile_name(was,0);
+		tile_name(sel,1);
+	} else {
+		icons_draw(sel);
+		icons_load(sel/TILES_PAGE);
+		tile_names();
+	}
+}
+
 void ui()
 {
 	int key,tm0cnt;
@@ -617,8 +653,7 @@ void ui()
 	
 
 	oldkey=~REG_P1;			//reset key input
-	icons_load(selected / TILES_PAGE);
-	icons_draw(selected);
+	icons_show(selected);
 	do {
 		int sel=selected;
 		int shoulder;
@@ -639,8 +674,7 @@ void ui()
 				rtc|=4;		//egg_seen: the design list now has "Easteregg"
 				logo3d();
 				drawui1();
-				icons_load(selected/TILES_PAGE);
-				icons_draw(selected);
+				icons_show(selected);
 			} else if(pend && --pend==0) {
 				key=R_BTN;
 			}
@@ -651,13 +685,7 @@ void ui()
 			int t=sel%TILES_PAGE<4 ? sel+4 : sel-4;
 			if(t<grid_n) sel=t;
 		}
-		if(sel!=selected) {
-			if(sel/TILES_PAGE!=selected/TILES_PAGE) icons_load(sel/TILES_PAGE);
-			selected=sel;
-			main_ui_selection=sel;
-			drawui1();
-			icons_draw(sel);
-		}
+		if(sel!=selected) tile_step(sel);
 		if(key&(A_BTN)) {
 			fptr fn=grid_at(selected)->fn;
 			if(fn==langset) {			//(stays on the page: its names change)
@@ -674,8 +702,7 @@ void ui()
 					main_ui_selection=selected;
 				}
 				drawui1();
-				icons_load(selected/TILES_PAGE);
-				icons_draw(selected);
+				icons_show(selected);
 			}
 		}
 	} while(!(key&(B_BTN+R_BTN+L_BTN)));
@@ -938,15 +965,15 @@ EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 o
 char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
 #endif
 
-//The text columns of the names of the 4 tiles from tile first on: each centred under its
+//The text columns of the names of a row's n tiles (up to 4): each centred under its
 //picture (60 pixels apart, 7.5 characters), then moved apart so that a space stays between two
 //and the last ends in column 28 (drawtext shows 29).
-static void tile_cols(int first, int *col)
+static void tile_cols(const u8 *id, int n, int *col)
 {
 	int k, len[4], end;
 	for (k = 0; k < 4; k++)
 	{
-		len[k] = first + k < grid_n ? strlen(L->tile[grid_at(first + k)->id]) : 0;
+		len[k] = k < n ? strlen(L->tile[id[k]]) : 0;
 		col[k] = (60 * k + 30 - 4 * len[k]) / 8;
 		if (k && col[k] < col[k - 1] + len[k - 1] + 1)
 		{
@@ -979,45 +1006,70 @@ void draw_menu_header(void)	//the menus' first line (drawui1, the ROM menu's dra
 	drawtext(0, str, -1);
 }
 
-void drawui1()	//the icon menu's text: the header, the names of the page's tiles, the page
+#define TILE_ROW(k) (8 + 9 * ((k) >> 2 & 1))	//the text row of the name of the page's tile k
+static void tile_lit(int row, int col, const char *s)		//the selected tile's name, in the highlight colour
 {
-	int i, page;
+	for (; *s; s++)
+	{
+		drawtile(row, col++, *s, 1);
+	}
+}
+static void tile_name(int sel, int on)		//tile sel's name on the page that shows, as the selected one's or not
+{
+	u8 id[4];
+	int col[4], n = grid_ids(sel & ~3, 4, id);
+	const char *s = L->tile[id[sel & 3]];
+	tile_cols(id, n, col);
+	if (on)
+	{
+		tile_lit(TILE_ROW(sel), col[sel & 3], s);
+	}
+	else
+	{
+		drawtextat(TILE_ROW(sel), col[sel & 3], s, 0);
+	}
+}
+static void tile_names(void)		//the names of the page's tiles, the page
+{
+	u8 id[TILES_PAGE];
+	int all = grid_n, page = main_ui_selection / TILES_PAGE, n = grid_ids(page * TILES_PAGE, TILES_PAGE, id), i;
+	for (i = 0; i < TILES_PAGE; i += 4)		//a row of names as one line of text (it reaches
+	{						//the screen also while the page scrolls in)
+		int k, col[4], lit = main_ui_selection - page * TILES_PAGE - i;
+		tile_cols(id + i, n - i, col);
+		memset(str, ' ', 29);
+		str[29] = 0;
+		for (k = 0; k < 4 && i + k < n; k++)
+		{
+			const char *s = L->tile[id[i + k]];
+			memcpy(str + col[k], s, strlen(s));
+		}
+		drawtext(TILE_ROW(i), str, -1);
+		if (lit >= 0 && lit < 4)
+		{
+			tile_lit(TILE_ROW(i), col[lit], L->tile[id[i + lit]]);
+		}
+	}
+	if (all > TILES_PAGE)
+	{
+		drawtile(19, 13, '<', 0);
+		drawtile(19, 14, '1' + page, 1);
+		drawtile(19, 15, '/', 0);
+		drawtile(19, 16, '0' + (all + TILES_PAGE - 1) / TILES_PAGE, 0);
+		drawtile(19, 17, '>', 0);
+	}
+}
+
+void drawui1()	//the icon menu's text: the header with the time, the names of the page's tiles, the page
+{
 	cls(1);
 	if (main_ui_selection == -1)
 	{
 		return;
 	}
-	page = main_ui_selection / TILES_PAGE;
 	draw_menu_header();
-	for (i = 0; i < TILES_PAGE; i += 4)		//a row of names as one line of text (it reaches
-	{						//the screen also while the page scrolls in)
-		int k, col[4];
-		tile_cols(page * TILES_PAGE + i, col);
-		memset(str, ' ', 29);
-		str[29] = 0;
-		for (k = 0; k < 4 && page * TILES_PAGE + i + k < grid_n; k++)
-		{
-			const char *s = L->tile[grid_at(page * TILES_PAGE + i + k)->id];
-			memcpy(str + col[k], s, strlen(s));
-		}
-		drawtext(8 + 9 * (i >> 2), str, -1);
-		if (main_ui_selection >= page * TILES_PAGE + i && main_ui_selection < page * TILES_PAGE + i + 4)
-		{					//the selected tile's name in the highlight colour
-			const char *s = L->tile[grid_at(main_ui_selection)->id];
-			for (k = 0; s[k]; k++)
-			{
-				drawtile(8 + 9 * (i >> 2), col[main_ui_selection & 3] + k, s[k], 1);
-			}
-		}
-	}
-	if (grid_n > TILES_PAGE)
-	{
-		drawtile(19, 13, '<', 0);
-		drawtile(19, 14, '1' + page, 1);
-		drawtile(19, 15, '/', 0);
-		drawtile(19, 16, '0' + (grid_n + TILES_PAGE - 1) / TILES_PAGE, 0);
-		drawtile(19, 17, '>', 0);
-	}
+	drawclock();		//(not a frame later)
+	tile_names();
 }
 
 void drawui5()
