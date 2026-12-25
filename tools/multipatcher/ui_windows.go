@@ -354,6 +354,7 @@ func newGame(path string, d []byte) game {
 	if img, err := gameImage(d); err == nil {
 		g.title, g.size = headerName(img), len(img)
 	}
+	g.name = fileTitle(path, d)
 	return g
 }
 
@@ -374,8 +375,10 @@ var (
 	font, bold                                            uintptr
 	emuEdit, emuNote, list, gamesNote, outEdit, createBtn uintptr
 	removeBtn, upBtn, downBtn, status                     uintptr
-	nameEdit, nameResetBtn                                uintptr
-	settingName                                           bool // the program is writing the name field itself
+	nameEdit, nameResetBtn, trBox, trSays                 uintptr
+	trFound                                               *trInfo // what the translator has for the files chosen
+	trFor                                                 string  // these files
+	settingName                                           bool    // the program is writing the name field itself
 	emuPath, outPath                                      string
 	emuData                                               []byte
 	games                                                 []game
@@ -668,6 +671,7 @@ func makePages() {
 	outEdit, createBtn, status = ctl["outEdit"], ctl["createBtn"], ctl["status"]
 	removeBtn, upBtn, downBtn = ctl["removeBtn"], ctl["upBtn"], ctl["downBtn"]
 	nameEdit, nameResetBtn = ctl["nameEdit"], ctl["nameReset"]
+	trBox, trSays = ctl["trBox"], ctl["trNote"]
 	sendMessage.Call(nameEdit, emSetLimitText, nameMax, 0)
 	pROMEdit, pPatch1Edit, pPatch2Edit, pOutEdit = ctl["pROMEdit"], ctl["pPatch1Edit"], ctl["pPatch2Edit"], ctl["pOutEdit"]
 	pClearBtn, pFixBox, pUseBox, pGoBtn, pStatus = ctl["pClearBtn"], ctl["pFixBox"], ctl["pUseBox"], ctl["pGoBtn"], ctl["pStatus"]
@@ -809,6 +813,8 @@ func refreshStatus() {
 	n, ok := total()
 	enable(createBtn, ok)
 	switch {
+	case ok && trFound != nil && checked(trBox):
+		setText(status, t.trReady)
 	case ok && ownNames() != nil && !takesNames(emuData):
 		setText(status, fmt.Sprintf(t.ready, sizeText(n))+" "+t.namesOld)
 	case ok:
@@ -863,6 +869,18 @@ func refresh(sel int) {
 	enable(upBtn, len(games) > 1)
 	enable(downBtn, len(games) > 1)
 	nameShow()
+	var data [][]byte // (the translator looks at the whole files: here, not at every key typed as in refreshStatus)
+	for _, g := range games {
+		data = append(data, g.data)
+	}
+	var says string
+	trFound, says = translation(emuData, data)
+	setText(trSays, says)
+	enable(trBox, trFound != nil)
+	if f := strings.Join(append([]string{emuPath}, paths...), "\n"); f != trFor { // other files: the box as it is best for them
+		trFor = f
+		setCheck(trBox, trFound != nil && trFound.worth())
+	}
 	refreshStatus()
 }
 
@@ -883,6 +901,8 @@ func take(path string, asEmu, asGame bool) {
 	switch {
 	case err != nil:
 		fail(fmt.Sprintf(t.readErr, path, err))
+	case asEmu && isSatoru(d) && holdsTranslation(d):
+		fail(fmt.Sprintf(t.trHolds, path))
 	case asEmu && isSatoru(d):
 		if !holdsGame(d) || ask(fmt.Sprintf(t.holds, path)) {
 			emuPath, emuData = path, d
@@ -917,13 +937,27 @@ func startDir() string {
 func create() {
 	var data [][]byte
 	var names []string
+	paths := []string{emuPath}
 	for _, g := range games {
 		data = append(data, g.data)
 		names = append(names, g.name)
+		paths = append(paths, g.path)
 	}
-	rom, err := buildNamed(emuData, data, names)
+	if in := overwrites(outPath, paths); in != "" {
+		fail(fmt.Sprintf(t.outIsIn, in))
+		return
+	}
+	wanted := trFound != nil && checked(trBox)
+	if wanted {
+		setText(status, t.trReady)
+	}
+	rom, translated, err := makeROM(emuData, data, names, wanted)
 	if err != nil {
-		fail(gameError("", err))
+		path := ""
+		if e, ok := err.(noEndError); ok {
+			path = games[e.game].path
+		}
+		fail(gameError(path, err))
 		return
 	}
 	if !outChosen { // a name the user did not pick in the save dialog, which asks itself
@@ -940,7 +974,9 @@ func create() {
 	for _, g := range games {
 		entries += max(g.count, 1)
 	}
-	if entries > 1 {
+	if translated {
+		info(fmt.Sprintf(t.done, outPath, sizeText(len(rom))) + "\n\n" + t.trDone + " " + tempoMessage(trFound))
+	} else if entries > 1 {
 		info(fmt.Sprintf(t.doneN, outPath, sizeText(len(rom)), entries))
 	} else {
 		info(fmt.Sprintf(t.done, outPath, sizeText(len(rom))))
@@ -997,6 +1033,9 @@ func command(id int) {
 		if p := pickOut(def); p != "" {
 			outPath, outChosen = p, true
 		}
+	case idTranslate:
+		refreshStatus()
+		return
 	case idCreate:
 		create()
 		return

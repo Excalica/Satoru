@@ -59,7 +59,7 @@ var enTools = toolTexts{
 	pickPatched:  "Save the patched ROM as",
 	pNotReady:    "Choose the ROM and a patch.",
 	pReady:       "Ready: %s.",
-	pDone:        "Created\n\n%s\n\n(%s, %s applied).",
+	pDone:        "Created:\n\n%s\n\n(%s, %s applied).",
 	pCopier:      " A copier header was removed first.",
 	pFixed:       " The header checksums were corrected.",
 	pTwo:         "%s, then %s",
@@ -110,7 +110,7 @@ var enTools = toolTexts{
 	sHasClock:      ", with a clock",
 	sGame:          "%s, %s of save memory%s.",
 	sGameNoRAM:     "%s: this game has no save memory.",
-	sExported:      "Created\n\n%s\n\n(%d bytes of save memory of %s%s).",
+	sExported:      "Created:\n\n%s\n\n(%d bytes of save memory of %s%s).",
 	sClockSet:      ", with the clock as the game set it",
 	sClockLocal:    ", with the clock taken from this computer's time",
 	sImported:      "The save of %s (%d bytes) is now in\n\n%s",
@@ -277,6 +277,9 @@ func patchFiles(romPath string, patchPaths []string, out string, fix bool) ([]by
 	if patchKind(rom) != "" {
 		return nil, "", said(tt.pIsPatch, romPath)
 	}
+	if in := overwrites(out, append([]string{romPath}, patchPaths...)); in != "" {
+		return nil, "", said(t.outIsIn, in)
+	}
 	var patches [][]byte
 	var kinds []string
 	for _, p := range patchPaths {
@@ -351,6 +354,16 @@ func sameFile(a, b string) bool {
 	x, err1 := os.Stat(a)
 	y, err2 := os.Stat(b)
 	return err1 == nil && err2 == nil && os.SameFile(x, y)
+}
+
+// overwrites: which of the inputs would be lost if out were written ("" for none), whatever way the paths are spelled.
+func overwrites(out string, inputs []string) string {
+	for _, in := range inputs {
+		if sameFile(out, in) {
+			return in
+		}
+	}
+	return ""
 }
 
 // exportFile: the game's save out of Satoru's GBA save at sav, written to out as a plain save.

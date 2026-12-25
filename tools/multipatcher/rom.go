@@ -35,7 +35,7 @@ func headerSum(d []byte, at int) bool {
 func isSatoru(d []byte) bool { return len(d) >= 0xC0 && string(d[0xA0:0xA6]) == "SATORU" }
 
 // isGame: a Game Boy ROM, with or without a copier's 512-byte header in front.
-func isGame(d []byte) bool { return hasLogo(d, 0x104) || hasLogo(d, 0x304) }
+func isGame(d []byte) bool { return hasLogo(d, 0x104) || hasLogo(d, 0x304) || otherHeader(d) }
 
 // holdsGame: the build already has a game appended (a Game Boy header with a right checksum behind
 // the emulator; the emulator's own code holds the logo bytes too, but no header).
@@ -54,6 +54,7 @@ var (
 	errNoEmu   = errors.New("not a Satoru build")
 	errTooBig  = errors.New("too big for a GBA cart")
 	errNoGames = errors.New("no game")
+	errNoEnd   = errors.New("a cart that does not say where it ends, and Satoru would not find the game behind it")
 )
 
 type sizeCodeError struct{ code byte }
@@ -150,10 +151,19 @@ func gameImage(d []byte) ([]byte, error) {
 	if games := splitGames(d); games != nil {
 		return games, nil // a multicart with its own mapper as its games, one after another (unl.go)
 	}
-	if !hasLogo(d, 0x104) || len(d) < 0x150 {
+	if !hasLogo(d, 0x104) && !otherHeader(d) || len(d) < 0x150 {
 		return nil, errNoGame
 	}
-	if oddSize(d) {
+	if sachenHeader(d) { // no size in its header: Satoru takes a power of two (carts.go romSize)
+		size := 0x8000
+		for size < len(d) {
+			size <<= 1
+		}
+		img := make([]byte, size)
+		copy(img, d)
+		return img, nil
+	}
+	if !rocketHeader(d) && oddSize(d) {
 		img := make([]byte, (len(d)+0x7FFF)&^0x7FFF)
 		copy(img, d)
 		return img, nil
@@ -196,6 +206,7 @@ func buildNamed(emu []byte, games [][]byte, names []string) ([]byte, error) {
 	if all := listNames(games, names); all != nil && takesNames(emu) {
 		out = append(out, namesTable(all)...)
 	}
+	at := []int{len(out)}
 	for _, g := range games {
 		img, err := gameImage(g)
 		if err != nil {
@@ -205,9 +216,24 @@ func buildNamed(emu []byte, games [][]byte, names []string) ([]byte, error) {
 		if len(out) > maxSize {
 			return nil, errTooBig
 		}
+		at = append(at, len(out))
+	}
+	for i := 0; i+2 < len(at); i++ { // does Satoru find the next game where it is? (a multicart that is split is several)
+		p := at[i]
+		for p < at[i+1] {
+			p += romSize(out[p:])
+		}
+		if p != at[i+1] {
+			return nil, noEndError{i}
+		}
 	}
 	return out, nil
 }
+
+// noEndError: errNoEnd for games[game]
+type noEndError struct{ game int }
+
+func (e noEndError) Error() string { return errNoEnd.Error() }
 
 // outName: the name the result gets if the user gives none: the game's with .gba, or
 // compilation.gba for several, in the first game's folder.

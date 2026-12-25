@@ -147,6 +147,52 @@ func TestArguments(t *testing.T) {
 }
 
 // Every text exists in both languages, with the same places for values.
+// TestOutputIsInput: a file the new ROM is made from is never written over, whatever way its name is spelled.
+func TestOutputIsInput(t *testing.T) {
+	dir := t.TempDir()
+	path := func(name string) string { return filepath.Join(dir, name) }
+	hack := append(append([]byte("PATCH"), ipsRecord(0x134, 'H', 'A', 'C', 'K')...), "EOF"...)
+	files := map[string][]byte{"satoru.gba": fakeEmu(0x9000), "game.gbc": saveGame(0x1B, 2, "GAME"), "hack.ips": hack}
+	for name, d := range files {
+		if err := os.WriteFile(path(name), d, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(path("sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	outs := []string{path("satoru.gba"), path("game.gbc"), dir + "/sub/../game.gbc"}
+	if os.Symlink(path("game.gbc"), path("link.gba")) == nil {
+		outs = append(outs, path("link.gba"))
+	}
+	if os.Link(path("satoru.gba"), path("hard.gba")) == nil {
+		outs = append(outs, path("hard.gba"))
+	}
+	for _, out := range outs {
+		if run([]string{path("satoru.gba"), path("game.gbc"), "-o", out}) == 0 {
+			t.Errorf("a ROM was written to %s", out)
+		}
+	}
+	for _, out := range []string{path("game.gbc"), path("hack.ips"), dir + "/sub/../game.gbc"} {
+		if run([]string{"patch", path("game.gbc"), path("hack.ips"), "-o", out}) == 0 {
+			t.Errorf("a patched ROM was written to %s", out)
+		}
+	}
+	for name, d := range files {
+		if now, err := os.ReadFile(path(name)); err != nil || !bytes.Equal(now, d) {
+			t.Errorf("%s was changed", name)
+		}
+	}
+	if run([]string{path("satoru.gba"), path("game.gbc"), "-o", path("new.gba")}) != 0 {
+		t.Error("no ROM under a new name")
+	}
+	for _, args := range [][]string{{path("satoru.gba"), "--name", "Name", path("game.gbc"), "-o", path("x.gba")}, {path("satoru.gba"), path("game.gbc"), "-o"}} {
+		if run(args) == 0 {
+			t.Errorf("%v was taken", args)
+		}
+	}
+}
+
 func TestTexts(t *testing.T) {
 	verbs := func(s string) string {
 		var v []string

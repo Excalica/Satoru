@@ -39,7 +39,7 @@ const (
 // The controls' numbers (WM_COMMAND).
 const (
 	idChoose, idAdd, idRemove, idUp, idDown, idSaveAs, idCreate = 101, 102, 103, 104, 105, 106, 107
-	idNameReset                                                 = 108
+	idNameReset, idTranslate                                    = 108, 109
 	// the patch tab
 	idPatchROM, idPatch1, idPatch2, idPatch2Clear, idPatchOut, idPatchGo = 201, 202, 203, 204, 205, 206
 	idAdvanced                                                           = 207
@@ -176,6 +176,9 @@ func pageSpecs(rows, level int) [4][]el {
 		text("nameLabel", t.nameLabel), nameField, end,
 		card, head("h3", t.h3), hint("hint3", t.hint3),
 		field("outEdit", btn{"saveAsBtn", t.saveAs, idSaveAs}), end,
+		check("trBox", t.trBox, idTranslate, false),
+		note("trNote", t.trNote, t.trOne, t.trOther, t.trNone, sample(t.trYes, t.trFull+" 62 → 100 %, "+t.trNormal+" 62 → 100 %"),
+			sample(t.trSame, t.trFull+" 100 → 100 %, "+t.trNormal+" 100 → 100 %")),
 		big("createBtn", t.create, idCreate),
 		status("status", t.notReady, t.tooBig, sample(t.ready, sampleSize)+" "+t.namesOld, sample(t.created, samplePath, sampleSize)))
 

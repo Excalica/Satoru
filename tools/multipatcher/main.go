@@ -4,7 +4,7 @@
 // the arguments alone: the Satoru build and the games are told apart by their headers.
 //
 //	satoru-multi-patcher.exe [satoru.gba] [game.gbc ...]          the window (Windows)
-//	satoru-multi-patcher satoru.gba game.gbc [--name "Name"] [more.gb ...] -o out.gba
+//	satoru-multi-patcher satoru.gba game.gbc [--name "Name"] [more.gb ...] [--translator | --no-translator] -o out.gba
 //
 // The window's other two tabs patch a ROM (IPS, BPS, UPS; patch.go) and convert battery saves
 // (save.go); without a window they are the arguments "patch" and "save" (tools.go):
@@ -23,20 +23,23 @@ import (
 
 // version is the program's own version, not the emulator's: build.sh reads it from this line for the
 // file names and the details Windows shows.
-var version = "1.51"
+var version = "1.61"
 
 type texts struct {
-	title, pickEmu, pickGames, pickOut                           string
-	noEmu, noGame, sizeCode, tooBig, holds, done, doneN, usage   string
-	sintax                                                       string
-	readErr, writeErr, noEmuArg, noGameArg, twoEmu, exists, what string
-	badExt                                                       string
+	title, pickEmu, pickGames, pickOut                                string
+	noEmu, noGame, sizeCode, noEnd, tooBig, holds, done, doneN, usage string
+	sintax                                                            string
+	readErr, writeErr, noEmuArg, noGameArg, twoEmu, exists, what      string
+	outIsIn, badArg                                                   string
+	badExt                                                            string
 	// the window
 	intro, h1, hint1, choose, emuOK, emuNone                   string
 	h2, hint2, add, remove, up, down, gamesNone, gamesN, total string
 	h3, hint3, saveAs, create, ready, notReady, created        string
 	padded, cut, copier, whole                                 string
 	nameLabel, nameReset, namesOld, nameMulti                  string
+	// the translator (translate.go)
+	trBox, trNote, trOne, trOther, trNone, trYes, trSame, trFull, trNormal, trTo, trDone, trReady, trFail, trHolds string
 }
 
 var en = texts{
@@ -47,24 +50,27 @@ var en = texts{
 	noEmu:     "%s\n\nis not a Satoru build (no SATORU in its GBA header). Choose the emulator's .gba file.",
 	noGame:    "%s\n\nis not a Game Boy ROM (no header logo).",
 	sizeCode:  "%s\n\nhas ROM size code %d in its header, which is not supported.",
+	noEnd:     "%s\n\ndoes not say in its header how big it is, and Satoru would not find the game behind it. Put this one at the end of the list.",
 	sintax:    "%s\n\nis a Sintax cart (encrypted banks) this version does not know. Its \"(Cracked)\" dump, if there is one, runs.",
 	tooBig:    "The result would be too big for a GBA cart (32 MB at most).",
 	holds:     "%s\n\nalready holds a game. With it the result has that game first.\n\nUse it anyway?",
-	done:      "Created\n\n%s\n\n(%s). Copy it to your flash cart like any GBA game.",
-	doneN:     "Created\n\n%s\n\n(%s, %d games with a selection menu). Copy it to your flash cart like any GBA game.",
+	done:      "Created:\n\n%s\n\n(%s). Copy it to your flash cart like any GBA game.",
+	doneN:     "Created:\n\n%s\n\n(%s, %d games with a selection menu). Copy it to your flash cart like any GBA game.",
 	readErr:   "Cannot read %s:\n%v",
 	writeErr:  "Cannot write %s:\n%v",
 	noEmuArg:  "None of the files is a Satoru build. Give the emulator's .gba file too.",
 	noGameArg: "None of the files is a Game Boy ROM. Give the game too.",
 	twoEmu:    "Two of the files are Satoru builds:\n\n%s\n%s\n\nGive one.",
 	exists:    "%s\n\nexists already. Replace it?",
+	outIsIn:   "%s\n\nis one of the files the new ROM is made from. Choose another name for the ROM, so that this file stays as it is.",
+	badArg:    "%s is in the wrong place. --name \"Name\" goes behind its game, -o in front of the new file's name.",
 	what:      "%s\n\nis neither a Satoru build nor a Game Boy ROM.",
 	badExt:    "%s\n\nis not a file type this program opens here. It takes: %s.",
-	usage:     "usage: satoru-multi-patcher satoru.gba game.gbc [--name \"Name\"] [more.gb ...] [-o out.gba]\n",
+	usage:     "usage: satoru-multi-patcher satoru.gba game.gbc [--name \"Name\"] [more.gb ...] [--translator | --no-translator] [-o out.gba]\n",
 
 	intro:     "Makes a playable GBA ROM from Satoru and your Game Boy game. Choose the two files below, then press \"Create ROM\". You can also drop the files on this window.",
 	h1:        "1.  Satoru (the emulator)",
-	hint1:     "The Satoru file for your flash cart, e.g. Satoru_v1.1.gba",
+	hint1:     "The Satoru file for your flash cart, e.g. satoru_xmas.gba",
 	choose:    "Choose...",
 	emuOK:     "Satoru build recognised (%s).",
 	emuNone:   "No file chosen yet.",
@@ -92,6 +98,21 @@ var en = texts{
 	nameReset: "Reset",
 	namesOld:  "This Satoru build does not show own names yet (newer builds do): its game list will have the titles from the games.",
 	nameMulti: "A multicart: its games keep their own titles.",
+
+	trBox:    "Translator: make the game faster, if there is a translation for it",
+	trNote:   "Works with a single game and Satoru Xmas.",
+	trOne:    "Only a single game can be translated. A list of games is made as always.",
+	trOther:  "There are no translations for this Satoru file. The game is made as always.",
+	trNone:   "There is no translation for this game (or this version of it). It is made as always.",
+	trYes:    "Translation found. Share of full speed: %s. The game has no cheats then.",
+	trSame:   "Translation found, but the game is as fast without it: %s. With it there are no cheats.",
+	trFull:   "full screen",
+	trNormal: "normal screen",
+	trTo:     "%s from %.0f to %.0f %%",
+	trDone:   "Translated:",
+	trReady:  "Ready: the game will be translated. That takes a moment.",
+	trFail:   "The translation did not pass its own check, so no ROM was written. Switch the translator off (--no-translator) to create it without.",
+	trHolds:  "%s\n\nis a finished ROM with a translated game, and no other game can be added to it. Choose the original Satoru file.",
 }
 
 var de = texts{
@@ -102,6 +123,7 @@ var de = texts{
 	noEmu:     "%s\n\nist kein Satoru-Build (kein SATORU im GBA-Header). Wähle die .gba-Datei des Emulators.",
 	noGame:    "%s\n\nist keine Game-Boy-ROM (kein Header-Logo).",
 	sizeCode:  "%s\n\nhat im Header den ROM-Größencode %d, der nicht unterstützt wird.",
+	noEnd:     "%s\n\nsagt im Header nicht, wie groß es ist, und Satoru fände das Spiel dahinter nicht. Setze dieses ans Ende der Liste.",
 	sintax:    "%s\n\nist ein Sintax-Modul (verschlüsselte Bänke), das diese Version nicht kennt. Seine \"(Cracked)\"-Fassung läuft, falls es eine gibt.",
 	tooBig:    "Das Ergebnis wäre zu groß für ein GBA-Modul (höchstens 32 MB).",
 	holds:     "%s\n\nenthält schon ein Spiel. Damit steht dieses Spiel im Ergebnis vorn.\n\nTrotzdem verwenden?",
@@ -113,13 +135,15 @@ var de = texts{
 	noGameArg: "Keine der Dateien ist eine Game-Boy-ROM. Gib auch das Spiel an.",
 	twoEmu:    "Zwei der Dateien sind Satoru-Builds:\n\n%s\n%s\n\nGib nur einen an.",
 	exists:    "%s\n\ngibt es schon. Ersetzen?",
+	outIsIn:   "%s\n\nist eine der Dateien, aus denen die neue ROM entsteht. Wähle für die ROM einen anderen Namen, damit diese Datei erhalten bleibt.",
+	badArg:    "%s steht an der falschen Stelle. --name \"Name\" kommt hinter das Spiel, -o vor den Namen der neuen Datei.",
 	what:      "%s\n\nist weder ein Satoru-Build noch eine Game-Boy-ROM.",
 	badExt:    "%s\n\nist kein Dateityp, den das Programm hier öffnet. Erlaubt sind: %s.",
-	usage:     "Aufruf: satoru-multi-patcher satoru.gba spiel.gbc [--name \"Name\"] [mehr.gb ...] [-o aus.gba]\n",
+	usage:     "Aufruf: satoru-multi-patcher satoru.gba spiel.gbc [--name \"Name\"] [mehr.gb ...] [--translator | --no-translator] [-o aus.gba]\n",
 
 	intro:     "Erstellt aus Satoru und deinem Game-Boy-Spiel eine spielbare GBA-ROM. Wähle unten die beiden Dateien und drücke dann \"ROM erstellen\". Du kannst die Dateien auch auf dieses Fenster ziehen.",
 	h1:        "1.  Satoru (der Emulator)",
-	hint1:     "Die Satoru-Datei für dein Flashmodul. z.B. Satoru_v1.1.gba",
+	hint1:     "Die Satoru-Datei für dein Flashmodul. z.B. satoru_xmas.gba",
 	choose:    "Auswählen...",
 	emuOK:     "Satoru-Build erkannt (%s).",
 	emuNone:   "Noch keine Datei gewählt.",
@@ -147,6 +171,21 @@ var de = texts{
 	nameReset: "Zurücksetzen",
 	namesOld:  "Dieser Satoru-Build zeigt eigene Namen noch nicht an (erst neuere Builds): Im Auswahlmenü stehen die Titel aus den Spielen.",
 	nameMulti: "Ein Multicart: Seine Spiele behalten ihre eigenen Titel.",
+
+	trBox:    "Translator: Spiel schneller machen, wenn es dafür eine Übersetzung gibt",
+	trNote:   "Geht mit einem einzelnen Spiel und Satoru Xmas.",
+	trOne:    "Nur ein einzelnes Spiel lässt sich übersetzen. Eine Sammlung wird wie immer erstellt.",
+	trOther:  "Für diese Satoru-Datei gibt es keine Übersetzungen. Das Spiel wird wie immer erstellt.",
+	trNone:   "Für dieses Spiel (oder diese Fassung davon) gibt es keine Übersetzung. Es wird wie immer erstellt.",
+	trYes:    "Übersetzung gefunden. Anteil am vollen Tempo: %s. Cheats gibt es dann nicht.",
+	trSame:   "Übersetzung gefunden, das Spiel ist aber auch ohne sie so schnell: %s. Mit ihr gibt es keine Cheats.",
+	trFull:   "Vollbild",
+	trNormal: "Normalbild",
+	trTo:     "%s von %.0f auf %.0f %%",
+	trDone:   "Übersetzt:",
+	trReady:  "Bereit: Das Spiel wird übersetzt. Das dauert einen Moment.",
+	trFail:   "Die Übersetzung hat ihre eigene Prüfung nicht bestanden, deshalb wurde keine ROM geschrieben. Schalte den Translator aus (--no-translator), um sie ohne ihn zu erstellen.",
+	trHolds:  "%s\n\nist eine fertige ROM mit einem übersetzten Spiel, dazu lässt sich kein weiteres Spiel hinzufügen. Wähle die ursprüngliche Satoru-Datei.",
 }
 
 var t = &en
@@ -163,11 +202,20 @@ func gameError(path string, err error) string {
 	if e, ok := err.(sizeCodeError); ok {
 		return fmt.Sprintf(t.sizeCode, path, e.code)
 	}
+	if _, ok := err.(noEndError); ok {
+		return fmt.Sprintf(t.noEnd, path)
+	}
 	if err == errTooBig {
 		return t.tooBig
 	}
 	if err == errSintax {
 		return fmt.Sprintf(t.sintax, path)
+	}
+	if err == errTranslate {
+		return t.trFail
+	}
+	if err == errTranslated {
+		return fmt.Sprintf(t.trHolds, path)
 	}
 	return fmt.Sprintf(t.noGame, path)
 }
@@ -187,7 +235,7 @@ func run(args []string) int {
 	var emu []byte
 	var games [][]byte
 
-	hasOut := false
+	hasOut, translate := false, ""
 	for _, a := range args {
 		hasOut = hasOut || a == "-o"
 		if a == "-h" || a == "--help" {
@@ -211,6 +259,10 @@ func run(args []string) int {
 				out = args[i]
 				continue
 			}
+			if args[i] == "--translator" || args[i] == "--no-translator" {
+				translate = args[i]
+				continue
+			}
 			if args[i] == "--name" && i+1 < len(args) && len(games) > 0 { // the game before it, in Satoru's list
 				i++
 				for len(names) < len(games) {
@@ -219,6 +271,10 @@ func run(args []string) int {
 				names[len(games)-1] = args[i]
 				continue
 			}
+			if args[i] == "-o" || args[i] == "--name" { // nothing behind it, or no game before the name
+				fail(fmt.Sprintf(t.badArg, args[i]))
+				return 1
+			}
 			d, err := os.ReadFile(args[i])
 			switch {
 			case err != nil:
@@ -226,6 +282,9 @@ func run(args []string) int {
 				return 1
 			case isSatoru(d) && emu != nil:
 				fail(fmt.Sprintf(t.twoEmu, emuPath, args[i]))
+				return 1
+			case isSatoru(d) && holdsTranslation(d):
+				fail(fmt.Sprintf(t.trHolds, args[i]))
 				return 1
 			case isSatoru(d):
 				emu, emuPath = d, args[i]
@@ -252,7 +311,21 @@ func run(args []string) int {
 		}
 	}
 
-	rom, err := buildNamed(emu, games, names)
+	if in := overwrites(out, append([]string{emuPath}, gamePaths...)); in != "" {
+		fail(fmt.Sprintf(t.outIsIn, in))
+		return 1
+	}
+	for i, g := range games { // a cart whose header has no title to show: its file's name
+		if n := fileTitle(gamePaths[i], g); n != "" && (i >= len(names) || names[i] == "") {
+			for len(names) <= i {
+				names = append(names, "")
+			}
+			names[i] = n
+		}
+	}
+	found, note := translation(emu, games)
+	wanted := translate == "--translator" || translate == "" && found != nil && found.worth()
+	rom, translated, err := makeROM(emu, games, names, wanted)
 	if err != nil {
 		for i, g := range games { // which game it was
 			if _, e := gameImage(g); e != nil {
@@ -260,7 +333,11 @@ func run(args []string) int {
 				return 1
 			}
 		}
-		fail(gameError("", err))
+		path := ""
+		if e, ok := err.(noEndError); ok {
+			path = gamePaths[e.game]
+		}
+		fail(gameError(path, err))
 		return 1
 	}
 	if err := os.WriteFile(out, rom, 0o644); err != nil {
@@ -275,10 +352,16 @@ func run(args []string) int {
 			info(gamePaths[i] + "\n\n" + t.nameMulti)
 		}
 	}
-	if entries > 1 {
+	if translated {
+		i, _ := translation(emu, games)
+		info(fmt.Sprintf(t.done, out, sizeText(len(rom))) + "\n\n" + t.trDone + " " + tempoMessage(i))
+	} else if entries > 1 {
 		info(fmt.Sprintf(t.doneN, out, sizeText(len(rom)), entries))
 	} else {
 		info(fmt.Sprintf(t.done, out, sizeText(len(rom))))
+	}
+	if !translated && (translate == "--translator" || translate == "" && found != nil) { // why it was not
+		info(note)
 	}
 	if listNames(games, names) != nil && !takesNames(emu) {
 		info(t.namesOld)

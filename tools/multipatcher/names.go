@@ -14,6 +14,7 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"path/filepath"
 	"strings"
 )
 
@@ -119,6 +120,20 @@ func headerName(img []byte) string {
 		return "WISDOM TREE"
 	}
 	return string(b)
+}
+
+// fileTitle: a name for the list from the file's own, up to its first bracket, for a cart whose header has none to show: the
+// title of a Sachen cart is scrambled with the rest, Rocket Games' say "04" or "Title". "" for any other game.
+func fileTitle(path string, d []byte) string {
+	if !otherHeader(d) {
+		return ""
+	}
+	s := path[strings.LastIndexAny(path, "/\\")+1:]
+	s = strings.TrimSuffix(s, filepath.Ext(s))
+	if i := strings.IndexAny(s, "(["); i > 0 {
+		s = s[:i]
+	}
+	return cleanName(s)
 }
 
 // gameCount: how many games a chosen file is in Satoru's list: a multicart that splitGames knows
