@@ -138,11 +138,6 @@
  FS_IDLEP	= FS_PAL0 + 24	@this frame is not drawn and has written BG palettes during its lines: those before are in
 				@FS_PAL1 (only used without per-line palettes, too), fs_idle69
  FS_IDLEGO	= FS_PAL0 + 28	@where a BGP write goes in a frame that is not drawn: fs_idle47 or FF47_W
- FS_XB		= FS_PAL0 + 32	@fs_xbeam: 1: the rows of the picture before are on screen again (FS_NSHOW, FS_SHOWB), the
- FS_XON		= FS_PAL0 + 36	@new ones are in FS_XNN, FS_XNB. Those of the picture before: FS_XON, FS_XOB
- FS_XOB		= FS_PAL0 + 40
- FS_XNN		= FS_PAL0 + 44
- FS_XNB		= FS_PAL0 + 48
  FS_LNEW	= FS_LPBUF + 2*FS_LPBYTES	@per line: the registers to draw it with (2 words:
 				@LCDC, SCX, SCY, WX; WY, bit 8 the window is on the line, bit 9
 				@the BG palettes' second set, bits 10-11 the OAM, from bit 12
@@ -1277,12 +1272,7 @@ fs_noted:	@out: r4 = the lines noted in this frame. Takes about three GBA lines.
 	mov r0,#4			@(2 at the end of the burst, which can take longer than to the next vblank)
 	str r0,[r12,#FS_READY]
 	ldr pc,=fs_burst_go
-3:	ldr r1,[r12,#FS_NSHOW]		@palettes by the line on screen and in this frame, too: fs_xbeam
-	cmp r1,#1
-	ldrhi r1,[r12,#FS_NREC]
-	cmphi r1,#1
-	blhi fs_xstart
-	mov r2,#REG_BASE		@the palettes now, in the GBA's vblank. If the game is
+3:	mov r2,#REG_BASE		@the palettes now, in the GBA's vblank. If the game is
 	ldrh r0,[r2,#REG_VCOUNT]	@behind and this is not the vblank: at the next one
 	sub r0,r0,#160			@(full_vblank, FS_READY 2), so per-line palettes are not
 	cmp r0,#66			@started again in the middle of the picture
@@ -3745,10 +3735,7 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	mov lr,pc
 	ldr pc,=fs_copyback
 	b 3f
-7:	ldr r0,[r12,#FS_XB]		@(fs_xbeam: the picture's top is new)
-	cmp r0,#0
-	blne fs_xnew
-	bl fs_lparm
+7:	bl fs_lparm
 3:	mov r2,#REG_BASE
 	mov r1,#0
 	strh r1,[r2,#REG_DM0CNT_H]	@no other per-line DMAs (do_gba_hdma is not armed)
@@ -3763,6 +3750,8 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	ldr r0,[r12,#FS_STALE]
 	ldr r1,=0x0404			@mode 4, BG2
 	cmp r0,#0
+	ldrneb_ r0,sgb_mask		@(black while a Super Game Boy game masks its picture so, MASK_EN 2, LCD on or off:
+	cmpne r0,#2			@Mole Mania's start was white)
 	orrne r1,r1,#0x80
 	ldr r0,=fpsenabled		@FPS meter: its text as GBA sprites (fps_sprites)
 	ldrb r0,[r0]
@@ -4031,162 +4020,6 @@ fs_lparm:	@vblank, or fs_present anywhere: per-line palettes on screen? Line 0's
 3:	bl fs_lpdma
 	ldmfd sp!,{r4,r5,pc}
 
-fs_xstart:	@fs_burst: the picture on screen has palettes by the line, and so has the new one. It is drawn into the bitmap on
-	@screen, and where the display overtakes that, the lines below are still the old ones, in the new one's rows of
-	@palettes: a whole HiColor picture was in the wrong colours for a frame (Rayman's logo, Taxi 2's film, Cannon
-	@Fodder, F1 Racing Championship). So fs_xbeam takes fs_beam's place for this frame: old rows for old lines.
-	@r12 = FS_STATE, kept. Uses r0-r3
-	ldr r0,[r12,#FS_ANY]
-	ldr r1,[r12,#FS_OAMCHG]
-	orrs r0,r0,r1			@(nothing to draw, fs_burst_go)
-	bxeq lr
-	ldr r3,=fs_beamptr
-	ldr r0,[r3]
-	ldr r1,=fs_beam			@(not with tiles to change, fs_hstart)
-	cmp r0,r1
-	bxne lr
-	stmfd sp!,{r4-r8}		@Nor if it has a change in the first lines only, late for the frame before: one set of palettes
-	ldr r0,[r12,#FS_RECB]		@then, and a fade is best shown at once, as the lines stay (Sabrina - The Animated Series)
-	ldr r2,[r0,#LP_FIRST]
-	ldr r3,[r0,#LP_N]
-	add r2,r2,r3
-	cmp r2,#24
-	blo 4f
-	ldr r1,[r12,#FS_SHOWB]		@Nor if palettes changed that are not in the rows, or the sprites': the old lines had the new
-	ldr r2,[r0,#LP_OFF]		@ones there
-	ldr r3,[r0,#LP_SIZE]
-	mov r4,#0
-1:	ldmia r0!,{r5,r6}
-	ldmia r1!,{r7,r8}
-	cmp r5,r7
-	cmpeq r6,r8
-	beq 3f
-	sub r5,r4,r2
-	cmp r5,r3
-	bhs 4f
-3:	add r4,r4,#8
-	cmp r4,#64
-	blo 1b
-	ldr r0,=gbc_palette2+64
-	ldr r1,=FS_PALS+64
-	mov r4,#8
-2:	ldmia r0!,{r5,r6}
-	ldmia r1!,{r7,r8}
-	cmp r5,r7
-	cmpeq r6,r8
-	bne 4f
-	subs r4,r4,#1
-	bne 2b
-4:	ldmfd sp!,{r4-r8}		@(Z: neither)
-	bxne lr
-	ldr r3,=fs_beamptr
-	ldr r2,=fs_xbeam
-	str r2,[r3]
-	mov r0,#0
-	str r0,[r12,#FS_XB]
-	ldr r0,[r12,#FS_NSHOW]
-	str r0,[r12,#FS_XON]
-	ldr r0,[r12,#FS_SHOWB]
-	str r0,[r12,#FS_XOB]
-	bx lr
-
-fs_xbeam:	@fs_beam (r1 = the line to be drawn next, r12 = FS_STATE, both kept): has the display passed it? The lines from
-	@there on are the old ones, and get the old rows. Is it above it again: the new ones. At the last line, too
-	mov r5,#143
-	cmp r1,r5
-	bhs 5f
-	mov r0,#REG_BASE		@(as fs_beam2)
-	ldrh r0,[r0,#REG_VCOUNT]
-	add r2,r1,r1,lsr#3
-	add r2,r2,#2
-	cmp r0,#160			@(the vblank: full_vblank takes the new rows)
-	addhs r2,r2,#228
-	bhs 9f
-	ldr r3,[r12,#FS_XB]
-	sub r4,r2,#5			@(it takes about three to draw a line: this one comes too late already)
-	cmp r0,r4
-	ble 3f
-	cmp r3,#0
-	ldreq r3,[r12,#FS_READY]	@(2: the new ones are not on screen yet)
-	cmpeq r3,#0
-	bne 9f
-	stmfd sp!,{r1}
-	mov r2,#REG_BASE
-	mov r0,#0
-	strb r0,[r2,#REG_IME]
-	ldr r0,[r12,#FS_NSHOW]
-	str r0,[r12,#FS_XNN]
-	ldr r0,[r12,#FS_SHOWB]
-	str r0,[r12,#FS_XNB]
-	ldr r0,[r12,#FS_XON]
-	str r0,[r12,#FS_NSHOW]
-	ldr r0,[r12,#FS_XOB]
-	str r0,[r12,#FS_SHOWB]
-	mov r0,#1
-	str r0,[r12,#FS_XB]
-	b 4f
-3:	cmp r3,#0
-	bne 2f
-	ldr r3,[r12,#FS_READY]		@The new lines are ahead of the display, and their palettes wait for the vblank (2,
-	cmp r3,#2			@fs_behind: the burst began when the display was in the first lines, just above them)?
-	bne 9f				@The new ones now (F1 Racing Championship's flag, Cannon Fodder's pictures: the upper
-	ldrb_ r0,update_border_palette	@40 lines). Not with a gamma: that takes long
-	ldrb_ r3,_gammavalue
-	orr r0,r0,r3
-	ldrb_ r3,sgbmode
-	orrs r0,r0,r3
-	bne 9f
-	stmfd sp!,{r1}
-	mov r2,#REG_BASE
-	mov r0,#0
-	strb r0,[r2,#REG_IME]
-	ldr r3,[r12,#FS_READY]		@(a vblank meanwhile)
-	cmp r3,#2
-	bne 6f
-	str r0,[r12,#FS_READY]
-	strh r0,[r2,#REG_DM1CNT_H]
-	strh r0,[r2,#REG_DM2CNT_H]
-	mov r0,#0x08
-	strh r0,[r2,#REG_DISPSTAT]
-	bl fs_present
-	b 6f
-2:	stmfd sp!,{r1}
-	mov r2,#REG_BASE
-	mov r0,#0
-	strb r0,[r2,#REG_IME]
-	ldr r0,[r12,#FS_XB]		@(a vblank meanwhile)
-	cmp r0,#0
-	beq 6f
-	bl fs_xnew
-4:	bl fs_lparm
-6:	mov r2,#REG_BASE
-	mov r0,#1
-	strb r0,[r2,#REG_IME]
-	ldmfd sp!,{r1}
-	ldr r12,=FS_STATE
-	mov r5,#143
-	cmp r1,r5
-	movhs r5,#144
-	ldr pc,=fs_beam2
-9:	ldr pc,=fs_beam3
-5:	ldr r0,=fs_beamptr		@the last line: the picture is there
-	ldr r2,=fs_beam
-	str r2,[r0]
-	mov r5,#144
-	ldr r3,[r12,#FS_XB]
-	cmp r3,#0
-	bne 2b
-	ldr pc,=fs_beam2
-fs_xnew:	@the new rows' buffer again. r12 = FS_STATE. Uses r0,r1
-	mov r0,#0
-	str r0,[r12,#FS_XB]
-	ldr r0,[r12,#FS_XNN]
-	str r0,[r12,#FS_NSHOW]
-	ldr r0,[r12,#FS_XNB]
-	str r0,[r12,#FS_SHOWB]
-	bx lr
-	.ltorg
-
 fs_vcount:	@VCOUNT interrupt (vbl_display): the line before the first row, or the last one's. r0-r3,r12 free
 	mov r2,#REG_BASE
 	ldrh r0,[r2,#REG_DM1CNT_H]
@@ -4202,47 +4035,41 @@ fs_vcount:	@VCOUNT interrupt (vbl_display): the line before the first row, or th
 fs_lpdma:	@the DMAs from the next line's row on. Uses r0-r3,r12
 	ldr r12,=FS_STATE
 	ldr r12,[r12,#FS_SHOWB]
-	stmfd sp!,{r4-r9,r11,lr}
+	str r4,[sp,#-4]!
 	mov r2,#REG_BASE
-	ldr r9,[r12,#LP_SIZE]
-	ldr r4,=AGB_PALETTE+0x100
-	ldr r0,[r12,#LP_OFF]
-	add r4,r4,r0
-	add r7,r4,#0x40
-	ldr r5,=0xA660			@HBlank, repeated, words, the destination from the start again
-	mov r5,r5,lsl#16
-	orr r5,r5,r9,lsr#2
-	ldr r8,=fs_prio			@tiles over sprites on screen: their copy too
-	ldr r8,[r8]
-	cmp r8,#0
-	movne r8,r5
-	ldr r11,[r12,#LP_FIRST]
-	ldr lr,[r12,#LP_N]
-0:	ldr r1,[r2,#REG_DISPSTAT]	@(and VCOUNT)
-	mov r0,r1,lsr#16
+	ldr r3,[r12,#LP_SIZE]
+	ldr r4,[r12,#LP_FIRST]
+	ldrh r0,[r2,#REG_VCOUNT]
 	cmp r0,#160
 	movhs r0,#0
-	andlo r3,r1,#2			@in its HBlank: the DMAs start in the next line's
-	addlo r0,r0,r3,lsr#1
 	add r0,r0,#1
-	subs r0,r0,r11			@the row
+	subs r0,r0,r4			@the row
 	movmi r0,#0
-	cmp r0,lr
-	bhs 8f
-	mla r3,r9,r0,r12
-	add r3,r3,#LP_ROWS
-	mov r6,r3
-	add r0,r2,#REG_DM1SAD
-	stmia r0,{r3-r8}
-	ldr r0,[r2,#REG_DISPSTAT]	@Has its HBlank begun meanwhile (fs_present in the middle of the picture)? Too early for
-	eor r0,r0,r1			@the DMAs, maybe: all rows came a line late for a frame then, the last one not at all
-	tst r0,#2			@(Tom and Jerry in Mouse Attacks, the logo coming in). Again
-	tsteq r0,#0xFF0000
-	movne r0,#0
-	strneh r0,[r2,#REG_DM1CNT_H]
+	ldr r1,[r12,#LP_N]
+	cmp r0,r1			@past the last one: nothing to do
+	bhs 9f
+	mul r1,r3,r0
+	add r1,r1,r12
+	add r1,r1,#LP_ROWS
+	str r1,[r2,#REG_DM1SAD]
+	str r1,[r2,#REG_DM2SAD]
+	ldr r0,=AGB_PALETTE+0x100
+	ldr r1,[r12,#LP_OFF]
+	add r0,r0,r1
+	str r0,[r2,#REG_DM1SAD+4]
+	add r0,r0,#0x40
+	str r0,[r2,#REG_DM2SAD+4]
+	mov r0,r3,lsr#2
+	strh r0,[r2,#REG_DM1CNT_L]
+	strh r0,[r2,#REG_DM2CNT_L]
+	ldr r0,=0xA660			@HBlank, repeated, words, the destination from the start again
+	strh r0,[r2,#REG_DM1CNT_H]
+	ldr r1,=fs_prio			@tiles over sprites on screen: their copy too
+	ldr r1,[r1]
+	cmp r1,#0
 	strneh r0,[r2,#REG_DM2CNT_H]
-	bne 0b
-	add r1,lr,r11			@stopped on the last row's line (loaded in the HBlank before it)
+	ldr r1,[r12,#LP_N]		@stopped on the last row's line (loaded in the HBlank before it)
+	add r1,r1,r4
 	sub r1,r1,#1
 	cmp r1,#159
 	movhs r0,#0x08
@@ -4251,28 +4078,15 @@ fs_lpdma:	@the DMAs from the next line's row on. Uses r0-r3,r12
 	strh r0,[r2,#REG_DISPSTAT]
 	ldrh r0,[r2,#REG_VCOUNT]	@(that line has begun: now)
 	cmp r0,r1
-	moveq r0,#0
-	streqh r0,[r2,#REG_DM1CNT_H]
-	streqh r0,[r2,#REG_DM2CNT_H]
-9:	ldmfd sp!,{r4-r9,r11,pc}
-8:	sub r0,lr,#1			@Past the last one: that at once, its HBlank can have been missed by the few cycles since
-	mla r1,r9,r0,r12		@the VCOUNT interrupt or fs_lparm's look (Rayman's status bar has one row only: it was in
-	add r1,r1,#LP_ROWS		@the colours of the picture above for a frame)
-	mov r0,r4
-	mov r3,r9,lsr#3
-	bl fs_palset2
-	b 9b
+	bne 9f
+	mov r0,#0
+	strh r0,[r2,#REG_DM1CNT_H]
+	strh r0,[r2,#REG_DM2CNT_H]
+9:	ldr r4,[sp],#4
+	bx lr
 
 fs_palset:	@8 CGB palettes at r1 to r0 and for tiles over sprites (64 bytes on). out: r1+=64. r2,r3,r12=?
-	stmfd sp!,{r4,r5}		@(as blocks: it is in ROM, and every vblank with palettes by the line needs it. More
-	.rept 4				@registers would go too deep in an interrupt's stack)
-	ldmia r1!,{r2-r5}
-	add r12,r0,#64
-	stmia r0!,{r2-r5}
-	stmia r12,{r2-r5}
-	.endr
-	ldmfd sp!,{r4,r5}
-	bx lr
+	mov r3,#8
 fs_palset2:	@r3 of them
 1:	ldmia r1!,{r2,r12}
 	str r2,[r0,#64]
@@ -4782,7 +4596,6 @@ fs_beam2:	@r5 = the line at which it looks again at the latest
 	add r2,r2,#2
 	cmp r0,#160
 	addhs r2,r2,#228		@(VBlank: before the picture)
-fs_beam3:	@(fs_xbeam)
 	subs r2,r2,r0			@r2: lines the display has to go, + 2
 	bmi 2f
 	subs r2,r2,#FS_BEAM+2

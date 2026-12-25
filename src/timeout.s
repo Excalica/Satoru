@@ -359,38 +359,8 @@ vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank ST
 	ldr_ r1,reti_late		@(gbz80.s _D9)
 	str_ r0,reti_late
 	cmp r1,gb_pc
-	beq 4f
-	@Nor for a game that waits for a flag in RAM, in a loop with a hack: it is at the loop's start now, as the hack
-	@leaves out the rest of a line. It read the flag before the interrupt, saw the old value behind it, and the hack
-	@took one more line (Addams Family - Pugsley's Scavenger Hunt set SCY too late for line 0)
-	ldr_ r1,speedhack_pc
-	cmp r1,gb_pc
-	ldrne_ r1,speedhack_pc2
-	cmpne r1,gb_pc
-	bne 3f
-	ldrb r0,[gb_pc]
-	ldrb r1,[gb_pc,#1]
-	cmp r0,#0xF0			@ldh a,(n)
-	beq 1f
-	cmp r0,#0xFA			@ld a,(nn)
-	ldreqb r2,[gb_pc,#2]
-	beq 2f
-	cmp r0,#0x7E			@ld a,(hl)
-	cmpne r0,#0xBE			@cp (hl)
-	cmpne r0,#0xA6			@and (hl)
-	bne 3f
-	mov r2,gb_hl,lsr#24
-	mov r1,gb_hl,lsr#16
-	and r1,r1,#0xFF
-2:	sub r0,r2,#0xC0
-	cmp r0,#0x20
-	blo 4f
-	cmp r2,#0xFF
-	bne 3f
-1:	cmp r1,#0x80
-	bhs 4f
-3:	ldr pc,=vbl_irq_ret
-4:	add cycles,cycles,#4*CYCLE
+	ldrne pc,=vbl_irq_ret
+	add cycles,cycles,#4*CYCLE
 	mov r1,#144
 	strb_ r1,scanline
 	adr addy,VBL_Hook4
@@ -769,7 +739,13 @@ tick_hdma:
 	@"and $7F" = 0 and hung when the last block went in VBlank). LCD off: one a line, as before
 	ldr r1,=hdma_early		@the line before moved its block already (FF55_R in its HBlank)
 	ldrb r2,[r1]
-	cmp r2,#0
+	cmp r2,#255			@started with the LCD off: waits until it is on (start_hdma)
+	bne 1f
+	tst cycles,#CYC_LCD_ENABLED
+	ldreq pc,=_checkScanlineIRQ
+	mov r2,#0
+	strb r2,[r1]
+1:	cmp r2,#0
 	movne r2,#0
 	strneb r2,[r1]
 	ldrne pc,=_checkScanlineIRQ

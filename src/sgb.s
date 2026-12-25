@@ -436,14 +436,7 @@ sgb_new_colours:	@not on screen yet (MASK_EN)
 	cmp r0,#0
 	orrne r0,r0,#0x20
 	strb_ r0,bg_cache_updateok
-	ldrb_ r1,sgb_mask
-	cmp r0,#0
-	cmpne r1,#1
-	bne update_sgb_palette
-	str lr,[sp,#-4]!		@frozen
-	bl update_sgb_palette
-	ldr lr,[sp],#4
-	b_long sgb_frozen_colours
+	b update_sgb_palette
 PAL23:     @Set SGB Palette 2,3 Data
 	ldr r2,=SGB_PALETTE+16+2
 	b 1b

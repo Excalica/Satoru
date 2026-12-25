@@ -1179,7 +1179,7 @@ start_hdma:
 	@block a line, started at the HBlank's start, and switches VBK right behind the second: the
 	@attributes of the map's right half went to bank 0 and its four columns showed other tiles
 	tst cycles,#CYC_LCD_ENABLED
-	bxeq lr
+	beq 4f
 	ldrb_ r1,scanline
 	cmp r1,#144
 	bxhs lr
@@ -1191,6 +1191,19 @@ start_hdma:
 	ldr r2,=FF70_W_hdma
 	str r2,[r1,#0x70*4]
 	b 2b
+4:	@with the LCD off: the first block at once, the others wait until it is on again (tick_hdma). Barca Total 2000 starts
+	@11 blocks so and clears their source then: its players were gone. Worms Armageddon starts single ones
+	stmfd sp!,{r3,r12,lr}
+	mov r0,#16
+	bl_long DoDma_hdma
+	ldrb_ r0,dma_blocks_total
+	subs r0,r0,#1
+	strb_ r0,dma_blocks_total
+	strb_ r0,dma_blocks_remaining
+	ldrne r1,=hdma_early
+	movne r0,#255
+	strneb r0,[r1]
+	ldmfd sp!,{r3,r12,pc}
 	.ltorg
 	.popsection
 	
@@ -2055,7 +2068,10 @@ hdma_flush:	@an HBlank DMA still pending is copied now (all registers kept). Its
 	ldrb_ r0,dma_blocks_total
 	movs r0,r0,lsl#4
 	beq 0f
-	bl_long DoDma_hdma
+	ldr r1,=hdma_early		@(waits for the LCD: nothing of it is due)
+	ldrb r1,[r1]
+	cmp r1,#255
+	blne_long DoDma_hdma
 	mov r0,#0
 	ldr r1,=_dma_blocks_total
 	strb r0,[r1]
@@ -2063,10 +2079,12 @@ hdma_flush:	@an HBlank DMA still pending is copied now (all registers kept). Its
 	strb r0,[r1]
 0:	ldmfd sp!,{r0-r3,r12,pc}
 
-FF70_W_hdma:	@SVBK, from the start of an HBlank DMA whose source is $D000-$DFFF: it takes the bank it started with, so what is
-	@still pending is copied before another one is mapped (Pokemon Gold and Silver (K) send their Korean letters from
-	@bank 2, two blocks, and map bank 1 before Satoru had moved them: there was no text)
-	stmfd sp!,{r2,lr}
+FF70_W_hdma:	@SVBK, from the start of an HBlank DMA whose source is $D000-$DFFF: Satoru moves the blocks when the last one is
+	@due, hardware one a line, each from the bank that is mapped then. So those that are due by now are moved before
+	@another bank is mapped (Pokemon Gold and Silver (K) send their Korean letters from bank 2, two blocks, and map
+	@bank 1 before Satoru had moved them: there was no text). The others go on, and FF55 counts on: Madden NFL 2000
+	@waits for its 0, the last block, and its VBlank handler maps bank 0 and back meanwhile
+	stmfd sp!,{r0,r2,r3,r12,lr}
 	ldrb_ r1,dma_blocks_total
 	cmp r1,#0
 	beq 1f
@@ -2078,11 +2096,33 @@ FF70_W_hdma:	@SVBK, from the start of an HBlank DMA whose source is $D000-$DFFF:
 	eor r1,r1,r0
 	tst r1,#7
 	beq 2f
-	bl hdma_flush
+	ldr r2,=hdma_early
+	ldrb r2,[r2]
+	cmp r2,#255			@(started with the LCD off: none is due)
+	beq 2f
+	tst cycles,#CYC_LCD_ENABLED	@in the HBlank of a visible line: this line's, too (FF55_hblank)
+	beq 3f
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bhs 3f
+	ldr_ r3,scanline_oam_position
+	cmp cycles,r3
+	bge 3f
+	add r3,r1,#1
+	cmp r2,r3
+	blne FF55_hblank
+3:	ldrb_ r0,dma_blocks_total
+	ldrb_ r1,dma_blocks_remaining
+	subs r0,r0,r1
+	beq 2f
+	strb_ r1,dma_blocks_total
+	mov r0,r0,lsl#4
+	bl_long DoDma_hdma
+	b 2f
 1:	ldr r1,=io_write_tbl		@no such DMA any more
 	ldr r2,=_FF70W
 	str r2,[r1,#0x70*4]
-2:	ldmfd sp!,{r2,lr}
+2:	ldmfd sp!,{r0,r2,r3,r12,lr}
 	ldr pc,=_FF70W
 
 FF51_W:	@HDMA1  Src High

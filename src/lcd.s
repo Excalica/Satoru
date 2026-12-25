@@ -646,20 +646,6 @@ copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for 
 	str r0,[r12,#OPL_RSUM]
 	strb r0,[r12,#OPL_N]
 	ldmfd sp!,{r4,r5,r12,pc}
-sgb_frozen_colours:	@new colours while the screen is frozen: they wait for the end of that. But if they are all the same, the game
-	@wants an empty screen now (Super Black Bass Pocket: a cream one for half a second, not white)
-	ldr r0,=gbc_palette
-	ldr r1,[r0]
-	cmp r1,r1,ror#16
-	bxne lr
-	add r2,r0,#32
-2:	ldr r12,[r0],#4
-	cmp r12,r1
-	bxne lr
-	cmp r0,r2
-	blo 2b
-	mov r1,#0x30
-	b sgb_freeze_colours
 sgb_freeze_colours:	@MASK_EN 1, r1 = bg_cache_updateok. An SGB waits some frames after each packet, which Satoru
 	@leaves out: new colours and the freeze come in one frame, and the colours were not on screen yet. The picture that
 	@stays gets them now (Pokonyan!: an empty screen in the old colour for 3 seconds. Super Snakey fades to black: the
@@ -1961,9 +1947,9 @@ force_ui_at_top:
 	orr r1,r1,#1
 	@update WININ register
 	cmp r1,#2
-	ldrle r0,=0xFFE8FFFA @one layer
+	ldrle r0,=0xFFE8FFFC @one layer
 	cmp r1,#3
-	ldreq r0,=0xFFECFFFE @two layers
+	ldreq r0,=0xFFECFFFC @two layers
 	ldr r1,=ui_icons	@(the icon menu's sprites show outside the game's window too)
 	ldr r1,[r1]
 	cmp r1,#0
@@ -2009,6 +1995,7 @@ newframeinit:
 	mvn r0,#(SCREEN_Y_START-1)  @-8
 	mov r0,r0,lsl#16
 	str_ r0,windowyscroll
+newmode_weit:	@(FF40_W_onoff: in place of newmode itself)
 	b_long newmode
 	.popsection
 
@@ -2100,7 +2087,8 @@ entermode2_:
 	bicne r1,r1,#0x000C
 	.endif
 0:
-	str_ r1,bg01cnt
+	str r2,[sp,#-4]!
+	mov r2,r1
 	add r1,r1,#0x00000100 @for color 0 tiles (BG)
 	add r1,r1,#0x01000000
 	.if COLORZERO_CHARBASE == 2
@@ -2110,7 +2098,20 @@ entermode2_:
 	bic r1,r1,#0x0000000C
 	bic r1,r1,#0x000C0000
 	.endif
+	@r2: the BG's and the window's tiles, r1: their colour 0. BG0 = the BG's tiles, BG1 = its colour 0, with priority 3 as
+	@without a window: sprites behind the BG show on it. BG2, BG3 = the window's, shown by window 0. Left of it they are
+	@behind BG1, of the same priority. (BG1 was the window and BG2 the BG's colour 0, with priority 2: it hid every sprite
+	@behind the BG, Quarth's ship)
+	mov r0,r2,lsl#16
+	mov r0,r0,lsr#16
+	orr r0,r0,r1,lsl#16
+	orr r0,r0,#0x00010000
+	str_ r0,bg01cnt
+	mov r1,r1,lsr#16
+	mov r1,r1,lsl#16
+	orr r1,r1,r2,lsr#16
 	str_ r1,bg23cnt
+	ldr r2,[sp],#4
 	@(mode2_update_scroll: in ROM with this. Run by scroll and window writes in the window
 	@mode only; at most 0.07% of a game's cycles in 249 games while it was in IWRAM)
 mode2_update_scroll:
@@ -2530,9 +2531,9 @@ tobuffer_split:
 	mov r1,#0
 	str r1,[addy]
 	adr_ addy,bigbuffer
-	ldmia addy,{r1-r5}
-	mov r6,r4
-	mov r7,r5
+	ldmia addy,{r1-r4,r6}		@BG0 and BG1: xyscroll, BG2 and BG3: xyscroll2, the window's
+	mov r5,r4
+	mov r7,r6
 
 	ldr_ r8,ui_border_cnt_bic
 	tst r8,#0xFF000000
@@ -2670,11 +2671,11 @@ add_ui_border:
 	and r12,r0,#3
 	@update WININ and WINOUT registers
 	cmp r12,#2
-	ldrle r2,=0xFFE8FFFA @one layer
+	ldrle r2,=0xFFE8FFFC @one layer
 	cmp r12,#3
-	ldreq r2,=0xFFECFFFE @two layers
+	ldreq r2,=0xFFECFFFC @two layers
 	cmp r12,#0
-	ldreq r2,=0xFFE0FFFA @no extra layers
+	ldreq r2,=0xFFE0FFFC @no extra layers
 	mov r3,#REG_BASE
 	str r2,[r3,#REG_WININ]
 
@@ -3452,7 +3453,9 @@ FF46_W_wait_done:
 	orr r12,r12,#OAML0_FRAMES	@OAM DMA at line 143 since)
 	strb r12,[r2,#1]
 4:	ldr r2,=oband_state		@in VBlank (or with the LCD off): the OAM the next frame's
-	mov r12,#1			@lines show until its first DMA during the lines (ob_dma)
+	ldrb_ r12,oamdma_reg		@lines show until its first DMA during the lines (ob_dma),
+	cmp r12,#0			@and where it came from
+	moveq r12,#1
 	strb r12,[r2,#OB_VBL]
 2:
 	mov r0,#1
@@ -3829,7 +3832,8 @@ ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = sou
 	cmp r12,#0
 	bne 1f
 	cmp r0,#100			@the first one in this frame, at line 100 or later: the next
-	bge upload_sprites_early	@frame's sprites, uploaded early (Donkey Kong Land)
+	bge ob_late			@frame's sprites, uploaded early (Donkey Kong Land)
+ob_band:
 	ldrb r12,[r2,#OB_VBL]		@with a DMA in VBlank (Chiki Chiki Machine Mou Race: its status
 	cmp r12,#0			@bar's sprites at lines 0-45, the race's from line 46) the
 	movne r12,#1			@lines before show that OAM: a band from line 0 (the 40 are
@@ -3847,6 +3851,18 @@ ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = sou
 	strb_ r0,gboamdirty
 	ldr_ r0,gb_oam_buffer_writing
 	b_long after_upload_sprites_early
+
+ob_late:	@but with a DMA in VBlank from another place, it is for the lines that are left: Asterix & Obelix has its lives
+	@and points in a list of their own from line 131 on, WWF Attitude its faces, Road Rash and The Wild Thornberrys
+	@their status bars. They were never seen, the DMA in the next VBlank came first
+	ldrb r12,[r2,#OB_VBL]
+	cmp r12,#0
+	beq upload_sprites_early
+	ldrb_ r2,oamdma_reg
+	cmp r12,r2
+	ldr r2,=oband_state
+	bne ob_band
+	b upload_sprites_early
 
 ob_collect:	@ob_dma, objl_band: the sprites of the OAM the game sees that are on the lines from
 	@OB_START to r0-1 go to the band list; OB_START = r0. in: r0 = line, r2 = oband_state.
@@ -3866,9 +3882,11 @@ ob_collect:	@ob_dma, objl_band: the sprites of the OAM the game sees that are on
 	ldrne_ r4,gb_oam_buffer_screen
 	ldrb_ r5,lcdctrl
 	tst r5,#4
-	moveq r5,#8			@sprite height
-	movne r5,#16
-	ldrb r6,[r2,#OB_N]
+	mov r5,#16			@sprite height
+	bne 1f
+	cmp r3,#0			@(from line 0 on: as if 16, the size may have been switched
+	movne r5,#8			@just before this DMA, Road Rash)
+1:	ldrb r6,[r2,#OB_N]
 	add r12,r2,#OB_ENT
 	add r12,r12,r6,lsl#2
 	add r7,r4,#160
@@ -4093,6 +4111,8 @@ ob_split_conv:	@ob_show, the sprite size having been switched at line r0 (OL_SSP
 	add r4,r0,#16
 	mov r8,r9
 	mov r11,r6
+	cmp r0,#76			@(switched after line 75: r6 is what line 75 had, lcdctrl0midframe, so those above have it
+	eorhs r11,r11,#0x8000		@and those below have not)
 1:	ldrb r0,[addy]
 	mov r6,r11
 	cmp r0,r4
@@ -4391,11 +4411,11 @@ do_gba_hdma:
 	and r0,r0,#3
 	@update WININ and WINOUT registers
 	cmp r0,#2
-	ldrle r1,=0xFFE8FFFA @one layer
+	ldrle r1,=0xFFE8FFFC @one layer
 	cmp r0,#3
-	ldreq r1,=0xFFECFFFE @two layers
+	ldreq r1,=0xFFECFFFC @two layers
 	cmp r0,#0
-	ldreq r1,=0xFFE0FFFA @no extra layers
+	ldreq r1,=0xFFE0FFFC @no extra layers
 	ldr r0,=ui_icons	@(the icon menu's sprites show outside the game's window too)
 	ldr r0,[r0]
 	cmp r0,#0
@@ -5200,7 +5220,7 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	ldreq pc,=FF40_W_onoff_done
 	stmfd sp!,{r0,lr}		@On: the frame's lines start here (newframeinit). Without tobuffer: it takes this (cycles = 0)
 	strb_ r0,lcdctrl		@for line 0's HBlank, and line 0 had the registers of the time before (Hyper Black Bass)
-	bl_long newmode
+	bl_long newmode_weit
 	ldmfd sp!,{r0,pc}
 FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
 	tst r2,#0x02		@sprites switched: mode 3 gets shorter or longer (mode3_obj)
