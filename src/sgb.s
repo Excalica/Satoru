@@ -422,6 +422,11 @@ PAL01:     @Set SGB Palette 0,1 Data
 	strb r0,[r2],#1
 	subs r1,r1,#1
 	bne 0b
+sgb_new_colours:	@not on screen yet (MASK_EN)
+	ldrb_ r0,bg_cache_updateok
+	cmp r0,#0
+	orrne r0,r0,#0x20
+	strb_ r0,bg_cache_updateok
 	b update_sgb_palette
 PAL23:     @Set SGB Palette 2,3 Data
 	ldr r2,=SGB_PALETTE+16+2
@@ -488,7 +493,7 @@ PAL_SET:   @Set SGB Palette Indirect
 	tst r0,#0x80
 	andne r0,r0,#0x3F
 	blne set_atf
-	bl update_sgb_palette
+	bl sgb_new_colours
 	ldmfd sp!,{r3-r4,pc}
 PAL_TRN:   @Set System Color Palette Data
 	.if RESIZABLE
@@ -655,8 +660,15 @@ set_atf:
 MASK_EN:   @Game Boy Window Mask
 	ldrb r0,[addy,#1]!
 	and r0,r0,#3
+	ldrb_ r1,sgb_mask
 	strb_ r0,sgb_mask
-	bx lr
+	cmp r0,#1			@frozen: the picture stays, in the colours set so far (lcd.s)
+	cmpeq r1,#0
+	bxne lr
+	ldrb_ r1,bg_cache_updateok	@(0: no picture yet)
+	cmp r1,#0
+	bxeq lr
+	b_long sgb_freeze_colours
 	
 	
 OBJ_TRN:   @Super NES OBJ Mode

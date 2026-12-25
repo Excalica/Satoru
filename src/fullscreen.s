@@ -3646,9 +3646,12 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r0,[r2,#FS_PPREF]
 	str r0,[r2,#FS_PTRY]
 	str r0,[r2,#FS_PFLIP]
-	ldr r2,=FS_HS			@(fs_hsave: whatever was there)
-	str r0,[r2,#8]
-	str r0,[r2,#12]
+	ldr r2,=_gbcmode		@(fs_hsave: whatever was there. Not in an SGB game, which has its palettes there: one of
+	ldrb r2,[r2]			@them was black from then on, Rock'n Monster!! had no sprites)
+	cmp r2,#0
+	ldrne r2,=FS_HS
+	strne r0,[r2,#8]
+	strne r0,[r2,#12]
 	ldr r2,=FS_PAR
 	mov r0,#16
 	str r0,[r2,#FS_PWIN]

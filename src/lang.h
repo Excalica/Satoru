@@ -11,7 +11,7 @@ typedef struct {
 	const char *notsaved[3];	//no room, and the delete menu was left: what that means, back, go on (sram.c not_saved)
 	const char *notloaded[3];	//the same for the cart RAM of a state to be loaded
 	const char *noload, *nostate[2];	//no room to load a state; or to save one, for it is kept for the games' cart RAM
-	const char *autosaveoff[3];	//other settings, with the auto save off: some games are only saved when the menu opens
+	const char *autosaveoff[4];	//other settings, with the auto save off: some games are only saved when the menu opens
 	const char *onoff[3];
 	const char *yesno[2];
 	const char *vsyncv[3];

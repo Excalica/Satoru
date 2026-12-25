@@ -867,6 +867,10 @@ game_specific_hacks_reset:
 	bgt 9b
 	str r1,[r10,#0xFD*4]
 	
+	ldr r1,=_E8_cycles		@ADD SP,e (hack_ldhl)
+	ldr r0,.L_add_sp_12
+	str r0,[r1]
+	
 	bl hack_get_game_number
 	ldrpl pc,[pc,r0,lsl#2]
 	b hack_countwait
@@ -1160,11 +1164,19 @@ hack_oamperm:	@Castlevania II - Belmont's Revenge: the sprites are in another OA
 	b hack_countwait		@(as a game that is not in the list)
 
 hack_ldhl:	@Mickey's Speedway: ld rr,nn is charged 16 cycles, 4 too many. Its logos' loop runs one
-	@ld hl,$FF69 a line, right after its write to BCPS: that write gives the 4 back (FF68_W_ldhl)
+	@ld hl,$FF69 a line, right after its write to BCPS: that write gives the 4 back (FF68_W_ldhl).
+	@And 15 add sp,e, which are charged 12 cycles, 4 too few
 	ldr r1,=io_write_tbl
 	ldr r0,=FF68_W_ldhl
 	str r0,[r1,#0x68*4]
+	ldr r1,=_E8_cycles
+	ldr r0,.L_add_sp_16
+	str r0,[r1]
 	b hack_done
+.L_add_sp_12:
+	subs cycles,cycles,#12*CYCLE
+.L_add_sp_16:
+	subs cycles,cycles,#16*CYCLE
 
 hack_objsnap:	@The Smurfs 2: the tiles go to the screen as they are when the game switches the
 	@sprites off (lcd.s FF40_W_rare)

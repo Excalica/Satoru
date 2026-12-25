@@ -1071,7 +1071,7 @@ void drawui2()
 	if (autostate & AUTOSAVE_OFF)		//lines of plain text, no entries: what that means
 	{
 		int i;
-		for (i = 0; i < 3; i++)
+		for (i = 0; i < 4; i++)
 		{
 			drawtext(35+2+row+1+i, L->autosaveoff[i], 0);
 		}

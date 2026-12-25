@@ -1667,7 +1667,10 @@ _E8:@	ADD SP,dd
 	and gb_flg,gb_flg,#PSR_h
 	add gb_sp,gb_sp,r0,lsl#16
 	orrcs gb_flg,gb_flg,#PSR_C
-	fetch 16
+_E8_cycles:	@It takes 16 cycles, and Mickey's Speedway needs them (hack_ldhl writes them here). The others keep 12:
+	@LD rr,nn is charged 4 too many, and a compiler's code has the two together (with 16 Austin Powers'
+	@Underground Lair lost a palette in a fade, Indiana Jones ran another way)
+	fetch 12
 @----------------------------------------------------------------------------
 _E9:@	JP HL
 @----------------------------------------------------------------------------

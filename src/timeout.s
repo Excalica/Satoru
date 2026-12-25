@@ -1092,5 +1092,6 @@ sleeptime: .word 0x7F000000 @sleeptime_
 dontstop: .byte 0 @dontstop_
 g_hackflags: .byte 0 @hackflags
 g_hackflags2: .byte 0 @hackflags2
- .byte 0
+	.global sram_used_frame
+sram_used_frame: .byte 0 @sram_used
 @----------------------------------------------------------------------------

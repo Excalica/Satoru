@@ -562,7 +562,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ cartflags,1
  _m_ sramsize,1
  _m_ map_pending,1	@dirty_map_pending may hold rows (lcd.s dirty_map_latch)
- _m_ ,1
+ _m_ shown_now,1	@the GBA's picture that begins now is this frame (lcd.s dirty_map_latch, newframe_shown)
 			@io.s (wram_globals3)
  _m_ joy0state,1
  _m_ joy1state,1
@@ -597,7 +597,7 @@ RECENT_TILENUM_SIZE = 128
     _m_ dontstop_,1
 	 _m_ hackflags,1
 	 _m_ hackflags2,1
- _m_ ,1
+ _m_ sram_used,1	@sram_used_frame (sram.c): the frame in which the game enabled or disabled its cart RAM last
 			@lcd.s (wram_globals6)
  _m_ FF41_R_function,4
  _m_ FF41_R_vblank_function,4
@@ -627,7 +627,8 @@ RECENT_TILENUM_SIZE = 128
  _m_ pr_more,24		@(the other three)
  _m_ pr_flags,1		@bank 0 has such a run of a line's colours with bit 0: ld (de),a, bit 1: ld (c),a, bit 2: ld (bc),a (gamespecific.s hack_palruns)
  _m_ pr_age,1		@frames (d1h_put's) since _02h did a run at once (0-63), or since its handlers went out (193-255)
- _m_ ,2
+ _m_ sram_toggled,1	@sram_toggled_frame (sram.c): the same, only if that changed anything
+ _m_ ,1
  _m_ hack_vec1,4	@gamespecific.s delay_apply1 and delay_apply2: where gbz80.s speedhack_check goes for a delay loop
  _m_ hack_vec2,4	@(its speedhack_b1, speedhack_b2 load PC from here then)
  _m_ pr_credit,4	@what _02h's runs done at once have gained over the writes that went there for nothing (lcd.s pr_in).

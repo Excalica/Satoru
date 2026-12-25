@@ -617,7 +617,7 @@ copy_gbc_palette:	@once a GB frame: the CGB palettes transfer_palette_ shows (r0
 	.pushsection .text
 copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for the vblank (FS_READY): it would
 	@be shown in the colours of the next one. That one is not drawn then (fs_line0)
-	bne 8f				@r0 = sgb_mask, flags of it
+	bxne lr				@r0 = sgb_mask, flags of it
 	ldr_ r0,scanlinehook
 	ldr r1,=full_line_hook
 	cmp r0,r1
@@ -646,22 +646,37 @@ copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for 
 	str r0,[r12,#OPL_RSUM]
 	strb r0,[r12,#OPL_N]
 	ldmfd sp!,{r4,r5,r12,pc}
-8:	cmp r0,#1			@An SGB game has frozen the screen, and the palettes before that were left out:
-	bxne lr				@the picture gets them now (Super Snakey fades to black, the last step stayed
-	ldrb_ r0,bg_cache_updateok	@grey for 1.7 seconds)
-	tst r0,#0x10
-	bxeq lr
-	ldr r1,=FS_READY_ADDR
-	ldr r1,[r1]
-	cmp r1,#0
-	bxne lr
+sgb_freeze_colours:	@MASK_EN 1, r1 = bg_cache_updateok. An SGB waits some frames after each packet, which Satoru
+	@leaves out: new colours and the freeze come in one frame, and the colours were not on screen yet. The picture that
+	@stays gets them now (Pokonyan!: an empty screen in the old colour for 3 seconds. Super Snakey fades to black: the
+	@last step stayed grey for 1.7). What the game sets after this waits for the end of the freeze
 	str lr,[sp,#-4]!
+	ldr_ r0,scanlinehook
+	ldr r2,=full_line_hook
+	cmp r0,r2
+	ldrne r2,=fs_idle_hook
+	cmpne r0,r2
+	bne 1f
+	tst r1,#0x30			@(left out for a finished frame that waits, a packet's)
+	ldreq pc,[sp],#4
 	bl copy_gbc_palette_t
-	ldr lr,[sp],#4
-	mov r0,#2			@(only the palettes: full_vblank)
 	ldr r1,=FS_READY_ADDR
-	str r0,[r1]
-	bx lr
+	ldr r0,[r1]
+	cmp r0,#0
+	moveq r0,#2			@(only the palettes: full_vblank)
+	streq r0,[r1]
+	ldr pc,[sp],#4
+1:	tst r1,#0x3A			@(or of a frame that is not done yet)
+	beq 2f
+	bl copy_gbc_palette_t
+	ldr r0,=PALETTE_BASE+0x100	@at once: with the LCD off all is in the SGB's colour 0 of this moment (Superman),
+	ldrh r1,[r0]			@a screen of one colour, too (white_palette would leave that as it is)
+	eor r1,r1,#1
+	strh r1,[r0,#2]
+	bl_long transfer_palette
+2:	mov r0,#3			@from now on the screen keeps its colours (display_frame)
+	strb_ r0,bg_cache_updateok
+	ldr pc,[sp],#4
 5:	@The normal picture: a frame's palettes belong on screen with its registers, which newframe_vblank puts up
 	@at line 144. A game slower than real time has a vblank between line 75 and that one every other frame or
 	@so, and the palettes came a GBA frame before their picture (NASCAR 2000's title: black while its tiles and
@@ -669,6 +684,7 @@ copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for 
 	@the frame that is not done yet, the screen keeps its colours (display_frame). Bit 2: it is of a frame that
 	@is done and has not been on screen: the new ones wait in PAL_NEXT, bit 3, for line 144 (dirty_map_latch)
 	ldrb_ r1,bg_cache_updateok
+	bic r1,r1,#0x20			@(bit 5: a packet's colours, not copied yet: sgb.s)
 	tst r1,#4
 	orreq r1,r1,#2
 	orrne r1,r1,#8
@@ -2350,6 +2366,7 @@ tob_lines:
 	addeq r1,r1,r0,lsl#4
 	beq 2f
 	cmp r0,#144			@a whole frame with one set of registers: not written if
+tb_whole:				@(eq or always: dirty_map_latch, newframe_lines)
 	ldreq pc,=tobuffer_full		@this buffer holds just that (back at tb_fill or tb_skip)
 	ldr addy,=tb_state		@else no buffer is known to hold one set
 	mov lr,#0
@@ -2391,10 +2408,53 @@ tb_state:	@the per-line register buffers (BG0CNT_SCROLL_BUFF, ..2) that hold one
 	.space 36
 	.popsection
 	.pushsection .text
+tb_late:	@tobuffer, not a whole frame: the GBA is showing this buffer (shown_now 2: the frame before was late), and this
+	@frame runs ahead of it. Lines that it has not taken yet have to wait, they changed under it (Formula One 2000's
+	@film, Parodius' mountains, the status bars of others). r0-r7 are kept; addy,lr=?
+	mov addy,#REG_BASE
+	ldrb addy,[addy,#REG_VCOUNT]
+	ldrb_ lr,buffer_lastscanline	@(set already: lines below this one are written)
+	sub addy,addy,#SCREEN_Y_START-1
+	cmp addy,lr
+	blo 2f
+	cmp addy,#144			@(past the picture: no line has to wait any more)
+	bhs 5f
+1:	ldr addy,=tb_state		@as tobuffer
+	mov lr,#0
+	str lr,[addy]
+	ldr pc,=tb_fill
+2:	stmfd sp!,{r0,r1}
+	ldrb_ r0,novblankwait_
+	cmp r0,#1
+	ldrneb_ r0,vblank_happened
+	cmp r0,#0
+	bne 4f
+	ldrb_ r0,shown_now
+	cmp r0,#2
+	bne 4f
+3:	mov addy,#REG_BASE
+	ldrb addy,[addy,#REG_VCOUNT]
+	sub addy,addy,#SCREEN_Y_START-1
+	cmp addy,#144
+	bhs 4f
+	cmp addy,lr
+	blo 3b
+	ldmfd sp!,{r0,r1}
+	b 1b
+5:	stmfd sp!,{r0,r1}
+4:	ldr r0,=tb_whole		@the GBA is through with them: tobuffer goes to tobuffer_full for whole frames only
+	ldr r1,[r0]
+	bic r1,r1,#0xF0000000
+	str r1,[r0]
+	ldmfd sp!,{r0,r1}
+	b 1b
+	.ltorg
+
 tobuffer_full:	@tobuffer with all 144 lines to write (once a frame; in ROM). r1 = the buffer,
 	@r2-r7 = a line's words. A still picture writes the same 864 words to EWRAM frame
 	@after frame (5,800 cycles): on to tb_skip if the buffer holds them, else tb_fill.
 	@addy,lr=?
+	bne tb_late
 	ldr addy,=tb_state
 	ldr lr,[addy]
 	cmp lr,#0
@@ -2725,7 +2785,7 @@ dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank inter
 	@dirty_map_words itself (fullscreen.s). r0-r7,r9,r11=?
 	@First the palettes: this frame's may be shown now (copy_gbc_palette_75), those that wait in PAL_NEXT are its own
 	ldrb_ r0,bg_cache_updateok
-	and r1,r0,#0x10			@(left out in full screen)
+	and r1,r0,#0x30			@(left out in full screen; a packet's)
 	orr r1,r1,#5
 	strb_ r1,bg_cache_updateok
 	tst r0,#8
@@ -2742,7 +2802,35 @@ dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank inter
 	cmp r0,#0
 	ldr r0,=dirty_map_words
 	bne 5f
-	ldrb_ r1,map_pending		@in step: rows left in dirty_map_pending go back first
+	mov r3,#REG_BASE		@In step, before line 7? The GBA's picture that begins now has the sprites, tiles and colours
+	ldrb r1,[r3,#REG_VCOUNT]	@of the frame before, so line 7 takes that one's lines, too, before the buffers are swapped.
+	sub r1,r1,#SCREEN_Y_START-1	@(The background was a frame ahead of the sprites in games that need little time: Gengar and
+	cmp r1,#160-SCREEN_Y_START+1	@Nidorino in Pokemon's intro. Alice in Wonderland's text box lost its shades for a frame,
+	blo 2f				@Harry Potter 3's fades never showed the frames with a table of line palettes.) It waits for
+	ldrb_ r1,lcdctrl0midframe	@the VBlank after this anyway. But not if the game has the sprites off now, and had them on
+	tst r1,#2			@at the start of that frame: it writes new tiles for them, below the last line that showed
+	bne 1f				@them (Donkey Kong Land's pause)
+	ldr_ r1,dispcntbase2
+	ldrh r1,[r1]
+	tst r1,#0x1000
+	bne 2f
+1:	ldr r1,=vcountfptr
+	ldr r1,[r1]
+	ldr r2,=do_gba_hdma
+	cmp r1,r2
+	bne 2f
+	mov r3,#REG_BASE		@(only for an interrupt that comes)
+	add r1,r3,#REG_IE
+	ldrh r1,[r1]
+	tst r1,#4
+	beq 2f
+	ldrb r1,[r3,#REG_VCOUNT]
+	sub r1,r1,#SCREEN_Y_START
+	cmp r1,#160-SCREEN_Y_START
+	blo 2f
+	swi 0x020000			@Halt
+	b 1b
+2:	ldrb_ r1,map_pending		@rows left in dirty_map_pending go back first
 	cmp r1,#0
 	beq 9f
 	mov r5,#16
@@ -2767,19 +2855,70 @@ dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank inter
 	ldr r2,=do_gba_hdma		@X-Men - Mutant Academy)
 	cmp r1,r2
 	bne 7f
-	mov r1,#REG_BASE
-	ldrb r1,[r1,#REG_VCOUNT]
-	cmp r1,#160
-	bhs 6f
-	cmp r1,#5			@(lines 5 and 6: too late)
-	bhs 7f
-6:	stmfd sp!,{r0,lr}
+	mov r11,#REG_BASE
+	ldr r4,=cgbp_state
+	ldrb r1,[r11,#REG_VCOUNT]
+	ldrb r3,[r4,#CP_N]		@(a table of line palettes takes up to 37 lines first: cgbp_frame_end)
+	sub r1,r1,#160
+	add r3,r1,r3,lsr#2
+	ldrb_ r5,novblankwait_
+	cmp r5,#1
+	ldrneb_ r5,shown_now
+	cmp r5,#5
+	beq 7f				@(newframe_lines)
+	cmp r5,#3			@The frame before was done after the last line 7, and it has not been on screen yet?
+	cmpne r3,#SHOW_LATE-160		@(lines 160 to SHOW_LATE-1; 0 to 6 are higher here)
+	blo 2f
+	stmfd sp!,{r0-r4,r11,r12,lr}
+	bl lines_same			@Then that one now and this one next, if they have the same registers: line 7 takes
+	ldmfd sp!,{r0-r4,r11,r12,lr}	@this one's (newframe_lines). And one that is too late does not have to wait for
+	beq 7f				@line 7
+	cmp r3,#SHOW_LATE-160
+	bhs 3f
+2:	mov r3,#1
+	strb_ r3,shown_now		@newframe_shown
+	b 6f
+3:	ldrb_ r3,novblankwait_
+	cmp r3,#1			@(fast mode does not wait for that)
+	beq 7f
+	ldrb r3,[r4,#CP_MID]		@Too late for its sprites and tiles. With line palettes: its registers and palettes now, the
+	cmp r3,#0			@others at the next VBlank. (The next frame's go to the table that is on screen else: Shantae)
+	beq 4f
+	cmn r1,#160-5			@(lines 5 and 6: too late for that, too)
+	bhs 4f
+	stmfd sp!,{r0,lr}
 	bl_long transfer_palette
 	ldmfd sp!,{r0,lr}
-	mov r1,#1
+	ldrb_ r1,bg_cache_updateok
+	and r1,r1,#0x30
+	orr r1,r1,#1
 	strb_ r1,bg_cache_updateok
-7:
-	mov r1,#dirty_map_words-dirty_map_pending
+	b 7f
+4:	ldr r1,=vcountfptr		@Without: the picture stays the frame before, all of it. Line 7 takes that one's
+	ldr r1,[r1]			@registers first, they are next to be written over
+	cmp r1,r2
+	bne 7f
+	ldrb r1,[r11,#REG_VCOUNT]
+	cmp r1,#160
+	bhs 4b
+	cmp r1,#8
+	blo 4b
+7:	mov r1,#REG_BASE		@The GBA is showing the lines of the buffer that the next frame writes to (the
+	ldrb r1,[r1,#REG_VCOUNT]	@two are swapped now)? newframe_lines
+	sub r1,r1,#SCREEN_Y_START-1
+	ldrb_ r2,shown_now
+	cmp r2,#5
+	moveq r2,#4
+	movne r2,#3
+	cmp r1,#144
+	movlo r2,#2
+	strb_ r2,shown_now
+	bhs 6f
+	ldr r1,=tb_whole		@(and tb_late, for the lines that are written in the middle of the frame)
+	ldr r2,[r1]
+	orr r2,r2,#0xE0000000
+	str r2,[r1]
+6:	mov r1,#dirty_map_words-dirty_map_pending
 	strb_ r1,map_off
 	ldmia r0,{r1-r7,r9}		@most frames write no map row: the 16 words at once
 	orr r1,r1,r2			@(r8 is cycles: newframe_vblank goes on with it)
@@ -3106,7 +3245,25 @@ white_palette:
 	movs r0,r0
 	mvn r0,#0
 	bne 3f
-	mov r2,#4
+	ldrb_ r0,sgbmode		@SGB, and the LCD is on again, its first frame blank: a screen of one colour stays as it
+	cmp r0,#0			@is for that. The packets with the next picture's colours were there already, and the
+	ldrneb_ r0,lcdctrl		@blank screen changed once more for a frame (Street Fighter II: black, white, the title)
+	tstne r0,#0x80
+	beq 2f
+	ldr r0,[r4]
+	cmp r0,r0,ror#16
+	bne 2f
+	mov r1,#3*32
+1:	ldr r2,[r4,r1]
+	cmp r2,r0
+	addeq r2,r4,r1
+	ldreq r2,[r2,#4]
+	cmpeq r2,r0
+	bne 2f
+	subs r1,r1,#32
+	bpl 1b
+	b_long aftergamma
+2:	mov r2,#4
 sgb_screen_blank:	@SGB screen blanking: 2 = black, 3 = SGB colour 0; 4 = screen off
 	mov r0,#0
 	cmp r2,#2
@@ -3318,6 +3475,162 @@ mode3_bands_go:
 
 .pushsection .text
  OAML0_FRAMES = 8		@oaml0_hold stays on this many frames after a sprite DMA at line 0
+ SHOW_LATE = 220		@(GBA line)
+newframe_lines:	@newframe_vblank, before the rest of the frame's lines get their registers. shown_now says what the display
+	@had when the frame before was done:
+	@2: that one was late, done while the GBA was showing the buffer that this frame's lines go to now. If this one is
+	@quick, and is going to wait for the GBA's VBlank anyway, then until the GBA is through with the lines: they
+	@changed under it (Bakuten Shoot Beyblade, F1 Racing Championship). Partial writes: tb_late
+	@2, 3: it was late, and has not been on screen yet. This one, in step with the GBA, would take its place at the
+	@VBlank. With the same registers it can wait: first the VBlank shows that one, then dirty_map_latch puts this one
+	@behind it, for the next (4). (Konami GB Collection Vol.3 has its sprites at two places in turn, and takes long for
+	@every other frame: half of them never showed.)
+	@4: it was put behind another one like that. This one takes its place, the display has caught up
+	ldrb_ r2,shown_now
+	cmp r2,#2
+	ldrlo pc,=sgb_attr_bufferfinish
+	ldreq r0,=tb_whole		@(tobuffer goes to tobuffer_full for whole frames only)
+	ldreq r1,[r0]
+	biceq r1,r1,#0xF0000000
+	streq r1,[r0]
+	ldrb_ r0,novblankwait_
+	cmp r0,#1
+	ldrneb_ r0,vblank_happened
+	cmp r0,#0
+	movne r0,#3			@late as well: dirty_map_latch
+	strb_ r0,shown_now
+	ldrne pc,=sgb_attr_bufferfinish
+	cmp r2,#3
+	ldrhi pc,=sgb_attr_bufferfinish
+	beq 1f
+0:	mov r12,#REG_BASE
+	ldrb r0,[r12,#REG_VCOUNT]
+	sub r0,r0,#SCREEN_Y_START-1
+	cmp r0,#144
+	bhs 1f
+	swi 0x020000			@Halt, until an interrupt: that of line 151, or the VBlank's
+	b 0b
+1:	str lr,[sp,#-4]!
+	bl_long sgb_attr_bufferfinish
+	bl lines_same
+	ldr lr,[sp],#4
+	ldreqb_ r0,novblankwait_	@(not in slow motion)
+	cmpeq r0,#0
+	bxne lr
+	mov r1,#1			@(r0 = 0)
+	swi 0x040000			@the VBlank, if it has not been since the frame before was done
+	mov r0,#5
+	strb_ r0,shown_now
+	bx lr
+lines_same:	@newframe_lines, dirty_map_latch: does the frame just finished have the registers of the one before, and either
+	@the same line palettes (it reuses them) or neither of them any? Every 8th line is looked at. out: Z set if so.
+	@r0-r7,r11,r12=?
+	ldr r0,=cgbp_state
+	ldrb r1,[r0,#CP_SKIP]
+	cmp r1,#0
+	ldreqb r1,[r0,#CP_MID]
+	ldreq r2,[r0,#CP_DISPLAY]
+	orreq r1,r1,r2
+	movne r1,#0
+	ldr r0,=bgp_state
+	ldrb r2,[r0,#BGP_MID]
+	orr r1,r1,r2
+	ldr r2,[r0,#BGP_DISPLAY]
+	orrs r1,r1,r2
+	bxne lr
+	ldr_ r0,dispcntbase
+	ldr_ r1,dispcntbase2
+	ldr_ r11,bigbufferbase
+	ldr_ r12,bigbufferbase2
+	add r2,r11,#79*24+8		@most often the picture scrolls: the middle first
+	add r3,r12,#79*24+8
+	ldmia r2,{r2,r4}
+	ldmia r3,{r3,r5}
+	cmp r2,r3
+	cmpeq r4,r5
+	bxne lr
+	add r0,r0,#7*2			@DISPCNT
+	add r1,r1,#7*2
+	add r4,r0,#144*2		@windows
+	add r5,r1,#144*2
+	mov r7,#18
+1:	ldrh r2,[r0],#8*2
+	ldrh r3,[r1],#8*2
+	cmp r2,r3
+	ldreqh r2,[r4],#8*2
+	ldreqh r3,[r5],#8*2
+	cmpeq r2,r3
+	bxne lr
+	subs r7,r7,#1
+	bne 1b
+	ldr r0,=tb_state		@both buffers hold the same 6 words in every line
+	ldr r1,[r0]
+	cmp r1,#0
+	ldrne r1,[r0,#32]
+	cmpne r1,#0
+	bne 3f
+	add r11,r11,#7*24
+	add r12,r12,#7*24
+	mov r7,#18
+2:	ldmia r11,{r0-r3}		@BGxCNT, the scroll registers of two layers
+	ldmia r12,{r4-r6}
+	cmp r0,r4
+	cmpeq r1,r5
+	cmpeq r2,r6
+	ldreq r4,[r12,#12]
+	cmpeq r3,r4
+	bxne lr
+	add r11,r11,#8*24
+	add r12,r12,#8*24
+	subs r7,r7,#1
+	bne 2b
+3:	cmp r0,r0
+	bx lr
+newframe_shown:	@oaml0_hold: a frame is done, and the GBA's picture that begins now is this frame: its registers are the
+	@display's from line 7 on (dirty_map_latch). Its palettes, sprites, map rows and tiles are to be there too, as
+	@vbl_display puts them there, not only at the next VBlank: F1 Racing Championship's film fills a map that is
+	@not on screen and switches to it, which showed for one GBA frame what had been in that map before. r0-r7=?
+	mov r0,#0
+	strb_ r0,shown_now
+	stmfd sp!,{r8,r10,lr}
+nfs_0:	bl_long transfer_palette_
+	ldr globalptr,=GLOBAL_PTR_BASE
+	ldrb_ r0,bg_cache_updateok
+	and r0,r0,#0x30
+	orr r0,r0,#1
+	strb_ r0,bg_cache_updateok
+	ldrb_ r0,lcdctrl0frame		@the LCD was off: white, and what is not seen can wait
+	tst r0,#0x80
+	beq 8f
+	ldr r0,=oaml0_on
+	ldrb r0,[r0]
+	tst r0,#1
+	bne 8f
+	ldr r0,=ui_icons		@(vbl_display)
+	ldr r0,[r0]
+	cmp r0,#0
+	bleq_long display_sprites_lines
+nfs_1:	mov r4,#dirty_map_words-dirty_map_pending
+	bl_long render_dirty_bg
+	ldr globalptr,=GLOBAL_PTR_BASE
+nfs_2:	ldrb_ r0,dmamode
+	cmp r0,#2
+	bleq_long store_dirty_packets
+	ldrb_ r0,consume_buffer		@(2: stored with an early sprite DMA. What the game wrote after that belongs to the
+	cmp r0,#2			@next sprites: dirty_ok_and_wait)
+	mov r0,#1
+	strneb_ r0,consume_dirty
+	bl_long consume_recent_tiles
+	bl_long consume_dirty_tiles
+nfs_3:	ldmfd sp!,{r8,r10,lr}
+	mov r0,#0
+	strb_ r0,vblank_happened
+	ldr pc,=after_wait
+8:	ldmfd sp!,{r8,r10,lr}
+	ldrb_ r0,vblank_happened
+	b oaml0_hold
+	.ltorg
+
 oaml0_hold:	@newframe_vblank at line 144 (normal screen), r0 = vblank_happened (kept): returns if it is
 	@nonzero, else goes on at dirty_ok_and_wait, as before. Lucky Luke writes its hero's tiles at
 	@lines 127-140 and copies the OAM for them at line 0 of the next frame (at line 143 when it
@@ -3326,6 +3639,9 @@ oaml0_hold:	@newframe_vblank at line 144 (normal screen), r0 = vblank_happened (
 	@the dirty tiles wait: oaml0_vbl stores them as recent tiles at the vblank, and the vblank
 	@after the next line 144 shows them with the OAM copied for them. Then on at after_wait or
 	@reenable_vblank. On for the game in gamespecific.s (oaml0_on).
+	ldrb_ r1,shown_now
+	cmp r1,#1
+	beq newframe_shown
 	ldr r2,=oaml0_on
 	ldrb r1,[r2]
 	tst r1,#1
@@ -3367,6 +3683,36 @@ oaml0_hold:	@newframe_vblank at line 144 (normal screen), r0 = vblank_happened (
 	ldr pc,=after_wait
 8:	movs r0,r0
 	ldreq pc,=dirty_ok_and_wait
+	bx lr
+
+recent_tiles_again:	@newframe_vblank: a second frame is done before the GBA's VBlank, and the first one's tiles still wait
+	@for that. They are dirty once more, to be stored with this frame's. (They were drawn here, into the picture that
+	@the GBA was showing: Bakuten Shoot Beyblade, F1 Racing Championship.) r0-r3,r12=?
+	mov r0,#0
+	strb_ r0,consume_buffer
+	ldr r12,=RECENT_TILENUM		@(store_recent_tiles: bytes, first tile; 0 bytes: the end)
+0:	ldrh r1,[r12],#2
+	ldrh r2,[r12],#2
+	cmp r1,#0
+	beq 2f
+	mov r2,r2,lsr#1			@a bit for two tiles
+	stmfd sp!,{r4,r5}
+	ldr r5,=DIRTY_TILE_BITS
+1:	mov r3,r2,lsr#5
+	ldr r0,[r5,r3,lsl#2]
+	and r4,r2,#31
+	mov r0,r0,ror r4
+	orr r0,r0,#1
+	rsb r4,r4,#32
+	mov r0,r0,ror r4
+	str r0,[r5,r3,lsl#2]
+	add r2,r2,#1
+	subs r1,r1,#32
+	bgt 1b
+	ldmfd sp!,{r4,r5}
+	b 0b
+2:	ldr r12,=RECENT_TILENUM
+	str r1,[r12]
 	bx lr
 
 oaml0_vbl:	@vbl_display (normal screen), after consume_recent_tiles: while oaml0_hold is on, the dirty
@@ -4127,10 +4473,15 @@ sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and win
 	ldrne lr,=fs_idle_hook
 	cmpne r12,lr
 	moveq r3,#0
-	ldr r12,=sgb_attr_frame		@sgbattr.c
-	mov lr,pc
+	ldmfd sp!,{lr}
+sgb_attr_frame:	@sgbattr.c, r0-r3 = both functions' arguments
+	stmfd sp!,{r0-r3,lr}
+	blx_long sgb_attr_changed
+	cmp r0,#0
+	ldmfd sp!,{r0-r3,lr}
+	bxeq lr
+	ldr r12,=sgb_attr_rows
 	bx r12
-	ldmfd sp!,{pc}
 @----------------------------------------------------------------------------
 	.global sgb_after_load
 sgb_after_load:	@AfterLoadState: the palettes of the state (savestate.c) to the display, and its attributes at the
@@ -4168,9 +4519,7 @@ sgb_attr_now:	@From C, a state loaded: its attributes to the maps now, not a fra
 	ldr r2,=SGB_ATTRIBUTES
 	.endif
 	mov r3,#0			@(no lines yet: again with them at the next VBlank)
-	ldr r12,=sgb_attr_frame
-	mov lr,pc
-	bx r12
+	bl sgb_attr_frame
 	ldr r1,=sgb_attr_key
 	mvn r0,#0
 	str r0,[r1]
@@ -4256,7 +4605,7 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 @	strb r0,frame_windowy
 
 	@Finish buffers: Part 1  (remember to do part 2)
-	bl_long sgb_attr_bufferfinish
+	bl_long newframe_lines
 
 @	;finish dispcontrol buffer
 @	ldr addy,lcdcbuff
@@ -4475,7 +4824,7 @@ gb_oam_is_clean:
 	@1: something remaining in the buffer
 	beq 2f
 	movs r0,r0
-	blne_long flush_recent_tiles
+	blne_long recent_tiles_again
 	
 	bl_long store_recent_tiles
 2:
@@ -4650,6 +4999,30 @@ FF40_R:@		LCD Control
 	mov pc,lr
 @----------------------------------------------------------------------------
 .pushsection .text
+perline_restart:	@FF40_W_onoff: no palettes of lines are noted for this frame yet (as cgbp_frame_end and bgp_frame_end
+	@leave it), and a table that is used again (CP_SKIP) is not of this picture. r0-r2=?
+	mov r0,#0
+	ldr r1,=bgp_state
+	strb r0,[r1,#BGP_MID]
+	strb r0,[r1,#BGP_LAST]
+	strb r0,[r1,#BGP_NCHG]
+	ldr r1,=cgbp_state
+	strb r0,[r1,#CP_MID]
+	strb r0,[r1,#CP_LAST]
+	strb r0,[r1,#CP_N]
+	ldrb r2,[r1,#CP_SKIP]
+	strb r0,[r1,#CP_SKIP]
+	ldr r1,=cgbp_scan
+	mvn r0,#0
+	strb r0,[r1]
+	cmp r2,#0
+	bxeq lr
+	ldr r1,=io_write_tbl
+	ldr r2,=FF69_W
+	str r2,[r1,#0x69*4]
+	bx lr
+	.ltorg
+
 FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	tst r0,#0x80
 	beq 1f
@@ -4664,6 +5037,10 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	str_ r2,lcd_fresh		@(Bionic Commando: half-loaded tiles), and a hi-colour picture
 					@has no palettes for its first lines yet (Army Men). A picture
 					@still on screen (off and on within a frame) goes on as before
+	stmfd sp!,{r0,r1,lr}		@The frame starts at line 0: what is noted of its lines, registers and
+	bl_long newframeinit		@palettes, is of the time the LCD was off (Bubble Bobble: a new screen
+	bl_long perline_restart		@with the old one's registers, then its colours, for a frame)
+	ldmfd sp!,{r0,r1,lr}
 #else
 	ldr r2,=line145_to_end
 	str_ r2,nexttimeout
@@ -4986,6 +5363,19 @@ FF41_R_look_at_top_3:
  .popsection
 	.pushsection .text
 FF41_more:
+	ldr r1,=FF41_CACHE		@A third and a fourth loop with these PC bits are 128 places on (add_handler). Hisshatsu
+	add r2,gb_pc,gb_pc,lsr#8	@Pachinko Boy - CR Monster House has three: each was the oldest when its turn came,
+	eor r2,r2,#128			@and all were looked at again in every frame (4% of its time)
+	and r2,r2,#255
+	add r1,r1,r2,lsl#4
+	ldr r2,[r1]
+	cmp r2,gb_pc
+	ldrne r2,[r1,#8]!
+	cmpne r2,gb_pc
+	ldreq r2,[r1,#4]
+	streq_ gb_pc,FF41_PC
+	streq_ r2,FF41_handler
+	bxeq r2
 @	@look at remaining 5 handlers
 @	ldr r1,=_FF41_PC_4
 	stmfd sp!,{r0,r12}
@@ -5735,12 +6125,27 @@ add_handler:
 	add r2,gb_pc,gb_pc,lsr#8
 	and r2,r2,#255
 	add r1,r1,r2,lsl#4
-	ldmia r1,{r0,r2}
+	ldr r0,[r1,#8]
+	cmp r0,#0
+	beq 1f
+	add r2,gb_pc,gb_pc,lsr#8	@both taken: a free one 128 places on (FF41_more)
+	eor r2,r2,#128
+	and r2,r2,#255
+	ldr r0,=FF41_CACHE
+	add r2,r0,r2,lsl#4
+	ldr r0,[r2]
+	cmp r0,#0
+	ldrne r0,[r2,#8]!
+	cmpne r0,#0
+	streq gb_pc,[r2]
+	streq r12,[r2,#4]
+	beq 2f
+1:	ldmia r1,{r0,r2}
 	str r0,[r1,#8]
 	str r2,[r1,#12]
 	str gb_pc,[r1]
 	str r12,[r1,#4]
-	ldr_ r0,FF41_PC
+2:	ldr_ r0,FF41_PC
 	str_ r0,FF41_PC_2
 	ldr_ r0,FF41_handler
 	str_ r0,FF41_handler_2
@@ -6853,6 +7258,7 @@ FF47_W_:
  BGP_TABVALID	= 20		@colour table built
  BGP_NEWSHADES	= 24		@this frame's shade colours
  BGP_NCHG	= 32		@change lines recorded this frame
+ BGP_LATE	= 33		@as CP_LATE
  BGP_CP		= 36		@next entry of the change list, for the HBlank handler
  BGP_LINES	= 40		@2 buffers: BGP per GB line (144), change lines ($FF-terminated)
  BGP_BUF	= 292
@@ -6860,19 +7266,24 @@ FF47_W_:
  BGP_SIZE	= BGP_COLTAB + 256*8
 
  CP_LAST	= 0		@lines before this one are recorded for this frame
- CP_MID		= 1		@BG palettes changed mid-frame
- CP_WHICH	= 2		@buffer being recorded (0/1)
- CP_N		= 3		@open entry
+ CP_MID		= CP_LAST	@not 0: BG palettes changed mid-frame
+ CP_N		= 1		@open entry
+ CP_REC		= 2		@halfword: where the table being recorded is, from cgbp_state (cgbp_rec_next)
  CP_SHOW	= 4		@buffer of the frame on screen
  CP_DISPLAY	= 8		@buffer for the next frame shown, 0 = one palette set
  CP_NEXT	= 12		@HBlank handler: start line of the current entry
  CP_PAL		= 16		@HBlank handler: its palettes
  CP_SKIP	= 20		@this frame reuses the last recorded table
  CP_L0		= 21		@LCDC bits $58 at the start of the last frame recorded (FF40_W_rare)
+ CP_BUSY	= 23		@so many frames with the same few parts are recorded all the same, after a new table
+ CP_LATE	= 22		@CP_DISPLAY has just ended: line 7 shows CP_SHOW once more (line_pals_end)
  CP_BUFS	= 24		@2 buffers: entry start lines (148, $FF-terminated), which palettes
  CP_MASKS	= 148		@each entry changes (148 bytes), 144 x 64-byte palettes
  CP_PALS	= 296
  CP_BUFSIZE	= CP_PALS + 144*64
+ CP_SHIFT	= 1536		@a second table in a buffer, behind a short one
+ CP_SHORT	= (CP_SHIFT-CP_PALS)/64		@entries that the first has room for then,
+ CP_REST	= (CP_BUFSIZE-CP_SHIFT-CP_PALS)/64	@and the second
  CP_SIZE	= CP_BUFS + 2*CP_BUFSIZE
 
 bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM where this
@@ -6921,7 +7332,10 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	str r1,[r0,#BGP_NCHG]
 	ldr r0,=cgbp_state
 	str r1,[r0]
+	mov r2,#CP_BUFS
+	strh r2,[r0,#CP_REC]
 	strb r1,[r0,#CP_SKIP]
+	strb r1,[r0,#CP_LATE]
 	str r1,[r0,#CP_SHOW]
 	str r1,[r0,#CP_DISPLAY]
 	ldr r2,=_scanlinehook		@full screen: the buffers are its back buffer (FS_BK0,
@@ -6967,6 +7381,7 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	ldr r0,=cgbp_scan
 	mov r1,#0xFF
 	strb r1,[r0]
+	strb r1,[r0,#cgbp_max-cgbp_scan]
 	bx lr
 
 bgp_frame_end:	@called at line 144 after the line buffers are swapped
@@ -6979,8 +7394,8 @@ bgp_frame_end:	@called at line 144 after the line buffers are swapped
 	@usual case, one palette all frame: nothing recorded, nothing to show
 	strb r1,[r12,#BGP_LAST]
 	strb r1,[r12,#BGP_NCHG]
-	str r1,[r12,#BGP_DISPLAY]
-	bx lr
+	mov r0,#BGP_LATE
+	b line_pals_end
 5:	stmfd sp!,{r4-r9,lr}
 	ldrb r1,[r12,#BGP_WHICH]
 	add r4,r12,#BGP_LINES
@@ -7010,9 +7425,9 @@ bgp_frame_end:	@called at line 144 after the line buffers are swapped
 	cmp r5,#0
 	moveq r0,#1
 	cmp r0,#0
-	movne r0,#0
-	strne r0,[r12,#BGP_DISPLAY]
-	ldmnefd sp!,{r4-r9,pc}
+	movne r0,#BGP_LATE
+	ldmnefd sp!,{r4-r9,lr}
+	bne line_pals_end
 	eor r1,r1,#1
 	strb r1,[r12,#BGP_WHICH]	@record the next frame in the other buffer
 
@@ -7079,7 +7494,13 @@ bgp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kept
 	bxne lr
 	ldr r0,=bgp_state
 	ldr r1,[r0,#BGP_DISPLAY]
-	str r1,[r0,#BGP_SHOW]
+	cmp r1,#0
+	bne 1f
+	ldrb r3,[r0,#BGP_LATE]		@ended: once more, if its successor's colours come later (line_pals_end)
+	strb r1,[r0,#BGP_LATE]
+	cmp r3,#0
+	ldrne r1,[r0,#BGP_SHOW]
+1:	str r1,[r0,#BGP_SHOW]
 	cmp r1,#0
 	bxeq lr
 	add r3,r1,#144
@@ -7116,26 +7537,36 @@ bgp_vcount:	@VCOUNT interrupt on the GBA line before a change: HBlank interrupt 
 	bx lr
 
 	.macro cgbp_close	@close the open entry: in r4=buffer, r3=entry. out r3=next entry
-	@(r3+1, or r3 when its palettes equal the entry above and it is merged), r1,r5-r9,lr=?
-	add r5,r4,#CP_PALS
+	@(r3+1, or r3 when its palettes equal the entry above and it is merged: nothing is written then), r1,r5-r9,lr=?
+	stmfd sp!,{r0,r2,r10,r11}
+	add r5,r4,#CP_PALS-64		@the entry above
 	add r5,r5,r3,lsl#6
 	ldr lr,=gbc_palette
 	mov r1,#0
-	.irp p,0,1,2,3,4,5,6,7
-	ldmia lr!,{r6,r7}
-	ldr r8,[r5,#-64]		@the entry above
-	ldr r9,[r5,#-60]
-	cmp r6,r8
-	cmpeq r7,r9
+	.irp p,0,2,4,6
+	ldmia lr!,{r6-r9}
+	ldmia r5!,{r0,r2,r10,r11}
+	cmp r6,r0
+	cmpeq r7,r2
 	orrne r1,r1,#1<<\p
-	stmia r5!,{r6,r7}
+	cmp r8,r10
+	cmpeq r9,r11
+	orrne r1,r1,#2<<\p
 	.endr
 	cmp r3,#0
 	moveq r1,#0xFF			@entry 0: all palettes
 	movs r1,r1
-	addne r5,r4,#CP_MASKS
-	strneb r1,[r5,r3]
-	addne r3,r3,#1
+	beq .Lcgbp_close\@
+	sub lr,lr,#64
+	ldmia lr!,{r0,r2,r6-r11}
+	stmia r5!,{r0,r2,r6-r11}
+	ldmia lr,{r0,r2,r6-r11}
+	stmia r5,{r0,r2,r6-r11}
+	add r5,r4,#CP_MASKS
+	strb r1,[r5,r3]
+	add r3,r3,#1
+.Lcgbp_close\@:
+	ldmfd sp!,{r0,r2,r10,r11}
 	.endm
 
 sgb_bgp_w:	@FF47_W_, SGB: BGP changed. Mid-frame (Animaniacs' coloured text lines, Elite Soccer's
@@ -7171,14 +7602,12 @@ sgb_bgp_w:	@FF47_W_, SGB: BGP changed. Mid-frame (Animaniacs' coloured text line
 	cmp r2,r3
 	ble 9f
 	strb r2,[addy,#CP_LAST]
-	mov r1,#1
-	strb r1,[addy,#CP_MID]
-	ldrb r1,[addy,#CP_WHICH]
-	add r4,addy,#CP_BUFS
-	cmp r1,#0
-	ldrne r5,=CP_BUFSIZE
-	addne r4,r4,r5
+	ldrb r1,[r1,#cgbp_max-cgbp_scan]
+	ldrh r4,[addy,#CP_REC]
+	add r4,addy,r4
 	ldrb r3,[addy,#CP_N]
+	cmp r3,r1
+	bhs 9f				@(cgbp_full)
 	cgbp_close			@palettes before this change
 	strb r3,[addy,#CP_N]
 	strb r2,[r4,r3]			@the open entry starts on this line
@@ -7212,7 +7641,7 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	str r2,[r1,#0x69*4]
 	ldrb_ r1,lcdctrl0frame
 	tst r1,#0x80
-	bxne lr
+	bne cgbp_for_good
 1:	ldrb r1,[r12,#CP_MID]
 	ldrb_ r2,lcdctrl0frame
 	tst r2,#0x80
@@ -7222,16 +7651,17 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	strb r0,[r12,#CP_LAST]
 	strb r0,[r12,#CP_MID]
 	cmp r1,#0
-	streq r0,[r12,#CP_DISPLAY]	@usual case: one palette set all frame
 	streqb r0,[r12,#CP_N]
-	bxeq lr
+	moveq r0,#CP_LATE
+	beq line_pals_end		@usual case: one palette set all frame
 	stmfd sp!,{r4-r9,lr}
-	ldrb r1,[r12,#CP_WHICH]
-	add r4,r12,#CP_BUFS
-	ldr r5,=CP_BUFSIZE
-	cmp r1,#0
-	addne r4,r4,r5			@this frame's buffer
+	ldrh r4,[r12,#CP_REC]
+	add r4,r12,r4			@this frame's table
 	ldrb r3,[r12,#CP_N]
+	ldr r1,=cgbp_max
+	ldrb r1,[r1]
+	cmp r3,r1
+	bhs cgbp_full
 	cmp r2,#144
 	beq 2f				@already closed on line 144 (cgbp_newline)
 	cgbp_close
@@ -7243,26 +7673,219 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	mov r1,#1			@the next frame reuses this result, without the FF69 hook
 	strb r1,[r12,#CP_SKIP]
 	bl_long cgbp_same_as_shown	@the same table as the one shown: the next 3 frames reuse it
-	ldr r1,=io_write_tbl
+	cmp r3,#1
+	bls 8f				@(every change merged away)
+	ldrb r1,[r12,#CP_SKIP]
+	cmp r1,#1			@A new one of a few parts, or the first after a frame without any: no reuse either, it may be
+	sub r1,r3,#2			@a change for good, made while the lines are drawn (Yakouchuu blacks its palettes from line
+	bne 5f				@142 on, and turns the next picture on in the next frame: that had the old colours down to
+	cmp r1,#3			@line 141. Other Life goes to white over 44 lines)
+	movlo r1,#8
+	strlob r1,[r12,#CP_BUSY]
+	ldrhs r1,[r12,#CP_DISPLAY]
+	cmphs r1,#1
+	blo 6f
+	cmp r3,#8			@Nor one that starts with other colours than the last: a picture with its own colours on some
+	bhi 4f				@lines has those of the top there again, a fade that takes two frames has not (Dragon Dance:
+	add r5,r4,#CP_PALS		@the upper 18 lines were two frames behind). Not for many parts, they take long to record
+	add r6,r1,#CP_PALS
+	mov r7,#8
+7:	ldmia r5!,{r1,r2}
+	ldmia r6!,{r8,r9}
+	cmp r1,r8
+	cmpeq r2,r9
+	bne 6f
+	subs r7,r7,#1
+	bne 7b
+	b 4f
+6:	bl cgbp_rec_next		@If there is room for the next one: the game may go on at once
+	bcc 4f
+	strb r0,[r12,#CP_SKIP]
+	b 3f
+5:	cmp r1,#3			@The same, a few parts, and a new one in the last frames: it may be one step of a fade, and the
+	bhs 4f				@next would be up to 3 frames late (Heroes of Might and Magic, whose status bar has its own
+	ldrb r1,[r12,#CP_BUSY]		@colours). These are recorded quickly
+	subs r1,r1,#1
+	bmi 4f
+	strb r1,[r12,#CP_BUSY]
+	b 6b
+8:	ldr r1,[r12,#CP_DISPLAY]	@The game writes the colours that are there already: every other frame is enough (Supreme
+	cmp r1,#0			@Snowboarding on 26 lines). But not in the first frames after a table
+	movne r1,#8
+	ldreqb r1,[r12,#CP_BUSY]
+	subs r1,r1,#1
+	bmi 4f
+	strb r1,[r12,#CP_BUSY]
+	b 6b
+4:	ldr r1,=io_write_tbl
 	ldr r2,=FF69_W_write
 	str r2,[r1,#0x69*4]
 3:
 	cmp r3,#1
-	strle r0,[r12,#CP_DISPLAY]	@every change merged away: one palette set
-	ldmlefd sp!,{r4-r9,pc}
+	movle r0,#CP_LATE
+	ldmlefd sp!,{r4-r9,lr}
+	ble line_pals_end		@every change merged away: one palette set
 	mov r0,#0xFF
-	strb r0,[r4,r3]			@end of the start list
+	strb r0,[r4,r3]!		@end of the start list
+	ldrb r0,[r4,#-1]
+	ldr r1,=cgbp_lastch
+	strb r0,[r1]
+	strb r3,[r1,#cgbp_lastn-cgbp_lastch]
+	sub r4,r4,r3
 	str r4,[r12,#CP_DISPLAY]
-	ldrb r1,[r12,#CP_WHICH]		@the frame after next records in the other buffer
-	eor r1,r1,#1
-	strb r1,[r12,#CP_WHICH]
-	add r4,r12,#CP_BUFS
-	ldr r5,=CP_BUFSIZE
+	ldrb r1,[r12,#CP_SKIP]
 	cmp r1,#0
-	addne r4,r4,r5
-	mov r0,#0
-	strb r0,[r4]			@entry 0 starts at line 0
+	adr lr,0f
+	beq cgbp_rec_next
+	b cgbp_rec_whole		@(when this one is on screen, the one before is not any more)
+0:	ldmfd sp!,{r4-r9,pc}
+
+cgbp_full:	@cgbp_frame_end: there was no room for all of it. The last table stays, and is not recorded over in the next
+	@frame; the one after that has a whole buffer
+	strb r0,[r12,#CP_N]
+	mov r1,#1
+	strb r1,[r12,#CP_SKIP]
+	ldr r1,=io_write_tbl
+	ldr r2,=FF69_W_write
+	str r2,[r1,#0x69*4]
+	ldr r4,[r12,#CP_DISPLAY]
+	bl cgbp_rec_whole
 	ldmfd sp!,{r4-r9,pc}
+
+cgbp_rec_whole:	@cgbp_rec_next, whatever is on screen
+	mov r1,#0
+	b 0f
+cgbp_rec_next:	@where is the next table to be recorded? in: r4 = the last one (or 0), r3 = its entries. CP_REC and cgbp_max are set. out: C clear:
+	@the one on screen is there and the game goes on at once: not in the next frame. r1,r2,r5-r8=?
+	@Not where the last one is, but in the other buffer. If the game goes on at once (dirty_map_latch: it is late, or its
+	@frame is put behind another one) the table before that may be on screen there, down to its last line. (Thunderbirds
+	@writes the same colours on every line: the open entry is written over and over, and was the one for line 136.) Then
+	@behind it if it is short, or before it if it is one of those itself
+	ldrb_ r1,shown_now
+0:	add r5,r12,#CP_BUFS
+	ldr r6,=CP_BUFSIZE
+	add r7,r5,r6
+	cmp r4,r7
+	movlo r5,r7			@(in the first: the second)
+	mov r8,#0xFF
+	cmp r1,#2
+	blo 3f
+	ldr r1,[r12,#CP_SHOW]
+	subs r2,r1,r5
+	cmphs r6,r2
+	bls 3f				@(none, or not in there)
+	cmp r2,#0
+	beq 1f
+	cmp r3,#CP_SHORT-3		@it is the second one in there: before it, if the last one was short, too
+	movls r8,#CP_SHORT
+	movhi r7,#CP_SHORT
+	b 3f
+1:	mov r7,#0
+2:	ldrb r2,[r1,r7]
+	cmp r2,#0xFF
+	beq 2f
+	add r7,r7,#1
+	cmp r7,#CP_SHORT
+	blo 2b
+	b 3f				@too long: r7 = CP_SHORT
+2:	add r5,r5,#CP_SHIFT
+	mov r8,#CP_REST
+	mov r7,#0
+3:	sub r1,r5,r12
+	strh r1,[r12,#CP_REC]
+	ldr r1,=cgbp_max
+	strb r8,[r1]
+	mov r1,#0
+	strb r1,[r5]			@entry 0 starts at line 0
+	cmp r8,#0xFF			@(r7 = CP_SHORT only then)
+	cmpeq r7,#CP_SHORT
+	beq 4f
+	cmp r1,r1			@C set
+	bx lr
+4:	cmp r1,#1			@C clear
+	bx lr
+
+cgbp_for_good:	@cgbp_frame_end, a frame that shows the last table once more. Not if that one's changes were for good:
+	@this frame had the palettes the table ends with at line 75 (gbc_palette2), where the table has others. (Other Life
+	@fades its logo in by changing colours all over the frame: the box had no upper edge for two frames)
+	ldr r3,=cgbp_lastch
+	ldrb r1,[r3]
+	cmp r1,#75+3			@(a game that repeats its changes makes them a line earlier or later)
+	bxlo lr
+	ldr r0,[r12,#CP_DISPLAY]
+	cmp r0,#0
+	bxeq lr
+	ldrb r1,[r3,#cgbp_lastn-cgbp_lastch]
+	add r1,r0,r1,lsl#6
+	add r1,r1,#CP_PALS-64		@the last entry's palettes
+	ldr r2,=gbc_palette2
+	ldr r3,[r1]
+	ldr r2,[r2]
+	cmp r2,r3
+	bxne lr
+	stmfd sp!,{r4,r5,lr}
+	ldr r2,=gbc_palette2
+	mov r3,#64
+3:	ldr r4,[r2],#4
+	ldr r5,[r1],#4
+	cmp r4,r5
+	ldmnefd sp!,{r4,r5,pc}
+	subs r3,r3,#4
+	bne 3b
+	add r2,r0,#CP_PALS		@those of line 75
+	sub r1,r1,#64
+1:	ldrb r3,[r0,#1]!
+	cmp r3,#75
+	addls r2,r2,#64
+	bls 1b
+	mov lr,#0			@(not 0: line 75 differs)
+	mov r3,#64
+2:	ldr r4,[r1],#4
+	ldr r5,[r2],#4
+	eor r5,r5,r4
+	orr lr,lr,r5
+	subs r3,r3,#4
+	bne 2b
+	cmp lr,#0
+	ldmfd sp!,{r4,r5,lr}
+	mov r0,#CP_LATE
+	bxeq lr
+line_pals_end:	@bgp_frame_end, cgbp_frame_end: one palette set for the frame just finished. in: r12 = bgp_state or
+	@cgbp_state (DISPLAY and SHOW are at the same place), r0 = its LATE. out: DISPLAY = 0. r0-r3=?
+	@A frame that is put behind another one (dirty_map_latch): line 7 shows that one, and its table once more
+	ldr r1,[r12,#CP_DISPLAY]
+	cmp r1,#0
+	bxeq lr
+	mov r3,#REG_BASE
+	strb r3,[r3,#REG_IME]		@(=0) line 7 not in between
+	ldrb_ r2,lcdctrl0frame
+	tst r2,#0x80
+	beq 1f				@LCD off: white at once
+	ldrb_ r2,bg_cache_updateok
+	tst r2,#4
+	beq 1f				@the colours are there already,
+	ldrb_ r2,shown_now
+	cmp r2,#3
+	blo 1f				@or are about to come (newframe_shown)
+	ldr r2,=vcountfptr
+	ldr r2,[r2]
+	ldr r3,=do_gba_hdma
+	cmp r2,r3
+	bne 1f				@line 7 has been
+	str r1,[r12,#CP_SHOW]
+	mov r2,#1
+	strb r2,[r12,r0]
+1:	mov r3,#REG_BASE
+	mov r1,#0
+	str r1,[r12,#CP_DISPLAY]
+	mov r1,#1
+	strb r1,[r3,#REG_IME]
+	cmp r0,#CP_LATE
+	bxne lr
+	stmfd sp!,{r4-r8,lr}		@CGB, SGB: the next one has a whole buffer again, not the one on screen
+	ldr r4,[r12,#CP_SHOW]
+	bl cgbp_rec_whole
+	ldmfd sp!,{r4-r8,pc}
 
 	.pushsection .vram1, "ax", %progbits	@VRAM: it compares whole tables (ROM: 13 cycles an instruction)
 cgbp_same_as_shown:	@cgbp_frame_end: r4=this frame's buffer, r3=its entries (CP_DISPLAY not yet
@@ -7321,7 +7944,13 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
 	bxne lr
 	ldr r0,=cgbp_state
 	ldr r1,[r0,#CP_DISPLAY]
-	str r1,[r0,#CP_SHOW]
+	cmp r1,#0
+	bne 1f
+	ldrb r3,[r0,#CP_LATE]		@ended: once more, if its successor's colours come later (line_pals_end)
+	strb r1,[r0,#CP_LATE]
+	cmp r3,#0
+	ldrne r1,[r0,#CP_SHOW]
+1:	str r1,[r0,#CP_SHOW]
 	cmp r1,#0
 	bxeq lr
 	stmfd sp!,{r2,r12,lr}
@@ -8175,8 +8804,8 @@ hbl_next:	@in: r0=line after the one just set, r1=next change line ($FF = none)
 cgbp_newline:	@first FF69 write on a scanline, entered by branch from FF69_W and returning
 	@to FF69_W_write. in: r0=value (kept), r2=line, lr=FF69_W's caller (kept)
 	stmfd sp!,{r3-r9,lr}
-	ldr r1,=cgbp_scan
-	strb r2,[r1]
+	ldr r9,=cgbp_scan
+	strb r2,[r9]
 	@r2 = the line the write takes effect on, as tobuffer counts it (vblank = line 0)
 	ldr r1,=lcdstat
 	ldrb r1,[r1]
@@ -8189,14 +8818,12 @@ cgbp_newline:	@first FF69 write on a scanline, entered by branch from FF69_W and
 	cmp r2,r3
 	ble 9f
 	strb r2,[addy,#CP_LAST]
-	mov r1,#1
-	strb r1,[addy,#CP_MID]
-	ldrb r1,[addy,#CP_WHICH]
-	add r4,addy,#CP_BUFS
-	cmp r1,#0
-	ldrne r5,=CP_BUFSIZE
-	addne r4,r4,r5			@this frame's buffer
+	ldrb r1,[r9,#cgbp_max-cgbp_scan]
+	ldrh r4,[addy,#CP_REC]
+	add r4,addy,r4			@this frame's table
 	ldrb r3,[addy,#CP_N]
+	cmp r3,r1
+	bhs 9f				@(cgbp_full)
 	cgbp_close			@palettes before this write
 	strb r3,[addy,#CP_N]
 	strb r2,[r4,r3]			@the open entry starts on this line
@@ -8551,6 +9178,9 @@ FF69_W_count:
 	strneb_ r1,BCPS_index
 	bx lr
 cgbp_scan: .byte 0xFF		@line (scanline, +1 in HBlank) of the last FF69 write
+cgbp_max: .byte 0xFF		@entries there is room for in the table being recorded
+cgbp_lastch: .byte 0		@the last table recorded: the line of its last change
+cgbp_lastn: .byte 0		@and its entries
 	.align 2
 ff69_new: .word cgbp_newline	@or fs_newline (fullscreen.s)
 @----------------------------------------------------------------------------
@@ -10134,7 +10764,9 @@ _FF44_handler_2:
 g_pr_flags:
 	.byte 0				@pr_flags
 	.byte 0				@pr_age
-	.byte 0,0
+	.global sram_toggled_frame
+sram_toggled_frame: .byte 0		@sram_toggled
+	.byte 0
 	.word delay_apply1,delay_apply2	@hack_vec1, hack_vec2
 	.word 128			@pr_credit
 

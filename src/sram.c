@@ -982,7 +982,7 @@ typedef struct
 	u8 calm;			//waiting, and it was calm before
 	u8 wait;			//bit 3 of sram_unpacked: so many rounds after the last question; 0: AUTOSAVE_MORE;
 					//AUTOSAVE_RETRY: only tried again, 8 seconds after the last time
-	u8 broken, spare[3];		//AUTOSAVE_BROKEN
+	u8 broken, same, spare[2];	//AUTOSAVE_BROKEN; ui_wait_through: looks in a row in which only blocks that had changed before changed
 	u32 rest[2];			//autosave_rest as it was packed, and as it was in the last round
 } autosave_t;
 extern autosave_t AUTOSAVE_STATE;	//equates.h: borrowed EWRAM
@@ -1097,9 +1097,17 @@ void autosave_work(u32 *work, int set)
 //Switched off in the menu (other settings): what the game has saved is packed when Satoru's menu opens, and before the
 //GBA goes to sleep by itself. If the menu opens in the middle of a save, the game finishes it after the menu: that one is
 //packed too. auto_save_check goes on looking, for the menu has to know what is only work data (ui_wait)
+//Not for Pokemon, the card games and hacks of them too: when they say that the game is saved it has to be. (But for the
+//windows of Gold and Silver: autosave_scratch)
+static int autosave_pokemon(void)
+{
+	const char *title = (const char*)romstart + 0x134;
+	return !strncmp(title, "POKE", 4) || !strncmp(title, "PM_", 3);
+}
+
 static int autosave_off(void)
 {
-	return (autostate & (AUTOSAVE_OFF | AUTOSAVE_ONCE)) == AUTOSAVE_OFF;
+	return (autostate & (AUTOSAVE_OFF | AUTOSAVE_ONCE)) == AUTOSAVE_OFF && !autosave_pokemon();
 }
 
 #if SPEEDHACKS_NEW
@@ -1326,6 +1334,10 @@ static __attribute__((noinline)) u32 autosave_look_at(int part, int off, int cou
 		&& autosave_same(a->seen, a->moving | (pictures ? 3 : 0)) && (!pictures || (a->moving & 2) || autosave_rest() == a->rest[1]))
 	{
 		int only = settled && !(settled & ~autosave_scratch());	//(not worth a question)
+		if (only && (autostate & AUTOSAVE_OFF))
+		{
+			return 0;
+		}
 		due = !settled ? AUTOSAVE_LONG : a->calm ? AUTOSAVE_MINUTE : AUTOSAVE_PAUSE;
 		quiet = only || ((sram_unpacked & 2) && (u16)(now - a->asked) < due);
 		return CHECK_PACK | (quiet ? CHECK_QUIET : 0) | (only ? 0 : due << 8);
@@ -1353,13 +1365,17 @@ void auto_save_check(int part, int off, int count)
 
 void auto_sleep(void)	//the GBA goes to sleep (io.s suspend), by itself after some minutes or from the menu, which has packed
 {
-	if (sram_dirty_flag && autosave_off() && !rom_preview && g_sramsize == 3 && !sram_live32 && using_flashcart() && !(sram_unpacked & 6))
+	autosave_t *a = &AUTOSAVE_STATE;
+	u32 work[2];
+	autosave_work(work, 0);
+	if (sram_dirty_flag && autosave_off() && !rom_preview && g_sramsize == 3 && !sram_live32 && using_flashcart() && !(sram_unpacked & 4)
+		&& !((sram_unpacked & 2) && a->known && autosave_same(a->packed, work[0] | work[1])))	//(asked for that already)
 	{
 		autosave_pack(1);
 		if (sram_unpacked & 2)	//no room: the player is asked as soon as the GBA is awake (auto_save_check)
 		{
 			autostate |= AUTOSAVE_ONCE;
-			AUTOSAVE_STATE.wait = 0;
+			a->wait = 0;
 			sram_dirty_flag = 2;
 			sram_unpacked |= 8;
 		}
@@ -1370,7 +1386,7 @@ void auto_sleep(void)	//the GBA goes to sleep (io.s suspend), by itself after so
 //and switched off in the menu the game had none (Pokemon Red: only NEW GAME). So if there is something new in it, but
 //for work data, the menu waits until nothing has changed for 16 frames. After 36 it opens without packing (bit 2 of
 //sram_unpacked): the packed save stays, and what the game has written is packed after the menu, when it has finished.
-static int autosave_changed(void)	//since the last look, but for blocks that changed lately
+static u32 autosave_changed(void)	//since the last look, but for blocks that changed lately
 {
 	autosave_t *a = &AUTOSAVE_STATE;
 	u32 changed = 0, sum, work[2];
@@ -1386,13 +1402,64 @@ static int autosave_changed(void)	//since the last look, but for blocks that cha
 		}
 	}
 	a->moving |= changed;
-	return (changed & ~(work[0] | work[1])) != 0;
+	return changed & ~(work[0] | work[1]);
+}
+
+//Cart RAM that is written through to GBA SRAM: the menu stopped the game between its data and their checksum, and switched
+//off in the menu the save was gone (Pokemon Red with 64 KB: only NEW GAME). Has the game just switched its cart RAM on or
+//off, the menu looks for 12 frames whether something changes (Pokemon Red takes 5 for the checksum), or for 4 if it only
+//enables it over and over (Wario Land 3). If something does it waits until nothing has for 16 frames, at most 120.
+//A game that writes to the same blocks all the time works there: 16 frames in all then
+extern u8 sram_used_frame, sram_toggled_frame;	//(RamEnable)
+static int written_through(void)
+{
+	return using_flashcart() && !rom_preview && (g_sramsize == 3 ? sram_live32 : g_sramsize == 1 || g_sramsize == 2 || g_sramsize == 5);	//(5: MBC2)
+}
+
+static __attribute__((noinline)) int ui_wait_through(autosave_t *a)	//(not inline: the save code runs under ui_wait and ui_key)
+{
+	u32 before = a->moving, changed;
+	if (++a->menu % 4 == 1)
+	{
+		changed = autosave_changed();
+		a->still = changed ? 0 : a->still + 1;
+		a->same = !changed ? a->same : changed & ~before ? 0 : a->same + 1;
+		if (a->menu > 120 || a->same >= 3 || a->still >= (a->moving ? 4 : (u8)(frametotal - sram_toggled_frame) < 20 ? 3 : 1))
+		{
+			a->menu = 0;
+			sram_dirty_flag = 0;
+			return 1;
+		}
+	}
+	sram_dirty_flag = 2;	//(frame_work goes on calling this)
+	return 0;
+}
+
+static __attribute__((noinline)) int ui_key_through(autosave_t *a)
+{
+	if (!written_through() || (!a->menu && (u8)(frametotal - sram_used_frame) >= 20))
+	{
+		return 0;
+	}
+	if (!a->menu)
+	{
+		autosave_changed();
+		a->moving = 0;
+		a->still = a->same = 0;
+		a->menu = 1;
+		sram_dirty_flag = 2;
+	}
+	return 1;
 }
 
 void ui_key(void)	//the keys for the menu (timeout.s line0)
 {
 	autosave_t *a = &AUTOSAVE_STATE;
 	u32 work[2];
+	if (ui_key_through(a))
+	{
+		return;
+	}
 	autosave_work(work, 0);
 	if (sram_dirty_flag && g_sramsize == 3 && !sram_live32 && using_flashcart()
 		&& !(a->known && autosave_same(a->packed, work[0] | work[1])))
@@ -1412,6 +1479,10 @@ void ui_key(void)	//the keys for the menu (timeout.s line0)
 int ui_wait(void)	//every frame while it waits (timeout.s frame_work): 1: now
 {
 	autosave_t *a = &AUTOSAVE_STATE;
+	if (written_through())
+	{
+		return ui_wait_through(a);
+	}
 	if (sram_dirty_flag)
 	{
 		if (++a->menu % 8 == 0)
@@ -1476,7 +1547,7 @@ static __attribute__((noinline)) u32 autosave_decide(int due)
 	}
 	if (!(sram_unpacked & 2))
 	{
-		return !all ? 0 : !saved ? HOOK_PACK : HOOK_PACK | then | HOOK_NOW;	//(!saved: not worth a question)
+		return !all ? 0 : !saved ? ((autostate & AUTOSAVE_OFF) ? 0 : HOOK_PACK) : HOOK_PACK | then | HOOK_NOW;	//(!saved: not worth a question)
 	}
 	if (saved)
 	{
@@ -1505,7 +1576,7 @@ static __attribute__((noinline)) u32 autosave_decide(int due)
 	}
 	if (all || autosave_scratch())
 	{
-		return (all ? HOOK_PACK : 0) | (again ? HOOK_AGAIN | wait << 8 : 0);
+		return (all && !(autostate & AUTOSAVE_OFF) ? HOOK_PACK : 0) | (again ? HOOK_AGAIN | wait << 8 : 0);
 	}
 	ask = (u16)(when - a->wrote) >= AUTOSAVE_CALM || (u16)((frametotal >> 7) - a->asked) >= AUTOSAVE_PAUSE;
 	a->wrote = when;

@@ -18,6 +18,7 @@ EWRAM_BSS u8 sgb_attr_used;	//some cell uses a palette other than 0 (read by sgb
 EWRAM_BSS u8 sgb_attr_applied;	//the maps may hold palettes other than 0
 
 #define CELL(x, y) attr[(y) * 20 + (x)]
+#define ATTR_MAPS (XGB_VRAM + 0x2000 + 0x1800)	//attribute bytes of the two maps
 
 void sgb_attr_cmd(const u8 *p, u8 *attr)	//from sgb.s; p: the packet, from its command byte
 {
@@ -176,8 +177,12 @@ static void put_row(u8 *maps, int row, int mx, const u8 *attr, int n)
 #define LINE_SY 8
 #define LINE_MAP2 13		//TILEMAP2: BG0's screen base for the map at 9C00
 
-//the map cell under the centre of a cell row's first cell: column | row << 5 | map << 10
-static inline __attribute__((always_inline)) u32 row_cell(int y, u32 scroll, const u32 *lines)
+//the map cell under the centre of a cell row's first cell: column | row << 5 | map << 10, and if the scroll is not in step
+//with the cells: ABOVE, the cell row shows some lines of the map row above, too, or BELOW
+#define ABOVE (1 << 11)
+#define BELOW (2 << 11)
+#define MAP_ROW(c, y) ((((c) >> 5) + (y)) & 31)
+static u32 row_cell(int y, u32 scroll, const u32 *lines)
 {
 	int sx = scroll & 0xFF, sy = (scroll >> 8) & 0xFF, m = scroll >> 19 & 1;
 	if (lines)
@@ -187,34 +192,47 @@ static inline __attribute__((always_inline)) u32 row_cell(int y, u32 scroll, con
 		sy = ((e[2] >> 16) + LINE_SY) & 0xFF;
 		m = ((e[0] >> 8) & 31) == LINE_MAP2;
 	}
-	return (((sx + 4) >> 3) & 31) | (((sy + 4) >> 3) & 31) << 5 | m << 10;
+	sy += 4;	//(& 7: 0-3 above, 5-7 below)
+	return (((sx + 4) >> 3) & 31) | ((sy >> 3) & 31) << 5 | m << 10 | ((0xA855 >> ((sy & 7) * 2)) & 3) << 11;
 }
 
-//(Little stack: the GBA's VBlank interrupt may come on top. With a table of the rows' cells there were 16 bytes left)
-void sgb_attr_frame(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
+static inline __attribute__((always_inline)) int window_shows(u32 scroll, u32 win)
 {
-	int scx = scroll & 0xFF, scy = (scroll >> 8) & 0xFF, lcdc = (scroll >> 16) & 0xFF;
-	int wx = win & 0xFF, wy = (win >> 8) & 0xFF;
-	int window = (lcdc & 0x20) && wy < 144 && wx < 167;
-	u8 *maps = XGB_VRAM + 0x2000 + 0x1800;	//attribute bytes of the two maps
+	return (scroll >> 16 & 0x20) && (win >> 8 & 0xFF) < 144 && (win & 0xFF) < 167;
+}
+
+//(Two functions, called one after the other (lcd.s sgb_attr_frame): little stack, the GBA's VBlank interrupt may come on
+//top. With a table of the rows' cells there were 16 bytes left.) First: is there something to do?
+int sgb_attr_changed(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
+{
 	int x, y;
-	u32 key = (((scx + 4) >> 3) & 31) | ((((scy + 4) >> 3) & 31) << 5) | ((lcdc & 0x48) << 7);
-	if (lines)
+	u32 key = (scroll >> 16 & 0x40) << 7;
+	if (!lines)
 	{
-		for (y = 0; y < 18; y++)
+		key |= row_cell(0, scroll, lines);
+	}
+	else
+	{
+		const u32 *e = lines + 4 * LINE_WORDS;
+		u32 offs = ~e[2], cnt = 0;
+		for (y = 0; y < 18; y++, e += 8 * LINE_WORDS)
 		{
-			u32 c = row_cell(y, scroll, lines);
-			key = key * 33 + ((c & 0x41F) | (int)((c >> 5 & 31) - y) << 5);	//rows that scroll together: same key
+			if (e[2] != offs || e[0] != cnt)	//(most rows scroll with the one before)
+			{
+				offs = e[2];
+				cnt = e[0];
+				key = key * 33 + (row_cell(y, scroll, lines) | y << 13);
+			}
 		}
 	}
 	key &= 0x7FFFFFFF;
-	if (window)
+	if (window_shows(scroll, win))
 	{
-		key = (key ^ (1 << 14 | wx << 15 | wy << 23)) & 0x7FFFFFFF;	//bit 31 stays clear: never ~0
+		key = (key ^ (1 << 14 | win << 15)) & 0x7FFFFFFF;	//bit 31 stays clear: never ~0
 	}
 	if (key == sgb_attr_key)
 	{
-		return;
+		return 0;
 	}
 	if (sgb_attr_key == ~0u)	//the attributes changed
 	{
@@ -227,7 +245,7 @@ void sgb_attr_frame(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
 		sgb_attr_used = any != 0;
 		if (!sgb_attr_used && sgb_attr_applied)	//back to palette 0 everywhere: both maps redrawn
 		{
-			u32 *w = (u32*)maps;
+			u32 *w = (u32*)ATTR_MAPS;
 			for (x = 0; x < 0x800 / 4; x++)
 			{
 				w[x] &= ~0x07070707;
@@ -237,22 +255,53 @@ void sgb_attr_frame(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
 		}
 	}
 	sgb_attr_key = key;
-	if (!sgb_attr_used)
-	{
-		return;
-	}
-	sgb_attr_applied = 1;
+	return sgb_attr_applied = sgb_attr_used;
+}
 
-	//BG: the map entry under each cell's centre, with the scroll and map of the cell row's lines
-	for (y = 0; y < 18; y++)
+static __attribute__((noinline)) int edge_row(const u32 *done, u32 c, int y)	//its offset, or -1: it has a cell's centre
+{
+	int row = MAP_ROW(c, y);
+	return (done[c >> 10 & 1] >> row) & 1 ? -1 : (int)(c & 0x400) + row * 32;
+}
+
+void sgb_attr_rows(u32 scroll, u32 win, const u8 *attr, const u32 *lines)	//then the maps
+{
+	int wx = window_shows(scroll, win) ? (int)(win & 0xFF) : 255, wy = (win >> 8) & 0xFF;
+	int y, row, under = 0;
+	u32 last = 0, done[2] = { 0, 0 };	//map rows with a cell's centre on them
+	if (!lines && wx < 8)
 	{
-		u32 c = row_cell(y, scroll, lines);
-		put_row(maps, (c & 0x400) + (((c >> 5) + y) & 31) * 32, c & 31, &CELL(0, y), 20);
+		under = (wy + 3) >> 3;	//a window as wide as the screen: the first cell row under it
+	}
+	//BG: the map entry under each cell's centre, with the scroll and map of the cell row's lines. And the map rows that show
+	//only at the edge of a cell row, with no cell's centre on them: at the top and the bottom of the screen, and where a
+	//status bar begins (Kirby's Dream Land 2)
+	for (y = 0; y <= 18; y++)
+	{
+		u32 c = y < 18 ? row_cell(y, scroll, lines) : ~last;
+		if (!y || (c ^ last) & 0x7E0)
+		{
+			if (y && (last & BELOW) && (row = edge_row(done, last, y)) >= 0)
+			{
+				put_row(ATTR_MAPS, row, last & 31, &CELL(0, y - 1), 20);
+			}
+			if (y < 18 && (c & ABOVE) && (row = edge_row(done, c, y - 1)) >= 0)
+			{
+				put_row(ATTR_MAPS, row, c & 31, &CELL(0, y), 20);
+			}
+		}
+		if (y < 18)
+		{
+			row = MAP_ROW(c, y);
+			done[c >> 10 & 1] |= 1u << row;
+			put_row(ATTR_MAPS, (c & 0x400) + row * 32, c & 31, &CELL(0, y && y == under && (c & BELOW) ? y - 1 : y), 20);
+		}
+		last = c;
 	}
 	//window, over the BG where it shows
-	if (window)
+	if (wx < 167)
 	{
-		int map = (lcdc & 0x40) ? 0x400 : 0;
+		int map = (scroll >> 16 & 0x40) ? 0x400 : 0;
 		int left = wx - 7;
 		int x0 = 0;
 		while (x0 < 20 && x0 * 8 + 4 < left) x0++;	//first cell whose centre is in the window
@@ -260,7 +309,7 @@ void sgb_attr_frame(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
 		{
 			int py = y * 8 + 4 - wy;
 			if (py < 0 || x0 >= 20) continue;
-			put_row(maps, map + ((py >> 3) & 31) * 32, (x0 * 8 + 4 - left) >> 3, &CELL(x0, y), 20 - x0);
+			put_row(ATTR_MAPS, map + ((py >> 3) & 31) * 32, (x0 * 8 + 4 - left) >> 3, &CELL(x0, y), 20 - x0);
 		}
 	}
 }

@@ -43,7 +43,13 @@ RamSelect:
 @----------------------------------------------------------------------------
 RamEnable:
 @----------------------------------------------------------------------------
+	ldr_ r2,frame			@(for the menu: sram.c ui_key)
+	strb_ r2,sram_used
 	ldrb_ r1,mapperdata+2
+	eor r1,r1,r0
+	tst r1,#0x0F
+	strneb_ r2,sram_toggled
+	eor r1,r1,r0
 	strb_ r0,mapperdata+2
 	and r0,r0,#0x0F
 	cmp r0,#0x0A
@@ -225,6 +231,12 @@ MBC2map:	@$0000-$3FFF: address bit 8 clear = RAM enable, set = ROM bank
 @----------------------------------------------------------------------------
 MBC2RamEnable:	@like RamEnable, but with MBC2's 512 x 4-bit RAM handlers
 @----------------------------------------------------------------------------
+	ldr_ r2,frame
+	strb_ r2,sram_used
+	ldrb_ r1,mapperdata+2
+	eor r1,r1,r0
+	tst r1,#0x0F
+	strneb_ r2,sram_toggled
 	strb_ r0,mapperdata+2
 	and r0,r0,#0x0F
 	cmp r0,#0x0A
@@ -549,12 +561,20 @@ MBC5RAMB:
 	ldr r1,=DoRumble
 	str r0,[r1]
  .if EZFLASH_DE_BUILD
+	b_long ezode_ramb		@(IWRAM is full: all of it elsewhere, or .bss ends later than in the other builds)
+	.pushsection .text
+ezode_ramb:
 	cmp r0,#0x8
-	beq ezode_rumble		@the Omega DE's rumble sequence; back to no_Rumble
-no_Rumble:
+	bne_long RamSelect
+	stmfd sp!,{r1-r3,lr}
+	bl_long ezode_rumble		@the Omega DE's rumble sequence
+	ldmfd sp!,{r1-r3,lr}
+	b_long RamSelect
+	.ltorg
+	.popsection
 	.pushsection .ewram,"ax",%progbits	@in EWRAM: not in ROM, as it addresses the cart, and not
 ezode_rumble:				@in IWRAM: its 120 bytes there left the stack too short
-	STMFD   SP!, {R1-R3}		@(stackcheck.py on this build: -52 bytes while saving)
+					@(stackcheck.py on this build: -52 bytes while saving). r1-r3 = ?
 	ldr 	r1,=0xD200
 	ldr 	r2,=0x1500
 	ldr 	r3,=0x9fe0000
@@ -580,15 +600,14 @@ ezode_rumble:				@in IWRAM: its 120 bytes there left the stack too short
 set_off:
 	mov		r3,#0
 	strh  r3,[r2]
-	LDMFD   SP!, {R1-R3}
-	b no_Rumble
+	bx lr
 	.ltorg
 	.popsection
  .endif
  .endif
  .if RUMBLE && RUMBLE_GPIO_BUILD
 	b_long RumbleGpio
- .else
+ .elseif !(RUMBLE && EZFLASH_DE_BUILD)
 	b_long RamSelect
  .endif
 
