@@ -1041,7 +1041,27 @@ on_stack:	@int on_stack(int (*f)(u32), u8 *sp, u32 arg) (C): f(arg) with its sta
 	bx lr
 	global_func autosave_sum
 autosave_sum:	@u32 autosave_sum(const u8 *p, u32 size) (C). Each word changes the sum by a step that can be undone (add
-	stmfd sp!,{r4-r10}	@or eor, turned), so that a single other word never gives the same one
+	stmfd sp!,{r4-r10}	@or eor), so that a single other word never gives the same one. The sum is turned, not
+	ldr r2,=0x9E3779B9	@the words, and never as regular as they are (r2 at the start, and the number added):
+0:	ldmia r0!,{r3-r10}	@with list_sum32 32 bytes of $00 gave the same as 32 of $FF, and a game that had cleared
+	add r2,r3,r2,ror#7	@its cart RAM had changed nothing
+	add r2,r4,r2,ror#28
+	add r2,r5,r2,ror#11
+	add r2,r6,r2,ror#13
+	add r2,r7,r2,ror#18
+	add r2,r8,r2,ror#25
+	add r2,r9,r2,ror#4
+	eor r2,r10,r2,ror#15
+	add r2,r2,#0x9D000000
+	subs r1,r1,#32
+	bgt 0b
+	mov r0,r2
+	ldmfd sp!,{r4-r10}
+	bx lr
+	.ltorg
+	global_func list_sum32
+list_sum32:	@the same (C), for sram.c list_sum: it is in GBA SRAM while the list is changed (listnote), where the
+	stmfd sp!,{r4-r10}	@next version of Satoru has to find it right. Not to be changed
 	mov r2,#1
 0:	ldmia r0!,{r3-r10}
 	add r2,r3,r2,ror#27

@@ -986,6 +986,7 @@ typedef struct
 } autosave_t;
 extern autosave_t AUTOSAVE_STATE;	//equates.h: borrowed EWRAM
 u32 autosave_sum(const u8 *p, u32 size);	//timeout.s
+u32 list_sum32(const u8 *p, u32 size);	//(this one is in GBA SRAM, listnote)
 
 //Pokemon Red, Blue and Green unpack their pictures to $A000-$A497 in bank 0 and leave it enabled: that alone was packed
 //every 8 seconds. For auto_save_check their second KB is only what follows: free, and from $A598 the Hall of Fame. The
@@ -2270,7 +2271,7 @@ __attribute__((noinline)) int menu_stack(int (*f)(u32), u32 arg)
 
 static u32 list_sum(const u8 *p, u32 size)	//(p and size: multiples of 4)
 {
-	u32 at = size & ~31, sum = at ? autosave_sum(p, at) : 1;
+	u32 at = size & ~31, sum = at ? list_sum32(p, at) : 1;
 	for (; at < size; at += 4)
 	{
 		sum = (sum << 7 | sum >> 25) + *(const u32*)(p + at);
