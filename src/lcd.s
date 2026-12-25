@@ -5243,6 +5243,31 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	strb_ r0,lcdctrl		@for line 0's HBlank, and line 0 had the registers of the time before (Hyper Black Bass)
 	bl_long newmode_weit
 	ldmfd sp!,{r0,pc}
+tiles_snap:	@during the lines (normal picture, r2 = LCDC): the tiles changed so far go to the screen at the next vblank, those
+	@that change from here on at the one after it. r0-r3,r12 = ?
+	tst r2,#0x80
+	bxeq lr
+	ldrb_ r2,scanline
+	sub r2,r2,#1
+	cmp r2,#143
+	bxhs lr
+	ldrb_ r2,consume_buffer
+	cmp r2,#0
+	bxne lr
+	ldrb_ r2,dmamode
+	cmp r2,#2
+	bxeq lr
+	ldr_ r2,scanlinehook		@(not in full screen, which reads the tiles' dirty bits itself)
+	ldr r12,=full_line_hook
+	cmp r2,r12
+	ldrne r12,=fs_idle_hook
+	cmpne r2,r12
+	bxeq lr
+	str lr,[sp,#-4]!
+	bl_long store_recent_tiles
+	mov r0,#2
+	strb_ r0,consume_buffer
+	ldr pc,[sp],#4
 FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
 	tst r2,#0x02		@sprites switched: mode 3 gets shorter or longer (mode3_obj)
 	beq 4f
@@ -5262,28 +5287,8 @@ FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
 	ldr r3,=oaml0_on	@from here on waits for the next switch
 	ldrb r3,[r3]
 	tst r3,#2
-	beq 5f
-	tst r0,#0x80
-	beq 5f
-	ldrb_ r3,scanline
-	sub r3,r3,#1
-	cmp r3,#143
-	bhs 5f
-	ldrb_ r3,consume_buffer
-	cmp r3,#0
-	bne 5f
-	ldrb_ r3,dmamode
-	cmp r3,#2
-	beq 5f
-	ldr_ r3,scanlinehook		@(not in full screen, which reads the tiles' dirty bits itself)
-	ldr r12,=full_line_hook
-	cmp r3,r12
-	ldrne r12,=fs_idle_hook
-	cmpne r3,r12
-	beq 5f
-	bl_long store_recent_tiles
-	mov r0,#2
-	strb_ r0,consume_buffer
+	movne r2,r0
+	blne tiles_snap
 5:	ldmfd sp!,{r0-r3,r12,lr}
 4:
 	tst r2,#0x04		@sprite size switched while lines are drawn: Donkey Kong 2001's map has 8x8

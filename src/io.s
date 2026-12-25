@@ -1160,6 +1160,10 @@ start_hdma:
     beq general_dma  @ For compatibility with Shantae and its multitude of speed hacks
 
     @ HDMA code below
+	ldrb_ r2,lcdctrl		@(the sprites are off: tiles_snap)
+	tst r2,#0x02
+	beq 8f
+7:
     ldr r1,=hdma_early
     mov r2,#0
     strb r2,[r1]
@@ -1178,6 +1182,16 @@ start_hdma:
 	and r1,r1,#0xF0
 	cmp r1,#0xD0
 	beq 3f
+	b 2f
+8:	ldr_ r2,dma_src			@Tiles of sprites ($8000-$8FFF), and the sprites were switched off during the lines
+	mov r2,r2,lsr#28		@(Gold and Glory, for its status bar): they are the next frame's. This one showed
+	cmp r2,#8			@them, with the sprites as they were: the hero was in pieces for a frame
+	bne 7b
+	stmfd sp!,{r0,r12,lr}
+	ldrb_ r2,lcdctrl
+	bl_long tiles_snap
+	ldmfd sp!,{r0,r12,lr}
+	b 7b
 2:	@started in the HBlank of a visible line: its first block moves now, as on hardware, not at
 	@the line's end (tick_hdma). The Little Mermaid II - Pinball Frenzy sends its map rows one
 	@block a line, started at the HBlank's start, and switches VBK right behind the second: the
