@@ -1987,11 +1987,9 @@ newframeinit:
 	ldr r1,=WIN_STATE
 	ldrb r0,[r1]
 	cmp r0,#1
-	bne 0f
-	str lr,[sp,#-4]!
-	bl_long win_look
-	ldr lr,[sp],#4
-0:	mov r0,#0
+	ldreq pc,=win_look		@(back at nfi_0)
+	strb r0,[r1,#1]			@0: no such window in the last frame, BG2 is not the window's
+nfi_0:	mov r0,#0
 	str_ r0,buffer_lastscanline	@and wy_met
 
 	ldr_ r0,bigbufferbase@2
@@ -2722,7 +2720,7 @@ win_look:	@newframeinit: the last frame had a window from the middle of a line. 
 	strh r0,[r1]
 	ldrb_ r0,gbcmode
 	cmp r0,#1
-	bxne lr
+	ldrne pc,=nfi_0
 	stmfd sp!,{r1,r3-r9,lr}
 	ldr_ r0,gb_oam_buffer_screen
 	mov r1,#5
@@ -2772,7 +2770,8 @@ win_look:	@newframeinit: the last frame had a window from the middle of a line. 
 	ldr r1,[sp]
 	mov r0,#1
 	strb r0,[r1,#1]
-9:	ldmfd sp!,{r1,r3-r9,pc}
+9:	ldmfd sp!,{r1,r3-r9,lr}
+	ldr pc,=nfi_0
 	.ltorg
 winin_set:	@WININ and WINOUT for the frame on screen. r2 = REG_BASE. r0,r1 = ?
 	ldrb_ r0,gbcmode		@BG2 is only the window's (as win_own)? It shows there only (window 0)

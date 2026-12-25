@@ -374,6 +374,11 @@ LoadIo:
 	@and hung
 	ldrb r0,[r3,#0x0F]
 	strb_ r0,gb_if
+	ldr_ r0,nexttimeout		@That write also took 1,024 cycles for a look at the interrupts (timeout.s
+	ldr r1,=no_more_irq_hack	@immediate_check_irq_2); LoadRegs sets the cycles anew, so they are not given back
+	cmp r0,r1
+	ldreq_ r0,nexttimeout_alt
+	streq_ r0,nexttimeout
 	
 	ldmfd sp!,{r3-r11,lr}
 	mov r0,#1
