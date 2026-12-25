@@ -956,7 +956,9 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	b 2f
 3:	orr r3,r3,#0x80000000
 	str r3,[r12,#FS_NSHOW]
-	str r12,[r12,#FS_VCHG]
+	ldr r3,[r12,#FS_ANY]		@(all its lines if this one had something to draw. Towers fades, writing in every
+	orrs r3,r3,r2			@second frame: 144 lines for nothing)
+	strne r12,[r12,#FS_VCHG]
 	b 9f
 2:
 	ldr r3,[r12,#FS_ANY]
@@ -972,6 +974,9 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r2,[r12,#FS_NREC]
 	cmp r2,#1
 	orrhi r3,r3,#1
+	ldr r2,[r12,#FS_NSHOW]		@(after a frame put off: the one on screen still has its palettes by the line. Roswell
+	cmp r2,#0			@Conspiracies runs colours through its logo, writing in every 4th frame: the old ones
+	orrlt r3,r3,#1			@stayed for the three in between)
 	cmp r3,#0
 	blne_long fs_burst
 	b 9f
@@ -981,6 +986,9 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r2,[r12,#FS_NREC]
 	cmp r2,#1
 	orrhi r3,r3,#1
+	ldr r2,[r12,#FS_NSHOW]		@(as above)
+	cmp r2,#0
+	orrlt r3,r3,#1
 	cmp r3,#0
 	movne r3,#1
 	strne r3,[r12,#FS_READY]
