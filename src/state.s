@@ -139,10 +139,48 @@ LoadIo:
 	strb_ r0,gb_if
 	
 	@write IO registers 10-3F directly, NR52 first: with the sound off now the GBA would not take
-	@the others, and a state saved with it on came back silent
+	@the others, and a state saved with it on came back silent. Off before that: channel 3 takes
+	@its wave (30-3F, next) only while it does not play
+	mov r0,#0
+	mov r2,#0x26
+	bl_long IO_High_W
 	ldrb r0,[r3,#0x26]
 	mov r2,#0x26
 	bl_long IO_High_W
+	ldr r0,[r3,#0x30]		@(all the same: no sound, a state up to v1.20 had the wave of the bank
+	ldr r1,[r3,#0x34]		@not played, mostly empty. The one there is the better guess)
+	ldr r2,[r3,#0x38]
+	ldr r4,[r3,#0x3C]
+	cmp r0,r1
+	cmpeq r0,r2
+	cmpeq r0,r4
+	cmpeq r0,r0,ror#8
+	beq 2f
+	mov r4,#0x30
+1:	ldrb r0,[r3,r4]
+	mov r2,r4
+	bl_long IO_High_W
+	add r4,r4,#1
+	cmp r4,#0x40
+	blt 1b
+2:
+	ldrb r1,[r3,#0x26]		@the channels off, those that played have to start again, whatever the
+	add r2,r3,#0x14			@game wrote last to their NRx4 (Aladdin, Turok 2 and Ultimate Surfing start
+	mov r4,#4			@channel 3 once and then only change its frequency: silent). Not
+3:	ldrb r0,[r2]			@one whose envelope falls: NR52 has it as playing long after it is silent
+	movs r1,r1,lsr#1		@(Star Hawk), and its note would be heard from the start. And a note that
+	biccc r0,r0,#0x80		@was over is not heard again
+	bcc 4f
+	cmp r4,#2			@channel 3: no envelope
+	ldrneb r5,[r2,#-2]
+	tstne r5,#7
+	eorne r5,r5,#8			@(rising: it stays at the top)
+	tstne r5,#8
+	orreq r0,r0,#0x80
+4:	strb r0,[r2],#5
+	subs r4,r4,#1
+	bne 3b
+
 	mov r4,#0x10
 0:
 	ldrb r0,[r3,r4]
@@ -155,7 +193,7 @@ LoadIo:
 	mov r2,r4
 	bl_long IO_High_W
 	add r4,r4,#1
-	cmp r4,#0x40
+	cmp r4,#0x30
 	blt 0b
 	
 	@lcd control, lcd status, scrolling
