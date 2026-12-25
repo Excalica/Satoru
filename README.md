@@ -300,7 +300,7 @@ within a line, which Satoru leaves out in favour of speed.
 - *States*: in rare cases a Game Boy game hangs after you load a State, for example Bubsy II, Legend of Prince Valiant (Europe), WWF Superstars 2, The Jungle Book (USA), Spirou (USA), Game & Watch Gallery 2 (Japan), Mogu Mogu Gombo (Japan) and Nokia 3310 (5 of 270 games in one test, the same as in v1.20). The State itself is not damaged, a fix is planned for the next version. Until then, also save inside the game where it offers that.
 - *Saving*:
   - With 32 KB carts and Pokémon Red, Green and Blue (Japan), Pokémon Green (USA) and Polished Crystal: switch off only once the save message has disappeared.
-  - Chou Gals!, Game Boy Wars 3 and Mobile Golf: open the Satoru menu after saving. GB Harobots and Bouken! Dondoko-tou (Japan): open it once after their first start, the auto-save misses it when they set up their save memory.
+  - Chou Gals!, Game Boy Wars 3 and Mobile Golf: saves made inside these games are not kept, and save states do not help. Opening the Satoru menu even undoes them. A fix is planned for v1.30. GB Harobots and Bouken! Dondoko-tou (Japan): open it once after their first start, the auto-save misses it when they set up their save memory.
   - With *Autosave* off, games other than Pokémon are saved only when the Satoru menu is opened.
   - Pokémon Crystal (Japan) alone on an empty 64 KB cart has no states, and Satoru does not say so.
   - Before going back to v1.20 with a nearly full cart, free up space first. When updating from v1.1 or older, two sister games such as Pokémon Gold and Silver may have swapped saves: check both before starting a new game.
