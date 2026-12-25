@@ -3017,8 +3017,9 @@ wait_apply1:	@the first hack's, as speedhack_apply notes its use.
 	ldr r2,=delay_recip
 	add r2,r2,r1,lsl#1
 	ldrh r2,[r2]
+	add r2,r2,#1			@(65536 / m rounded up: exact for up to 912 cycles)
 	mul r2,r0,r2
-	mov r2,r2,lsr#18		@(one less at times)
+	mov r2,r2,lsr#18
 	mul r0,r2,r1
 	sub cycles,cycles,r0,lsl#(CYC_SHIFT+2)
 	bx lr

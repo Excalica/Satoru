@@ -1025,7 +1025,7 @@ static int pass_length(const loop_t *l)
 		n += c;
 		p += len;
 	}
-	return p == end && n < 32 ? n : 0;
+	return p == end && n > 3 && n < 32 ? n : 0;	//(3: a jr to itself)
 }
 
 static void put_hack(const u8 *hackpc, int pat, int pass)
