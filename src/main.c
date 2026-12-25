@@ -722,6 +722,10 @@ void rommenu(void)
 	cls(3);
 	make_ui_visible();
 #if CARTSRAM
+	if (sram_unpacked & 2)
+	{
+		backup_gb_sram(1);	//Restart, and the game's cart RAM had no room: the last chance
+	}
 	backup_gb_sram(0); //includes emergency delete menu
 #endif
 

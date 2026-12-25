@@ -183,7 +183,9 @@ or accents, so they are written out (ae, oe, ue) or left off.
 
 - **Saves survive power-off**: the running game's cart RAM is written straight into GBA SRAM (always up to
   8 KB, 32 KB with 64 KB of GBA SRAM). Otherwise an auto-save packs the save as soon as the game switches its
-  cart RAM off after writing, as Pokémon does after saving.
+  cart RAM off after writing, as Pokémon does after saving. A game that keeps writing to it (Telefang on its map)
+  or never switches it off (Survival Kids) is saved too, usually within 10 seconds; data that never stops changing
+  every 30 to 60 seconds.
 - Everything is kept in the GBA save: save states and every game's cart RAM, LZO-packed and found by a
   checksum of the ROM's first 16 KB and its header title, so games that differ only further on (Pokémon
   Gold and Silver) keep their own saves. The save menus show each entry under the game's name in the game list
@@ -276,6 +278,10 @@ within a line, which Satoru leaves out in favour of speed.
 
 ### Known issues
 
+- **Memory full**: if you choose *Go on without saving* several times, Satoru no longer asks at every save. Then open
+  Satoru's menu and make room: your last save is stored at once.
+- **Switched off while saving**: start the cart once more with this version first, it puts the saves in order. After that
+  v1.20 can be used again, too.
 - **Game Boy Camera**: the camera ROMs start, but taking and keeping photos does not work (128 KB of cart
   RAM, and the GBA has no camera).
 - **Sachen 4 in 1 / 8 in 1** in full screen: the clock digits in the status bar can show 1–2 frames late.

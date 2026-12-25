@@ -65,11 +65,13 @@ void quicksave(void);
 int backup_gb_sram(int called_from);
 int save_new_sram(u8 *SRAM_SOURCE);	//1, or minus the new entry's size if it doesn't fit
 int get_saved_sram(void);
+void autosave_work(u32 *work, int set);
+void autosave_went_on(void);
 int repack_this_sram(void);	//clock menu: the cart RAM into this game's packed save
 void cartram_menu_store(int off, int n);	//clock menu: n changed bytes of cart RAM at off into the save
 void register_sram_owner(void);
 void no_sram_owner(void);
-void setup_sram_after_loadstate(void);
+void setup_sram_after_loadstate(int packed);
 int find_rom_number_by_checksum(u32 sum);
 int find_rom_of_entry(const stateheader *sh);
 int findgame(int type, stateheader **stateptr);
@@ -85,6 +87,8 @@ static __inline u32 get_sram_owner()
 	return sram_owner;
 }
 void auto_save_sram_hook(void);
+extern u8 sram_flags[2];	//sram.c (an array: two bytes apart cost 4 of .sbss)
+#define sram_unpacked sram_flags[0]
 extern u8 rom_preview;
 void sram_preview_leave(void);
 void sram_preview_end(void);

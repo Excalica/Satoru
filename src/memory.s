@@ -152,10 +152,10 @@ sram_W4:	@while it is not written through (32K GBA SRAM, or no room): emulated s
 	@for the auto save when the game disables cart RAM. Six instructions
 	ldr_ r1,memmap_tbl+40
 	strb r0,[r1,addy]
-	mov r1,#0x02000000
-	mov r2,#1			@(1: written since frame_work last looked; it starts a running count again)
-	strb r2,[r1,#0]			@sram_dirty_flag: set_sram_writer puts its offset in (< 4096: gba_cart_my.ld)
+	mov r1,#1			@(1: written since frame_work last looked; it starts a running count again)
+	strb_ r1,sram_dirty
 	mov pc,lr
+	mov r0,r0
 @----------------------------------------------------------------------------
 set_sram_writer:	@void set_sram_writer(int mode): cart RAM writes of a 32KB game
 @----------------------------------------------------------------------------
@@ -166,9 +166,6 @@ set_sram_writer:	@void set_sram_writer(int mode): cart RAM writes of a 32KB game
 	adreq r1,sram_W3
 	adrhi r1,sram_W4
 	ldmia r1,{r1,r2,r4-r7}
-	ldrhi lr,=sram_dirty_flag
-	bichi lr,lr,#0x02000000
-	orrhi r6,r6,lr
 	ldr r3,=sram_W2
 	stmia r3,{r1,r2,r4-r7}
 	mov r1,r3

@@ -183,7 +183,9 @@ gespeichert. Die Menüschrift hat keine Umlaute und Akzente; sie werden ausgesch
 
 - **Spielstände überstehen das Ausschalten**: Das Cart-RAM des laufenden Spiels wird direkt in den GBA-SRAM
   geschrieben (bis 8 KB immer, 32 KB bei 64 KB GBA-SRAM). Sonst packt ein Auto-Save den Spielstand, sobald das
-  Spiel sein Cart-RAM nach dem Schreiben abschaltet, wie Pokémon nach dem Speichern.
+  Spiel sein Cart-RAM nach dem Schreiben abschaltet, wie Pokémon nach dem Speichern. Auch ein Spiel, das
+  ununterbrochen schreibt (Telefang auf der Karte) oder das Cart-RAM nie abschaltet (Survival Kids), wird gesichert,
+  meist innerhalb von 10 Sekunden; Daten, die sich ständig ändern, alle 30 bis 60 Sekunden.
 - Alles liegt im GBA-Spielstand: Savestates und das Cart-RAM jedes Spiels, LZO-gepackt und über eine Prüfsumme
   der ersten 16 KB des ROMs und seines Titels im Header gefunden, sodass Spiele, die sich erst weiter hinten
   unterscheiden (Pokémon Gold und Silber), ihre eigenen Spielstände behalten. Die Spielstand-Menüs zeigen jeden
@@ -277,6 +279,10 @@ Timing innerhalb einer Zeile, das Satoru zugunsten der Geschwindigkeit weglässt
 
 ### Bekannte Probleme
 
+- **Karte voll**: Ist die Karte voll und wählst du mehrmals *Ohne Sichern weiter*, fragt Satoru nicht mehr bei jedem
+  Speichern nach. Öffne dann das Satoru-Menü und schaffe Platz: Dein letzter Stand wird sofort gesichert.
+- **Beim Speichern ausgegangen**: Starte die Karte zuerst noch einmal mit der neuen Version, sie bringt die Spielstände in
+  Ordnung. Danach kannst du auch wieder v1.20 benutzen.
 - **Game Boy Camera**: Die Kamera-ROMs starten, Fotos aufnehmen und behalten geht aber nicht (128 KB Cart-RAM,
   und der GBA hat keine Kamera).
 - **Sachen 4 in 1 / 8 in 1** im Vollbild: Die Uhrziffern in der Statusleiste können 1–2 Bilder zu spät erscheinen.

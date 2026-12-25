@@ -183,7 +183,9 @@ la partida. La fuente del menú no tiene diéresis ni acentos, así que se escri
 
 - **Las partidas sobreviven al apagado**: la RAM del cartucho del juego en marcha se escribe directamente en la SRAM
   de la GBA (siempre hasta 8 KB, 32 KB con 64 KB de SRAM de GBA). Si no, un autoguardado empaqueta la partida en
-  cuanto el juego desactiva la RAM del cartucho tras escribir, como hace Pokémon después de guardar.
+  cuanto el juego desactiva la RAM del cartucho tras escribir, como hace Pokémon después de guardar. Un juego que
+  escribe sin parar (Telefang en su mapa) o que nunca la desactiva (Survival Kids) también se guarda, normalmente en
+  10 segundos; los datos que no dejan de cambiar, cada 30 a 60 segundos.
 - Todo se guarda en el guardado de la GBA: estados guardados y la RAM de cartucho de cada juego, comprimidos con LZO
   e identificados por una suma de comprobación de los primeros 16 KB de la ROM y su título en la cabecera, así que
   los juegos que solo difieren más adelante (Pokémon Oro y Plata) conservan sus propias partidas. Los menús de
@@ -278,6 +280,10 @@ temporización exacta al ciclo dentro de una línea, que Satoru omite en favor d
 
 ### Problemas conocidos
 
+- **Memoria llena**: si eliges varias veces *Seguir sin guardar*, Satoru deja de preguntar en cada guardado. Abre entonces
+  el menú de Satoru y libera espacio: tu última partida se guarda al momento.
+- **Apagada mientras guardaba**: arranca primero el cartucho otra vez con esta versión, que pone en orden las partidas.
+  Después también se puede volver a usar la v1.20.
 - **Game Boy Camera**: las ROMs de la cámara arrancan, pero hacer y guardar fotos no funciona (128 KB de RAM de
   cartucho, y la GBA no tiene cámara).
 - **Sachen 4 in 1 / 8 in 1** en pantalla completa: los dígitos del reloj en la barra de estado pueden aparecer con 1–2 fotogramas de retraso.

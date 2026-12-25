@@ -18,12 +18,13 @@ import (
 const (
 	stateID, stateID2                     = 0x57A731D8, 0x57A731D9
 	stateSave, sramSave, configSave       = 0, 1, 2
-	entryHeader                           = 48     // size, type, uncompressed size, frame, checksum, title[32]
-	live32Start                           = 0x8000 // a 32KB game's live cart RAM (64KB GBA SRAM, config live_sram)
-	cfgRTC, rtcSlot                       = 20, 13 // config: two clock settings: checksum, GBA seconds since 2000 (+1), S M H DL DH
-	rtcRecSize                            = 16     // at the end of a cart RAM entry (sram.c rtc_rec): seconds, S M H DL DH, 0 0 0, "RTC1"
-	defaultPaletteBank, defaultMisc       = 1, 2 << 2
-	epoch2000                       int64 = 946684800 // 2000-01-01 00:00:00 UTC as a Unix time
+	entryHeader                           = 48          // size, type, uncompressed size, frame, checksum, title[32]
+	configSize                            = 160         // sram.c sizeof(configdata)
+	live32Start                           = 0x8000      // a 32KB game's live cart RAM (64KB GBA SRAM, config live_sram)
+	cfgRTC, rtcSlot                       = 20, 13      // config: two clock settings: checksum, GBA seconds since 2000 (+1), S M H DL DH
+	rtcRecSize                            = 16          // at the end of a cart RAM entry (sram.c rtc_rec): seconds, S M H DL DH, 0 0 0, "RTC1"
+	defaultPaletteBank, defaultMisc       = 1, 2<<2 | 3 // prefer GBC over SGB, autosleep off (main.c: some consoles don't wake from it)
+	epoch2000                       int64 = 946684800   // 2000-01-01 00:00:00 UTC as a Unix time
 )
 
 var le = binary.LittleEndian
@@ -546,8 +547,8 @@ func (s *satoruSave) config(create bool) *entry {
 	}
 	// Satoru's configtemplate with its start-up settings (readconfig takes every field): an
 	// all-zero config would set the game mode to GB, and GBC-only games crash in it
-	raw := make([]byte, entryHeader)
-	le.PutUint16(raw, entryHeader)
+	raw := make([]byte, configSize) // all of it: a full save has no room for it to grow
+	le.PutUint16(raw, configSize)
 	le.PutUint16(raw[2:], configSave)
 	copy(raw[16:], "CFG")
 	raw[5], raw[6] = defaultPaletteBank, defaultMisc

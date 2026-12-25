@@ -9,8 +9,8 @@ usage: satorusave_test.py --emu satoru.gba --elf satoru.elf --out DIR
 import argparse, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import savetest
+sys.path[:0] = [HERE, os.path.join(HERE, "..")]
+import satorusave, savetest
 
 TOOL = os.path.join(HERE, "..", "satorusave.py")
 COUNTER = {"mbc2": 0, "mbc5_32k": 0x6000}      # where the ROM's counter sits in the plain save
@@ -80,6 +80,9 @@ def run(emu, elf, out):
         results[name] = dict(written=seq, exported=got, after_import=[boot, after], next_boot=boot2,
                              fresh=fresh_boot, ok=(seq[0] in (0, 15) and seq[1:] == [1, 2] and got == 2 and [boot, after] == [7, 8]
                                                    and boot2 == 8 and fresh_boot == 7))
+    cfg = satorusave.SatoruSave(bytes(0x8000)).config(create=True)
+    results["new config"] = dict(size=cfg.size, misc=cfg.raw[6],         # all of it, and autosleep off
+                                 ok=cfg.size == len(cfg.raw) == 160 and cfg.raw[6] & 3 == 3)
     return results
 
 

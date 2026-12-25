@@ -16,8 +16,8 @@
  *   stepframes N        like frames, but stepped so idle time is accounted (see stats)
  *   stats               "total idle" GBA cycles over stepped execution since last stats; resets
  *   stepall 0|1         make "frames" step instructions too (so stack tracking covers everything)
- *   stackstats          lowest SP in user/system mode, lowest SP in IRQ mode, and PC/LR at the lowest
- *                       user SP, while stepping; resets
+ *   stackstats          lowest SP in user/system mode in IWRAM, lowest SP in IRQ mode, PC/LR at the lowest
+ *                       user SP, and the lowest user SP in EWRAM, while stepping; resets
  *   trace ADDR MAXFRAMES  step until the executing PC == ADDR; print the last 64 instructions
  *                       before it (pc, cpsr, r0-r3, r9, sp, lr), then "hit" or "timeout"
  *   watch ADDR LEN MAXFRAMES  step until one of LEN (<=256) bytes at ADDR changes; print the PC that
@@ -156,7 +156,7 @@ static void hadd(uint32_t pc, uint64_t cyc) {
 static int lastStepHalted;
 static uint64_t statTotal, statIdle;
 /* lowest SP seen in user/system mode and in IRQ mode while stepping */
-static uint32_t minSpUsr = 0xFFFFFFFF, minSpIrq = 0xFFFFFFFF, minSpUsrPc, minSpUsrLr;
+static uint32_t minSpUsr = 0xFFFFFFFF, minSpIrq = 0xFFFFFFFF, minSpEwram = 0xFFFFFFFF, minSpUsrPc, minSpUsrLr;
 static int stepAll;
 
 static uint64_t stepOne(struct mCore* core, struct GBA* gba) {
@@ -169,7 +169,11 @@ static uint64_t stepOne(struct mCore* core, struct GBA* gba) {
 			minSpIrq = sp;
 		}
 	} else if (gba->cpu->cpsr.priv == MODE_SYSTEM || gba->cpu->cpsr.priv == MODE_USER) {
-		if (sp < minSpUsr) {
+		if (sp < 0x03000000) {		/* sram.c list_change and chain_repair have theirs in EWRAM */
+			if (sp < minSpEwram) {
+				minSpEwram = sp;
+			}
+		} else if (sp < minSpUsr) {
 			minSpUsr = sp;
 			minSpUsrPc = _ARMPCAddress(gba->cpu);
 			minSpUsrLr = gba->cpu->gprs[ARM_LR];
@@ -318,8 +322,8 @@ int main(int argc, char** argv) {
 		} else if (!strcmp(cmd, "stepall") && n >= 2) {
 			stepAll = a != 0;
 		} else if (!strcmp(cmd, "stackstats")) {
-			printf("%08x %08x %08x %08x\n", minSpUsr, minSpIrq, minSpUsrPc, minSpUsrLr);
-			minSpUsr = minSpIrq = 0xFFFFFFFF;
+			printf("%08x %08x %08x %08x %08x\n", minSpUsr, minSpIrq, minSpUsrPc, minSpUsrLr, minSpEwram);
+			minSpUsr = minSpIrq = minSpEwram = 0xFFFFFFFF;
 		} else if (!strcmp(cmd, "trace") && n >= 3) {
 			/* step until PC == ADDR, then print the last TRACE_LEN instructions before it */
 			enum { TRACE_LEN = 64 };

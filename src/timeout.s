@@ -43,7 +43,7 @@ line0:
 	and r2,r0,r3
 	cmp r2,r3		@both are held (C set, Z set)..
 	tsteq r1,r3		@and one of them was pressed now (Z clear)
-	ldrhi r1,=ui
+	ldrhi r1,=ui_key
 	bxhi r1			@do menu
 
 	tst r0,#0x100		@R is held and LEFT or RIGHT pressed now: the screen mode before or the
@@ -896,14 +896,36 @@ line0_work:	@from line0, every frame. r0,r1 = ?
 	ldr r2,=objl_learn_W		@(objl_learn_lit: full screen has fs_oam_W there for the rest of
 	str r2,[r0,#12]			@a frame with OAM writes during its lines, objl_band)
 	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
-	ldrb_ r1,autosave_wait		@frame_work (otherwise nothing to do)
+	ldrb_ r1,sram_dirty		@frame_work (otherwise nothing to do); or no count, if the game never
+					@disables its cart RAM. (A count that runs means nothing without a write)
 	cmp r0,#1
 	orreq r1,r1,#1
 	movs r1,r1
 	bxeq lr
 @----------------------------------------------------------------------------
-frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_wait is set
+frame_work:	@from line0, once per frame while autoborderstate is 1 or cart RAM was written to
 @----------------------------------------------------------------------------
+	stmfd sp!,{lr}
+	bl frame_work_save
+	ldr r0,=AUTOSAVE_MENU		@the menu waits until the game has finished saving (sram.c ui_key)
+	ldrb r0,[r0]
+	cmp r0,#0
+	ldmeqfd sp!,{pc}
+	ldr r1,=ui_wait
+	mov lr,pc
+	bx r1
+	cmp r0,#0
+	ldmfd sp!,{lr}
+	bxeq lr
+	ldr r1,=REG_P1			@now: as the keys do it in line0
+	ldrh r0,[r1]
+	eor r0,r0,#0xff
+	eor r0,r0,#0x300
+	str_ r0,AGBjoypad
+	ldr lr,=line0x
+	ldr r1,=ui
+	bx r1
+frame_work_save:
 	stmfd sp!,{lr}
 	ldrb_ r0,autoborderstate
 	cmp r0,#1
@@ -919,23 +941,32 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	@(RamEnable starts the count), not at every disable: games that switch cart RAM on and
 	@off for every few bytes (Polished Crystal's new game) would otherwise pack it thousands
 	@of times
-	@A count that runs starts again in a frame with a cart RAM write: the save comes 30 frames
-	@after the last one (Robopon, HuC-3, writes in nearly every frame). sram_W4 sets
-	@sram_dirty_flag to 1 at each write and this makes it 2: the count is not restarted by the
+	@A count that runs starts again in a frame with a cart RAM write: the save comes 20 frames
+	@after the last one (Pokemon Gold says about 38 frames after it that the game is saved: it has to be by
+	@then. Robopon, HuC-3, writes in nearly every frame). sram_W4 sets
+	@sram_dirty to 1 at each write and this makes it 2: the count is not restarted by the
 	@write itself, which cost every game that works in 32KB of cart RAM 4 instructions in ROM a
 	@write (Zen-Nihon Shounen Soccer Taikai: 4.4k cycles a frame, 92.6 -> 90.3 % of full speed)
 	ldrb_ r0,autosave_wait
 	cmp r0,#0
-	ldmeqfd sp!,{pc}
-	ldr r1,=sram_dirty_flag
-	ldrb r2,[r1]
+	beq autosave_look
+	ldrb_ r2,sram_dirty
 	cmp r2,#1
 	moveq r2,#2
-	streqb r2,[r1]
-	moveq r0,#30
+	streqb_ r2,sram_dirty
+	moveq r0,#20
+	ldreq r3,=autosave_writes	@(sram.c: does the game write in one frame, or in many?)
+	ldreqb r1,[r3]
+	addeq r1,r1,#1
+	streqb r1,[r3]
 	subs r0,r0,#1
+	ldrne r1,=autosave_early	@0, or 18: Pokemon TCG says so soon that it is saved
+	ldrneb r1,[r1]
+	cmpne r0,r1
+	movls r0,#0
 	strb_ r0,autosave_wait
-	ldmnefd sp!,{pc}
+	cmp r0,#0
+	bne autosave_look
 	ldrb_ r0,mapperdata+2		@cart RAM still disabled?
 	and r0,r0,#0x0F
 	cmp r0,#0x0A
@@ -945,14 +976,63 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	cmp r0,#0xFE			@cart RAM on in nearly every frame, and the count ran from
 	ldmnefd sp!,{pc}		@its last write (sram_W4)
 1:
-	ldr r1,=sram_dirty_flag
-	ldrb r1,[r1]
+	ldrb_ r1,sram_dirty
 	movs r1,r1
 	ldmeqfd sp!,{pc}
 	ldr r1,=auto_save_sram_hook
 	mov lr,pc
 	bx r1
 	ldmfd sp!,{pc}
+autosave_look:	@games that never let the count end, or never start it (sram.c auto_save_check)
+	ldr_ r0,frame
+	tst r0,#15
+	ldmnefd sp!,{pc}
+	mov r0,r0,lsr#4
+	and r0,r0,#7
+	ldrb_ r1,mapperdata+2
+	and r1,r1,#0x0F
+	subs r1,r1,#0x0A		@(0: cart RAM enabled, but for HuC-3, as above)
+	bne 2f
+	ldr_ r2,memmap_tbl+0
+	ldrb r2,[r2,#0x147]
+	cmp r2,#0xFE
+	moveq r1,#1
+2:	ldrb_ r2,autosave_wait
+	ldr r3,=auto_save_check
+	mov lr,pc
+	bx r3
+	ldmfd sp!,{pc}
+	global_func on_stack
+on_stack:	@int on_stack(int (*f)(u32), u8 *sp, u32 arg) (C): f(arg) with its stack below sp
+	stmfd r1!,{r4,lr}
+	mov r4,sp
+	mov sp,r1
+	mov r1,r0
+	mov r0,r2
+	mov lr,pc
+	bx r1
+	mov r1,sp
+	mov sp,r4
+	ldmfd r1!,{r4,lr}
+	bx lr
+	global_func autosave_sum
+autosave_sum:	@u32 autosave_sum(const u8 *p, u32 size) (C). Each word changes the sum by a step that can be undone (add
+	stmfd sp!,{r4-r10}	@or eor, turned), so that a single other word never gives the same one
+	mov r2,#1
+0:	ldmia r0!,{r3-r10}
+	add r2,r3,r2,ror#27
+	eor r2,r2,r4,ror#31
+	add r2,r2,r5,ror#22
+	eor r2,r2,r6,ror#13
+	add r2,r7,r2,ror#19
+	eor r2,r2,r8,ror#5
+	add r2,r2,r9,ror#17
+	eor r2,r2,r10,ror#9
+	subs r1,r1,#32
+	bgt 0b
+	mov r0,r2
+	ldmfd sp!,{r4-r10}
+	bx lr
 
 _irqGBZ80_:
 	tst r0,#0x08			@Serial

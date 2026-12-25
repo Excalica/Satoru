@@ -183,7 +183,9 @@ dans la sauvegarde. La police du menu n'a ni trémas ni accents, ils sont donc o
 
 - **Les sauvegardes survivent à l'extinction** : la RAM de cartouche du jeu en cours est écrite directement dans la SRAM de
   la GBA (toujours jusqu'à 8 Ko, 32 Ko avec 64 Ko de SRAM GBA). Sinon, une sauvegarde automatique compresse la sauvegarde
-  dès que le jeu désactive sa RAM de cartouche après l'écriture, comme le fait Pokémon après avoir sauvegardé.
+  dès que le jeu désactive sa RAM de cartouche après l'écriture, comme le fait Pokémon après avoir sauvegardé. Un jeu
+  qui écrit sans arrêt (Telefang sur sa carte) ou ne la désactive jamais (Survival Kids) est sauvegardé aussi, en
+  général en 10 secondes ; les données qui ne cessent de changer, toutes les 30 à 60 secondes.
 - Tout est conservé dans la sauvegarde GBA : les états de sauvegarde et la RAM de cartouche de chaque jeu, compressés avec
   LZO et retrouvés grâce à une somme de contrôle des 16 premiers Ko de la ROM et de son titre dans l'en-tête : les jeux
   qui ne diffèrent que plus loin (Pokémon Or et Argent) gardent chacun leurs sauvegardes. Les menus de sauvegarde
@@ -279,6 +281,10 @@ synchronisation exacte au cycle près à l'intérieur d'une ligne, que Satoru la
 
 ### Problèmes connus
 
+- **Mémoire pleine** : si vous choisissez plusieurs fois *Continuer sans sauver*, Satoru ne demande plus à chaque sauvegarde.
+  Ouvrez alors le menu de Satoru et libérez de la place : votre dernière sauvegarde est conservée aussitôt.
+- **Éteinte pendant une sauvegarde** : démarrez d'abord la cartouche encore une fois avec cette version, elle remet les
+  sauvegardes en ordre. Ensuite, la v1.20 peut de nouveau être utilisée.
 - **Game Boy Camera** : les ROM de la caméra démarrent, mais prendre et garder des photos ne fonctionne pas (128 Ko de RAM
   de cartouche, et la GBA n'a pas de caméra).
 - **Sachen 4 in 1 / 8 in 1** en plein écran : les chiffres de l'horloge dans la barre d'état peuvent s'afficher avec 1 à 2 images de retard.

@@ -15,7 +15,7 @@ usage: stackcheck.py --emu satoru.gba --elf satoru.elf --roms ROMS --out DIR
 Exit status 1 if the user stack comes within --min-spare bytes (default 32) of the end of .bss, or
 the IRQ stack leaves its region.
 """
-import argparse, bisect, os, subprocess, sys
+import argparse, bisect, os, random, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import Harness, Satoru, symbols, NM
@@ -51,32 +51,45 @@ def run_rom(emu, elf, rom, gb_frames, out, screen=0):
     return usr, irq, deepest
 
 
+LIST_ROOM = 0x2000 - 32 - 256     # sram.c LIST_STACK: down to store_config's new config
+
+
 def run_saves(emu, elf, out):
     """Quick save / quick load and a boot that packs saved cart RAM: Satoru's deepest C paths
-    (state compression), with 8KB-style cart RAM and with a live 32KB one (64KB GBA SRAM)."""
+    (state compression), with 8KB-style cart RAM and with a live 32KB one (64KB GBA SRAM), and a Super
+    Game Boy game's, whose state has its colours and border too: that one loaded at 12 places of the frame, for an
+    interrupt on top of the deepest one."""
     logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "roms", "mooneye-test-suite",
                         "emulator-only", "mbc2", "ram.gb")
     best = None
-    for kind, sram_kb in (("mbc2", 32), ("mbc5_32k", 64)):
-        rom = os.path.join(out, "savetest_%s.gb" % kind)
-        savetest.build_rom(rom, logo, kind)
-        gba = os.path.join(out, "savetest_%s.gba" % kind)
+    for name, sram_kb in (("mbc2", 32), ("mbc5_32k", 64), ("sgb", 64)):
+        kind = "mbc2" if name == "sgb" else name
+        rom = os.path.join(out, "savetest_%s.gb" % name)
+        savetest.build_rom(rom, logo, kind, sgb=name == "sgb")
+        gba = os.path.join(out, "savetest_%s.gba" % name)
         open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
-        sav = os.path.join(out, "stack_%s.sav" % kind)
+        sav = os.path.join(out, "stack_%s.sav" % name)
         if os.path.exists(sav):
             os.remove(sav)
         s = savetest.Session(gba, elf, sav, sram_kb, stepall=True)
         s.report(); s.report()
+        if name == "sgb":                                            # a border of its own, and attributes
+            s.h.write(s.elf_symbols["ui_border_visible"], b"\2")
+            s.h.write(s.elf_symbols["SGB_ATTRIBUTES"], bytes(range(4)) * 90)
         s.hotkey(savetest.KEY_SELECT)
         s.press_a()
-        s.hotkey(savetest.KEY_START)
+        for i in range(12 if name == "sgb" else 1):
+            s.h.step(2500 * i)
+            s.hotkey(savetest.KEY_START)
         s.press_a()
         usr, irq = s.h.stackstats()
-        deepest = s.h.deepest
+        deepest, low = s.h.deepest, s.h.ewram_sp
+        run_saves.list_stack = int.from_bytes(s.h.read(s.elf_symbols["ewram_start"], 4), "little") + 0x10000 - 32
         s.close()
         s = savetest.Session(gba, elf, sav, sram_kb, stepall=True)   # boot with an existing save: packing/unpacking
         s.report()
         usr2, irq2 = s.h.stackstats()
+        low = min(low, s.h.ewram_sp)
         if usr2 < usr:
             deepest = s.h.deepest
         s.close()
@@ -85,6 +98,54 @@ def run_saves(emu, elf, out):
             best = (r[0], min(r[1], best[1]) if best else r[1], r[2])
         elif r[1] < best[1]:
             best = (best[0], r[1], best[2])
+        run_saves.ewram = min(getattr(run_saves, "ewram", 0xFFFFFFFF), low)
+    return best
+
+
+def run_no_room(emu, elf, out):
+    """A quick load whose state's cart RAM has no room in GBA SRAM: the delete menu and the question after it, which come
+    in the middle of the game, on top of the state load's stack; then loaded. An 8KB game, a 32KB one, and one whose 32KB are
+    live and give their room free."""
+    logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "roms", "mooneye-test-suite",
+                        "emulator-only", "mbc2", "ram.gb")
+    best, rnd = None, random.Random(7)
+    rom, gba, sav = (os.path.join(out, "stack_full." + e) for e in ("gb", "gba", "sav"))
+    for kind, sram_kb in (("mbc2", 64), ("mbc5_32k_close", 32), ("mbc5_32k", 64)):
+        savetest.build_rom(rom, logo, kind)
+        open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+        if os.path.exists(sav):
+            os.remove(sav)
+        s = savetest.Session(gba, elf, sav, sram_kb)
+        s.report(); s.report()
+        live = kind == "mbc5_32k"
+        for data in (rnd.randbytes(6000), bytes(6000)):              # the state's does not pack, what the game has does
+            for i in range(0, 6000, 100):
+                s.h.write(s.elf_symbols["XGB_SRAM"] + 0x100 + i, data[i:i + 100])
+                if live:
+                    s.h.write(0xE008100 + i, data[i:i + 100])
+            if data[0:100] != bytes(100):
+                s.hotkey(savetest.KEY_SELECT)
+        s.press_a(); s.menu(); s.close()
+        sv = savetest.satorusave.SatoruSave(open(sav, "rb").read())
+        sv.settle()
+        sv.config().set_owner(0, 0)
+        savetest.fill_up(sv, 64 + (0x7000 if live else 0))
+        open(sav, "wb").write(sv.write().ljust(sram_kb * 1024, b"\0"))
+        s = savetest.Session(gba, elf, sav, sram_kb, stepall=True)
+        s.report(); s.press_a()
+        s.hotkey(savetest.KEY_START); s.h.frames(220)
+        shown = [savetest.on_screen(s)]
+        if shown[0]:
+            s.press(savetest.KEY_B, after=330)                       # left: "The state is NOT loaded!"
+            shown.append(savetest.on_screen(s))
+            s.press(savetest.KEY_A, after=200)                       # back, and the last entry goes
+            s.press(0x040, after=30); s.press(savetest.KEY_SELECT, after=60); s.press(savetest.KEY_B, after=400)
+        if s.press_a() != 2 or shown != ([None] if live else ["ask", "kept"]):
+            sys.exit("stackcheck: the state was not loaded as expected (%s: %s)" % (kind, shown))
+        usr, irq = s.h.stackstats()
+        if best is None or usr < best[0]:
+            best = (usr, min(irq, best[1]) if best else irq, s.h.deepest)
+        s.close()
     return best
 
 
@@ -106,7 +167,8 @@ def main():
 
     workloads = [("cpu_instrs", lambda: run_rom(a.emu, a.elf, os.path.join(a.roms, "blargg", "cpu_instrs",
                                                                          "cpu_instrs.gb"), 3400, a.out)),
-                 ("saves", lambda: run_saves(a.emu, a.elf, a.out))]
+                 ("saves", lambda: run_saves(a.emu, a.elf, a.out)),
+                 ("no room for a state", lambda: run_no_room(a.emu, a.elf, a.out))]
     for rel in ("cgb-acid2/cgb-acid2.gbc", "scribbltests/fairylake/fairylake.gb"):
         workloads.append(("full screen " + os.path.basename(rel), lambda rel=rel: run_rom(
             a.emu, a.elf, os.path.join(a.roms, *rel.split("/")), 400, a.out, screen=1)))
@@ -123,8 +185,12 @@ def main():
               " | IRQ stack %2d deep" % (name, sp_usr - usr, usr - bss_end,
                                         max(0, (chr_end - usr + 3) // 4), sp_irq - irq))
         print("  %-28s deepest at %s (lr %s)" % ("", sym(pc), sym(lr)))
+        if name == "saves" and run_saves.ewram != 0xFFFFFFFF:
+            deep = run_saves.list_stack - run_saves.ewram
+            print("  %-28s sram.c LIST_STACK %d bytes deep (%d are free)" % ("", deep, LIST_ROOM))
+            ok = 0 <= deep <= LIST_ROOM
     spare = worst_usr - bss_end
-    problems = []
+    problems = [] if ok else ["the stack of the save code in EWRAM runs into its buffers"]
     if spare < a.min_spare:
         problems.append("user stack comes within %d bytes of .bss (need %d)" % (spare, a.min_spare))
     if worst_usr < chr_end:

@@ -201,6 +201,17 @@ LoadIo:
 	strb_ r0,lcdctrl
 	mov r1,r0
 	bl_long FF40W_entry
+	ldrb r0,[r3,#0x40]		@STAT reads as FF40_W_onoff sets them up, which the above skips: with
+	tst r0,#0x80			@the LCD of the running game off at this moment STAT stayed in mode 0
+	ldreq r1,=FF41_R_lcdoff		@(Millipede's title screen had the wrong picture from line 96)
+	beq 1f
+	ldrb_ r1,lcdhack
+	cmp r1,#0
+	ldreq r1,=FF41_R
+	ldrne r1,=FF41_R_hack
+1:	str_ r1,FF41_R_function
+	ldr r0,=FF41_R_ptr
+	str r1,[r0]
 	ldrb r0,[r3,#0x41]
 	ldr r1,=lcdstat
 	strb r0,[r1]

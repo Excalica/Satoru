@@ -4,6 +4,7 @@
 	#include "gbz80mac.h"
 	
 	.global QUICKHACK_STATE
+	.global AUTOSAVE_STATE
 	.global CHEAT_STATE
 	.global PCM_STATE
 	.global XGB_RAM

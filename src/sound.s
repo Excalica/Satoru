@@ -416,6 +416,9 @@ _FF24R:@		NR50 - Channel control / ON-OFF / Volume
 @----------------------------------------------------------------------------
 	mov r1,#REG_BASE
 	ldrb r1,[r1,#REG_SGCNT_X]	@sound off: 0
+	ldrb_ r2,autoborderstate	@(but in the SGB border's dry run Satoru has it off: main.c autoborder_frame)
+	cmp r2,#1
+	orreq r1,r1,#0x80
 	ldrb_ r0,nr50			@as written: SOUNDCNT_L reads the Vin bits 3 and 7 as 0, and
 	tst r1,#0x80			@Animaniacs fades out until NR50 reads $88 (black after the intro)
 	moveq r0,#0

@@ -178,6 +178,17 @@ func owned(t *testing.T, rom, packed, live []byte, size int) []byte {
 	return file
 }
 
+func TestNewConfig(t *testing.T) {
+	s, err := parseSave(make([]byte, 0x8000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := s.config(true)
+	if len(cfg.raw) != 160 || cfg.size() != 160 || cfg.raw[6]&3 != 3 {
+		t.Errorf("a new config: %d bytes, size %d, misc %d; want 160, 160 and autosleep off (3)", len(cfg.raw), cfg.size(), cfg.raw[6])
+	}
+}
+
 func TestLiveCopy(t *testing.T) {
 	small, big := saveGame(0x1B, 2, "SMALL"), saveGame(0x1B, 3, "BIG")
 	for name, c := range map[string]struct {

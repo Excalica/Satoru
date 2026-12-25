@@ -370,4 +370,3 @@ SECTIONS
   .ARM.attributes 0 : { KEEP (*(.ARM.attributes)) }
   /DISCARD/ : { *(.note.GNU-stack) }
 }
-ASSERT(sram_dirty_flag < 0x02001000, "memory.s sram_W4: sram_dirty_flag is out of reach")

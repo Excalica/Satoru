@@ -119,12 +119,58 @@ static int GetTagId(u32 tagName)
 }
 
 
+//A state without the SGB section (up to v1.20, or no room for it) goes on with what the game has at that moment.
+//If that is a masked screen, or palettes of one colour (not sent yet, or a fade), the game of the state has no
+//reason to change it, and there was no picture (Kirby's Dream Land 2, Millipede): then as without SGB colours.
+//So too in the game's first 15 seconds: it has the colours of its logos and title, or half of a fade. What the game
+//sends after loading counts as always.
+#define SGB_START_FRAMES 900
+extern u32 frametotal;	//gbz80.s: here still that of the running game
+static void sgb_old_state(void)
+{
+#if !RESIZABLE
+	const u16 *p = (const u16*)SGB_PALETTE;
+	int i, used = 0, flat = frametotal < SGB_START_FRAMES;
+	g_sgb_flags[11] = 0;	//sgb_mask
+	for (i = 0; i < 360; i++)
+	{
+		used |= 1 << (SGB_ATTRIBUTES[i] & 3);
+	}
+	for (i = 0; i < 4; i++, p += 4)
+	{
+		flat |= (used >> i & 1) && p[0] == p[1] && p[0] == p[2] && p[0] == p[3];
+	}
+	if (flat)
+	{
+		paletteinit();
+		memset32(SGB_ATTRIBUTES, 0, 360);
+	}
+#endif
+}
+
+//Before LoadState: sections it knows, up to the end (it stopped at another one, with half of the state loaded)
+bool StateIsWhole(const u8 *source, int length)
+{
+	int at = 0;
+	while (at < length)
+	{
+		const u32 *tag = (const u32*)(source + at);
+		if (length - at < 8 || GetTagId(tag[0]) == -1 || tag[1] > length - at - 8)
+		{
+			return false;
+		}
+		at += 8 + ((tag[1] + 3) & ~3);
+	}
+	return at == length;
+}
+
 //fullLength: with the SGB sections, which lie past maxLength
 LoadStateError LoadState(u8 *source, int maxLength, int fullLength)
 {
 	u8 *ptr = source;
 	u8 *limit = source + maxLength;
 	LoadStateError status = _Success;
+	int sgb = 0;
 	while (ptr < limit)
 	{
 		//Get Tag Name
@@ -163,8 +209,13 @@ LoadStateError LoadState(u8 *source, int maxLength, int fullLength)
 		{
 			break;
 		}
+		sgb |= tagId == ARRSIZE(saveFunc);
 		loadFunc[tagId](ptr + 8, tagLength);
 		ptr += 8 + tagLength;
+	}
+	if (sgb_mode && !sgb)
+	{
+		sgb_old_state();
 	}
 	AfterLoadState();
 	return status;

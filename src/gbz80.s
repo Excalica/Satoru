@@ -3111,7 +3111,9 @@ gbc_mode:
 _sgbmode:
 sgb_mode:
 	.byte 0 @sgbmode
-	.byte 0 @_
+	.global autosave_count
+autosave_count:
+	.byte 0 @autosave_wait
 
 _dividereg:
 	.word 0 @dividereg
@@ -3123,7 +3125,9 @@ _timerctrl:
 	.byte 0 @timerctrl
 _stctrl:
 	.byte 0 @stctrl
-	.byte 0 @_
+	.global sram_dirty_flag
+sram_dirty_flag:
+	.byte 0 @sram_dirty
 frametotal:		@let ui.c see frame count for savestates
 _frame:
 	.word 0 @frame

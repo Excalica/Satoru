@@ -168,6 +168,32 @@ spare); the menu packs it and gives the whole SRAM back until the game resumes. 
 SRAM, or too many saves) 32KB cart RAM is only saved when the menu opens, and by the auto-save
 when the game switches its cart RAM off.
 
+The auto-save packs the cart RAM 20 frames after the last write (`autosave_hook`; the Pokemon card games: 2). If there is no
+room the player is asked 4 or 12 frames later, after the last burst of a save and before the game says that it is saved
+(Pokemon Gold, Silver and Crystal: 35 frames). If he goes on without saving, each later save is packed when there is room
+for it, or asked for again ("went on" in `savetest.py`). A game that writes on and on is asked for once in 2 minutes, and
+one that never switches its cart RAM off at most once a minute (`auto_save_check`). Count in GB frames (`frametotal`): the
+game stands still while its cart RAM is packed.
+
+The list of saves is changed so that the old save or the new one is whole at any moment (`updatestates`,
+`list_change`): the new bytes go to free room first, a note of 32 bytes says what is to be done with them,
+and the next start finishes it (`list_resume`, `list_finish`; `satorusave.py` `finish_list` for a save copied
+from the cart before that). With no room for a copy only the difference between the old and the new packed
+cart RAM goes there (`list_diff`), or the new entry comes behind the list and the old one goes then (`list_behind`:
+the entry is the last one of the list after that). Nothing is written before it is known that one of the two fits
+(`list_replace`); if none does, the delete menu asks for as much as the smaller one wants, and with that deleted the
+game is saved ("enough space" in `savetest.py`). What is written to the list goes through `list_write`, `list_pieces`,
+`list_change`, `list_finish`, `list_update` and `sram_put` (`bytecopy`, `memset8` and single bytes). A new
+state is refused if another entry that could be replaced safely could not any more (`state_room`). "switched
+off" in `savetest.py` cuts the power at up to 10 moments of each kind of write.
+
+Loading a state puts the state's cart RAM into the game's packed save first (`state_sram`), and only then touches
+the running game and its live copy. Without room for it the delete menu comes, and if that is left the state is
+not loaded and the game goes on ("load without room" in `savetest.py`). The state itself can't be deleted there, and if
+deleting all the rest would not do, that is said at once ("load, or never"). The live area is taken over only when what
+is in it is packed: with a game list, or one ROM that is another game, the delete menu comes again at the start until
+there is room ("full at start").
+
 `tools/satorusave.py` moves a game's cart RAM between Satoru's GBA save and a plain Game Boy save
 (cartridge dumps, EverDrive GB, emulators); `satorusave_test.py` checks it with Satoru itself:
 

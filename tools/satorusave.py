@@ -30,15 +30,20 @@ import argparse, calendar, os, shutil, struct, sys, time
 STATEID, STATEID2 = 0x57A731D8, 0x57A731D9
 STATESAVE, SRAMSAVE, CONFIGSAVE = 0, 1, 2
 HEADER = 48                     # stateheader: size, type, uncompressed size, frame, checksum, title[32]
+CONFIG_SIZE = 160               # sram.c sizeof(configdata)
 SAVE_START = {0x8000: 0x6000, 0x10000: 0xE000}   # GBA SRAM size -> end of the saves (live 8KB after it)
 LIVE32_START = 0x8000           # a 32KB game's live cart RAM (64KB GBA SRAM, config live_sram)
+LIST_NOTE = 32                  # a note about a change of the saves (sram.c listnote), at the end of their room
+LIST_NEW, LIST_DIFF = 0xA5, 0xA6
+PIECE = 256
 TYPES = {STATESAVE: "state", SRAMSAVE: "cart RAM", CONFIGSAVE: "config"}
 CFG_RTC = 20                    # config: MBC3 clock settings (rtc.c rtc_slots), after "CFG\0"
 RTC_SLOT = 13                   # checksum, GBA seconds since 2000 (+1, 0 = no clock), S M H DL DH
 RTC_REC = 16                    # at the end of a cart RAM entry (sram.c rtc_rec): seconds, S M H DL DH,
 RTC_REC_ID = b"\0\0\0RTC1"        # 0 0 0, "RTC1"
 DEFAULT_PALETTEBANK = 1         # config defaults as Satoru starts (lcd.s palettebank, gbz80.s
-DEFAULT_MISC = 2 << 2           # request_gb_type 2 = prefer GBC over SGB; sleep, autostate, gamma 0)
+DEFAULT_MISC = 2 << 2 | 3       # request_gb_type 2 = prefer GBC over SGB; stime 3 = autosleep off (main.c: some
+                                # consoles don't wake from it); autostate, gamma 0)
 EPOCH_2000 = 946684800          # 2000-01-01 00:00:00 UTC as a Unix time
 
 
@@ -373,12 +378,82 @@ def make_sram_entry(ram, checksum, title, old=None, rec=None):
     return Entry(bytes(head) + packed + bytes(size - HEADER - len(packed)) + (rec + RTC_REC_ID if rec else b""))
 
 
+def list_sum(data):
+    """sram.c list_sum: autosave_sum (timeout.s) of each 32 bytes, and the words behind them."""
+    ror = lambda x, n: (x >> n | x << (32 - n)) & 0xFFFFFFFF
+    words, r = struct.unpack("<%dI" % (len(data) // 4), data), 1
+    whole = len(words) & ~7
+    for i in range(0, whole, 8):
+        w = words[i:i + 8]
+        r = ((w[0] + ror(r, 27) & 0xFFFFFFFF ^ ror(w[1], 31)) + ror(w[2], 22) & 0xFFFFFFFF) ^ ror(w[3], 13)
+        r = ((w[4] + ror(r, 19) & 0xFFFFFFFF ^ ror(w[5], 5)) + ror(w[6], 17) & 0xFFFFFFFF) ^ ror(w[7], 9)
+    for w in words[whole:]:
+        r = (r << 7 | r >> 25) + w & 0xFFFFFFFF
+    return r
+
+
+def finish_list(data, save_start):
+    """The GBA was switched off while Satoru changed the list of saves: what its note says is finished, as Satoru
+    does it at the next start (sram.c listnote, list_finish)."""
+    for top in (save_start + 0x2000, save_start, LIVE32_START):
+        note = bytes(data[top - LIST_NOTE:top])
+        if note[:3] != b"NEW" or note[3] not in (LIST_NEW, LIST_DIFF):
+            continue
+        at, out, size, end, keep, head = struct.unpack_from("<6H", note, 4)
+        total, check = struct.unpack_from("<II", note, 24)
+        if check != list_sum(note[4:16]) ^ total ^ 0x4C495354:
+            continue
+        for d in (note[16:20], note[20:24]):            # so much is done: one of the two is right
+            done, new = d[0] | d[1] << 8, bytearray(data[:save_start])
+            if d[0] ^ d[1] ^ 0x5A != d[2]:
+                continue
+            if note[3] == LIST_DIFF:                    # the entry, piece by piece: some old ones are in a ring
+                ops = struct.unpack_from("<%dH" % (3 * struct.unpack_from("<H", data, keep)[0]), data, keep + 2)
+                first, literal, old, entry = done // 2 * PIECE, keep + 2 + 2 * len(ops), new[at:at + size], bytearray()
+                stays, pos = set(), 0
+                for n, src, length in zip(ops[::3], ops[1::3], ops[2::3]):
+                    pos += n
+                    if src == pos:
+                        stays.update(range(-(-pos // PIECE) * PIECE, pos + length - PIECE + 1, PIECE))
+                    pos += length
+                for k in range(max(0, first + PIECE - out), min(first + (done & 1) * PIECE, size), PIECE):
+                    if k not in stays:
+                        old[k:k + PIECE] = data[head + k % out:head + k % out + min(PIECE, size - k)]
+                for n, src, length in zip(ops[::3], ops[1::3], ops[2::3]):
+                    entry += data[literal:literal + n] + old[src:src + length]
+                    literal += n
+                new[at + first:at + size] = entry[first:size]
+                last = end + 8 if top - LIST_NOTE >= save_start else at + size + 3 & ~3
+            else:
+                src, dst, move = at + out, at + size, end + 8 - at - out
+                if done > move:
+                    continue
+                if head and not size:                   # the new entry is behind the list, and its first 8 bytes at keep
+                    new = bytearray(data[:max(save_start, end + 8)])
+                    if not done:
+                        new[head:head + 8] = data[keep:keep + 8]
+                if dst < src:
+                    new[dst + done:dst + move] = new[src + done:src + move]
+                else:
+                    new[dst:dst + move - done] = new[src:src + move - done]
+                new[at:at + size] = data[keep:keep + size] if keep else bytes(size)
+                if head and size:
+                    struct.pack_into("<H", new, head, at + size - head)
+                del new[save_start:]
+                last = dst + move if top - LIST_NOTE >= save_start or size != out else at + size + 3 & ~3
+            if len(new) == save_start and list_sum(new[0 if top - LIST_NOTE >= save_start else at & ~3:last]) == total:
+                data[:save_start] = new
+                break
+        data[top - LIST_NOTE:top] = bytes(LIST_NOTE)
+    return data
+
+
 class SatoruSave:
     def __init__(self, data):
         if len(data) not in SAVE_START:
             raise SystemExit("a Satoru GBA save is 32KB or 64KB, this one is %d bytes" % len(data))
-        self.data = bytearray(data)
         self.save_start = SAVE_START[len(data)]
+        data = self.data = finish_list(bytearray(data), self.save_start)
         self.entries = []
         if struct.unpack_from("<I", data, 0)[0] not in (STATEID, STATEID2):
             return                      # blank: Satoru initialises it on first use
@@ -395,8 +470,8 @@ class SatoruSave:
     def config(self, create=False):
         cfg = next((e for e in self.entries if e.type == CONFIGSAVE), None)
         if cfg is None and create:      # Satoru's configtemplate
-            raw = bytearray(HEADER)
-            struct.pack_into("<HH", raw, 0, HEADER, CONFIGSAVE)
+            raw = bytearray(CONFIG_SIZE)    # (all of it: a full save has no room for it to grow)
+            struct.pack_into("<HH", raw, 0, CONFIG_SIZE, CONFIGSAVE)
             raw[16:19] = b"CFG"
             # Satoru's start-up settings (readconfig takes every field): an all-zero config would
             # set the game mode to GB, and GBC-only games (Polished Crystal) crash in it
