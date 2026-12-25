@@ -167,6 +167,9 @@
  FS_PAGELEFT	= FS_PAGE + 12	@the frame from which on the frames count for a wait without spare time
  FS_PAGEW	= FS_PAGE + 16	@how many lines the last one waited, + 4 this one
  FS_EARLY	= FS_PAGE + 24	@fs_framewait: this page is drawn before the wait. When it was begun (as FS_PAGEAT), else 0
+ FS_BEHLEFT	= FS_PAGE + 28	@fs_behind: the frame from which on the frames count for a wait
+ FS_UNNOTED	= FS_PAGE + 32	@fs_asdrawn: FS_STAMP when it left out a line above line 48
+ FS_BEHMAX	= 320		@so many at most, 2 for a line
  FS_PAGESPARE	= 8		@lines to spare besides those of the wait
  FS_PAGEMAX	= 300		@so many frames count at most, 2 for a line
  FS_PAGELOOK	= 16		@and so many for looking at a page
@@ -1345,7 +1348,8 @@ fs_framewait:	@newframe_vblank at line 144, full screen. r0 = the GBA's vblanks 
 	cmp r0,r6,lsr#12
 	bne 2f
 	mov r7,r3
-	sub r6,r3,r4
+	add r6,r3,r3,lsr#3		@(GBA line = line * 1.11)
+	sub r6,r6,r4
 	sub r6,r6,r4,lsr#2
 	cmp r6,r5
 	movgt r5,r6
@@ -1355,17 +1359,18 @@ fs_framewait:	@newframe_vblank at line 144, full screen. r0 = the GBA's vblanks 
 	blo 1b
 	cmp r4,#96
 	blo 8f
-	cmp r5,#44			@(fs_behind waits for the vblank then)
+	cmp r5,#50
 	bhs 8f
 	ldr r0,[r1,#FS_PAGET-FS_EARLY]	@How long the last ones took: in time from the vblank on? (Looked at again now and then,
-	add r7,r7,#62			@what is in the picture changes)
+	add r7,r7,r7,lsr#3		@what is in the picture changes)
+	add r7,r7,#45
 	cmp r0,#0
 	beq 3f
 	cmp r0,r7
 	addls r0,r0,#1
 	strls r0,[r1,#FS_PAGET-FS_EARLY]
 	bls 8f
-3:	add r5,r5,#72			@behind the display, which is at GB line n at 76 + n. Until then the wait costs nothing
+3:	add r5,r5,#70			@behind the display, which is at GB line n at 68 + 1.11 n. Until then the wait costs nothing
 	mov r2,#REG_BASE		@either
 4:	ldrh r0,[r2,#REG_VCOUNT]
 	subs r0,r0,#160
@@ -3812,8 +3817,14 @@ fs_asdrawn:	@A status bar's first line, whose registers the game changes after i
 	cmp r3,r5
 	subeq r4,r4,#0x1000		@(as of the frame before)
 	streq r4,[r1,#4]
-	moveq r3,#2
-	streq r3,[r12,#FS_ANY]
+	bne 9b
+	mov r3,#2
+	str r3,[r12,#FS_ANY]
+	ldr r3,=FS_LNEW+48*8		@(fs_behind)
+	cmp r1,r3
+	ldrlo r3,=FS_UNNOTED
+	ldrlo r4,[r12,#FS_STAMP]
+	strlo r4,[r3]
 	b 9b
 fs_anylook:	@fs_line144: FS_ANY is 2. No line noted in this frame: 0. Keeps r0-r2,r12
 	str lr,[sp,#-4]!
@@ -5390,8 +5401,9 @@ fs_behind:	@fs_burst, the game is behind real time and the GBA is in the middle 
 	@text box (lines 96-143) a frame behind, and a strip of the box stayed under the map:
 	@its lines take about 3,300 cycles each, the display 1,369, so it catches up even from
 	@the top of the screen. When the first line noted is in the lower two thirds (48 on),
-	@the lines wait for the vblank and are drawn from there, as in a frame in step. A frame
-	@noted from further up (scrolling) is drawn at once as before. r0-r3,r12=?
+	@the lines wait until the display is past it, and are done long before it comes again. (They waited for the
+	@vblank.) A frame noted from further up (scrolling) waits 16 lines at most, else it is drawn at once as before.
+	@r0-r3,r12=?
 	ldr r12,=FS_STATE
 	mov r0,#2
 	str r0,[r12,#FS_READY]
@@ -5410,19 +5422,47 @@ fs_behind:	@fs_burst, the game is behind real time and the GBA is in the middle 
 	cmp r1,#144
 	blo 0b
 	b 9f
-1:	cmp r1,#48
-	blo 9f
+1:	add r3,r1,r1,lsr#3		@(GBA line = line * 1.11)
+	add r3,r3,#2
+	cmp r1,#48
+	movlo r1,#16
+	movhs r1,#228
 	mov r2,#REG_BASE
 	ldrh r0,[r2,#REG_VCOUNT]
-	cmp r0,#160
-	bhs 9f
-	mov r0,#1			@(not a vblank before this)
-	mov r1,#1
-	swi 0x040000
-	mov r1,#REG_BASE		@the BIOS's vblank flag, as waitframe2
-	ldrb r0,[r1,#-8]
-	bic r0,r0,#1
-	strb r0,[r1,#-8]
+	cmp r0,#220			@(the end of the vblank: before the picture)
+	subhs r0,r0,#228
+	subs r0,r3,r0			@r0 lines to go
+	ble 9f
+	cmp r0,r1
+	bgt 9f
+	ldr r2,=FS_UNNOTED		@(from line 48 on, and none of those above was left out by fs_asdrawn: always)
+	ldr r2,[r2]
+	ldr r1,[r12,#FS_STAMP]
+	eor r2,r2,r1
+	movs r2,r2,lsr#12
+	beq 3f
+	mov r2,#REG_BASE
+	cmp r3,#48+6+2
+	bhs 2f
+3:	str r3,[sp,#-4]!		@A line for every 2 frames, up to FS_BEHMAX/2 for once: a game that is behind all the
+	ldr r2,=FS_BEHLEFT		@time can not wait in every frame. FS_BEHLEFT: the frame from which on they count
+	ldr r1,[r12,#FS_STAMP]
+	mov r1,r1,lsr#12
+	ldr r3,[r2]
+	sub r3,r1,r3
+	cmp r3,#FS_BEHMAX
+	movhi r3,#FS_BEHMAX
+	subs r3,r3,r0,lsl#1
+	subhs r3,r1,r3
+	strhs r3,[r2]
+	ldr r3,[sp],#4
+	blo 9f
+	mov r2,#REG_BASE
+2:	ldrh r0,[r2,#REG_VCOUNT]
+	cmp r0,#220
+	subhs r0,r0,#228
+	cmp r0,r3
+	blt 2b
 9:	ldr pc,=fs_burst_go
 	.ltorg
 	.popsection
