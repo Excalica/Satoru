@@ -3535,7 +3535,10 @@ fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map (bits 4, 3), before
 	eor r2,r1,r0			@60 lines drawn twice were 34k cycles a frame (71 -> 66 % of
 	tst r2,#0x10			@full speed), with nothing to see for it
 	ldreq pc,=FF40W_entry
-1:	ldr_ r2,scanline_oam_position
+1:	eor r2,r1,r0
+	tst r2,#0x18
+	ldr_ r2,scanline_oam_position
+	addeq r2,r2,r2,lsr#2		@(the sprites alone: lcd.s FF40_W_rare)
 	cmp cycles,r2
 	ldrmi pc,=FF40W_entry
 	adr r1,0f

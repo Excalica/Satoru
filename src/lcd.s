@@ -5323,6 +5323,20 @@ FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
 	moveq r0,#0xFF
 7:	strb r0,[r2,#OPL_SZ1]
 6:	ldmfd sp!,{r0-r3}
+3:	cmp r2,#0x02			@The sprites alone, while the last quarter of the line is drawn: from the next
+	bne 3f				@line on (tobuffer: as in the HBlank), they are on this one as they were.
+	ldr_ r12,scanline_oam_position	@Pac-Panic switches them on by LYC interrupt around the HBlank of line 23, a few
+	sub r1,cycles,r12		@cycles before it or behind it: that line flickered
+	cmp r1,r12,lsr#2
+	ldrhs pc,=FF40_W_onoff_done
+	bic r1,r1,#CYC_MASK
+	add r1,r1,#CYCLE
+	stmfd sp!,{r1,lr}
+	sub cycles,cycles,r1
+	bl_long FF40_W_onoff_done
+	ldmfd sp!,{r1,lr}
+	add cycles,cycles,r1
+	bx lr
 3:	tst r2,#0xD8
 	ldreq pc,=FF40_W_onoff_done
 	tst r2,#0x58		@BG/window map or tile data switched in VBlank: a hi-colour game may show
