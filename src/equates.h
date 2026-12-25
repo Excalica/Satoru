@@ -195,6 +195,7 @@ RECENT_TILENUM_SIZE = 128
  layout_want = LAYOUT_STATE + 24
  layout_now = LAYOUT_STATE + 25
  layout_voll = LAYOUT_STATE + 26
+ idle_lines = LAYOUT_STATE + 28	@GBA lines spent waiting for the VBlank (waitframe2) since the last page (fullscreen.s FS_PAGE)
  Next = LAYOUT_STATE
 
  @the palettes copied at line 75 while those of the frame before wait for the vblank (lcd.s copy_gbc_palette_75)
