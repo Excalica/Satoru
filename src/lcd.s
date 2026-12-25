@@ -2310,7 +2310,7 @@ tobuffer:
 0:
 	ldrb_ r1,buffer_lastscanline
 	subs r0,r2,r1
-	
+	cmnne r0,#1			@(-1: this line is through already, FF40_W_rare)
 	bxeq lr
 	ble bufferfinish
 	
