@@ -2706,14 +2706,18 @@ win_own:	@out: Z clear: BG2 is only the window's (mode 2). Else it has the tiles
 	ldrb r0,[r3,#1]
 	cmp r0,#0
 	bx lr
-win_look:	@newframeinit: the last frame had a window from the middle of a line. A GBC game: are there sprites behind the BG,
-	@and no tiles with priority over the sprites in the BG? Then BG2 is the window's in the next one (Tetris DX, a
-	@bar behind the window's text was on top of it). r1 = WIN_STATE. r0-r2,r12 = ?
+win_look:	@newframeinit: the last frame had a window from the middle of a line. A GBC game of hack_winlook: are there
+	@sprites behind the BG, and no tiles with priority over the sprites in the BG? Then BG2 is the window's in the next
+	@one (Tetris DX, a bar behind the window's text was on top of it). Not in any game: this looks at the map of the
+	@frame's end, and Konami GB Collection Vol. 4 has frames without the window in between, with such tiles from the
+	@other map. r1 = WIN_STATE. r0-r2,r12 = ?
 	mov r0,#0
 	strh r0,[r1]
-	ldrb_ r0,gbcmode
-	cmp r0,#1
-	ldrne pc,=nfi_0
+	ldrb_ r0,hdma_kind
+	ldrb_ r2,gbcmode
+	and r0,r2,r0,lsr#2
+	tst r0,#1
+	ldreq pc,=nfi_0
 	stmfd sp!,{r1,r3-r9,lr}
 	ldr_ r0,gb_oam_buffer_screen
 	mov r1,#5

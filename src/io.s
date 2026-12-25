@@ -1156,7 +1156,7 @@ general_dma:
     
 start_hdma:
     ldrb_ r1,hdma_kind
-    cmp r1,#0
+    tst r1,#3
     bne 8f
 
     @ HDMA code below

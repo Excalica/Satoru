@@ -954,6 +954,12 @@ hack_table:
 	.word hack_phase		@double dragon 3 (u)
 	.word hack_phase		@ferrari - grand prix challenge (j)
 	.word hack_snaphdma		@gold and glory - the road to el dorado (e, u)
+	.word hack_winlook		@tetris dx
+	.word hack_winlook		@pac-man - special color edition (u)
+	.word hack_winlook		@pac-man - special colour edition (e)
+	.word hack_winlook		@ms. pac-man - special color edition (u)
+	.word hack_winlook		@ms. pac-man - special colour edition (e)
+	.word hack_winlook		@croc (ue), croc - 25th anniversary edition
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1028,6 +1034,12 @@ hack_game_names:
 	.asciz "DOUBLE DRAGON 3"
 	.asciz "FERRARI G-PRIX"
 	.asciz "EL DORADO"		@its hero's tiles by HBlank DMA from its status bar on, the sprites off (hack_snaphdma)
+	.asciz "TETRIS DX"		@sprites behind the BG show on a window from the middle of the lines (lcd.s win_look)
+	.asciz "PAC-MAN SCEAACE"
+	.asciz "PAC-MAN"		@(the Game Boy's one, too: no GBC game, win_look does not look)
+	.asciz "MSPACMANSCEAQCE"
+	.asciz "MS PAC-MAN"
+	.asciz "CROC"
 	.byte 0
 	.align 2
 	
@@ -1177,9 +1189,12 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 	bic r0,r0,r1,lsr#3
 	bx lr
 
+hack_winlook:	@lcd.s win_look: BG2 is only the window's
+	mov r0,#4
+	b 0f
 hack_snaphdma:	@Gold and Glory: io.s start_hdma puts the tiles written so far away for this frame (tiles_snap)
 	mov r0,#1
-	strb_ r0,hdma_kind
+0:	strb_ r0,hdma_kind
 	b hack_countwait		@(as a game that is not in the list)
 
 hack_phase:	@The wait loops' passes that come back within the line are done at once, and the rest of the line is run: the
