@@ -188,8 +188,8 @@ _FF19W:@		NR24 - Channel 2 Frequency hi
 	.macro sq_handlers c,a,b,rf,rd,sd,sl,sh
 _FF\b\()W_7FF:
 	mov addy,#REG_BASE
-	and r1,r0,#7
-	cmp r1,#7
+	and r1,r0,#0x47			@(with the length counter, bit 6, it is a tone that goes off: music. NR11 would load the
+	cmp r1,#7			@counter anew)
 	bne 8f				@(another one: no more)
 	mov r1,#0xFE
 	strb r1,[addy,#\rf]
@@ -218,7 +218,7 @@ _FF\b\()W_pre:
 	cmp r1,r0
 	streqb r0,[addy,#\rf+1]
 	moveq pc,lr
-	and r1,r0,#7
+	and r1,r0,#0x47
 	cmp r1,#7
 	beq _FF\b\()W
 	mov r1,#0xFF			@$xFF
@@ -275,9 +275,10 @@ _FF\b\()W_held:
 	moveq pc,lr
 	ldrb_ r1,sound_shadow+\sd
 	strb r1,[addy,#\rd]
-8:	ldrb_ r1,sound_shadow+\sl	@as ever. NR13 is $FF (it was not written now): perhaps the next run
+8:	mov addy,#REG_BASE		@(it is anything here)
+	ldrb_ r1,sound_shadow+\sl	@as ever. NR13 is $FF (it was not written now): perhaps the next run
 	strb r1,[addy,#\rf]
-	and r2,r0,#7
+	and r2,r0,#0x47
 	cmp r1,#0xFF
 	cmpeq r2,#7
 	beq _FF\b\()W_7FF
