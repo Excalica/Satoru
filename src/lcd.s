@@ -4955,13 +4955,8 @@ gb_oam_is_clean:
 	cmp r1,r2
 	ldrne r2,=fs_idle_hook
 	cmpne r1,r2
-	bne 0f
-	cmp r0,#0
-	beq reenable_vblank
-	sub r0,r0,#1			@(one of the vblanks this frame and the ones before took)
-	strb_ r0,vblank_happened
-	b after_wait
-0:	bl_long oaml0_hold		@r0 = 0: on at dirty_ok_and_wait, else back here (Lucky Luke's
+	ldreq pc,=fs_framewait		@(back at after_wait or reenable_vblank)
+	bl_long oaml0_hold		@r0 = 0: on at dirty_ok_and_wait, else back here (Lucky Luke's
 					@tiles held: on at after_wait or reenable_vblank)
 	
 	@dma mode 2 (SHANTAE): store dma tiles as recent tiles

@@ -166,6 +166,7 @@
  FS_PAGET	= FS_PAGE + 8	@how many lines the longest of the last few took (0: none yet)
  FS_PAGELEFT	= FS_PAGE + 12	@the frame from which on the frames count for a wait without spare time
  FS_PAGEW	= FS_PAGE + 16	@how many lines the last one waited, + 4 this one
+ FS_EARLY	= FS_PAGE + 24	@fs_framewait: this page is drawn before the wait. When it was begun (as FS_PAGEAT), else 0
  FS_PAGESPARE	= 8		@lines to spare besides those of the wait
  FS_PAGEMAX	= 300		@so many frames count at most, 2 for a line
  FS_PAGELOOK	= 16		@and so many for looking at a page
@@ -1083,7 +1084,8 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	cmp r3,#0
 	movne r3,#1
 	strne r3,[r12,#FS_READY]
-9:	ldmfd sp!,{r3-r9,r11,lr}
+9:	bl fs_latewait
+	ldmfd sp!,{r3-r9,r11,lr}
 	ldr pc,=default_scanlinehook
 	.ltorg
 
@@ -1301,6 +1303,125 @@ fs_burst_timed:	@fs_burst, and how long a page took (FS_PAGET), for the next one
 	subgt r2,r2,r3,lsr#3
 	str r2,[r1,#FS_PAGET-FS_PAGE]
 	ldmfd sp!,{pc}
+fs_framewait:	@newframe_vblank at line 144, full screen. r0 = the GBA's vblanks since the last frame's end (vblank_happened; 1
+	@in fast mode): one of them was this frame's, or it waits for the next one (reenable_vblank). But a page (most of the
+	@lines noted) is drawn first, and the wait comes behind it (fs_latewait): time that would go by unused. Begun in the
+	@vblank it takes longer than the display needs to get there, which showed the lines below as they were, for a frame,
+	@in every one: B.C. Kid 2 at a fixed rate of 60, Mickey's Speedway USA, 17 of 47 games. Begun behind the display it is
+	@done, or far enough ahead, when the next picture starts, and has its palettes then (fs_behind). Uses r0-r7,r12
+@----------------------------------------------------------------------------
+	ldr r1,=FS_EARLY
+	mov r2,#0
+	str r2,[r1]
+	cmp r0,#0
+	bne 9f
+	ldrb_ r0,novblankwait_
+	cmp r0,#0
+	bne 8f
+	ldr_ r0,scanlinehook		@(a frame to draw)
+	ldr r2,=full_line_hook
+	cmp r0,r2
+	bne 8f
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_SYNC]
+	ldr r2,[r12,#FS_ANY]
+	cmp r0,#0
+	cmpeq r2,#1
+	blo 8f
+	tst cycles,#CYC_LCD_ENABLED
+	beq 8f
+	ldr r0,=REG_BASE+REG_IE		@(the vblank is here, its interrupt waits: disable_gba_vblank)
+	ldrh r0,[r0,#2]
+	tst r0,#1
+	bne 8f
+	ldr r0,[r12,#FS_STAMP]		@every 4th line: r4 = 4 of the lines noted, r7 = the last one, r5 = how far the first one,
+	mov r0,r0,lsr#12		@or one behind a gap, is ahead of the drawing (1.25 GBA lines each, or more)
+	ldr r2,=FS_LNEW+4
+	mov r3,#0
+	mov r4,#0
+	mov r5,#0
+	mov r7,#0
+1:	ldr r6,[r2],#4*8
+	cmp r0,r6,lsr#12
+	bne 2f
+	mov r7,r3
+	sub r6,r3,r4
+	sub r6,r6,r4,lsr#2
+	cmp r6,r5
+	movgt r5,r6
+	add r4,r4,#4
+2:	add r3,r3,#4
+	cmp r3,#144
+	blo 1b
+	cmp r4,#96
+	blo 8f
+	cmp r5,#44			@(fs_behind waits for the vblank then)
+	bhs 8f
+	ldr r0,[r1,#FS_PAGET-FS_EARLY]	@How long the last ones took: in time from the vblank on? (Looked at again now and then,
+	add r7,r7,#62			@what is in the picture changes)
+	cmp r0,#0
+	beq 3f
+	cmp r0,r7
+	addls r0,r0,#1
+	strls r0,[r1,#FS_PAGET-FS_EARLY]
+	bls 8f
+3:	add r5,r5,#72			@behind the display, which is at GB line n at 76 + n. Until then the wait costs nothing
+	mov r2,#REG_BASE		@either
+4:	ldrh r0,[r2,#REG_VCOUNT]
+	subs r0,r0,#160
+	addmi r0,r0,#228
+	cmp r0,r5
+	blo 4b
+	ldr r2,[r12,#FS_VBL]
+	add r0,r0,r2,lsl#8
+	str r0,[r1]
+	ldr pc,=after_wait
+9:	sub r0,r0,#1			@(one of the vblanks this frame and the ones before took)
+	strb_ r0,vblank_happened
+	ldr pc,=after_wait
+8:	ldr pc,=reenable_vblank
+fs_latewait:	@fs_line144 is through: the wait that fs_framewait put off, and how long the page took. r0-r3,r12=?
+	ldr r1,=FS_EARLY
+	ldr r0,[r1]
+	cmp r0,#0
+	bxeq lr
+	mov r2,#0
+	str r2,[r1]
+	stmfd sp!,{lr}
+	mov r3,#REG_BASE
+	ldrh r2,[r3,#REG_VCOUNT]
+	subs r2,r2,#160
+	addmi r2,r2,#228
+	and r3,r0,#0xFF
+	sub r2,r2,r3
+	ldr r12,=FS_STATE
+	ldr r3,[r12,#FS_VBL]
+	sub r3,r3,r0,lsr#8
+	mov r0,#228
+	mla r2,r0,r3,r2
+	cmp r2,#64			@(nothing was drawn: written during its lines)
+	blt 1f
+	ldr r3,[r1,#FS_PAGET-FS_EARLY]	@(as fs_burst_timed)
+	subs r3,r3,r2
+	addgt r2,r2,r3
+	subgt r2,r2,r3,lsr#3
+	str r2,[r1,#FS_PAGET-FS_EARLY]
+1:	bl disable_gba_vblank		@as newframe_vblank
+	ldrb_ r0,vblank_happened
+	subs r0,r0,#1
+	bmi 2f
+	strb_ r0,vblank_happened
+	ldmfd sp!,{lr}
+	b reenable_gba_vblank
+2:	mov r1,#REG_BASE		@(the BIOS's flag may be of one before)
+	ldrb r0,[r1,#-8]
+	bic r0,r0,#1
+	strb r0,[r1,#-8]
+	bl waitframe2
+	mov r0,#0
+	strb_ r0,vblank_happened
+	ldmfd sp!,{pc}
+	.ltorg
 fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top first.
 	@Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
