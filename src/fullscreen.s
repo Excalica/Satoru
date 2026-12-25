@@ -4359,7 +4359,9 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	strh r1,[r2,#REG_BG2CNT]
 	strh r1,[r2,#0x22]		@BG2PB
 	strh r1,[r2,#0x24]		@BG2PC
-	str r1,[r2,#0x2C]		@BG2Y
+	ldrh r0,[r2,#REG_VCOUNT]	@BG2Y, in the vblank only: once the display runs (fs_copyback took longer), the picture
+	cmp r0,#160			@would begin again on the line this is written (Thunder Blast Man: all of it 2 lines
+	strhs r1,[r2,#0x2C]		@too low for a frame). The 0 of the frame before is still there
 	ldrb_ r0,sgb_mask		@MASK_EN 2: black, now. (The palettes only change with the next frame drawn, and a
 	cmp r0,#2			@picture that stands still has none: Super Chinese Land 1.2.3 kept its menu)
 	moveq r1,#16
