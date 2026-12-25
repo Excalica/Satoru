@@ -369,6 +369,11 @@ LoadIo:
 	cmp r4,#0x100
 	blt 0b
 
+	@FF0F once more: STAT and LYC were written as a game writes them, and that may raise the STAT interrupt (an old
+	@Game Boy does at any write to STAT). The game had none there: Spirou had the bank of its handler not mapped then,
+	@and hung
+	ldrb r0,[r3,#0x0F]
+	strb_ r0,gb_if
 	
 	ldmfd sp!,{r3-r11,lr}
 	mov r0,#1
