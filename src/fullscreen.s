@@ -1114,7 +1114,34 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	@Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
 	stmfd sp!,{lr}
-	mov r2,#REG_BASE		@the palettes now, in the GBA's vblank. If the game is
+	ldr r12,=FS_STATE		@All BG colours on screen the same, and lines to draw: they come first, unseen,
+	ldr r0,[r12,#FS_ANY]		@and the palettes at the next vblank. A game that comes out of a black screen
+	cmp r0,#0			@has a whole new picture, which the display overtakes: it showed the old one,
+	beq 3f				@below, in the new colours for a frame (NASCAR 2000, on to the race; Moorhuhn 3)
+	ldr r0,[r12,#FS_NSHOW]
+	cmp r0,#1			@(palettes by the line on screen: not one colour)
+	bhi 3f
+	ldrb_ r3,gbcmode
+	cmp r3,#0
+	movne r3,#16
+	bne 1f
+	ldrb_ r3,sgbmode
+	cmp r3,#0
+	movne r3,#8
+	moveq r3,#2
+1:	ldr r2,=FS_PALS
+	ldr r0,[r2]
+	cmp r0,r0,ror#16
+	bne 3f
+2:	ldr r1,[r2],#4
+	cmp r1,r0
+	bne 3f
+	subs r3,r3,#1
+	bne 2b
+	mov r0,#4			@(2 at the end of the burst, which can take longer than to the next vblank)
+	str r0,[r12,#FS_READY]
+	ldr pc,=fs_burst_go
+3:	mov r2,#REG_BASE		@the palettes now, in the GBA's vblank. If the game is
 	ldrh r0,[r2,#REG_VCOUNT]	@behind and this is not the vblank: at the next one
 	sub r0,r0,#160			@(full_vblank, FS_READY 2), so per-line palettes are not
 	cmp r0,#66			@started again in the middle of the picture
@@ -1253,6 +1280,10 @@ fs_burst_l:
 	ldrne pc,=fs_beam
 fs_burst_e:
 	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_READY]
+	cmp r0,#4
+	moveq r0,#2
+	streq r0,[r12,#FS_READY]
 	ldr r0,[r12,#FS_DRAWN]		@(the bitmap is the game's again after its LCD was off)
 	cmp r0,#0
 	movne r0,#0
@@ -3372,6 +3403,7 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	ldr r12,=FS_STATE		@a finished frame in the back buffer (FS_SYNC)? Its palettes
 	ldr r0,[r12,#FS_READY]		@and its lines go on screen together (no tearing): the lines
 	cmp r0,#0			@noted for it, top first, ahead of the display if it runs
+	cmpne r0,#4			@(4: on a screen of one colour, not done yet: fs_burst)
 	beq 7f				@past vblank. By the CPU, so sound DMA keeps running
 	mov r1,#0			@(FS_READY 2: only the palettes, of a frame fs_burst drew
 	str r1,[r12,#FS_READY]		@outside the vblank)
