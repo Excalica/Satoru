@@ -10349,6 +10349,9 @@ opl_ocps:	@FF6A_W at lines 0-143: r0 = OCPS (kept), r1,r2,addy = ?. Games give a
 	stmia r4,{r1,r3}
 	add r2,r2,#1
 	strb r2,[r12,#OPL_N]
+	ldr r1,=io_write_tbl
+	ldr r2,=opl_vocps
+	str r2,[r1,#0x6A*4]
 8:	ldmfd sp!,{r3,r4}
 9:	strb_ r0,OCPS_index
 	bx lr
@@ -10356,6 +10359,64 @@ opl_ocps:	@FF6A_W at lines 0-143: r0 = OCPS (kept), r1,r2,addy = ?. Games give a
 	ldr r2,=FF6A_W_plain		@(gamespecific.s hack_noopl): FF6A_W leaves this out from now on
 	str r2,[r1,#0x6A*4]
 	b 9b
+
+opl_vocps:	@FF6A_W once a game has given an OBJ palette other colours during the lines. Its first write in the
+	@VBlank: the palettes with an entry from the lines above it get one more (key 69, line 144), with the colours
+	@until then. ECW Hardcore Revolution loads palette 4 at line 121, for the portraits, and all of them at line
+	@145: with no entry there the left portrait had the colours of the other sprites. r0 kept, r1,r2,addy = ?
+	ldrb_ r1,scanline
+	cmp r1,#144
+	blo opl_ocps
+	strb_ r0,OCPS_index
+	ldr r12,=opl_state
+	ldrb r2,[r12,#OPL_N]
+	sub r1,r2,#1
+	cmp r1,#OPL_MAXN-1
+	bxhs lr				@(none, or all entries taken)
+	add r1,r1,#OPL_KEY
+	ldrb r1,[r12,r1]
+	cmp r1,#69
+	bxhs lr				@(done)
+	stmfd sp!,{r3,r4}
+	mov r0,#0			@the entry looked at, | the palettes done << 8
+1:	and r3,r0,#0xFF
+	add r4,r12,r3
+	ldrb r1,[r4,#OPL_KEY]
+	cmp r1,#69			@(the first one made here)
+	bhs 2f
+	ldrb r4,[r4,#OPL_P]
+	add r0,r0,#1
+	mov r1,#0x100
+	tst r0,r1,lsl r4
+	bne 1b
+	orr r0,r0,r1,lsl r4
+	ldrb r2,[r12,#OPL_N]
+	cmp r2,#OPL_MAXN
+	bhs 2f
+	add r1,r12,r2
+	mov r3,#69
+	strb r3,[r1,#OPL_KEY]
+	strb r4,[r1,#OPL_P]
+	add r1,r2,#1
+	strb r1,[r12,#OPL_N]
+	add r2,r12,r2,lsl#3
+	add r2,r2,#OPL_COL
+	orr r1,r3,r4,lsl#8		@(the sum as in opl_ocps)
+	ldr r3,=gbc_palette+64
+	add r3,r3,r4,lsl#3
+	ldr r4,[r12,#OPL_RSUM]
+	add r4,r4,r1
+	ldmia r3,{r1,r3}
+	stmia r2,{r1,r3}
+	eor r4,r4,r1
+	add r4,r4,r3,ror#7
+	mov r4,r4,ror#5
+	str r4,[r12,#OPL_RSUM]
+	b 1b
+2:	ldmfd sp!,{r3,r4}
+	ldrb_ r0,OCPS_index
+	bx lr
+	.ltorg
 
 opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines or rows being on
 	@screen. r0-r2 = ?
