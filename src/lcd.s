@@ -5099,19 +5099,16 @@ FF41_want_mode123_7:	@ROM: ld a,(c) \ and 3 \ jr z,-5 waits while mode 0
 FF41_want_bit0_7:	@ROM: ld a,(c) \ bit 0,a \ jr z,-5 (7 M-cycles a pass) waits for mode 3 (or 1):
 	@mode 2 skips whole passes to mode 3, mode 0 to the end of the line
 	ldr r1,=0x00072493
+FF41_want_bit0:
 	and r2,r0,#3
 	tst r2,#1
 	bxne lr
 	cmp r2,#2
 	ldrne pc,=stealcycles
-	ldr r2,=FF41_modify2
-	ldr r2,[r2]			@cmp cycles,#(start of mode 2), as FF41_want_mode3_11
-	stmfd sp!,{r3}
-	and r3,r2,#0xF00
-	and r2,r2,#0xFF
-	mov r3,r3,lsr#7
-	mov r2,r2,ror r3
-	ldmfd sp!,{r3}
+	ldr_ r2,cyclesperscanline	@the start of mode 2: 376 or, in double speed, 752 dots (FF41_modify2)
+	cmp r2,#SINGLE_SPEED
+	moveq r2,#376*CYCLE
+	movne r2,#752*CYCLE
 	subs r2,cycles,r2
 	bxlt lr
 	ldr pc,=FF41_steal_r2
@@ -5125,6 +5122,7 @@ FF41_want_mode23:
 FF41_want_nobit0_7:	@ROM: ld a,(c) \ bit 0,a \ jr nz,-5 waits while mode 3 (or 1): mode 3 skips
 	@whole passes to mode 0, mode 1 to the end of the line
 	ldr r1,=0x00072493
+FF41_want_nobit0:
 	and r2,r0,#3
 	cmp r2,#3
 	ldreq pc,=FF41_hack_setmode0
@@ -5309,6 +5307,7 @@ FF41_want_not_mode1_14:
 	b FF41_want_not_mode1
 FF41_want_not_mode3_14:	@mode 3 skips whole passes to mode 0
 	ldr r1,=0x000E124A
+FF41_want_not_mode3:
 	and r2,r0,#3
 	cmp r2,#3
 	ldreq pc,=FF41_hack_setmode0
@@ -5386,25 +5385,119 @@ FF41_want_not_mode3_14:	@mode 3 skips whole passes to mode 0
 	beq add_handler
 	b ff41_notsupported
 
-FF41_want_mode01_9:	@ROM
+	.macro ff41_form handler from jp b:vararg
+	.word \handler
+	.byte \from+0x80*\jp,8f-7f
+7:	.byte \b
+8:	.align 2
+	.endm
+ff41_forms:	@Loops that wait for a STAT mode, as they are in 3,325 games (how many have it): handler (M-cycles of a pass in
+	@its name; jr is 2 here, gbz80.s _18), bytes from the loop's begin to behind the read, 1: a jp to the begin follows, the loop
+	ff41_form FF41_want_mode3_10 2 0 0xF0,0x41,0xE6,0x03,0xFE,0x03,0x20,0xF8	@and 3 \ cp 3 \ jr nz: until mode 3 (136)
+	ff41_form FF41_want_mode23_8 2 0 0xF0,0x41,0xCB,0x4F,0x28,0xFA		@bit 1,a \ jr z: until mode 2 or 3 (129)
+	ff41_form FF41_want_bit0_6 2 0 0xCB,0x46,0x28,0xFC			@bit 0,(hl) \ jr z: until mode 1 or 3 (94)
+	ff41_form FF41_want_mode01_10 2 0 0xF0,0x41,0xE6,0x03,0xFE,0x02,0x30,0xF8	@and 3 \ cp 2 \ jr nc (82)
+	ff41_form FF41_want_not_mode1_10 2 0 0xF0,0x41,0xE6,0x03,0xFE,0x01,0x28,0xF8	@and 3 \ cp 1 \ jr z: while mode 1 (81)
+	ff41_form FF41_want_not_mode3_10 2 0 0xF0,0x41,0xE6,0x03,0xFE,0x03,0x28,0xF8	@and 3 \ cp 3 \ jr z: while mode 3 (76)
+	ff41_form FF41_want_mode0_9 2 1 0xF0,0x41,0xE6,0x03,0xC2		@and 3 \ jp nz: until mode 0 (51; Tom and Jerry in
+	ff41_form FF41_want_mode123_9 2 1 0xF0,0x41,0xE6,0x03,0xCA		@Mouse Attacks! on every line of its pictures)
+	ff41_form FF41_want_mode23_9 2 1 0xF0,0x41,0xE6,0x02,0xCA
+	ff41_form FF41_want_mode01_9 2 1 0xF0,0x41,0xCB,0x4F,0xC2
+	ff41_form FF41_want_mode01_11 2 1 0xF0,0x41,0xE6,0x03,0xFE,0x02,0xD2
+	ff41_form FF41_want_mode01_9 3 0 0xFA,0x41,0xFF,0xE6,0x02,0x20,0xF9	@ld a,(ff41): and 2 \ jr nz (49)
+	ff41_form FF41_want_mode0_9 3 0 0xFA,0x41,0xFF,0xE6,0x03,0x20,0xF9	@and 3 \ jr nz (42)
+	ff41_form FF41_want_mode01_9 3 0 0xFA,0x41,0xFF,0xCB,0x4F,0x20,0xF9	@bit 1,a \ jr nz (12)
+	ff41_form FF41_want_mode123_9 3 0 0xFA,0x41,0xFF,0xE6,0x03,0x28,0xF9
+	ff41_form FF41_want_mode23_9 3 0 0xFA,0x41,0xFF,0xE6,0x02,0x28,0xF9
+	ff41_form FF41_want_mode01_10 3 1 0xFA,0x41,0xFF,0xE6,0x02,0xC2
+	ff41_form FF41_want_mode23_10 3 1 0xFA,0x41,0xFF,0xE6,0x02,0xCA
+	ff41_form FF41_want_mode23_6 2 0 0xCB,0x4E,0x28,0xFC			@bit 1,(hl) \ jr z: until mode 2 or 3 (44)
+	ff41_form FF41_want_nobit0_6 2 0 0xCB,0x46,0x20,0xFC			@bit 0,(hl) \ jr nz: until mode 0 or 2 (25)
+	ff41_form FF41_want_mode01_9 3 0 0xF3,0xF0,0x41,0xE6,0x02,0x20,0xF9	@di in the loop: and 2 \ jr nz (34)
+	ff41_form FF41_want_mode01_9 3 0 0xF3,0xF0,0x41,0xCB,0x4F,0x20,0xF9	@bit 1,a \ jr nz (30)
+	ff41_form FF41_want_mode0_9 3 0 0xF3,0xF0,0x41,0xE6,0x03,0x20,0xF9	@and 3 \ jr nz (12)
+	ff41_form FF41_want_mode01_10 4 0 0xFB,0xF3,0xF0,0x41,0xE6,0x02,0x20,0xF8	@ei \ di: the same (Lufia - The Legend Returns)
+	ff41_form FF41_want_mode01_10 4 0 0xFB,0xF3,0xF0,0x41,0xCB,0x4F,0x20,0xF8
+	ff41_form FF41_want_mode0_10 4 0 0xFB,0xF3,0xF0,0x41,0xE6,0x03,0x20,0xF8
+	ff41_form FF41_want_mode01_11 3 0 0xF3,0xF0,0x41,0xE6,0x02,0x28,0x03,0xFB,0x18,0xF6	@di .. jr z,+3 \ ei \ jr
+	ff41_form FF41_want_mode0_9 2 0 0xF0,0x41,0xE6,0x03,0xB7,0x20,0xF9	@and 3 \ or a, and a (37, 7)
+	ff41_form FF41_want_mode0_9 2 0 0xF0,0x41,0xE6,0x03,0xA7,0x20,0xF9
+	ff41_form FF41_want_mode123_9 2 0 0xF0,0x41,0xE6,0x03,0xB7,0x28,0xF9
+	ff41_form FF41_want_mode2_10 2 0 0xF0,0x41,0xE6,0x03,0xFE,0x02,0x20,0xF8	@and 3 \ cp 2 \ jr nz: until mode 2 (37)
+	ff41_form FF41_want_not_mode1_9 2 0 0xF0,0x41,0xE6,0x03,0x3D,0x28,0xF9	@and 3 \ dec a \ jr z: while mode 1 (33)
+	ff41_form FF41_want_mode0_10 2 0 0xF0,0x41,0xE6,0x03,0xFE,0x00,0x20,0xF8	@and 3 \ cp 0 (22, 24)
+	ff41_form FF41_want_mode123_10 2 0 0xF0,0x41,0xE6,0x03,0xFE,0x00,0x28,0xF8
+	ff41_form FF41_want_mode123_9 2 0 0xF0,0x41,0xE6,0x03,0xC0,0x18,0xF9	@and 3 \ ret nz \ jr: while mode 0 (20)
+	ff41_form FF41_want_mode0_9 2 0 0xF0,0x41,0xE6,0x03,0xC8,0x18,0xF9	@and 3 \ ret z \ jr: until mode 0 (18)
+	ff41_form FF41_want_mode01_9 2 0 0xF0,0x41,0xE6,0x02,0xC8,0x18,0xF9	@and 2 \ ret z \ jr (10)
+	.word 0
+FF41_want_mode0_9:	@ROM
+	ldr r1,=0x00091C72
+	ldr pc,=FF41_want_mode0
+FF41_want_mode0_10:
+	ldr r1,=0x000A199A
+	ldr pc,=FF41_want_mode0
+FF41_want_mode123_9:
+	ldr r1,=0x00091C72
+	ldr pc,=FF41_want_mode123
+FF41_want_mode123_10:
+	ldr r1,=0x000A199A
+	ldr pc,=FF41_want_mode123
+FF41_want_mode01_11:
+	ldr r1,=0x000B1746
+	ldr pc,=FF41_want_mode01
+FF41_want_mode23_6:
+	ldr r1,=0x00062AAB
+	b FF41_want_mode23
+FF41_want_mode23_9:
+	ldr r1,=0x00091C72
+	b FF41_want_mode23
+FF41_want_mode23_10:
+	ldr r1,=0x000A199A
+	b FF41_want_mode23
+FF41_want_bit0_6:
+	ldr r1,=0x00062AAB
+	b FF41_want_bit0
+FF41_want_nobit0_6:
+	ldr r1,=0x00062AAB
+	b FF41_want_nobit0
+FF41_want_not_mode1_9:
+	ldr r1,=0x00091C72
+	b FF41_want_not_mode1
+FF41_want_not_mode1_10:
+	ldr r1,=0x000A199A
+	b FF41_want_not_mode1
+FF41_want_not_mode3_10:
+	ldr r1,=0x000A199A
+	b FF41_want_not_mode3
+FF41_want_mode2_10:	@mode 3 skips to mode 0, that and mode 1 to the end of the line
+	ldr r1,=0x000A199A
+	and r2,r0,#3
+	cmp r2,#2
+	bxeq lr
+	cmp r2,#3
+	ldreq pc,=FF41_hack_setmode0
+	ldr pc,=stealcycles
+FF41_want_mode3_10:
+	ldr r1,=0x000A199A
+	b FF41_want_mode3
+	.ltorg
+FF41_want_mode01_9:
 	ldr r1,=0x00091C72
 	ldr pc,=FF41_want_mode01
 FF41_want_mode3_11:	@ROM: a loop waiting for mode 3. Mode 2 skips whole passes to mode 3;
 	@mode 0 and 1 skip to the end of the line (the next line's read sees mode 2)
 	ldr r1,=0x000B1746
+FF41_want_mode3:
 	and r2,r0,#3
 	cmp r2,#3
 	bxeq lr
 	cmp r2,#2
 	ldrne pc,=stealcycles
-	ldr r2,=FF41_modify2
-	ldr r2,[r2]			@cmp cycles,#(start of mode 2): 376 or, in double speed, 752 dots
-	stmfd sp!,{r3}
-	and r3,r2,#0xF00
-	and r2,r2,#0xFF
-	mov r3,r3,lsr#7
-	mov r2,r2,ror r3
-	ldmfd sp!,{r3}
+	ldr_ r2,cyclesperscanline	@the start of mode 2: 376 or, in double speed, 752 dots (FF41_modify2)
+	cmp r2,#SINGLE_SPEED
+	moveq r2,#376*CYCLE
+	movne r2,#752*CYCLE
 	subs r2,cycles,r2
 	bxlt lr
 	ldr pc,=FF41_steal_r2
@@ -5553,7 +5646,41 @@ ff41_cache_clear:	@no polling loops known (cpu_reset, cleanup_ewram). r0-r2 = ?
 	bx lr
 ff41_notsupported:
 @	mov r11,r11
-	ldr r12,=FF41_null_handler
+	stmfd sp!,{r3-r6}		@a form of the table?
+	ldr r12,=ff41_forms
+0:	ldr r1,[r12],#4
+	cmp r1,#0
+	beq 8f
+	ldrb r6,[r12],#1		@where the loop begins, before gb_pc, + $80: a jp ends it
+	ldrb r5,[r12],#1		@its bytes (without the jp's address)
+	and r2,r6,#0x7F
+	sub r2,gb_pc,r2
+	mov r3,#0
+1:	ldrb r0,[r2,r3]
+	ldrb r4,[r12,r3]
+	cmp r0,r4
+	bne 2f
+	add r3,r3,#1
+	cmp r3,r5
+	blo 1b
+	tst r6,#0x80
+	beq 3f
+	add r3,r3,r2
+	ldrb r0,[r3]
+	ldrb r4,[r3,#1]
+	orr r0,r0,r4,lsl#8
+	ldr_ r4,lastbank
+	sub r4,r2,r4
+	cmp r0,r4
+	beq 3f
+2:	add r12,r12,r5
+	add r12,r12,#3
+	bic r12,r12,#3
+	b 0b
+3:	mov r12,r1
+	b 9f
+8:	ldr r12,=FF41_null_handler
+9:	ldmfd sp!,{r3-r6}
 add_handler:
 	@r12 = address of handler, gb_pc = value of PC associated with this handler
 	ldr r1,=FF41_CACHE		@first of its two; the one there becomes the second
