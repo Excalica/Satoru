@@ -8887,9 +8887,18 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	addne r6,r6,#16
 	cmp r6,r2
 	strle r5,[r3]
+	bgt 5f
 1:	add r3,r3,#8
 	subs r4,r4,#1
 	bne 0b
+	b 2f
+5:	tst r0,#0x8000
+	moveq r0,#8
+	movne r0,#16
+	sub r7,r6,r2			@its lines from the last band's first line on
+	cmp r7,r0
+	bllo ob_above			@it begins above that
+	b 1b
 2:	cmp r8,#0
 	beq 3f
 	add addy,r9,#OB_SENT		@the bands' sprites: GBA OAM 40 on
@@ -8937,6 +8946,69 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	addlo r8,r8,#1
 	blo 4b
 	ldmfd sp!,{pc}
+
+ob_above:	@ob_show: the sprite at r3 (the GB's 40 - r4, height r0) shows in its last r7 lines only, but the GBA has the ones
+	@above, too. If there is nothing in those of them that are in its upper half (8x16), its lower half alone is shown,
+	@and nothing of it if that is empty (r5). The Wild Thornberrys - Rambler: one sprite has a heart at its top, above
+	@the status bar, and the lilac of the bar's padlock below. r0,r6,r7,r12 = ?
+	stmfd sp!,{r1,r2,r8,lr}
+	rsb r8,r7,r0			@its lines above
+	ldr_ r6,gb_oam_buffer_screen
+	rsb r1,r4,#40
+	ldr r6,[r6,r1,lsl#2]		@y, x, tile, attributes
+	.if RESIZABLE
+	ldr r1,=XGB_vram_1800
+	ldr r1,[r1]
+	sub r1,r1,#0x1800
+	.else
+	ldr r1,=XGB_VRAM
+	.endif
+	ldrb_ r2,gbcmode
+	cmp r2,#0
+	andne r2,r6,#0x08000000		@GBC: the tile's bank
+	addne r1,r1,r2,lsr#14
+	mov r2,r6,lsl#8
+	mov r2,r2,lsr#24
+	cmp r0,#16
+	biceq r2,r2,#1
+	add r1,r1,r2,lsl#4
+	bne 2f
+	and r2,r6,#0x40000000		@(upside down: the second tile is above)
+	add r2,r1,r2,lsr#26
+	bl 5f
+	cmp r0,#0
+	bne 4f
+	ldrh r0,[r3]			@the lower half, 8x8
+	bic r0,r0,#0x8000
+	and r2,r0,#0xFF			@(Y wraps at 256)
+	bic r0,r0,#0xFF
+	add r2,r2,#8
+	and r2,r2,#0xFF
+	orr r0,r0,r2
+	strh r0,[r3]
+	ldrh r0,[r3,#4]
+	tst r6,#0x40000000
+	addeq r0,r0,#1
+	addeq r1,r1,#16
+	strh r0,[r3,#4]
+	subs r8,r8,#8
+	movmi r8,#0
+2:	mov r2,r1
+	bl 5f
+	cmp r0,#0
+	streq r5,[r3]
+4:	ldmfd sp!,{r1,r2,r8,pc}
+5:	@r0 = what there is in the lines from r8 on of the tile at r2 (upside down as r6 tells). r2,r7 = ?
+	mov r0,#0
+	rsbs r7,r8,#8
+	bxle lr
+	tst r6,#0x40000000
+	addeq r2,r2,r8,lsl#1
+6:	ldrh r12,[r2],#2
+	orr r0,r0,r12
+	subs r7,r7,#1
+	bne 6b
+	bx lr
 
 display_sprites_lines:	@vblank: GB sprites, then the per-line ones of the frame on screen
 	stmfd sp!,{lr}
