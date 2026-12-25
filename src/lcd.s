@@ -5161,22 +5161,25 @@ waitframe2:
 	bl reenable_gba_vblank
 	mov lr,r12
 
+	mov r1,#REG_BASE		@How long will that be (the flag is not set: it is one)? What the game has to spare.
+	ldrb r0,[r1,#-8]		@Counted before: after it a finished picture is drawn, just ahead of the display
+	ldrb r2,[r1,#REG_VCOUNT]
+	tst r0,#1
+	bne 1f
+	rsbs r2,r2,#160
+	addmi r2,r2,#228
+	ldr r3,=idle_lines
+	ldr r0,[r3]
+	add r0,r0,r2
+	str r0,[r3]
+1:
 	@VSYNC!
-	mov r2,#REG_BASE
-	ldrb r2,[r2,#REG_VCOUNT]
 	mov r0,#0				@wait if needed
 	mov r1,#1				@VBL wait
 	swi 0x040000			@Turn off CPU until IRQ
-	mov r1,#REG_BASE		@how long that was: what the game has to spare
-	ldrb r0,[r1,#REG_VCOUNT]
-	subs r0,r0,r2
-	addmi r0,r0,#228
-	ldr r2,=idle_lines
-	ldr r3,[r2]
-	add r3,r3,r0
-	str r3,[r2]
 	
 	@clear the BIOS's vblank happened flag
+	mov r1,#REG_BASE
 	ldrb r0,[r1,#-8]
 	bic r0,r0,#1
 	strb r0,[r1,#-8]

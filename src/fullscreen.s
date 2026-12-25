@@ -162,13 +162,16 @@
  FS_VCHG	= 116		@tiles changed (flush_recent_tiles, lcd.s)
  FS_ONECOL	= PAL_NEXT	@(EWRAM, the normal screen's) vblanks the screen has been of one colour
  FS_PAGE	= PAL_NEXT + 4	@(as FS_ONECOL) fs_burst, pages: the frame in which one that scrolled had new colours last
- FS_PAGEAT	= FS_PAGE + 4	@when this one was begun: FS_VBL << 8, GBA lines since the vblank (0: no page)
- FS_PAGET	= FS_PAGE + 8	@how many lines the longest of the last few took (0: none yet)
+ FS_PAGEAT	= FS_PAGE + 4	@after a wait: when this one was begun, FS_VBL << 8, VCOUNT (0: at once)
+ FS_PAGET	= FS_PAGE + 8	@how many lines the longest of the last few took
+ FS_PAGEN	= FS_PAGE + 24	@0: none yet, FS_PAGET is a guess
+ FS_PAGEMIN	= 120		@(a page takes longer)
+ FS_PAGEOVER	= 234		@begun at this line of the vblank less its lines, a page is overtaken 14 lines above its end
  FS_PAGELEFT	= FS_PAGE + 12	@the frame from which on the frames count for a wait without spare time
  FS_PAGEW	= FS_PAGE + 16	@how many lines the last one waited, + 4 this one
- FS_EARLY	= FS_PAGE + 24	@fs_framewait: this page is drawn before the wait. When it was begun (as FS_PAGEAT), else 0
- FS_BEHLEFT	= FS_PAGE + 28	@fs_behind: the frame from which on the frames count for a wait
- FS_UNNOTED	= FS_PAGE + 32	@fs_asdrawn: FS_STAMP when it left out a line above line 48
+ FS_EARLY	= FS_PAGE + 28	@fs_framewait: this page is drawn before the wait. When it was begun (as FS_PAGEAT), else 0
+ FS_BEHLEFT	= FS_PAGE + 32	@fs_behind: the frame from which on the frames count for a wait
+ FS_UNNOTED	= FS_PAGE + 36	@fs_asdrawn: FS_STAMP when it left out a line above line 48
  FS_BEHMAX	= 320		@so many at most, 2 for a line
  FS_PAGESPARE	= 8		@lines to spare besides those of the wait
  FS_PAGEMAX	= 300		@so many frames count at most, 2 for a line
@@ -999,18 +1002,22 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	add r2,r2,#8
 	subs r3,r3,#1
 	bne 1b
-0:
-	ldr r12,=FS_STATE		@tiles (FS_MIDW) or maps (their dirty bits, which fs_dirtyscan
+0:	@tiles (FS_MIDW) or maps (their dirty bits, which fs_dirtyscan
 	ldr r0,[r12,#FS_MIDW]		@cleared at line 0) written by the CPU during the lines, or
 	ldrb_ r2,dma_blocks_total	@an HBlank DMA still going on? Then the lines of the next 8
 	orr r0,r0,r2			@frames are drawn as they start (FS_SYNC). An HBlank DMA
 	ldr r1,=dirty_map_words		@that is through by now (Donkey Kong Country: 38 lines of
-	mov r3,#16			@tiles every frame) has left whole tiles: drawn with them,
-0:	ldr r2,[r1],#4			@the lines above it show them a frame early. Not the tiles'
+	.rept 2				@tiles every frame) has left whole tiles: drawn with them,
+	ldmia r1!,{r2-r9}		@the lines above it show them a frame early. Not the tiles'
 	orr r0,r0,r2			@dirty bits: store_recent_tiles or store_dirty_packets
-	subs r3,r3,#1			@(lcd.s) have taken them at line 144, with those of the
-	bne 0b				@vblank before
-	ldr r12,=FS_STATE
+	orr r3,r3,r4			@(lcd.s) have taken them at line 144, with those of the
+	orr r5,r5,r6			@vblank before
+	orr r7,r7,r8
+	orr r0,r0,r9
+	orr r0,r0,r3
+	orr r0,r0,r5
+	orr r0,r0,r7
+	.endr
 	ldr r1,[r12,#FS_SYNC]
 	bl fs_parity			@(r2: 8 for those written, else one less)
 	str r2,[r12,#FS_SYNC]
@@ -1067,7 +1074,9 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	strne r12,[r12,#FS_VCHG]	@draws all its lines
 	bne 9f
 	orr r3,r3,r2			@lines noted, sprites to draw again, or new palettes
-	bl fs_firstlines
+	ldr r2,[r12,#FS_NREC]
+	cmp r2,#1
+	blhi fs_firstlines
 	ldr r2,[r12,#FS_PALCHG]		@(per-line ones: recorded for this frame, whatever they are)
 	orr r3,r3,r2
 	ldr r2,[r12,#FS_NREC]
@@ -1081,7 +1090,9 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	b 9f
 1:	ldr r2,[r12,#FS_PALCHG]
 	orr r3,r3,r2			@drawn as they started: the frame waits for the vblank
-	bl fs_firstlines
+	ldr r2,[r12,#FS_NREC]
+	cmp r2,#1
+	blhi fs_firstlines
 	ldr r2,[r12,#FS_NREC]
 	cmp r2,#1
 	orrhi r3,r3,#1
@@ -1276,39 +1287,68 @@ fs_rowsnew:	@fs_burst, palettes by the line in the frame noted or on screen: r7 
 	add r4,r4,r7
 	add r4,r4,#LP_ROWS
 	bx lr
-fs_burst_timed:	@fs_burst, and how long a page took (FS_PAGET), for the next one. r0-r3,r12 = ? after it, too
-	stmfd sp!,{lr}
-	ldr r1,=FS_PAGE
-	mov r0,#0
-	str r0,[r1,#FS_PAGEAT-FS_PAGE]
+fs_burst_timed:	@fs_burst, and how long a page took (FS_PAGET), for the next one. r12 = FS_STATE. r0-r3,r12 = ? after it.
+	@Before the first line is drawn every instruction counts: a picture that the display just did not overtake would be
+	@torn (Pocket Music scrolls 2 lines ahead of it). So only the time is noted there, and what page it was is seen after it
+	mov r1,#REG_BASE
+	ldrh r0,[r1,#REG_VCOUNT]
+	ldr r1,[r12,#FS_VBL]
+	orr r0,r0,r1,lsl#8
+	stmfd sp!,{r0,lr}
 	bl fs_burst
+	mov r1,#REG_BASE
+	ldrh r0,[r1,#REG_VCOUNT]
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_VBL]
+	orr r0,r0,r1,lsl#8		@done
 	ldr r1,=FS_PAGE
+	ldr r2,[r1,#FS_PAGEW-FS_PAGE+4]	@what it waited, and from now on the game's spare time until the next frame drawn
+	str r2,[r1,#FS_PAGEW-FS_PAGE]
 	mov r3,#0
-	ldr r0,[r1,#FS_PAGEW-FS_PAGE+4]	@what it waited, and from now on the game's spare time until the next frame drawn
-	str r0,[r1,#FS_PAGEW-FS_PAGE]
 	str r3,[r1,#FS_PAGEW-FS_PAGE+4]
-	ldr r0,=idle_lines
-	str r3,[r0]
-	ldr r0,[r1,#FS_PAGEAT-FS_PAGE]
-	cmp r0,#0
-	ldmeqfd sp!,{pc}
-	mov r3,#REG_BASE
-	ldrh r2,[r3,#REG_VCOUNT]
+	ldr r2,=idle_lines
+	str r3,[r2]
+	ldmfd sp!,{r2}			@begun
+	ldr r3,[r1,#FS_PAGEAT-FS_PAGE]	@(after the wait)
+	cmp r3,#0
+	movne r2,r3
+	mov r3,#0
+	strne r3,[r1,#FS_PAGEAT-FS_PAGE]
+	and r3,r0,#0xFF			@GBA lines from the one to the other
+	subs r3,r3,#160
+	addmi r3,r3,#228
+	mov r0,r0,lsr#8
+	sub r0,r0,r2,lsr#8
+	add r3,r3,r0,lsl#8		@(vblanks * 228)
+	sub r3,r3,r0,lsl#5
+	add r3,r3,r0,lsl#2
+	and r2,r2,#0xFF
 	subs r2,r2,#160
 	addmi r2,r2,#228
-	and r3,r0,#0xFF
-	sub r2,r2,r3			@lines
-	ldr r12,=FS_STATE
-	ldr r3,[r12,#FS_VBL]
-	sub r3,r3,r0,lsr#8		@vblanks
-	mov r0,#228
-	mul r3,r0,r3
-	add r2,r2,r3
-	ldr r3,[r1,#FS_PAGET-FS_PAGE]	@(a menu takes less than the game behind it: the longest one of the last few)
-	subs r3,r3,r2
-	addgt r2,r2,r3
-	subgt r2,r2,r3,lsr#3
-	str r2,[r1,#FS_PAGET-FS_PAGE]
+	sub r3,r3,r2
+	cmp r3,#FS_PAGEMIN
+	ldmlofd sp!,{pc}
+	ldr r1,[r12,#FS_STAMP]		@Every 12th line looked at: 8 of the 12 noted? Then it was a page
+	mov r1,r1,lsr#12
+	ldr r2,=FS_LNEW + 4 + 6*8
+	mov r12,#(12 << 8)
+5:	ldr r0,[r2],#12*8
+	cmp r1,r0,lsr#12
+	addeq r12,r12,#1
+	sub r12,r12,#0x100
+	cmp r12,#0x100
+	bhs 5b
+	cmp r12,#8
+	ldmlofd sp!,{pc}
+	ldr r1,=FS_PAGE
+	ldr r0,[r1,#FS_PAGEN-FS_PAGE]	@(the first one: FS_PAGET is a guess)
+	str r12,[r1,#FS_PAGEN-FS_PAGE]
+	cmp r0,#0
+	ldrne r2,[r1,#FS_PAGET-FS_PAGE]	@(a menu takes less than the game behind it: the longest one of the last few)
+	subnes r2,r2,r3
+	addgt r3,r3,r2
+	subgt r3,r3,r2,lsr#3
+	str r3,[r1,#FS_PAGET-FS_PAGE]
 	ldmfd sp!,{pc}
 fs_framewait:	@newframe_vblank at line 144, full screen. r0 = the GBA's vblanks since the last frame's end (vblank_happened; 1
 	@in fast mode): one of them was this frame's, or it waits for the next one (reenable_vblank). But a page (most of the
@@ -1365,16 +1405,12 @@ fs_framewait:	@newframe_vblank at line 144, full screen. r0 = the GBA's vblanks 
 	blo 8f
 	cmp r5,#50
 	bhs 8f
-	ldr r0,[r1,#FS_PAGET-FS_EARLY]	@How long the last ones took: in time from the vblank on? (Looked at again now and then,
-	add r7,r7,r7,lsr#3		@what is in the picture changes)
+	ldr r0,[r1,#FS_PAGET-FS_EARLY]	@How long the last ones took: in time from the vblank on?
+	add r7,r7,r7,lsr#3
 	add r7,r7,#45
-	cmp r0,#0
-	beq 3f
 	cmp r0,r7
-	addls r0,r0,#1
-	strls r0,[r1,#FS_PAGET-FS_EARLY]
 	bls 8f
-3:	add r5,r5,#70			@behind the display, which is at GB line n at 68 + 1.11 n. Until then the wait costs nothing
+	add r5,r5,#70			@behind the display, which is at GB line n at 68 + 1.11 n. Until then the wait costs nothing
 	mov r2,#REG_BASE		@either
 4:	ldrh r0,[r2,#REG_VCOUNT]
 	subs r0,r0,#160
@@ -1408,9 +1444,11 @@ fs_latewait:	@fs_line144 is through: the wait that fs_framewait put off, and how
 	sub r3,r3,r0,lsr#8
 	mov r0,#228
 	mla r2,r0,r3,r2
+	cmp r2,#FS_PAGEMIN		@(from there on fs_burst_timed has noted it)
+	bhs 1f
 	cmp r2,#64			@(nothing was drawn: written during its lines)
-	blt 1f
-	ldr r3,[r1,#FS_PAGET-FS_EARLY]	@(as fs_burst_timed)
+	blo 1f
+	ldr r3,[r1,#FS_PAGET-FS_EARLY]	@(as there)
 	subs r3,r3,r2
 	addgt r2,r2,r3
 	subgt r2,r2,r3,lsr#3
@@ -1507,23 +1545,64 @@ fs_noted:	@out: r4 = the lines noted in this frame. Takes about three GBA lines.
 	mov r0,#4			@(2 at the end of the burst, which can take longer than to the next vblank)
 	str r0,[r12,#FS_READY]
 	ldr pc,=fs_burst_go
-3:	ldr r0,[r12,#FS_ANY]		@A page (most of the lines) takes 200-330 GBA lines to draw. Begun in the vblank, the
-	cmp r0,#0			@display can overtake it below: the page before, in the new colours, for a frame. Begun
-	beq 4f				@at the top of the display's picture, with the palettes at the next vblank, it stays out
-	ldr r1,=oaml0_on		@of its way in this picture and in the next one.
-	ldrb r1,[r1]			@(not Obi-Wan's Adventures, as below)
-	tst r1,#0x10
-	bne 4f
-	ldr r1,=novblankwait		@(nor in fast mode)
-	ldrb r1,[r1]
-	cmp r1,#1
+3:	mov r2,#REG_BASE		@A page (most of the lines) takes 200-330 GBA lines to draw. Begun in the vblank, the
+	ldrh r0,[r2,#REG_VCOUNT]	@display can overtake it below: the page before, in the new colours, for a frame. Begun
+	ldr r3,=FS_PAGE			@at the top of the display's picture, with the palettes at the next vblank, it stays out
+	subs r0,r0,#160			@of its way in this picture and in the next one.
+	ldr r1,[r3,#FS_PAGET-FS_PAGE]
+	addmi r0,r0,#228		@r0: GBA lines since the vblank began. How long did the last pages take? In the vblank 228
+	add r1,r1,r0			@lines to go until the display is through with the next picture. Later: until it is through
+	cmp r0,#68			@with the one after that
+	addlo r1,r1,#228
+	ldr r4,=FS_PAGEOVER+228
+	cmp r1,r4
+	bls 4f				@(not overtaken, or by a dozen lines at the bottom only)
+	ldr r1,[r12,#FS_ANY]
+	cmp r1,#0
 	beq 4f
-	mov r2,#REG_BASE
-	ldr r3,=FS_PAGE
-	ldrh r0,[r2,#REG_VCOUNT]
-	subs r0,r0,#160
-	addmi r0,r0,#228		@r0: GBA lines since the vblank began
-	rsbs r4,r0,#68+FS_PAGETOP	@r4 = how long the wait would be. It must cost nothing: has the game had as much time to
+	ldrb_ r1,gbcmode		@(a DMG game has too few to count)
+	ldrb_ r4,sgbmode
+	orrs r1,r1,r4
+	beq 4f
+	ldr r1,[r12,#FS_NREC]
+	ldr r4,=gbc_palette2
+	cmp r1,#1
+	bhi 1f				@(palettes by the line: below)
+	ldr r5,[r4]			@All of one colour from now on? Then nothing is seen of the page before, and the next one comes
+	cmp r5,r5,ror#16		@out of the black sooner: it is drawn unseen (FS_ONECOL, above. The Jungle Book's menu)
+	beq 7f
+.Lpage_colours:
+	ldr r1,[r12,#FS_NSHOW]		@New colours? The first ones of every 2nd palette tell (of every 4th if line 0 saw none:
+	cmp r1,#1			@X-Men changes them later in the frame). A page that moves under the same ones needs no
+	bhi 1f				@wait, but every line that it is begun earlier
+	ldr r1,[r12,#FS_PALCHG]
+	ldr r5,=FS_PALS
+	cmp r1,#0
+	bne 5f
+	ldr r8,[r4]
+	ldr r9,[r5]
+	cmp r8,r9
+	ldreq r8,[r4,#32]
+	ldreq r9,[r5,#32]
+	cmpeq r8,r9
+	ldreq r8,[r4,#64]
+	ldreq r9,[r5,#64]
+	cmpeq r8,r9
+	ldreq r8,[r4,#96]
+	ldreq r9,[r5,#96]
+	cmpeq r8,r9
+	beq 4f
+5:	mov r7,#0
+	mov r6,#8
+5:	ldr r8,[r4],#16
+	ldr r9,[r5],#16
+	cmp r8,r9
+	addne r7,r7,#1
+	subs r6,r6,#1
+	bne 5b
+	cmp r7,#2
+	blo 4f
+1:	rsbs r4,r0,#68+FS_PAGETOP	@r4 = how long the wait would be. It must cost nothing: has the game had as much time to
 	addmi r4,r4,#228		@spare since the last frame drawn (idle_lines, and what that one waited)? Else the fades of
 	ldr r2,=idle_lines		@Dave Mirra Freestyle BMX, a page every 2nd frame, had half of their pictures
 	ldr r2,[r2]
@@ -1539,9 +1618,9 @@ fs_noted:	@out: r4 = the lines noted in this frame. Takes about three GBA lines.
 	cmp r5,#FS_PAGEMAX
 	movhi r5,#FS_PAGEMAX
 	subs r5,r5,r4,lsl#1
-	blt 4f				@Not that either. (All of this first, what follows takes 3 lines: Goal! scrolls, a page
-1:	ldr r2,=FS_LNEW + 4 + 6*8	@every 2nd frame, and has no line to spare)
-	mov r6,#12			@Every 12th line looked at: 8 of the 12 noted?
+	blt 4f				@Not that either
+1:	ldr r2,=FS_LNEW + 4 + 6*8
+	mov r6,#12			@A page (as in fs_burst_timed)?
 	mov r5,#0
 5:	ldr r7,[r2],#12*8
 	cmp r1,r7,lsr#12
@@ -1550,21 +1629,17 @@ fs_noted:	@out: r4 = the lines noted in this frame. Takes about three GBA lines.
 	bne 5b
 	cmp r5,#8
 	blo 4f
-	ldr r2,[r12,#FS_VBL]
-	add r2,r0,r2,lsl#8
-	str r2,[r3,#FS_PAGEAT-FS_PAGE]	@its time is taken (fs_burst_timed)
 	ldr r2,[r12,#FS_STALE]		@(the game's LCD was off: white until the page is drawn)
 	cmp r2,#0
-	bne 8f
-	ldr r2,[r3,#FS_PAGET-FS_PAGE]	@How long the last ones took. In the vblank 228 lines to go until the display is through
-	cmp r2,#0			@with the next picture. Later: until it is through with the one after that
-	moveq r2,#240
-	add r2,r2,r0
-	cmp r0,#68
-	movlo r5,#224
-	movhs r5,#224+228
-	cmp r2,r5
-	bls 8f				@(not overtaken)
+	bne 4f
+	ldr r2,=oaml0_on		@(not Obi-Wan's Adventures, as below)
+	ldrb r2,[r2]
+	tst r2,#0x10
+	bne 4f
+	ldr r2,=novblankwait		@(nor in fast mode)
+	ldrb r2,[r2]
+	cmp r2,#1
+	beq 4f
 	cmp r11,#FS_PAGESPARE
 	bge 1f
 	ldr r5,[r3,#FS_PAGELEFT-FS_PAGE] @(looking costs, too)
@@ -1586,9 +1661,9 @@ fs_noted:	@out: r4 = the lines noted in this frame. Takes about three GBA lines.
 	addeq r8,r8,#1
 	subs r7,r7,#1
 	bne 5b
-	ldr r2,[r12,#FS_NREC]		@New colours? 8 words of the 32 at least (FS_PALCHG is from line 0: X-Men changes them
-	ldr r4,[r12,#FS_NSHOW]		@later in the frame). With palettes by the line r7 = 64 if there are: a page that moves
-	cmp r2,#1			@under the same ones needs no wait (Santa Claus Junior)
+	ldr r2,[r12,#FS_NREC]		@8 words of the 32 new at least. With palettes by the line r7 = 64 if there are: a page
+	ldr r4,[r12,#FS_NSHOW]		@that moves under the same ones needs no wait (Santa Claus Junior)
+	cmp r2,#1
 	cmpls r4,#1
 	bls 2f
 	bl fs_rowsnew
@@ -1604,23 +1679,23 @@ fs_noted:	@out: r4 = the lines noted in this frame. Takes about three GBA lines.
 	subs r6,r6,#1
 	bne 5b
 1:	cmp r7,#8
-	blo 8f				@(else the display only shows the old page below: as before)
+	blo 4f				@(else the display only shows the old page below: as before)
 	cmp r8,#8
 	bhs 5f
 	cmp r7,#64			@It scrolls: a page all the time. Only if the colours do not change all the time, too (not
-	beq 8f				@with palettes by the line)
+	beq 4f				@with palettes by the line)
 	ldr r5,[r3]
 	str r1,[r3]
 	sub r5,r1,r5
 	cmp r5,#FS_PAGEGAP
-	blo 8f
+	blo 4f
 5:	rsbs r4,r0,#68+FS_PAGETOP	@(the wait again)
 	addmi r4,r4,#228
 	cmp r11,#FS_PAGESPARE
 	ldrlt r5,[r3,#FS_PAGELEFT-FS_PAGE]
 	addlt r5,r5,r4,lsl#1
 	strlt r5,[r3,#FS_PAGELEFT-FS_PAGE]
-9:	str r4,[r3,#FS_PAGEW-FS_PAGE+4]
+	str r4,[r3,#FS_PAGEW-FS_PAGE+4]
 	ldr r1,[r3,#FS_PAGET-FS_PAGE]	@(done before the display is through the next picture: r1 = the last line to begin at.
 	rsb r1,r1,#384			@An interrupt can take some)
 	cmp r1,#8
@@ -1632,14 +1707,25 @@ fs_noted:	@out: r4 = the lines noted in this frame. Takes about three GBA lines.
 	sub r0,r0,#FS_PAGETOP
 	cmp r0,r1
 	bhi 6b
-	add r0,r0,#FS_PAGETOP+68	@(from here on)
-	ldr r1,[r12,#FS_VBL]
-	add r0,r0,r1,lsl#8
+	add r0,r0,#FS_PAGETOP
+	ldr r1,[r12,#FS_VBL]		@(from here on)
+	orr r0,r0,r1,lsl#8
 	str r0,[r3,#FS_PAGEAT-FS_PAGE]
 	mov r0,#2
 	str r0,[r12,#FS_READY]
 	ldr pc,=fs_burst_go
-8:
+7:	ldrb_ r1,gbcmode		@(from above: the 16 words of the BG's colours, or the SGB's 8)
+	mov r7,r4
+	cmp r1,#0
+	movne r6,#15
+	moveq r6,#7
+6:	ldr r8,[r7,#4]!
+	cmp r8,r5
+	bne .Lpage_colours
+	subs r6,r6,#1
+	bne 6b
+	b 4f
+	.ltorg
 4:	mov r2,#REG_BASE		@the palettes now, in the GBA's vblank. If the game is
 	ldrh r0,[r2,#REG_VCOUNT]	@behind and this is not the vblank: at the next one
 	sub r0,r0,#160			@(full_vblank, FS_READY 2), so per-line palettes are not
@@ -2325,17 +2411,31 @@ fs_basecheck:	@line 0 of a frame to draw (fs_line0): what is new since the last 
 	mov r11,#0
 	ldr r1,=gbc_palette		@palettes (DMG and SGB ones too): only shown (fs_present)
 	ldr r2,=FS_PALC
-	mov r3,#32
-	bl fs_cmpcopy
-	ldr r1,=gbc_palette2		@and the copy transfer_palette_ shows (copy_gbc_palette, line
-	ldr r2,=FS_PALS			@75) against the one shown last: a frame put on screen in
-	mov r3,#32			@the vblank (FS_READY) shows a newer copy than line 0 saw.
-1:	ldr r4,[r1],#4			@Beetlejuice fades by swapping two BGPs frame by frame, ended
-	ldr r5,[r2],#4			@on the one line 0 had seen last and kept the other on screen
-	eor r5,r5,r4
-	orr r11,r11,r5
+	mov r3,#8
+1:	ldmia r1!,{r0,r4-r6}
+	ldmia r2,{r8,r9,r12,lr}
+	cmp r0,r8
+	cmpeq r4,r9
+	cmpeq r5,r12
+	cmpeq r6,lr
+	movne r11,#1
+	stmneia r2,{r0,r4-r6}
+	add r2,r2,#16
 	subs r3,r3,#1
 	bne 1b
+	ldr r1,=gbc_palette2		@and the copy transfer_palette_ shows (copy_gbc_palette, line
+	ldr r2,=FS_PALS			@75) against the one shown last: a frame put on screen in
+	mov r3,#8			@the vblank (FS_READY) shows a newer copy than line 0 saw.
+1:	ldmia r1!,{r0,r4-r6}		@Beetlejuice fades by swapping two BGPs frame by frame, ended
+	ldmia r2!,{r8,r9,r12,lr}	@on the one line 0 had seen last and kept the other on screen
+	cmp r0,r8
+	cmpeq r4,r9
+	cmpeq r5,r12
+	cmpeq r6,lr
+	movne r11,#1
+	subs r3,r3,#1
+	bne 1b
+	ldr r12,=FS_STATE
 	str r11,[r12,#FS_PALCHG]
 	orr r7,r7,r11
 	mov r0,#0
@@ -3088,16 +3188,6 @@ fs_oamperm:	@fs_oamcmp, for a game that puts its sprites into the OAM in another
 9:	ldmfd sp!,{r0,r7-r9,r11,r12,pc}
 	.ltorg
 	.popsection
-
-fs_cmpcopy:	@r3 words at r1 vs r2, copied there; r11 |= the differences
-1:	ldr r4,[r1],#4
-	ldr r5,[r2]
-	eor r5,r5,r4
-	orr r11,r11,r5
-	str r4,[r2],#4
-	subs r3,r3,#1
-	bne 1b
-	bx lr
 
 @----------------------------------------------------------------------------
 fs_call_tiles:	@a row of tiles. in: r0 = map row, r1 = first column, r2 = words out, r3 = out,
@@ -4148,10 +4238,16 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	ldr r2,=FS_PAGE			@(fs_burst: no page yet)
 	str r0,[r2]
 	str r0,[r2,#4]
-	str r0,[r2,#8]
 	str r0,[r2,#12]
 	str r0,[r2,#16]
 	str r0,[r2,#20]
+	str r0,[r2,#24]
+	str r0,[r2,#28]
+	str r0,[r2,#32]
+	str r0,[r2,#36]
+	mov r0,#240
+	str r0,[r2,#8]
+	mov r0,#0
 	str r0,[r1,#FS_IDLEP]
 	ldr r2,=FF47_W
 	str r2,[r1,#FS_IDLEGO]
