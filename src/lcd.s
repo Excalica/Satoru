@@ -2846,7 +2846,13 @@ dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank inter
 	ldr_ r1,dispcntbase2
 	ldrh r1,[r1]
 	tst r1,#0x1000
-	bne 2f
+	beq 1f
+	ldrb r1,[r3,#REG_VCOUNT]	@Its colours, map rows and tiles then, too (newframe_shown): NASCAR Racers' pause was a
+	sub r1,r1,#160			@frame in the colours of the race
+	cmp r1,#SHOW_LATE-160
+	movlo r1,#1
+	strlob_ r1,shown_now
+	b 2f
 1:	ldr r1,=vcountfptr
 	ldr r1,[r1]
 	ldr r2,=do_gba_hdma
@@ -3709,6 +3715,11 @@ nfs_2:	ldrb_ r0,dmamode
 	bl_long consume_recent_tiles
 	bl_long consume_dirty_tiles
 nfs_3:	ldmfd sp!,{r8,r10,lr}
+	ldrb_ r0,novblankwait_		@(in step: it still waits for the VBlank)
+	cmp r0,#1
+	ldrneb_ r0,vblank_happened
+	cmp r0,#0
+	ldreq pc,=reenable_vblank
 	mov r0,#0
 	strb_ r0,vblank_happened
 	ldr pc,=after_wait
