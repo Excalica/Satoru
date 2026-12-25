@@ -2815,13 +2815,23 @@ display_frame:	@called at vblank
 	ldrb_ r2,lcdctrl0frame
 	cmp r1,#0
 	tsteq r2,#0x80
-	bne 2f
+	beq 1f
+	ldrb_ r0,_ui_border_screen	@but the backdrop, as transfer_palette_ has it: an SGB border can come in while the
+	tst r0,#2			@screen is masked, and shows it through its colour 0 (Hermano: black for a second)
+	ldr r0,=PALETTE_BASE
+	addne r1,r0,#0x100
+	ldrneh r1,[r1]
+	moveq r1,#0
+	strh r1,[r0]
+	b 2f
 1:	bic r0,r0,#4
 	strb_ r0,bg_cache_updateok
 	bl_long transfer_palette_
-2:	ldrb_ r0,update_border_palette	@(taken by transfer_palette_, if it was called.) A new border's colours do not wait:
-	cmp r0,#0			@a CGB game that is started once more after its SGB border came in (autoborder)
-	blne_long _update_the_border_palette	@clears this in sgb_reset, and the border stayed black (Dragon Quest Monsters)
+2:	ldrb_ r0,bg_cache_updateok	@A new border's colours do not wait (taken by transfer_palette_, if it was called):
+	tst r0,#1			@a CGB game that is started once more after its SGB border came in (autoborder)
+	ldrneb_ r0,update_border_palette	@clears this in sgb_reset, and the border stayed black (Dragon Quest
+	cmpne r0,#0			@Monsters). But not before the first frame since the reset is done (Rock'n
+	blne_long _update_the_border_palette	@Monster!!: a black frame after the border)
 	bl_long display_bg
 	
 	ldmfd sp!,{globalptr,pc}

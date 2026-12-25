@@ -3750,6 +3750,11 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 
 fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses r0-r3,r12
 	stmfd sp!,{r4-r11,lr}
+	ldr r0,=gbc_palette2+64		@its OBJ colours all the same?
+	ldmia r0,{r1,r2}
+	cmp r1,r1,ror#16
+	cmpeq r1,r2
+	bleq fs_objlate
 	ldrb_ r0,update_border_palette
 	ldrb_ r1,_gammavalue
 	orr r0,r0,r1
@@ -3840,6 +3845,42 @@ fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses 
 	bl fs_palset
 4:	bl fs_lparm
 	ldmfd sp!,{r4-r11,pc}
+
+fs_objlate:	@fs_present: a scene's first frame can be there before the game has loaded its OBJ palettes, in the
+	@VBlank after it (MTV Sports - T.J. Lavin's Ultimate BMX: the rider's face black). The frame has waited for the
+	@GBA's vblank, they are there by now: taken, if the BG has colours already (else the screen is blank, and stays
+	@so) and the sprites have one colour in all palettes. r0 = gbc_palette2 + 64, r1 = that colour, r3-r9 = ?
+	ldr r2,=colorcorrect		@(those need copy_gbc_palette_cc)
+	ldrb r2,[r2]
+	ldrb_ r3,gbcmode
+	cmp r2,#0
+	cmpeq r3,#1
+	bxne lr
+	mov r3,#64
+1:	subs r3,r3,#4
+	ldrpl r2,[r0,r3]
+	cmppl r2,r1
+	beq 1b
+	cmp r3,#0
+	bxpl lr
+	ldr r2,[r0,#-64]!		@(the BG's)
+	cmp r2,r2,ror#16
+	bne 3f
+	mov r3,#60
+2:	ldr r4,[r0,r3]
+	cmp r4,r2
+	bne 3f
+	subs r3,r3,#4
+	bne 2b
+	bx lr
+3:	add r0,r0,#64
+	ldr r1,=gbc_palette+64
+	.rept 2
+	ldmia r1!,{r2-r9}
+	stmia r0!,{r2-r9}
+	.endr
+	bx lr
+	.ltorg
 
 fs_lparm:	@vblank, or fs_present anywhere: per-line palettes on screen? Line 0's and, once the display is
 	@there, those of its line; the next ones by HBlank DMA (fs_lpdma), started by a VCOUNT interrupt
