@@ -8474,7 +8474,7 @@ FF69_W:	@BCPD - BG Color Palette Data
 	addmi r2,r2,#1			@in HBlank: the write is for the next line
 	ldrb r1,cgbp_scan
 	cmp r1,r2
-	ldrne pc,=cgbp_newline		@first write for this line: per-line palettes (comes back)
+	ldrne pc,ff69_new		@first write for this line: per-line palettes (comes back)
 FF69_W_write:
 	tst cycles,#CYC_LCD_ENABLED	@a write in mode 3 is ignored (below): not in
 	beq FF69_W_store		@HBlank, nor in the line's first 3/16 (mode 2, 80 dots,
@@ -8508,6 +8508,7 @@ FF69_W_count:
 	bx lr
 cgbp_scan: .byte 0xFF		@line (scanline, +1 in HBlank) of the last FF69 write
 	.align 2
+ff69_new: .word cgbp_newline	@or fs_newline (fullscreen.s)
 @----------------------------------------------------------------------------
 _D1h:	@POP DE (and _C1h, below: POP BC) while the BG palettes change mid-frame (cgbp_frame_end puts them into the opcode table).
 	@Hi-colour pictures write 16 colours a line with HL=$FF69 as a run of one of these units, from
