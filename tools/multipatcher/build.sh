@@ -56,6 +56,7 @@ RC
 x86_64-w64-mingw32-windres --preprocessor=cat -O coff -o rsrc_windows_amd64.syso "$tmp/res.rc"
 
 flags="-s -w"
+export GOFLAGS=-buildvcs=false	# no commit or date in the program: the same source gives the same file, also from a clone
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui $flags" -o "$out/satoru-multi-patcher.exe" .
 (cd "$out" && rm -f "satoru-multi-patcher_${ver}_windows.zip" && zip -q -X "satoru-multi-patcher_${ver}_windows.zip" satoru-multi-patcher.exe)
 
