@@ -5908,6 +5908,11 @@ ff44_ld_a_hl:
 	ldrb r2,[gb_pc,#2]
 	cmp r1,#0xFE
 	bne ff44_not_supported
+	and r1,r2,#0xE7			@jr cc,-5: as ld a,(LY) \ cp xx \ jr cc,-6
+	cmp r1,#0x20
+	ldreqb r1,[gb_pc,#3]
+	cmpeq r1,#0xFB
+	beq .L_cp_x_jr_cc
 	stmfd sp!,{r3}
 	ldrb r1,[gb_pc,#3]
 	ldrb r3,[gb_pc,#4]
@@ -5973,9 +5978,13 @@ ff44_ld_a:
 	cmp r1,#0xB7
 	cmpne r1,#0xA7
 	beq .L_or_a
-	@cp xx  FE xx
+	@cp xx  FE xx; sub xx  D6 xx: the same, A is read again (NASCAR 2000: sub $38 \ jr c,-6)
 	cmp r1,#0xFE
+	cmpne r1,#0xD6
 	beq .L_cp_x
+	@add a,a  87
+	cmp r1,#0x87
+	beq .L_add_a
 	@cp b   B8
 	ldrb r2,[gb_pc,#1]
 	cmp r1,#0xB8
@@ -6009,6 +6018,7 @@ ff44_ld_a:
 	@branch value of -6 (FA)
 	cmp r1,#0xFA
 	bne ff44_not_supported
+.L_cp_x_jr_cc:
 	ldr r1,=ff44_null_handler
 	cmp r2,#0x20  @jr nz
 	ldreq r1,=ff44_want_eq_x_handler
@@ -6032,6 +6042,24 @@ ff44_ld_a:
 	ldreq r1,=ff44_want_ne_0_handler
 	beq ff44_install_handler
 	b ff44_not_supported
+.L_add_a:
+	@ld a,(LY) \ add a,a \ jr nc,-5: waits for LY >= 128 (NASCAR 2000); jr c,-5: while it is
+	cmp r2,#0xFB
+	bne ff44_not_supported
+	ldrb r1,[gb_pc,#1]
+	cmp r1,#0x30
+	ldreq r1,=ff44_want_ge_128_handler
+	beq ff44_install_handler
+	cmp r1,#0x38
+	ldreq r1,=ff44_want_lt_128_handler
+	beq ff44_install_handler
+	b ff44_not_supported
+ff44_want_ge_128_handler:
+	mov r1,#128
+	b_long ff44_want_ge
+ff44_want_lt_128_handler:
+	mov r1,#128
+	b_long ff44_want_lt
 ff44_want_eq_0_handler:
 	mov r1,#0
 	b_long ff44_want_eq
