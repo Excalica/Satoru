@@ -172,7 +172,8 @@
 	.error "the full screen back buffer must be word aligned"
 	.endif
  FS_ASIDE	= FS_BK1 + FS_BKROW*(144 - FS_SPLIT)	@one more: a line drawn aside (fs_beamline)
-	.if FS_ASIDE + FS_BKROW > objl_state + OL_SIZE
+ FS_ONCE	= FS_ASIDE + FS_BKROW		@$3E: fs_firstlines had the next frame drawn; else more
+	.if FS_ONCE + 4 > objl_state + OL_SIZE
 	.error "the full screen back buffer does not fit the per-line sprite state"
 	.endif
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
@@ -937,6 +938,9 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	bne 2f				@frame, whose start it misses: no palette writes from line 143
 	ldr r3,[r12,#FS_NSHOW]		@of the one to line 146 of the other, and all its lines came in
 	cmp r3,#16			@the colours of line 0, for the four or five frames until the
+	ldrgt r4,=FS_ONCE		@(not if those entries were fs_firstlines' one frame)
+	ldrgt r4,[r4]
+	cmpgt r4,#0x3E
 	ble 2f				@next one drawn (the normal picture shows such a frame with the
 	ldr r4,=gbc_palette		@table of the one before, cgbp_frame_end). So this frame is not
 	ldr r5,[r4]			@drawn, the next one draws all its lines, with its entries or,
@@ -961,6 +965,7 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	strne r12,[r12,#FS_VCHG]	@draws all its lines
 	bne 9f
 	orr r3,r3,r2			@lines noted, sprites to draw again, or new palettes
+	bl fs_firstlines
 	ldr r2,[r12,#FS_PALCHG]		@(per-line ones: recorded for this frame, whatever they are)
 	orr r3,r3,r2
 	ldr r2,[r12,#FS_NREC]
@@ -971,6 +976,7 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	b 9f
 1:	ldr r2,[r12,#FS_PALCHG]
 	orr r3,r3,r2			@drawn as they started: the frame waits for the vblank
+	bl fs_firstlines
 	ldr r2,[r12,#FS_NREC]
 	cmp r2,#1
 	orrhi r3,r3,#1
@@ -3919,6 +3925,41 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	.popsection
 
 	.pushsection .text
+fs_firstlines:	@fs_line144: this frame has palettes of its own for some lines (FS_NREC), and the one on
+	@screen has not, it is of one colour. It may be the one frame a game changed all its colours in, late, with the lines
+	@above still in the old ones: behind real time it stayed for up to ten frames, the upper half white
+	@(Madden NFL 2002's menu). So the next frame that can be drawn is. r2 = ?
+	stmfd sp!,{r0,r1,r3}
+	ldr r2,[r12,#FS_NREC]
+	cmp r2,#1
+	ldrhi r2,=FS_ONCE
+	mvnhi r1,#0x80000000
+	strhi r1,[r2]
+	ldrhi r2,[r12,#FS_NSHOW]
+	cmphi r2,#1
+	bhi 2f
+	ldr r2,[r12,#FS_NREC]
+	cmp r2,#1
+	bls 2f
+	ldr r1,=FS_PALS			@all 32 BG colours on screen the same
+	ldr r0,[r1]
+	cmp r0,r0,ror#16
+	mov r3,#15
+1:	ldreq r2,[r1,#4]!
+	cmpeq r2,r0
+	bne 2f
+	subs r3,r3,#1
+	bne 0f
+	mov r2,#8
+	str r2,[r12,#FS_SKIPS]
+	mov r2,#0x3E
+	ldr r1,=FS_ONCE
+	str r2,[r1]
+2:	ldmfd sp!,{r0,r1,r3}
+	bx lr
+0:	cmp r0,r0
+	b 1b
+	.ltorg
 fs_idle144:	@line 144 of a frame that is not drawn (sgb_attr_bufferfinish): it wrote BG palettes during its
 	@lines, so the next one checked is drawn (FS_REGW). fs_basecheck sees the palettes of line 0
 	@and those of line 75: a sky's per-line palettes that began above that on a picture where
