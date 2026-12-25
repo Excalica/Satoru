@@ -184,7 +184,7 @@
  FS_STAMP	= 508		@frame being recorded << 12 | its OAM so far << 10
  FS_WINREC	= 512		@full_line_hook: the window's line counter << 16, | bit 9 after
 				@the BG palettes' first change in the frame (no per-line palettes)
- FS_ANY		= 516		@a line of the frame was noted: fs_burst draws
+ FS_ANY		= 516		@a line of the frame was noted: fs_burst draws (2: not sure, fs_asdrawn, fs_anylook)
  FS_EVT		= 520		@fs_rec_slow has work at the next line (FS_PALW, FS_DMAW)
  FS_DMAW	= 524		@a sprite DMA since line 0 (fs_w46)
  FS_WMASK	= 528		@LCDC bits that put the window on ($20; DMG: and the BG's, $21)
@@ -1019,6 +1019,9 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r2,[r12,#FS_OAMCHG]		@(then on every line; else fs_basecheck's lines)
 	mvnne r2,#0
 	str r2,[r12,#FS_OAMCHG]
+	ldr r3,[r12,#FS_ANY]		@(a line noted was as drawn after all: any other?)
+	cmp r3,#2
+	bleq_long fs_anylook
 	ldr r3,[r12,#FS_NREC]		@no palette written during this frame's lines nor in the VBlank
 	cmp r3,#1			@before it (FS_SNAPL still -1, fs_line0), and the picture on
 	bhi 2f				@screen has entries for more than 16 lines: the game left one
@@ -3642,9 +3645,9 @@ fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to 
 	bic r3,r3,r4,lsl r2
 	orr r3,r3,r0,lsl r2
 	str r3,[r1]
-	ldr r3,[r12,#FS_SYNC]
-	cmp r3,#0
-	beq 9f
+	ldr r4,[r12,#FS_SYNC]
+	cmp r4,#0
+	beq fs_asdrawn
 	stmfd sp!,{r0-r2,r6-r9,r11,r12,lr}	@drawn as it started, with the old value: again
 	ldrb_ r1,scanline			@now, as fs_sync_line does it (Frommer's Travel
 	ldr r2,=FS_LNEW				@Guide writes a map row during the lines of
@@ -3662,6 +3665,48 @@ fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to 
 	ldmfd sp!,{r0-r2,r6-r9,r11,r12,lr}
 9:	ldmfd sp!,{r1,r3-r5}
 	bx r1
+fs_asdrawn:	@A status bar's first line, whose registers the game changes after it has begun: full_line_hook
+	@notes it in every frame, as it began. r3 = its registers now, r1 = its entry of FS_LNEW: is it, looked at
+	@as full_line_hook does, as it was drawn? Then it is not to draw, and with no other line noted (fs_anylook,
+	@line 144) a picture that stands still costs nothing. (Army Men 2, 9 % faster at a fixed rate of 60)
+	ldr r4,=FS_LREG-FS_LNEW
+	add r4,r4,r1
+	ldmia r4,{r4,r5}
+	cmp r4,r3
+	ldreq r3,[r12,#FS_BASECHG]
+	cmpeq r3,#0
+	bne 9b
+	ldr r4,[r1,#4]
+	eor r3,r4,r5
+	tst r3,#0x100			@(the window on it or not, as then, and its line of the window)
+	bne 9b
+	ldr r3,[r12,#FS_WINREC]
+	tst r4,#0x100
+	subne r3,r3,#0x10000
+	and r2,r4,#0xFF
+	orr r3,r3,r2
+	bic r5,r5,#0xD00
+	cmp r3,r5
+	subeq r4,r4,#0x1000		@(as of the frame before)
+	streq r4,[r1,#4]
+	moveq r3,#2
+	streq r3,[r12,#FS_ANY]
+	b 9b
+fs_anylook:	@fs_line144: FS_ANY is 2. No line noted in this frame: 0. Keeps r0-r2,r12
+	str lr,[sp,#-4]!
+	ldr r3,=FS_LNEW
+	ldr r4,[r12,#FS_STAMP]
+	mov r4,r4,lsr#12
+	mov r5,#144
+1:	ldmia r3!,{r6-r9,r11,lr}	@three lines
+	cmp r4,r7,lsr#12
+	cmpne r4,r9,lsr#12
+	cmpne r4,lr,lsr#12
+	ldreq pc,[sp],#4
+	subs r5,r5,#3
+	bne 1b
+	str r5,[r12,#FS_ANY]
+	ldr pc,[sp],#4
 	.ltorg
 	.popsection
 
