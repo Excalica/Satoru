@@ -174,6 +174,13 @@
  FS_UNNOTED	= FS_PAGE + 36	@fs_asdrawn: FS_STAMP when it left out a line above line 48
  FS_BEHMAX	= 320		@so many at most, 2 for a line
  FS_OAMLAST	= FS_PAGE + 40	@fs_oam_W: the line of the last OAM write by the CPU during the lines (fs_bandline)
+ FS_LLINE	= FS_PAGE + 44	@fs_sync_known: nonzero: this game writes SCY, SCX or LCDC in lines that have begun
+ FS_LPEND	= 4		@(from here on relative to it) the line to draw when the next one starts, + 1, or 0
+ FS_LREC	= 8		@FS_WINREC before it
+ FS_LGOT	= 12		@nonzero: it was written to
+ FS_LN		= 16		@lines of this frame that were not known, for SCY or SCX
+ FS_LFIRST	= 20		@the first line known, 255: none
+ FS_LBITS	= 24		@5 words: the lines known
  FS_PAGESPARE	= 8		@lines to spare besides those of the wait
  FS_PAGEMAX	= 300		@so many frames count at most, 2 for a line
  FS_PAGELOOK	= 16		@and so many for looking at a page
@@ -374,7 +381,8 @@ fs_rec2:	stmfd sp!,{r3-r5}
 	addlo r5,r5,#0x10000
 	strlo r5,[r12,#FS_WINREC]
 	ldrlo pc,=fs_rec3		@(it may cover the line)
-3:	bic r2,r2,#0xFF0000
+3:
+fs_rec4:	bic r2,r2,#0xFF0000
 	ldr r3,[r12,#FS_STAMP]
 	orr r2,r2,r3
 	ldr r3,=FS_LNEW
@@ -385,7 +393,8 @@ fs_rec2:	stmfd sp!,{r3-r5}
 	cmp r3,#0
 	beq 1b
 	ldmfd sp!,{r3-r5}
-	ldr pc,=fs_sync_line
+	ldr pc,fs_syncvec
+fs_syncvec:	.word fs_sync_line	@or fs_sync_late, while a line waits to be drawn
 	.global fs_dmachg
 fs_dmachg:	.word 0			@a DMA has changed tiles (CopyTiles, dma.c) since line 0 of
 					@the last frame checked (fs_basecheck)
@@ -674,37 +683,222 @@ fs_rec3:	@fs_rec2: the window is on line r1, whose registers (r0, r2: as they ar
 	streq r0,[r5]
 	ldmeqfd sp!,{r3-r5}
 	ldreq pc,=default_scanlinehook
-3:	bic r2,r2,#0xFF0000		@to draw: noted, as fs_rec2 does
-	ldr r3,[r12,#FS_STAMP]
-	orr r2,r2,r3
-	ldr r3,=FS_LNEW
-	add r3,r3,r1,lsl#3
-	stmia r3,{r0,r2}
-	str r12,[r12,#FS_ANY]
-	ldr r3,[r12,#FS_SYNC]		@drawn now, as the line starts?
-	cmp r3,#0
-	ldmfd sp!,{r3-r5}
-	ldreq pc,=default_scanlinehook
+3:	ldr pc,=fs_rec4			@to draw: noted, as fs_rec2 does
 
-fs_sync_line:	@full_line_hook has noted line r1 and lines are drawn as they start (FS_SYNC):
-	@into the back buffer
+fs_sync_line:	@full_line_hook has noted line r1 (r0, r2; r12 = FS_STATE) and lines are drawn as they start
+	@(FS_SYNC): into the back buffer
 	stmfd sp!,{r3-r9,r11,lr}
-	ldr r12,=FS_STATE
-	ldr r2,=FS_LNEW
-	add r2,r2,r1,lsl#3
-	ldmia r2,{r3,r4}
-	str r3,[r12,#FS_RA]
-	str r4,[r12,#FS_RB]
+	ldr r3,fs_latel			@one that is written to later?
+	cmp r1,r3
+	ldreq pc,=fs_sync_known
+	str r0,[r12,#FS_RA]
+	str r2,[r12,#FS_RB]
 	ldr r0,[r12,#FS_WINREC]		@the window's line counter before this line
 	mov r0,r0,lsr#16
 	and r0,r0,#0xFF
-	tst r4,#0x100
+	tst r2,#0x100
 	subne r0,r0,#1
 	str r0,[r12,#FS_WINLINE]
 	bl fs_render
-	ldmfd sp!,{r3-r9,r11,lr}
+fs_sync_end:	ldmfd sp!,{r3-r9,r11,lr}
 	ldr pc,=default_scanlinehook
+fs_latel:	.word 255		@the next line of this frame that is known (fs_sync_known), 255: none
 	.ltorg
+
+	.pushsection .text
+fs_sync_known:	@fs_sync_line: a line the game writes SCY, SCX or LCDC in after it has begun, as a rule the first one of its
+	@status bar. It is drawn when the next one starts, with what it was given. It was drawn with the playfield's SCY and
+	@SCX: a line of coloured dots over the bar of The Lion King - Simba's Mighty Adventure
+	ldr r5,=FS_LLINE
+	mov r3,#0
+	str r3,[r5,#FS_LGOT]
+	bl fs_latepend
+	bl fs_latenext
+	ldr r3,=fs_latel
+	str r2,[r3]
+	ldr pc,=fs_sync_end
+
+fs_sync_late:	@fs_syncvec while a line waits: it is drawn, then line r1 as ever
+	stmfd sp!,{r0-r9,r11,r12,lr}
+	ldr r5,=FS_LLINE
+	bl fs_latedraw
+	ldmfd sp!,{r0-r9,r11,r12,lr}
+	ldr pc,=fs_sync_line
+
+fs_latepend:	@line r1, noted, waits. r5 = FS_LLINE, r12 = FS_STATE. r0,r2 = ?
+	add r0,r1,#1
+	str r0,[r5,#FS_LPEND]
+	ldr r0,=fs_syncvec
+	ldr r2,=fs_sync_late
+	str r2,[r0]
+	ldr r2,=FS_LNEW+4
+	ldr r2,[r2,r1,lsl#3]
+	ldr r0,[r12,#FS_WINREC]
+	tst r2,#0x100
+	subne r0,r0,#0x10000
+	str r0,[r5,#FS_LREC]
+	bx lr
+
+fs_latenext:	@r2 = the next line known behind r1, 255: none. r5 = FS_LLINE. r3,r4 = ?
+	add r2,r1,#1
+0:	cmp r2,#144
+	movhs r2,#255
+	bxhs lr
+	mov r3,r2,lsr#5
+	add r3,r5,r3,lsl#2
+	ldr r3,[r3,#FS_LBITS]
+	and r4,r2,#31
+	movs r3,r3,lsr r4
+	orreq r2,r2,#31
+	addeq r2,r2,#1
+	beq 0b
+1:	tst r3,#1
+	bxne lr
+	mov r3,r3,lsr#1
+	add r2,r2,#1
+	b 1b
+
+fs_lateclr:	@line r1 is known no more. r5 = FS_LLINE. r0,r2-r4 = ?
+	mov r2,r1,lsr#5
+	add r2,r5,r2,lsl#2
+	ldr r3,[r2,#FS_LBITS]
+	and r4,r1,#31
+	mov r0,#1
+	bic r3,r3,r0,lsl r4
+	str r3,[r2,#FS_LBITS]
+	stmfd sp!,{r1,lr}
+	mvn r1,#0
+	bl fs_latenext
+	str r2,[r5,#FS_LFIRST]
+	ldmfd sp!,{r1,pc}
+
+fs_late144:	@fs_line144: the last one that waits, and the next frame's first one. r5 = FS_LLINE. r0-r9,r11,r12 = ?
+	str lr,[sp,#-4]!
+	ldr r12,=FS_STATE
+	mov r0,#0
+	str r0,[r5,#FS_LN]
+	ldr r0,[r12,#FS_SYNC]
+	cmp r0,#0
+	beq 1f
+	ldr r1,=fs_latel		@one known that began as it was drawn and was not written to
+	ldr r1,[r1]
+	cmp r1,#144
+	bllo fs_lateclr
+1:	ldr r0,[r5,#FS_LPEND]
+	cmp r0,#0
+	blne fs_latedraw
+	ldr r5,=FS_LLINE
+	ldr r0,[r5,#FS_LFIRST]
+	ldr r1,=fs_latel
+	str r0,[r1]
+	ldr pc,[sp],#4
+
+fs_latedraw:	@the line that waits. r5 = FS_LLINE, r12 = FS_STATE. r0-r9,r11,r12 = ?
+	str lr,[sp,#-4]!
+	ldr r0,=fs_syncvec
+	ldr r1,=fs_sync_line
+	str r1,[r0]
+	ldr r1,[r5,#FS_LPEND]
+	mov r0,#0
+	str r0,[r5,#FS_LPEND]
+	sub r1,r1,#1
+	cmp r1,#144			@(save code may have had its data here)
+	ldrhs pc,[sp],#4
+	ldr r0,[r5,#FS_LGOT]
+	cmp r0,#0
+	bleq fs_lateclr			@not written to this time
+	ldr r2,=FS_LNEW
+	add r2,r2,r1,lsl#3
+	ldmia r2,{r3,r4}
+	ldr r0,[r12,#FS_STAMP]
+	eor r0,r0,r4
+	movs r0,r0,lsr#12
+	ldrne pc,[sp],#4		@(not of this frame)
+	ldr r0,[r5,#FS_LREC]
+	ldr r6,=FS_LREG			@as it was drawn, after all? (fs_asdrawn)
+	add r6,r6,r1,lsl#3
+	ldmia r6,{r6,r7}
+	cmp r6,r3
+	ldreq r8,[r12,#FS_BASECHG]
+	cmpeq r8,#0
+	bne 2f
+	eor r8,r4,r7
+	tst r8,#0x100
+	bne 2f
+	and r8,r4,#0xFF
+	orr r8,r8,r0
+	bic r7,r7,#0xD00
+	cmp r8,r7
+	subeq r4,r4,#0x1000		@(noted in the frame before)
+	streq r4,[r2,#4]
+	ldreq pc,[sp],#4
+2:	str r3,[r12,#FS_RA]
+	str r4,[r12,#FS_RB]
+	mov r0,r0,lsr#16
+	and r0,r0,#0xFF
+	str r0,[r12,#FS_WINLINE]
+	bl_long fs_render
+	ldr pc,[sp],#4
+
+fs_lateask:	@fs_scroll_now: line r3 has begun and lines are drawn as they start. r2 = 0: LCDC. Z set: note the value, it is
+	@drawn when the next one starts. If it was not known, it was drawn for nothing: SCY or SCX in more than four of
+	@those in a frame count from the next frame on. r0,r1,r4,r5 = ?
+	ldr r5,=FS_LLINE
+	ldr r0,[r5,#FS_LPEND]
+	sub r0,r0,#1
+	cmp r0,r3
+	bxeq lr				@known, not drawn yet
+	mov r4,r3,lsr#5
+	add r4,r5,r4,lsl#2
+	ldr r0,[r4,#FS_LBITS]
+	mov r1,r0,ror r3
+	tst r1,#1
+	bne 1f				@known, and it began as it was drawn
+	rsb r5,r3,#0
+	mov r1,#1
+	orr r0,r0,r1,ror r5
+	str r0,[r4,#FS_LBITS]
+	ldr r5,=FS_LLINE
+	str r12,[r5]
+	ldr r0,[r5,#FS_LFIRST]
+	cmp r3,r0
+	strlo r3,[r5,#FS_LFIRST]
+	cmp r2,#0
+	bxeq lr
+	ldr r0,[r5,#FS_LN]
+	add r0,r0,#1
+	str r0,[r5,#FS_LN]
+	cmp r0,#4
+	bxhs lr				@(4: Z is set)
+1:	cmp r0,r0
+	bx lr
+
+fs_lateput:	@fs_scroll_now, behind fs_lateask: line r1 is noted with the value. r0-r9,r11,r12 = ?
+	ldr r12,=FS_STATE
+	ldr r5,=FS_LLINE
+	ldr r0,[r5,#FS_LPEND]
+	sub r2,r0,#1
+	cmp r2,r1
+	streq r12,[r5,#FS_LGOT]
+	bxeq lr
+	stmfd sp!,{r1,lr}
+	cmp r0,#0			@another one waits (all lines since were as drawn)
+	blne fs_latedraw
+	ldr r1,[sp]
+	ldr r12,=FS_STATE
+	ldr r5,=FS_LLINE
+	str r12,[r5,#FS_LGOT]
+	bl fs_latepend
+	ldr r0,=fs_latel		@(known, but it had begun as it was drawn: the next one, then)
+	ldr r2,[r0]
+	cmp r2,r1
+	ldmnefd sp!,{r1,pc}
+	bl fs_latenext
+	ldr r0,=fs_latel
+	str r2,[r0]
+	ldmfd sp!,{r1,pc}
+	.ltorg
+	.popsection
 
 @----------------------------------------------------------------------------
 fs_rec_slow:	@full_line_hook, before line r1 is noted: the OAM after a sprite DMA, the
@@ -996,6 +1190,10 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r1,=fs_w55to
 	str r0,[r1]
 	stmfd sp!,{r3-r9,r11,lr}
+	ldr r5,=FS_LLINE
+	ldr r0,[r5]
+	cmp r0,#0
+	blne fs_late144
 	ldr r12,=FS_STATE		@per-line palettes: the rows from the last change on
 	ldr r0,[r12,#FS_RECON]
 	ldr r1,[r12,#FS_NREC]
@@ -3864,7 +4062,7 @@ fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to 
 	@full_line_hook noted the line's registers as it started (or kept the line as drawn).
 	@Super Mario Land writes SCX=0 for its status bar at LY 1 in the frames that write a map
 	@column in the VBlank: the bar's second pixel row was drawn with the playfield's SCX.
-	@Lines drawn as they start (FS_SYNC): not for SCY/SCX. r0 = value, kept; r1 = the write's handler,
+	@Lines drawn as they start (FS_SYNC): fs_sync_known. r0 = value, kept; r1 = the write's handler,
 	@r2 = the register's bit in FS_LNEW's first word, r12 = FS_STATE
 	stmfd sp!,{r1,r3-r5}
 	ldr_ r3,scanlinehook
@@ -3873,15 +4071,18 @@ fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to 
 	bne 9f
 	tst cycles,#CYC_LCD_ENABLED
 	beq 9f
-	ldr r3,[r12,#FS_SYNC]		@lines drawn as they start: LCDC only (r2 = 0), and the
-	cmp r3,#0			@line is drawn again below
-	cmpne r2,#0
-	bne 9f
 	ldrb_ r3,scanline
 	sub r4,r3,#1
 	cmp r4,#143
 	bhs 9f
-	ldr r1,=FS_LNEW
+	ldr r4,[r12,#FS_SYNC]
+	cmp r4,#0
+	beq 0f
+	stmfd sp!,{r0,r2,lr}
+	bl fs_lateask
+	ldmfd sp!,{r0,r2,lr}
+	bne 9f
+0:	ldr r1,=FS_LNEW
 	add r1,r1,r3,lsl#3
 	ldr r4,[r12,#FS_STAMP]
 	ldr r5,[r1,#4]
@@ -3896,6 +4097,12 @@ fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to 
 	stmia r1,{r3,r4}
 	str r12,[r12,#FS_ANY]
 1:	ldr r3,[r1]			@(VRAM: words only)
+	ldr r4,[r12,#FS_SYNC]
+	cmp r4,#0
+	ldrneb_ r4,lcdctrl		@(fs_w40t leaves a switch of the BG map alone out then: it counts with SCY or SCX,
+	eorne r4,r4,r3			@The Lion King writes all three)
+	andne r4,r4,#0x1A
+	eorne r3,r3,r4
 	mov r4,#0xFF
 	bic r3,r3,r4,lsl r2
 	orr r3,r3,r0,lsl r2
@@ -3903,20 +4110,9 @@ fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to 
 	ldr r4,[r12,#FS_SYNC]
 	cmp r4,#0
 	beq fs_asdrawn
-	stmfd sp!,{r0-r2,r6-r9,r11,r12,lr}	@drawn as it started, with the old value: again
-	ldrb_ r1,scanline			@now, as fs_sync_line does it (Frommer's Travel
-	ldr r2,=FS_LNEW				@Guide writes a map row during the lines of
-	add r2,r2,r1,lsl#3			@every frame, so its lines are drawn that way)
-	ldmia r2,{r3,r4}
-	str r3,[r12,#FS_RA]
-	str r4,[r12,#FS_RB]
-	ldr r0,[r12,#FS_WINREC]
-	mov r0,r0,lsr#16
-	and r0,r0,#0xFF
-	tst r4,#0x100
-	subne r0,r0,#1
-	str r0,[r12,#FS_WINLINE]
-	bl_long fs_render
+	stmfd sp!,{r0-r2,r6-r9,r11,r12,lr}	@(Frommer's Travel Guide writes a map row during the
+	ldrb_ r1,scanline			@lines of every frame, so its lines are drawn that
+	bl fs_lateput				@way, and LCDC)
 	ldmfd sp!,{r0-r2,r6-r9,r11,r12,lr}
 9:	ldmfd sp!,{r1,r3-r5}
 	bx r1
@@ -4242,6 +4438,18 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	mov r0,#0
 	str r0,[r1,#FS_STALE]
 	str r0,[r1,#FS_NSHOW]
+	ldr r2,=FS_LLINE		@(fs_sync_known: no line known, none waits)
+	mov r12,#FS_LBITS+4*4
+0:	str r0,[r2,r12]
+	subs r12,r12,#4
+	bpl 0b
+	mov r12,#255
+	str r12,[r2,#FS_LFIRST]
+	ldr r2,=fs_latel
+	str r12,[r2]
+	ldr r2,=fs_sync_line
+	ldr r12,=fs_syncvec
+	str r2,[r12]
 	str r0,[r1,#FS_SYNC]
 	str r0,[r1,#FS_SNLP]
 	str r0,[r1,#FS_READY]
