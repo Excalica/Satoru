@@ -191,7 +191,10 @@
 				@show tiles of packets changed since the last one (fs_pkttiles)
  FS_BSUM	= FS_PKTB + 4	@fs_oamperm: per 8 lines, a sum of FS_OAMC's sprites there (18 words; bits
 				@0-1: 0 not looked at, 1 their order does not matter, 2 it does); 18 to work with
-	.if FS_BSUM + 144 > 0x06000000 + 160*FS_ROW
+ FS_HALF	= FS_BSUM + 144		@fs_tilesnow, lines drawn as they start: a row of the tiles written last (2
+				@words: 2 tiles, the row flipped), the next line, their address; 1 + the first line
+				@drawn half written maybe, 0: none
+	.if FS_HALF + 20 > 0x06000000 + 160*FS_ROW
 	.error "full screen state past page 0"
 	.endif
 
@@ -442,6 +445,9 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	str r0,[r12,#FS_STAMP]
 	mov r0,#0
 	str r0,[r12,#FS_ANY]
+	ldr r1,=FS_HALF			@(the last frame's: no more)
+	str r0,[r1,#8]
+	str r0,[r1,#16]
 	ldrb_ r1,gbcmode
 	cmp r1,#0
 	moveq r2,#0x21
@@ -664,7 +670,6 @@ fs_rowmarked:
 	cmp r0,#0
 	ldreq pc,=fs_rec2
 66:	stmfd sp!,{r1,r3-r9,r11,lr}
-	ldr r12,=FS_STATE
 	ldr r0,=VRAM_chr_lastAddr	@tiles written since the last line (r0), or up to it
 	ldrb r0,[r0]
 	eor r0,r0,#0xFF
@@ -673,7 +678,6 @@ fs_rowmarked:
 	ldr r2,[r12,#FS_TBURST]
 	orrs r2,r2,r0
 	blne fs_tilesnow
-	ldr r12,=FS_STATE
 	ldr r1,[sp]
 	ldr r0,[r12,#FS_DMAW]
 	cmp r0,#0
@@ -698,14 +702,28 @@ fs_rowmarked:
 	ldr r0,[r12,#FS_PALW]
 	cmp r0,#0
 	beq 8f
+	bl_long fs_secondset
+8:	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_PALW]
+	ldr r1,[r12,#FS_TBURST]
+	orr r0,r0,r1
+	ldr r1,[r12,#FS_SYNC]
+	cmp r1,#0
+	orrne r0,r0,#FS_EVSYNC
+	str r0,[r12,#FS_EVT]
+	ldmfd sp!,{r1,r3-r9,r11,lr}
+	ldr pc,=fs_rec2
+	.pushsection .text
+fs_secondset:	@fs_rec_slow, a palette written: the BG palettes as they are now to FS_PAL1 if they are
+	@not line 0's (FS_PAL0). In ROM: only without per-line palettes. Uses r0,r2-r7,r9
 	mov r0,#0
 	str r0,[r12,#FS_PALW]
 	ldr r0,[r12,#FS_WINREC]
 	tst r0,#0x200
-	bne 8f
+	bxne lr
 	ldrb_ r0,gbcmode
 	cmp r0,#0
-	beq 8f
+	bxeq lr
 	ldr r0,=gbc_palette
 	add r2,r12,#FS_PAL0
 	mov r3,#16
@@ -715,7 +733,7 @@ fs_rowmarked:
 	bne 4f
 	subs r3,r3,#1
 	bne 2b
-	b 8f
+	bx lr
 4:	ldr r0,=gbc_palette		@changed: keep them
 	add r2,r12,#FS_PAL1
 	ldmia r0!,{r3-r7,r9}
@@ -727,16 +745,10 @@ fs_rowmarked:
 	ldr r0,[r12,#FS_WINREC]
 	orr r0,r0,#0x200
 	str r0,[r12,#FS_WINREC]
-8:	ldr r12,=FS_STATE
-	ldr r0,[r12,#FS_PALW]
-	ldr r1,[r12,#FS_TBURST]
-	orr r0,r0,r1
-	ldr r1,[r12,#FS_SYNC]
-	cmp r1,#0
-	orrne r0,r0,#FS_EVSYNC
-	str r0,[r12,#FS_EVT]
-	ldmfd sp!,{r1,r3-r9,r11,lr}
-	ldr pc,=fs_rec2
+	bx lr
+	.ltorg
+	.popsection
+
 	.pushsection .text		@(rare, and 8 lines are drawn for it: in ROM)
 fs_rowmark:	@fs_rec_slow: a map row written, this line (r1) and the 7 below it are drawn
 	ldr r0,[r12,#FS_GEN]
@@ -1635,11 +1647,9 @@ fs_basecheck:	@line 0 of a frame to draw (fs_line0): what is new since the last 
 	str r0,[r1]
 	stmfd sp!,{r7}
 	bl fs_vramcheck
-	ldr r12,=FS_STATE
 	stmfd sp!,{r0}
-	bl fs_sprmark
+	bl fs_sprmark			@(both keep r12)
 	ldmfd sp!,{r0,r7}
-	ldr r12,=FS_STATE
 	ldr r1,[r12,#FS_REGW]		@registers written since the last frame checked
 	mov r2,#0
 	str r2,[r12,#FS_REGW]
@@ -1817,20 +1827,38 @@ fs_tilesnow:	@fs_rec_slow at line r1: the CPU wrote tiles since the last line (r
 	cmp r0,#0
 	ldrne r2,=VRAM_chr_lastAddr	@(seen: the next write shows again)
 	movne r3,#0xFF
+	ldrneb r4,[r2]
 	strneb r3,[r2]
 	ldr r2,[r12,#FS_SYNC]
 	cmp r2,#0
 	beq 0f
+	ldr r11,=FS_HALF		@a line is drawn as it starts, but the GB reads its tiles 80
+	ldmia r11,{r5-r8}		@cycles later: a game that writes the two bytes of a tile's row
+	cmp r0,#0			@around the start of a line had it drawn with one of them
+	beq 7f				@(Dragonyhm: black dots). So what this line's row of the tiles
+	cmp r7,r1			@written last (r4) holds is kept here and looked at again at
+	bne 5f				@the next line, if tiles were written since: fs_half
+	bl fs_tilerow
+	cmp r2,r6
+	cmpeq r3,r5
+	blne_long fs_half
+5:	ldrb_ r2,scrollY		@(r4 = $FF after a bank switch: the end of the maps, no harm)
+	add r2,r2,r1
+	and r2,r2,#7
+	ldr_ r8,memmap_tbl+32
+	add r8,r8,#0x8000
+	add r8,r8,r4,lsl#5
+	add r8,r8,r2,lsl#1
+	bl fs_tilerow
+	add r7,r1,#1
+	stmia r11,{r2,r3,r7,r8}
+7:
 	ldr r2,[r12,#FS_EVP]
 	cmp r2,#0
 	bgt 0f
 	cmp r1,#128			@(or too far down to be worth it)
-	blo 1f
-0:	mov r2,#0
-	str r2,[r12,#FS_TBURST]
-	str r12,[r12,#FS_BASECHG]
-	ldmfd sp!,{pc}
-1:	cmp r0,#0
+	bhs 0f
+	cmp r0,#0
 	beq 3f
 	ldr r0,[r12,#FS_EVN]
 	cmp r0,#2
@@ -1843,15 +1871,165 @@ fs_tilesnow:	@fs_rec_slow at line r1: the CPU wrote tiles since the last line (r
 	ldmfd sp!,{pc}
 2:	mov r0,#60			@the third place (line 0 counts twice a frame)
 	str r0,[r12,#FS_EVP]
-	b 0b
+0:	mov r2,#0
+	str r2,[r12,#FS_TBURST]
+	str r12,[r12,#FS_BASECHG]
+	ldmfd sp!,{pc}
 3:	str r0,[r12,#FS_TBURST]		@written up to the last line
 	ldr r0,[r12,#FS_EVN]
 	add r0,r0,#1
 	str r0,[r12,#FS_EVN]
 	bl fs_vramcheck
-	ldr r12,=FS_STATE
+	cmp r0,#0			@(lines above this one marked: the next frame is one to draw,
+	strne r12,[r12,#FS_REGW]	@even if nothing else changes. Dragonyhm: black dots stayed)
+	ldr r3,=FS_HALF
+	ldr r2,[r3,#16]
+	cmp r2,#0
+	blne_long fs_halfdraw
 	bl fs_sprmark
 	ldmfd sp!,{pc}
+
+fs_tilerow:	@fs_tilesnow: r2 = the tile row at r8 and the next tile's, r3 = the same two flipped (row
+	@7-n), whose address r8 is then (the next time r2 and r3 come the other way round). Uses r9
+	ldrh r2,[r8]
+	ldrh r9,[r8,#16]
+	orr r2,r2,r9,lsl#16
+	eor r8,r8,#14
+	ldrh r3,[r8]
+	ldrh r9,[r8,#16]
+	orr r3,r3,r9,lsl#16
+	bx lr
+	.pushsection .text
+fs_half:	@fs_tilesnow at line r1: the tile rows the line above shows (r2, r3) are not as they were
+	@when it was drawn (r6, r5). A row with its second byte changed and not its first was drawn
+	@half written. (The first alone: the second comes after the GB has read the row; both: so did
+	@they.) fs_halfdraw draws that line again after the writes, if fs_vramcheck then marks it.
+	@Keeps r0,r1,r4,r11,r12
+	eor r2,r2,r6
+	eor r3,r3,r5
+	mov r9,r2
+	mov r7,#2
+1:	tst r2,#0xFF
+	bne 2f
+	tst r2,#0xFF00
+	bne 3f
+2:	tst r2,#0xFF0000
+	bne 4f
+	movs r5,r2,lsr#24
+	bne 3f
+4:	mov r2,r3
+	subs r7,r7,#1
+	bne 1b
+	bx lr
+3:	ldr r2,[r12,#FS_EVP]		@nothing is marked where every line after the writes is drawn
+	cmp r2,#0			@(FS_EVP, or from this third place on, or from line 128 on):
+	bgt 5f				@now, if the tile is on the line
+	ldr r2,[r12,#FS_EVN]
+	cmp r2,#2
+	cmplo r1,#112			@(the writes may go on to line 128)
+	bhs 5f
+	ldr r7,[r11,#16]
+	cmp r7,#0
+	streq r1,[r11,#16]
+	ldr r2,=FS_LREG-4
+	ldr r3,[r2,r1,lsl#3]
+	orr r3,r3,#0x2000		@(bit 13, only until fs_halfdraw)
+	str r3,[r2,r1,lsl#3]
+	bx lr
+5:	mov r7,#4			@not while one of the rows is half written (the line may show
+8:	tst r9,#0xFF			@that one, and the other is it only for a flipped tile)
+	beq 9f
+	tst r9,#0xFF00
+	bxeq lr
+9:	mov r9,r9,lsr#16
+	cmp r7,#3
+	moveq r9,r3
+	subs r7,r7,#1
+	bne 8b
+	stmfd sp!,{lr}
+	ldr r2,=FS_LNEW-8
+	add r2,r2,r1,lsl#3
+	ldmia r2,{r2,r3}
+	ldr r5,[r12,#FS_STAMP]
+	eor r5,r5,r3
+	movs r5,r5,lsr#12		@not noted in this frame: it was not drawn
+	ldmnefd sp!,{pc}
+	tst r3,#0x100			@(the window: not looked at)
+	bne 7f
+	add r5,r1,r2,lsr#16		@the map row's 32 cells: tile r4 * 2 or the next one?
+	sub r5,r5,#1
+	and r5,r5,#0xF8
+	ldr r6,=XGB_VRAM+0x1800
+	tst r2,#0x08
+	addne r6,r6,#0x400
+	add r6,r6,r5,lsl#2
+	mov r5,r4,lsl#25
+	orr r5,r5,r5,lsr#8
+	orr r5,r5,r5,lsr#16
+	ldr r7,=0x01010101
+	mov r9,#8
+6:	ldr r8,[r6],#4
+	eor r8,r8,r5
+	bic r8,r8,r7
+	sub lr,r8,r7
+	bic r8,lr,r8
+	tst r8,r7,lsl#7
+	bne 7f
+	subs r9,r9,#1
+	bne 6b
+	ldmfd sp!,{pc}
+7:	str r2,[r12,#FS_RA]
+	str r3,[r12,#FS_RB]
+	ldr r5,=FS_LREG-4
+	ldr r5,[r5,r1,lsl#3]		@the window's line, as it was drawn
+	mov r5,r5,lsr#16
+	and r5,r5,#0xFF
+	str r5,[r12,#FS_WINLINE]
+	stmfd sp!,{r0,r1,r4,r11}
+	sub r1,r1,#1
+	bl_long fs_render
+	ldmfd sp!,{r0,r1,r4,r11}
+	ldr r12,=FS_STATE
+	ldmfd sp!,{pc}
+	.ltorg
+fs_halfdraw:	@fs_tilesnow, the tiles written, fs_vramcheck has marked the lines that show them: those
+	@fs_half has found (from line r2-1 on) again, r3 = FS_HALF. Keeps r12
+	mov r0,#0
+	str r0,[r3,#16]
+	ldr r3,[sp,#4]			@(this line: r1 of fs_rec_slow)
+	stmfd sp!,{r3,lr}
+	sub r1,r2,#1
+1:	ldr r2,=FS_LREG+4
+	ldr r5,[r2,r1,lsl#3]
+	bic r0,r5,#0x2000
+	cmp r0,r5
+	beq 2f
+	str r0,[r2,r1,lsl#3]
+	tst r5,#0x1000
+	beq 2f
+	ldr r2,=FS_LNEW
+	add r2,r2,r1,lsl#3
+	ldmia r2,{r3,r4}
+	ldr r0,[r12,#FS_STAMP]
+	eor r0,r0,r4
+	movs r0,r0,lsr#12		@not noted in this frame: it was not drawn
+	bne 2f
+	str r3,[r12,#FS_RA]
+	str r4,[r12,#FS_RB]
+	mov r5,r5,lsr#16		@the window's line, as it was drawn
+	and r5,r5,#0xFF
+	str r5,[r12,#FS_WINLINE]
+	stmfd sp!,{r1}
+	bl_long fs_render
+	ldmfd sp!,{r1}
+	ldr r12,=FS_STATE
+2:	add r1,r1,#1
+	ldr r0,[sp]
+	cmp r1,r0
+	blo 1b
+	ldmfd sp!,{r3,pc}
+	.ltorg
+	.popsection
 
 fs_rowdirty:	@marks (FS_LREG, bit 12 of the 2nd word: full_line_hook then notes the line) the
 	@lines whose BG or window, as they were drawn, shows a map row with a cell written or
