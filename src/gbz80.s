@@ -412,17 +412,15 @@ speedhack_modify:
 	cmp r2,r1
 	ldreq_ pc,hack_vec2
 	bx lr
-speedhack_apply:	@the first hack (and jumps: _C3x), a wait loop. Its passes that end within the line change nothing: their
-	@time goes by, and the rest of the line is run, so the CPU is where it would be in the loop as the line ends.
+speedhack_apply:	@the first hack (and jumps: _C3x), a wait loop. Its passes that come back to this branch within the line
+	@change nothing: their time goes by, and the rest is run, so the CPU is where it would be as the line ends.
 	@With the whole line gone the loop began anew in every line, and when the VBlank came between the read of the
 	@flag and this, the game lost one more line behind it (Boxxle, Double Dragon 3)
 	mov r1,#1
 	strb_ r1,quickhackused
 	ldr_ r1,sound_shadow+8		@speedhack_pass << 8 | speedhack_recip << 16
-	subs r0,cycles,#12*CYCLE	@(behind the jr)
-	bxle lr
 	mov r2,r1,lsr#16
-	mul r2,r0,r2
+	mul r2,cycles,r2
 	mov r2,r2,lsr#(16+2+CYC_SHIFT)	@whole passes
 	and r1,r1,#0xFF00
 	mul r0,r2,r1

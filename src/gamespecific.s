@@ -3006,15 +3006,12 @@ wait_apply2:	@from gbz80.s speedhack_check: a branch back to the second hack's l
 	cmp r1,#0
 	andeq cycles,cycles,#CYC_MASK
 	bxeq lr
-	mov r0,cycles,asr#CYC_SHIFT
-	subs r0,r0,#12
-	bxle lr
 	ldr r2,=delay_recip
 	add r2,r2,r1,lsl#1
 	ldrh r2,[r2]
 	add r2,r2,#1
-	mul r2,r0,r2
-	mov r2,r2,lsr#18
+	mul r2,cycles,r2
+	mov r2,r2,lsr#(18+CYC_SHIFT)
 	mul r0,r2,r1
 	sub cycles,cycles,r0,lsl#(CYC_SHIFT+2)
 	bx lr
