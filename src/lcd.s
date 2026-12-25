@@ -2309,18 +2309,11 @@ tobuffer:
 	bne 0f
 	
 	@fixme: make it not add 1 for the pre-scanline
-	ldr_ r0,scanline_oam_position  @if cycles >=scanline_oam_position, inside hblank
-	cmp cycles,r0
-	bpl 1f
-	@want to know if we are in vblank but scanline 0
-	addmi r2,r2,#1
-3:
-	cmp r2,#145
-	b 2f
-1:	
+	ldr_ r0,scanline_oam_position  @if cycles < scanline_oam_position, inside hblank: the next line
 	cmp r2,#144
-2:
-	movge r2,#0
+	movge r2,#0			@(and then N is clear: not the next one)
+	cmplt cycles,r0
+	addmi r2,r2,#1
 0:
 	ldrb_ r1,buffer_lastscanline
 	subs r0,r2,r1
