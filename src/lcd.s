@@ -1984,7 +1984,14 @@ force_ui_at_top:
 
 	.pushsection .vram1, "ax", %progbits
 newframeinit:
-	mov r0,#0
+	ldr r1,=WIN_STATE
+	ldrb r0,[r1]
+	cmp r0,#1
+	bne 0f
+	str lr,[sp,#-4]!
+	bl_long win_look
+	ldr lr,[sp],#4
+0:	mov r0,#0
 	str_ r0,buffer_lastscanline	@and wy_met
 
 	ldr_ r0,bigbufferbase@2
@@ -2089,12 +2096,15 @@ entermode2_:
 0:
 	str r2,[sp,#-4]!
 	mov r2,r1
-	ldrb_ r0,lcdctrl		@An old Game Boy's game: priority 2 for the window's tiles, over the sprites
-	tst r0,#0x01			@behind the BG (George Foreman's KO Boxing: the player's boxer is in the window, the
-	ldrneb_ r0,gbcmode		@legs of the other one were on top of him). Left of the window they do not show
-	eorne r0,r0,#1			@(winin_set)
-	tstne r0,#1
+	stmfd sp!,{r3,lr}		@Priority 2 for the window's tiles, over the sprites behind the BG (George Foreman's KO
+	ldr r3,=WIN_STATE		@Boxing: the player's boxer is in the window, the legs of the other one were on top of
+	mov r0,#1			@him), if BG2 is only the window's. Left of it they do not show then (winin_set)
+	strb r0,[r3]
+	bl win_own
+	ldrneb_ r0,lcdctrl
+	tstne r0,#0x01
 	bicne r2,r2,#0x00010000
+	ldmfd sp!,{r3,lr}
 	add r1,r1,#0x00000100 @for color 0 tiles (BG)
 	add r1,r1,#0x01000000
 	.if COLORZERO_CHARBASE == 2
@@ -2696,6 +2706,74 @@ _add_ui_border_3:
 	b _add_ui_border_4		@(all of this is in .text now: around _add_ui_border_2)
 
 	.pushsection .text
+win_own:	@out: Z clear: BG2 is only the window's (mode 2). Else it has the tiles with priority over the sprites, too, in
+	@the lines without a window: a GBC game's (win_look). r0,r3 = ?
+	ldrb_ r0,gbcmode
+	eors r0,r0,#1
+	bxne lr
+	ldr r3,=WIN_STATE
+	ldrb r0,[r3,#1]
+	cmp r0,#0
+	bx lr
+win_look:	@newframeinit: the last frame had a window from the middle of a line. A GBC game: are there sprites behind the BG,
+	@and no tiles with priority over the sprites in the BG? Then BG2 is the window's in the next one (Tetris DX, a
+	@bar behind the window's text was on top of it). r1 = WIN_STATE. r0-r2,r12 = ?
+	mov r0,#0
+	strh r0,[r1]
+	ldrb_ r0,gbcmode
+	cmp r0,#1
+	bxne lr
+	stmfd sp!,{r1,r3-r9,lr}
+	ldr_ r0,gb_oam_buffer_screen
+	mov r1,#5
+	mov r2,#0
+1:	ldmia r0!,{r3-r9,r12}
+	orr r2,r2,r3
+	orr r2,r2,r4
+	orr r2,r2,r5
+	orr r2,r2,r6
+	orr r2,r2,r7
+	orr r2,r2,r8
+	orr r2,r2,r9
+	orr r2,r2,r12
+	subs r1,r1,#1
+	bne 1b
+	tst r2,#0x80000000
+	beq 9f
+	.if RESIZABLE
+	ldr r0,=XGB_vram_1800
+	ldr r0,[r0]
+	add r0,r0,#0x2000
+	.else
+	ldr r0,=XGB_VRAM+0x3800
+	.endif
+	ldrb_ r1,lcdctrl		@the BG's map, the rows on screen (Tetris DX has $FF in some that never are)
+	tst r1,#0x08
+	addne r0,r0,#0x400
+	ldrb_ r1,scrollY
+	mov r1,r1,lsr#3
+	ldr lr,=0x80808080
+	mov r2,#19
+2:	and r1,r1,#31
+	add r3,r0,r1,lsl#5
+	ldmia r3,{r3-r9,r12}
+	orr r3,r3,r4
+	orr r3,r3,r5
+	orr r3,r3,r6
+	orr r3,r3,r7
+	orr r3,r3,r8
+	orr r3,r3,r9
+	orr r3,r3,r12
+	tst r3,lr
+	bne 9f
+	add r1,r1,#1
+	subs r2,r2,#1
+	bne 2b
+	ldr r1,[sp]
+	mov r0,#1
+	strb r0,[r1,#1]
+9:	ldmfd sp!,{r1,r3-r9,pc}
+	.ltorg
 winin_set:	@WININ and WINOUT for the frame on screen. r2 = REG_BASE. r0,r1 = ?
 	ldr_ r0,_ui_border_screen
 	ands r0,r0,#3
@@ -2703,10 +2781,12 @@ winin_set:	@WININ and WINOUT for the frame on screen. r2 = REG_BASE. r0,r1 = ?
 	orrne r1,r1,#0x00080000		@one: BG3
 	cmp r0,#3
 	orreq r1,r1,#0x00040000		@two
-	ldrneb_ r0,gbcmode		@An old Game Boy's game has no tiles with priority over the sprites (BG2 without a
-	cmpne r0,#1			@window): BG2 is only the window's then, and shows there (window 0)
+	beq 1f
+	stmfd sp!,{r3,lr}
+	bl win_own			@BG2 is only the window's: it shows there only (window 0)
 	bicne r1,r1,#0x0400
-	ldr r0,=ui_icons		@(the icon menu's sprites show outside the game's window too)
+	ldmfd sp!,{r3,lr}
+1:	ldr r0,=ui_icons		@(the icon menu's sprites show outside the game's window too)
 	ldr r0,[r0]
 	cmp r0,#0
 	orrne r1,r1,#0x00100000
