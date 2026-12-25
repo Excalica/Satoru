@@ -31,6 +31,7 @@ extern u8 sgb_palette_number;
 extern u32 ewram_canary_1;
 extern u32 ewram_canary_2;
 void bgp_reset(void);
+void sgb_attr_now(void);	//a state loaded: its SGB attributes to the display (lcd.s)
 void set_sram_writer(int live32);
 
 #if !GCC
@@ -100,6 +101,10 @@ extern u8 XGB_SRAM[0x8000];
 #endif
 extern u8 XGB_VRAM[0x4000];
 extern u8 GBC_EXRAM[0x6000];
+extern u8 g_sgb_flags[12];	//sgb.s
+#if !RESIZABLE
+extern u8 SGB_ATTRIBUTES[360+112], SGB_ATFS[4096+4096], SGB_PALETTE[64];	//(with SGB_PACKET; with SGB_PALS)
+#endif
 
 #if RESIZABLE
 extern u8 *XGB_sram, *XGB_vram, *GBC_exram, *END_of_exram;

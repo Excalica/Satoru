@@ -20,6 +20,8 @@
 
 
  .section .iwram.end.104, "ax", %progbits
+	.global g_sgb_flags
+g_sgb_flags:		@12 bytes, to sgb_mask: in saved states (savestate.c)
 	.word 0	@packetcursor
 	.word 0   @packetbitcursor
 	.byte 0	@packetstate   ;0=invalid, 1=reset, 2=awaiting_stopbit, 3=awaiting_reset

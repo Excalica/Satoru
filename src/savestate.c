@@ -1,8 +1,7 @@
 #include "includes.h"
 
-//extern int SaveState(u8 *dest);
-//extern int LoadState(u8 *source, int maxLength);
-
+//extern int SaveState(u8 *dest, int level, int *coreSize);
+//extern int LoadState(u8 *source, int maxLength, int fullLength);
 
 void AfterLoadState(void);
 
@@ -19,7 +18,8 @@ int SaveMapper(u8 *dest);
 int SavePalette(u8 *dest);
 int SaveEmu(u8 *dest);
 int SaveOam(u8 *dest);
-int SaveSgb(u8 *dest);
+int SaveSgb(u8 *dest, int level);
+int SaveBorder(u8 *dest, int level);
 
 static const int SAVE_VERSION = 1;
 EWRAM_BSS int saveVersion;
@@ -35,6 +35,7 @@ bool LoadPalette(u8 *src, int size);
 bool LoadEmu(u8 *src, int size);
 bool LoadOam(u8 *src, int size);
 bool LoadSgb(u8 *src, int size);
+bool LoadBorder(u8 *src, int size);
 
 const char tags[][4] =
 {
@@ -49,6 +50,7 @@ const char tags[][4] =
 	{'E','M','U',' '},
 	{'O','A','M',' '},
 	{'S','G','B',' '},
+	{'B','R','D','R'},
 };
 
 const saveFuncPtr saveFunc[] =
@@ -62,8 +64,7 @@ const saveFuncPtr saveFunc[] =
 	SaveMapper,
 	SavePalette,
 	SaveEmu,
-	SaveOam,
-	SaveSgb
+	SaveOam,	//(SaveSgb, SaveBorder: SaveState)
 };
 
 const loadFuncPtr loadFunc[] =
@@ -78,7 +79,8 @@ const loadFuncPtr loadFunc[] =
 	LoadPalette,
 	LoadEmu,
 	LoadOam,
-	LoadSgb
+	LoadSgb,
+	LoadBorder
 };
 
 typedef enum 
@@ -117,7 +119,8 @@ static int GetTagId(u32 tagName)
 }
 
 
-LoadStateError LoadState(u8 *source, int maxLength)
+//fullLength: with the SGB sections, which lie past maxLength
+LoadStateError LoadState(u8 *source, int maxLength, int fullLength)
 {
 	u8 *ptr = source;
 	u8 *limit = source + maxLength;
@@ -152,17 +155,37 @@ LoadStateError LoadState(u8 *source, int maxLength)
 		}
 		ptr = nextPtr;
 	}
+	for (ptr = limit; source + fullLength - ptr > 8;)
+	{
+		int tagId = GetTagId(*((u32*)(ptr + 0)));
+		u32 tagLength = *((u32*)(ptr + 4));
+		if (tagId < (int)ARRSIZE(saveFunc) || tagLength > source + fullLength - ptr - 8)
+		{
+			break;
+		}
+		loadFunc[tagId](ptr + 8, tagLength);
+		ptr += 8 + tagLength;
+	}
 	AfterLoadState();
 	return status;
 }
 
-int SaveState(u8 *dest)
+//*coreSize: what the state's header gives as its size, all but the SGB sections (SaveSgb), of which level
+//says how much: 3 all, 2 not the border, 1 not the tables either, 0 none
+int SaveState(u8 *dest, int level, int *coreSize)
 {
 	u8 *startPosition = dest;
 	for (int i=0; i < ARRSIZE(tags); i++)
 	{
 		u32 tagName = GetTagName(i);
-		int size = saveFunc[i](dest + 8);
+		if (i == ARRSIZE(saveFunc))
+		{
+			*coreSize = dest - startPosition;
+		}
+		int size;
+		if (i < ARRSIZE(saveFunc)) size = saveFunc[i](dest + 8);
+		else if (i == ARRSIZE(saveFunc)) size = SaveSgb(dest + 8, level);
+		else size = SaveBorder(dest + 8, level);
 		if (size > 0)
 		{
 			*((u32*)dest) = tagName;
@@ -243,9 +266,85 @@ int SaveOam(u8 *dest)
 	memcpy32(dest, (_gboamdirty & 0x80) ? _gb_oam_buffer_screen : _gb_oam_buffer_writing, 160);
 	return 160;
 }
-int SaveSgb(u8 *dest)
+
+//SGB: palettes, attributes, screen mask and the packet being received, and the palettes and attribute
+//files the game sent for later (PAL_TRN, ATTR_TRN). Up to v1.20 a state had none of it, and one loaded
+//later had the colours of the moment (Millipede: those of a fade). Those versions reject a state with a
+//section they don't know halfway through, so this one and the border's are packed with the state but lie
+//past the size in its header, where they don't look.
+#if !RESIZABLE
+#define SGB_FLAGS 12					//packetcursor to sgb_mask (sgb.s)
+#define SGB_TABLES sizeof(SGB_ATFS)			//and SGB_PALS, as they lie in equates.h
+#define SGB_ATTR sizeof(SGB_ATTRIBUTES)			//and SGB_PACKET
+#define SGB_SMALL (SGB_FLAGS + 64 + SGB_ATTR)
+#endif
+
+int SaveSgb(u8 *dest, int level)	//2: with SGB_ATFS and SGB_PALS
 {
+#if !RESIZABLE
+	if (sgb_mode && level > 0)
+	{
+		memcpy32(dest, g_sgb_flags, SGB_FLAGS);
+		memcpy32(dest + SGB_FLAGS, SGB_PALETTE, 64);
+		memcpy32(dest + SGB_FLAGS + 64, SGB_ATTRIBUTES, SGB_ATTR);
+		if (level < 2)
+		{
+			return SGB_SMALL;
+		}
+		memcpy32(dest + SGB_SMALL, SGB_ATFS, SGB_TABLES);
+		return SGB_SMALL + SGB_TABLES;
+	}
+#endif
 	return 0;
+}
+
+//The border the game sent, if it is shown (not Satoru's own): tiles, map and palettes as they are in VRAM
+//(sgb.s). Tiles the map doesn't use are left out, as zeros: they are whatever the game's VRAM held.
+#define BORDER_TILES ((u8*)0x0600C200)		//AGB_SGB_VRAM, 256 tiles; in the map they start at 16
+#define BORDER_MAP ((u8*)0x0600E800)		//AGB_SGB_MAP, 32 x 28
+#define BORDER_PAL ((u8*)0x0600EF80)		//BORDER_PALETTE
+#define BORDER_SIZE (0x2000 + 0x700 + 128)
+
+int SaveBorder(u8 *dest, int level)
+{
+	u8 *used = dest + BORDER_SIZE;		//(nothing is there yet)
+	const u16 *map = (const u16*)(dest + 0x2000);
+	int i;
+	if (!sgb_mode || level < 3 || !(ui_border_visible & 2) || (g_satoru_border & 2))
+	{
+		return 0;
+	}
+	memcpy32(dest, BORDER_TILES, 0x2000);
+	memcpy32(dest + 0x2000, BORDER_MAP, 0x700);
+	memcpy32(dest + 0x2700, BORDER_PAL, 128);
+	memset32(used, 0, 256);
+	for (i = 0; i < 32 * 28; i++)
+	{
+		used[((map[i] & 0x3FF) - 16) & 0xFF] = 1;	//(0, in the middle, counts as 240)
+	}
+	for (i = 0; i < 256; i++)
+	{
+		if (!used[i])
+		{
+			memset32(dest + i * 32, 0, 32);
+		}
+	}
+	return BORDER_SIZE;
+}
+
+bool LoadBorder(u8 *src, int size)	//as draw_sgb_border (sgb.s), when the game sends one
+{
+	if (sgb_mode && size == BORDER_SIZE)
+	{
+		memcpy32(BORDER_TILES, src, 0x2000);
+		memcpy32(BORDER_MAP, src + 0x2000, 0x700);
+		memcpy32(BORDER_PAL, src + 0x2700, 128);
+		g_satoru_border &= ~2;
+		ui_border_visible |= 2;
+		g_update_border_palette = 1;
+		move_ui();
+	}
+	return true;
 }
 
 bool LoadVers(u8 *src, int size)
@@ -328,5 +427,17 @@ bool LoadOam(u8 *src, int size)
 }
 bool LoadSgb(u8 *src, int size)
 {
-	return false;
+#if !RESIZABLE
+	if (sgb_mode && size >= (int)SGB_SMALL)
+	{
+		memcpy32(g_sgb_flags, src, SGB_FLAGS);
+		memcpy32(SGB_PALETTE, src + SGB_FLAGS, 64);
+		memcpy32(SGB_ATTRIBUTES, src + SGB_FLAGS + 64, SGB_ATTR);
+		if (size >= (int)(SGB_SMALL + SGB_TABLES))
+		{
+			memcpy32(SGB_ATFS, src + SGB_SMALL, SGB_TABLES);
+		}
+	}
+#endif
+	return true;
 }

@@ -27,6 +27,9 @@
  .else
 	.global XGB_VRAM
 	.global GBC_EXRAM
+	.global SGB_PALETTE
+	.global SGB_ATFS
+	.global SGB_ATTRIBUTES
  .endif
 	global_func update_doublespeed_ui
 	
@@ -46,6 +49,7 @@
 	global_func checkIRQ
 	global_func _00
 	.global gbc_mode
+	.global sgb_mode
 	
 	.global g_hackflags
 	.global doubletimer
