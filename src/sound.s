@@ -77,7 +77,8 @@ Sound_reset:
 	strh r0,[r1,#REG_SG2CNT_L]	@NR21,NR22
 	strh r0,[r1,#REG_SG2CNT_H]	@NR24
 
-	strh r0,[r1,#REG_SG3CNT_L]	@NR30, should read 0x7F
+	mov r2,#0x40			@(bank 1: _FF1AW)
+	strh r2,[r1,#REG_SG3CNT_L]	@NR30, should read 0x7F
 	strh r0,[r1,#REG_SG3CNT_H]	@NR31,NR32 should read 0x9FFF
 	strh r0,[r1,#REG_SG3CNT_X]	@NR33, should read 0xBF
 
@@ -152,8 +153,8 @@ _FF19W:@		NR24 - Channel 2 Frequency hi
 _FF1AW:@		NR30 - Channel 3 Sound on/off
 @----------------------------------------------------------------------------
 	mov addy,#REG_BASE
-	and r0,r0,#0x80
-	orr r0,r0,r0,lsr#1		@also change wave bank when turning on/off sound.
+	and r0,r0,#0x80			@Bank 1 is always the one that plays, and bank 0, which the GBA then shows at
+	orr r0,r0,#0x40			@90-9F, holds the wave as the game wrote it: the GBA turns the one that plays
 	strb r0,[addy,#REG_SG3CNT_L]
 	mov pc,lr
 @----------------------------------------------------------------------------
@@ -181,17 +182,34 @@ _FF1DW:@		NR33 - Channel 3 Frequency lo
 _FF1EW:@		NR34 - Channel 3 Frequency hi
 @----------------------------------------------------------------------------
 	mov addy,#REG_BASE
-	strb r0,[addy,#REG_SG3CNT_X+1]
 	strb_ r0,sound_shadow+8
+	tst r0,#0x80			@start: the wave from bank 0 to bank 1 (_FF1AW). Written to it only here, it is
+	ldrneb r1,[addy,#REG_SG3CNT_L]	@whole and from its beginning whenever the game wrote it, or a byte of it: Ninja
+	tstne r1,#0x80			@Taro and Rolan's Curse do after NR30 = $80, and Star Hawk's one byte would go
+	beq 1f				@to a wave turned by some notes
+	stmfd sp!,{r3-r6}
+	add r1,addy,#REG_SGWR0_L
+	ldmia r1,{r3-r6}
+	mov r2,#0			@(off, so that bank 0 does not turn)
+	strb r2,[addy,#REG_SG3CNT_L]
+	stmia r1,{r3-r6}
+	mov r2,#0xC0
+	strb r2,[addy,#REG_SG3CNT_L]
+	ldmfd sp!,{r3-r6}
+1:	strb r0,[addy,#REG_SG3CNT_X+1]
 	mov pc,lr
 
 @----------------------------------------------------------------------------
 _FF30W:@		Channel 3 wave data
 @----------------------------------------------------------------------------
 	mov r1,#REG_BASE
-	add r2,r2,#0x60			@GB 30-3F, GBA 90-9F.
-	strb r0,[r1,r2]			@Maybe we should make sure it's the right waveram bank first.
-	mov pc,lr			@Alleyway want's it that way.
+	ldrb addy,[r1,#REG_SGCNT_X]
+	add r2,r2,#0x60			@GB 30-3F, GBA 90-9F: bank 0 (_FF1AW)
+	tst addy,#4			@lost while it plays. (VBA-M: the bit stays when NR30 turns it off, _FF26R)
+	ldrneb addy,[r1,#REG_SG3CNT_L]
+	tstne addy,#0x80
+	streqb r0,[r1,r2]
+	mov pc,lr
 
 @----------------------------------------------------------------------------
 _FF20W:@		NR41 - Channel 4 Sound Length
@@ -236,8 +254,10 @@ _FF26W:@		NR52 - Sound on/off
 @----------------------------------------------------------------------------
 	mov addy,#REG_BASE
 	ldrb r1,[addy,#REG_SGCNT_X]
-	strb r0,[addy,#REG_SGCNT_X]
-	and r1,r1,r0
+	eor r2,r1,r0
+	tst r2,#0x80
+	bne wave_power
+0:	and r1,r1,r0
 	tst r1,#0x80			@off, or on again: NR50 is 0. What was written to it meanwhile is lost, and
 	moveq r1,#0			@a game that reads it back must see that: Ninja Taro and Rolan's Curse write
 	streqb_ r1,nr50			@it only if it is not as it should be, and were nearly silent
@@ -245,6 +265,22 @@ _FF26W:@		NR52 - Sound on/off
 	movne r0,#2
 	strneb r0,[addy,#REG_SGCNT_H]
 	mov pc,lr
+wave_power:	@NR52 changes. Off, the GBA selects bank 0 and shows bank 1: the wave goes there before that, and
+	stmfd sp!,{r3-r6}		@back when it is on again, as the game may write it meanwhile. As little as
+	tst r0,#0x80			@possible after that: the GBA's length counters start with it
+	moveq r2,#0x40
+	streqb r2,[addy,#REG_SG3CNT_L]
+	add r2,addy,#REG_SGWR0_L
+	ldmia r2,{r3-r6}
+	strneb r0,[addy,#REG_SGCNT_X]	@on
+	moveq r2,#0
+	movne r2,#0x40
+	strb r2,[addy,#REG_SG3CNT_L]
+	add r2,addy,#REG_SGWR0_L
+	stmia r2,{r3-r6}
+	ldmfd sp!,{r3-r6}
+	streqb r0,[addy,#REG_SGCNT_X]	@off
+	b 0b
 
 @----------------------------------------------------------------------------
 
@@ -345,7 +381,7 @@ _FF1ER:@		NR34 - Channel 3 Frequency hi
 _FF30R:@		Channel 3 wave data
 @----------------------------------------------------------------------------
 	mov r1,#REG_BASE
-	add r2,r2,#0x60			@GB 30-3F, GBA 90-9F.
+	add r2,r2,#0x60			@GB 30-3F, GBA 90-9F: bank 0 (_FF1AW)
 	ldrb r0,[r1,r2]
 	mov pc,lr
 
