@@ -988,11 +988,50 @@ static const u8 *delay_form(const u8 *after)
 	return NULL;
 }
 
-static void put_hack(const u8 *hackpc, int pat)
+//How long a pass of the wait loop l takes, in M-cycles, for the hack that keeps its place in the loop (gamespecific.s
+//wait_apply1): 0 if it has a jump or another branch back, or a branch that stays in it, or takes more than 31
+static int pass_length(const loop_t *l)
+{
+	const u8 *p = l->start, *end = l->hack[1] - 2;
+	int n = 3;	//the jr back
+	if (l->hack[0] != NULL || is_jump(l->hack[1]) || delay_form(l->hack[1]) != NULL) return 0;
+	while (p < end)
+	{
+		int op = *p, len = (ins_table(op) >> 4) & 3, lo = op & 7, c = 1;
+		if (len == 0) len = 1;
+		if (op == 0xCB) c = (p[1] & 7) == 6 ? 3 : 2;
+		else if (op >= 0x40 && op < 0xC0) c = (lo == 6 || (op & 0xF8) == 0x70) ? 2 : 1;
+		else if (op < 0x40)
+		{
+			if ((op & 0xE7) == 0x20 || op == 0x18)		//jr: out of the loop, not taken
+			{
+				const u8 *to = p + 2 + gets8(p, 1);
+				if (op == 0x18 || (to >= l->start && to <= end)) return 0;
+				c = 2;
+			}
+			else if ((op & 0x0F) == 1) c = 3;			//ld rr,nn
+			else if (op == 0x08) return 0;
+			else if (lo == 6 || lo == 2 || lo == 3 || (op & 0x0F) == 9) c = op == 0x36 || op == 0x34 || op == 0x35 ? 3 : 2;
+			else if (op == 0x34 || op == 0x35) c = 3;
+		}
+		else if (lo == 6) c = 2;						//add a,n .. cp n
+		else if (op == 0xFA || op == 0xEA) c = 4;
+		else if (op == 0xF0 || op == 0xE0 || op == 0xF8) c = 3;
+		else if (op == 0xF2 || op == 0xE2) c = 2;
+		else if ((op & 0xE7) == 0xC0) c = 2;			//ret cc, not taken
+		else if ((op & 0xE7) == 0xC2) c = 3;			//jp cc, not taken: it leaves the loop
+		else if (op != 0xF3 && op != 0xFB) return 0;
+		n += c;
+		p += len;
+	}
+	return p == end && n < 32 ? n : 0;
+}
+
+static void put_hack(const u8 *hackpc, int pat, int pass)
 {
 	if (hackpc == NULL) return;
 	if (delay_form(hackpc) != NULL) install_speedhack(hackpc, 4);
-	else install_speedhack(hackpc, is_jump(hackpc) | (pat ? 2 : 0));
+	else install_speedhack(hackpc, is_jump(hackpc) | (pat ? 2 : 0) | pass << 8);
 }
 
 //The hacks of the two slots, the first slot's last: it is speedhack_pc then, the second speedhack_pc2.
@@ -1030,7 +1069,7 @@ static void put_slots(quickhack_t *q)
 		{
 			const u8 *x = k == 2 ? q->slot[0].hack[1] : q->slot[1].hack[k];
 			if (x == NULL) continue;
-			put_hack(x, 0);
+			put_hack(x, 0, k == 2 ? 0 : pass_length(&q->slot[1]));
 			if (!is_jump(x) && x[-2] == 0x20 && 0x100u - x[-1] > n) n = 0x100 - x[-1];
 		}
 		speedhack_range(n);
@@ -1042,8 +1081,8 @@ static void put_slots(quickhack_t *q)
 		if (q->paired && j == 1) continue;	//(the wait loop's turn: the delay loop has no hack)
 		if (q->slot[j].start != NULL)
 		{
-			put_hack(q->slot[j].hack[0], q->pat & (1 << j));
-			put_hack(q->slot[j].hack[1], q->pat & (1 << j));
+			put_hack(q->slot[j].hack[0], q->pat & (1 << j), 0);
+			put_hack(q->slot[j].hack[1], q->pat & (1 << j), pass_length(&q->slot[j]));
 		}
 	}
 	if (q->duel && q->slot[0].start != NULL && q->slot[1].start != NULL) speedhack_swap();

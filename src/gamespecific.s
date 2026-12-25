@@ -2997,13 +2997,38 @@ _E3_addloop:	@the jr of "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (
 	add gb_pc,gb_pc,r0
 	fetch 8
 	.ltorg
-delay_apply2:	@from gbz80.s speedhack_check (speedhack_b2): a jr nz back to the second hack's loop was taken,
+wait_apply2:	@from gbz80.s speedhack_check: a jr back to the second hack's loop was taken, and that is a wait loop with
+	ldr_ r1,speedhack_uses2		@one such branch (speedhack.c pass_length). Counted as speedhack_apply2 counts,
+	add r1,r1,#1
+	str_ r1,speedhack_uses2
+	ldrb_ r1,speedhack_pass+1
+	b 0f
+wait_apply1:	@the first hack's, as speedhack_apply notes its use.
+	mov r1,#1
+	strb_ r1,quickhackused
+	ldrb_ r1,speedhack_pass
+0:	@r1 = the M-cycles of a pass. The passes that end within the line change nothing: their time goes by, and the rest of
+	@the line is run, so the CPU is where it would be in the loop as the line ends. With the whole line gone the loop
+	@began anew in every line, and when the VBlank came between the read of the flag and this, the game lost one more line
+	@behind it (Boxxle, Double Dragon 3)
+	mov r0,cycles,asr#CYC_SHIFT
+	subs r0,r0,#12			@(behind the jr)
+	bxle lr
+	ldr r2,=delay_recip
+	add r2,r2,r1,lsl#1
+	ldrh r2,[r2]
+	mul r2,r0,r2
+	mov r2,r2,lsr#18		@(one less at times)
+	mul r0,r2,r1
+	sub cycles,cycles,r0,lsl#(CYC_SHIFT+2)
+	bx lr
+delay_apply2:	@from gbz80.s speedhack_check: a jr nz back to the second hack's loop was taken,
 	@and that is a delay loop in a ROM bank (speedhack.c find_delay). Counted as speedhack_apply2 counts,
 	ldr_ r1,speedhack_uses2
 	add r1,r1,#1
 	str_ r1,speedhack_uses2
 	b 0f
-delay_apply1:	@the first hack's (speedhack_b1), as speedhack_apply notes its use.
+delay_apply1:	@the first hack's, as speedhack_apply notes its use.
 	mov r1,#1
 	strb_ r1,quickhackused
 0:	@Then as _FC_delay behind its ldrsb: gb_pc = the loop's head, r0 = the jr's offset

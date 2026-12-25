@@ -391,12 +391,10 @@ speedhack_check:	@a branch back with a hack's offset was taken: if it is of a ha
 	@of the line goes by at once (the loop only waits). r1,r2 = ?
 	ldr_ r1,speedhack_pc
 	cmp gb_pc,r1
-speedhack_b1:
-	beq speedhack_apply		@(a delay loop: ldreq pc,hack_vec1, to gamespecific.s delay_apply1;
-	ldr_ r1,speedhack_pc2		@speedhack_slot puts it here)
+	ldreq_ pc,hack_vec1		@speedhack_apply, or gamespecific.s wait_apply1 or delay_apply1 (speedhack_kinds)
+	ldr_ r1,speedhack_pc2
 	cmp gb_pc,r1
-speedhack_b2:
-	beq speedhack_apply2		@(ldreq pc,hack_vec2: delay_apply2)
+	ldreq_ pc,hack_vec2
 speedhack_modify:
 	bx lr
 	@second chance: a loop that begins with the same 3 bytes as a hack's, for games with
@@ -409,10 +407,11 @@ speedhack_modify:
 	orr r2,r2,r1,lsl#16
 	ldr_ r1,speedhack_ram_address
 	cmp r2,r1
-	beq speedhack_apply
+	ldreq_ pc,hack_vec1
 	ldr_ r1,speedhack_pattern2
 	cmp r2,r1
-	bxne lr
+	ldreq_ pc,hack_vec2
+	bx lr
 speedhack_apply2:	@the second hack: counted on its own, quickhackfinder takes it out if it is
 	and cycles,cycles,#CYC_MASK	@hardly used
 	ldr_ r1,speedhack_uses2
@@ -2823,11 +2822,10 @@ speedhack_unhook:	@the opcode handlers as they are without hacks. r0-r3 = ?
 	mvn r1,#0			@no patterns
 	str_ r1,speedhack_ram_address
 	str_ r1,speedhack_pattern2
-	ldr r2,=speedhack_b1		@and no delay loops
-	ldr r1,speedhack_b_words
-	str r1,[r2]
-	ldr r1,speedhack_b_words+4
-	str r1,[r2,#speedhack_b2-speedhack_b1]
+	ldr r1,speedhack_kinds
+	str_ r1,hack_vec1
+	ldr r1,speedhack_kinds+4
+	str_ r1,hack_vec2
 	
 	ldr r2,=speedhack_modify
 	ldr r0,speedhack_modify_values+0
@@ -2879,32 +2877,37 @@ speedhack_swap:	@the two hacks change places: the first is the one counted then 
 	ldr r1,[r3,#speedhack_pattern2]
 	str r1,[r3,#speedhack_ram_address]
 	str r0,[r3,#speedhack_pattern2]
-	ldr r3,=speedhack_b1		@and what they are: a wait loop or a delay loop
-	ldr r0,[r3]
-	ldr r1,[r3,#speedhack_b2-speedhack_b1]
-	ldr r2,speedhack_b_words+8
-	cmp r0,r2
-	ldreq r0,speedhack_b_words+12
-	ldrne r0,speedhack_b_words+4
-	ldr r2,speedhack_b_words+12
-	cmp r1,r2
-	ldreq r1,speedhack_b_words+8
-	ldrne r1,speedhack_b_words
-	str r1,[r3]
-	str r0,[r3,#speedhack_b2-speedhack_b1]
+	ldrb r0,[r3,#speedhack_pass]	@how long a pass of theirs is
+	ldrb r1,[r3,#speedhack_pass+1]
+	strb r1,[r3,#speedhack_pass]
+	strb r0,[r3,#speedhack_pass+1]
+	ldr r0,[r3,#hack_vec1]		@and what they are
+	ldr r1,[r3,#hack_vec2]
+	adr r2,speedhack_kinds
+0:	ldr r12,[r2],#8
+	cmp r12,r0
+	bne 0b
+	ldr r0,[r2,#-4]
+	str r0,[r3,#hack_vec2]
+	adr r2,speedhack_kinds
+0:	ldr r12,[r2,#4]
+	cmp r12,r1
+	addne r2,r2,#8
+	bne 0b
+	ldr r1,[r2]
+	str r1,[r3,#hack_vec1]
 	bx lr
-speedhack_b_words:	@the instructions at speedhack_b1 and speedhack_b2: for a wait loop, for a delay loop
-	.word 0x0A000000+((speedhack_apply-speedhack_b1-8)/4)
-	.word 0x0A000000+((speedhack_apply2-speedhack_b2-8)/4)
-	ldreq_ pc,hack_vec1
-	ldreq_ pc,hack_vec2
+speedhack_kinds:	@hack_vec1 and hack_vec2 for a wait loop whose line ends with the hack, a delay loop, a wait loop with
+	.word speedhack_apply,speedhack_apply2		@speedhack_pass
+	.word delay_apply1,delay_apply2
+	.word wait_apply1,wait_apply2
 	.ltorg
 	
 install_speedhack:
 	mov r11,r11
 	@r0 = PC after the loop's branch (or after a jump's opcode), r1 = bit 0: it is a jump, bit 1:
-	@the loop's pattern counts, bit 2: it is a delay loop (speedhack.c delay_form; speedhack_b1,
-	@speedhack_b2). Its loop becomes the first of the two hacks (speedhack_pc, its
+	@the loop's pattern counts, bit 2: it is a delay loop (speedhack.c delay_form), bits 8-12: the
+	@M-cycles of a pass of a wait loop, or 0 (speedhack_pass). Its loop becomes the first of the two hacks (speedhack_pc, its
 	@pattern) and the first the second, unless it is the first's already (another branch of
 	@it). Each kind of branch has one offset to look for (_20x_modify ...): the last one put
 	@counts. r0-r3,r12 = ?
@@ -2945,7 +2948,7 @@ install_speedhack:
 	orrle r1,r1,r3,lsl#16
 	tst lr,#2
 	mvneq r1,#0
-	and r0,lr,#4
+	bic r0,lr,#3
 	bl speedhack_slot
 0:
 	ldmfd sp!,{r10,lr}
@@ -2969,7 +2972,8 @@ speedhack_jumps:
 	cmp r0,#0xDA
 	beq speedhack_jpc
 	b 0b
-speedhack_slot:	@r12 = the PC kept for the hack, r1 = its loop's pattern or -1, r0 = 4: a delay loop. r2,r3 = ?
+speedhack_slot:	@r12 = the PC kept for the hack, r1 = its loop's pattern or -1, r0 = 4: a delay loop, or a pass's
+	@M-cycles << 8, or 0. r1-r3 = ?
 	ldr_ r3,speedhack_pc
 	cmp r3,r12
 	beq 1f
@@ -2978,22 +2982,29 @@ speedhack_slot:	@r12 = the PC kept for the hack, r1 = its loop's pattern or -1, 
 	ldr_ r3,speedhack_ram_address
 	str_ r3,speedhack_pattern2
 	str_ r1,speedhack_ram_address
-	ldr r2,=speedhack_b1		@(what the first was, the second is)
-	ldr r3,[r2]
-	ldr r1,speedhack_b_words+8
+	ldrb_ r1,speedhack_pass		@(what the first was, the second is)
+	strb_ r1,speedhack_pass+1
+	ldr_ r1,hack_vec1
+	ldr r2,=speedhack_kinds
+0:	ldr r3,[r2],#8
 	cmp r3,r1
-	ldreq r3,speedhack_b_words+12
-	ldrne r3,speedhack_b_words+4
-	str r3,[r2,#speedhack_b2-speedhack_b1]
+	bne 0b
+	ldr r3,[r2,#-4]
+	str_ r3,hack_vec2
 	b 2f
 1:	cmn r1,#1			@(the first already: its pattern stays if this branch has none)
 	beq 2f
 	str_ r1,speedhack_ram_address
-2:	cmp r0,#4
-	ldreq r3,speedhack_b_words+8
-	ldrne r3,speedhack_b_words
-	ldr r2,=speedhack_b1
-	str r3,[r2]
+2:	mov r3,r0,lsr#8
+	strb_ r3,speedhack_pass
+	ldr r2,=speedhack_kinds
+	tst r0,#4
+	addne r2,r2,#8
+	bne 0f
+	cmp r3,#0
+	addne r2,r2,#16
+0:	ldr r3,[r2]
+	str_ r3,hack_vec1
 	ldr_ r3,speedhack_ram_address	@the second chance is on while there is a pattern
 	ldr_ r2,speedhack_pattern2
 	and r3,r3,r2

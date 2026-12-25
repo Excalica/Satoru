@@ -552,7 +552,9 @@ RECENT_TILENUM_SIZE = 128
 @	_m_ lcdhack,1
 @	_m_ dmamode,1
 
- _m_ sound_shadow,12
+ _m_ sound_shadow,9
+ _m_ speedhack_pass,2	@M-cycles of a pass of the two hacks' wait loops (gamespecific.s wait_apply1), or 0
+ _m_ ,1
  _m_ map_off,1		@display_bg's map rows: 0 dirty_map_words, 64 dirty_map_pending (lcd.s dirty_map_latch)
  _m_ bg_cache_updateok,1
 	_m_ lcdhack,1
