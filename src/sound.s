@@ -112,6 +112,16 @@ _FF13W:@		NR13 - Channel 1 Frequency lo
 	mov addy,#REG_BASE
 	strb r0,[addy,#REG_SG1CNT_X]
 	strb_ r0,sound_shadow+1
+	cmp r0,#0xFF
+	movne pc,lr
+	ldr r1,=io_write_tbl		@131 kHz, if NR14 has 7 or gets it next (_FF14W_7FF)
+	ldr r2,=_FF14W_7FF
+	str r2,[r1,#0x14*4]
+	ldrb_ r1,sound_shadow+2
+	and r1,r1,#7
+	cmp r1,#7
+	moveq r1,#0xFE
+	streqb r1,[addy,#REG_SG1CNT_X]
 	mov pc,lr
 @----------------------------------------------------------------------------
 _FF14W:@		NR14 - Channel 1 Frequency hi
@@ -140,6 +150,16 @@ _FF18W:@		NR23 - Channel 2 Frequency lo
 	mov addy,#REG_BASE
 	strb r0,[addy,#REG_SG2CNT_H]
 	strb_ r0,sound_shadow+4
+	cmp r0,#0xFF
+	movne pc,lr
+	ldr r1,=io_write_tbl		@(as _FF13W)
+	ldr r2,=_FF19W_7FF
+	str r2,[r1,#0x19*4]
+	ldrb_ r1,sound_shadow+5
+	and r1,r1,#7
+	cmp r1,#7
+	moveq r1,#0xFE
+	streqb r1,[addy,#REG_SG2CNT_H]
 	mov pc,lr
 @----------------------------------------------------------------------------
 _FF19W:@		NR24 - Channel 2 Frequency hi
@@ -148,6 +168,40 @@ _FF19W:@		NR24 - Channel 2 Frequency hi
 	strb r0,[addy,#REG_SG2CNT_H+1]
 	strb_ r0,sound_shadow+5
 	mov pc,lr
+	@NR14, NR24 after NR13, NR23 = $FF. Frequency $7FF, 131 kHz, goes to the GBA as $7FE, 65 kHz: nobody hears either,
+	@and games play recorded sounds by the volume of such a channel (Gauntlet II: NR12 and NR22, 5,000 times a second).
+	@The GBA looks at its channels 262144 times a second, twice in a wave of 131 kHz and always at the same places in it:
+	@such a sound was twice as loud, right, or silent, by the moment it started. In a wave of 65 kHz it is four places,
+	@and with a duty of 75 % always three of them high. NR14 alone, as the sound goes on, is written as ever
+_FF14W_7FF:
+	ldrb_ r1,sound_shadow+1
+	cmp r1,#0xFF
+	bne 1f				@(no more)
+	and r1,r0,#7
+	cmp r1,#7
+	bne _FF14W			@(another frequency: the next NR14 is looked at, too)
+	mov r1,#0xFE
+	mov addy,#REG_BASE
+	strb r1,[addy,#REG_SG1CNT_X]
+1:	ldr r1,=io_write_tbl
+	ldr r2,=_FF14W
+	str r2,[r1,#0x14*4]
+	b _FF14W
+_FF19W_7FF:
+	ldrb_ r1,sound_shadow+4
+	cmp r1,#0xFF
+	bne 1f				@(no more)
+	and r1,r0,#7
+	cmp r1,#7
+	bne _FF19W			@(another frequency: the next NR24 is looked at, too)
+	mov r1,#0xFE
+	mov addy,#REG_BASE
+	strb r1,[addy,#REG_SG2CNT_H]
+1:	ldr r1,=io_write_tbl
+	ldr r2,=_FF19W
+	str r2,[r1,#0x19*4]
+	b _FF19W
+	.ltorg
 
 @----------------------------------------------------------------------------
 _FF1AW:@		NR30 - Channel 3 Sound on/off
