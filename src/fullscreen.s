@@ -3909,6 +3909,36 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	.popsection
 
 	.pushsection .text
+fs_idle144:	@line 144 of a frame that is not drawn (sgb_attr_bufferfinish): it wrote BG palettes during its
+	@lines, so the next one checked is drawn (FS_REGW). fs_basecheck sees the palettes of line 0
+	@and those of line 75: a sky's per-line palettes that began above that on a picture where
+	@nothing else changes stayed out, the sky in one colour (Top Gun - Fire Storm's cockpit).
+	@r0,r1 = ?
+	ldr r1,=FS_STATE
+	ldr r0,[r1,#FS_SNAPL]		@(the line of the last write; VBlank's come later)
+	sub r0,r0,#1
+	cmp r0,#143
+	bxhs lr
+	stmfd sp!,{r2-r9}		@only if those writes changed a colour (FS_PAL0: before them). Mr. Driller
+	add r0,r1,#FS_PAL0		@writes the same ones in every frame: drawn again for nothing
+	ldr r2,=gbc_palette
+	mov r3,#4
+0:	ldmia r0!,{r4,r5}
+	ldmia r2!,{r6-r9}
+	cmp r4,r6
+	cmpeq r5,r7
+	ldmeqia r0!,{r4,r5}
+	cmpeq r4,r8
+	cmpeq r5,r9
+	bne 1f
+	subs r3,r3,#1
+	bne 0b
+	ldmfd sp!,{r2-r9}
+	bx lr
+1:	str r1,[r1,#FS_REGW]
+	ldmfd sp!,{r2-r9}
+	bx lr
+	.ltorg
 fs_behind:	@fs_burst, the game is behind real time and the GBA is in the middle of its picture:
 	@the palettes at the next vblank (FS_READY 2). The lines are drawn into the bitmap on
 	@screen, and the display passing through them shows the upper ones new and the rest old
