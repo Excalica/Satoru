@@ -2089,6 +2089,12 @@ entermode2_:
 0:
 	str r2,[sp,#-4]!
 	mov r2,r1
+	ldrb_ r0,lcdctrl		@An old Game Boy's game: priority 2 for the window's tiles, over the sprites
+	tst r0,#0x01			@behind the BG (George Foreman's KO Boxing: the player's boxer is in the window, the
+	ldrneb_ r0,gbcmode		@legs of the other one were on top of him). Left of the window they do not show
+	eorne r0,r0,#1			@(winin_set)
+	tstne r0,#1
+	bicne r2,r2,#0x00010000
 	add r1,r1,#0x00000100 @for color 0 tiles (BG)
 	add r1,r1,#0x01000000
 	.if COLORZERO_CHARBASE == 2
@@ -2669,15 +2675,11 @@ add_ui_border:
 	str_ r0,_ui_border_screen
 	
 	and r12,r0,#3
-	@update WININ and WINOUT registers
-	cmp r12,#2
-	ldrle r2,=0xFFE8FFFC @one layer
-	cmp r12,#3
-	ldreq r2,=0xFFECFFFC @two layers
-	cmp r12,#0
-	ldreq r2,=0xFFE0FFFC @no extra layers
-	mov r3,#REG_BASE
-	str r2,[r3,#REG_WININ]
+	stmfd sp!,{r0,r1,lr}
+	mov r2,#REG_BASE
+	bl winin_set
+	mov r3,r2
+	ldmfd sp!,{r0,r1,lr}
 
 	@set BLDY
 	ldrb_ r2,_darkness
@@ -2694,6 +2696,23 @@ _add_ui_border_3:
 	b _add_ui_border_4		@(all of this is in .text now: around _add_ui_border_2)
 
 	.pushsection .text
+winin_set:	@WININ and WINOUT for the frame on screen. r2 = REG_BASE. r0,r1 = ?
+	ldr_ r0,_ui_border_screen
+	ands r0,r0,#3
+	ldr r1,=0xFFE0FFFC		@no extra layers
+	orrne r1,r1,#0x00080000		@one: BG3
+	cmp r0,#3
+	orreq r1,r1,#0x00040000		@two
+	ldrneb_ r0,gbcmode		@An old Game Boy's game has no tiles with priority over the sprites (BG2 without a
+	cmpne r0,#1			@window): BG2 is only the window's then, and shows there (window 0)
+	bicne r1,r1,#0x0400
+	ldr r0,=ui_icons		@(the icon menu's sprites show outside the game's window too)
+	ldr r0,[r0]
+	cmp r0,#0
+	orrne r1,r1,#0x00100000
+	str r1,[r2,#REG_WININ]
+	bx lr
+	.ltorg
 _add_ui_border_2:
 	beq 0f
 	tst r2,#0x80	@if set the MSBit, brightness up instead of down, all layers + obj + backdrop
@@ -4416,22 +4435,9 @@ do_gba_hdma:
 	ldr r0,[r0,#CP_SHOW]
 	orrs r0,r0,r1
 	blne_long cgbp_line7
+	mov r2,#REG_BASE
+	bl_long winin_set
 	ldr lr,[sp],#4
-
-	ldr_ r0,_ui_border_screen
-	and r0,r0,#3
-	@update WININ and WINOUT registers
-	cmp r0,#2
-	ldrle r1,=0xFFE8FFFC @one layer
-	cmp r0,#3
-	ldreq r1,=0xFFECFFFC @two layers
-	cmp r0,#0
-	ldreq r1,=0xFFE0FFFC @no extra layers
-	ldr r0,=ui_icons	@(the icon menu's sprites show outside the game's window too)
-	ldr r0,[r0]
-	cmp r0,#0
-	orrne r1,r1,#0x00100000
-	str r1,[r2,#REG_WININ]
 
 
 
