@@ -279,7 +279,9 @@ refreshNESjoypads:	@call every frame
 	blx_long cheat_rebuild
 	ldmfd sp!,{r12,lr}
 0:
-	mov r1,#0			@new buttons: polling FF00 counts from here (joy0_R_subsequent_check).
+	ldrb_ r1,sgbmode		@new buttons: polling FF00 counts from here (joy0_R_subsequent_check).
+	cmp r1,#0
+	mvnne r1,#JOY_POLL_SGB-1
 	strb_ r1,joy_read_count		@Here, not in joy0_W_live: SGB games write FF00 through joy0_W_SGB,
 					@which never reads live, and their count never cleared (Millipede/
 					@Centipede: every read ended the line, its VBlank handler ran into
@@ -977,6 +979,9 @@ _FF70R:@		SVBK - CGB Mode Only - WRAM Bank
 
 @----------------------------------------------------------------------------
 JOY_POLL_LIMIT = 12		@joy0_R_subsequent_check: FF00 reads between two live button reads
+JOY_POLL_SGB = 24		@so many more in an SGB game, which gets new buttons once a frame only: Battle Arena Toshinden
+				@asks for four pads, 12 reads each time, twice in some frames and with interrupts off. Its LYC
+				@interrupt was a line late then, and line 24 had the scroll of the lines above
 @----------------------------------------------------------------------------
 joy0_W:		@FF00 (IWRAM: Babe and Friends and Casper write it some 800 times a frame)
 @----------------------------------------------------------------------------
@@ -1040,11 +1045,11 @@ joy0_R_subsequent_check:
 	@every 16 lines, refreshNESjoypads clears the count) is polling in a loop: it cannot see a
 	@change before the next one, so each further read ends the line (Toy Story Racer waits for
 	@Start so, calling its joypad routine over and over). Runs of ldh a,($00) count once
-	ldrb_ r1,joy_read_count
+	ldrsb r1,[globalptr,#joy_read_count]
 	cmp r1,#JOY_POLL_LIMIT
-	addlo r1,r1,#1
-	strlob_ r1,joy_read_count
-	andhs cycles,cycles,#CYC_MASK
+	addlt r1,r1,#1
+	strltb r1,[globalptr,#joy_read_count]
+	andge cycles,cycles,#CYC_MASK
 	
 	#if JOYSTICK_READ_HACKS
 	@joystick polling speed hack

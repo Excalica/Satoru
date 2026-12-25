@@ -2881,11 +2881,15 @@ dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank inter
 3:	ldrb_ r3,novblankwait_
 	cmp r3,#1			@(fast mode does not wait for that)
 	beq 7f
-	ldrb r3,[r4,#CP_MID]		@Too late for its sprites and tiles. With line palettes: its registers and palettes now, the
-	cmp r3,#0			@others at the next VBlank. (The next frame's go to the table that is on screen else: Shantae)
+	ldrb r3,[r4,#CP_MID]		@Too late for its sprites and tiles. With line palettes, and if it has those of the frame before
+	cmp r3,#0			@(Heroes of Might and Magic's fades): its registers and palettes now
 	beq 4f
 	cmn r1,#160-5			@(lines 5 and 6: too late for that, too)
 	bhs 4f
+	stmfd sp!,{r0,r2,r11,lr}
+	bl only_colours
+	ldmfd sp!,{r0,r2,r11,lr}
+	bne 4f
 	stmfd sp!,{r0,lr}
 	bl_long transfer_palette
 	ldmfd sp!,{r0,lr}
@@ -2894,7 +2898,7 @@ dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank inter
 	orr r1,r1,#1
 	strb_ r1,bg_cache_updateok
 	b 7f
-4:	ldr r1,=vcountfptr		@Without: the picture stays the frame before, all of it. Line 7 takes that one's
+4:	ldr r1,=vcountfptr		@Else the picture stays the frame before, all of it. Line 7 takes that one's
 	ldr r1,[r1]			@registers first, they are next to be written over
 	cmp r1,r2
 	bne 7f
@@ -3522,6 +3526,45 @@ newframe_lines:	@newframe_vblank, before the rest of the frame's lines get their
 	mov r0,#5
 	strb_ r0,shown_now
 	bx lr
+only_colours:	@dirty_map_latch, r0 = dirty_map_words: Z set if the frame just finished wrote no tiles and map rows, and has the
+	@sprites of the one before. r0-r7,r9,r11,r12=?
+	ldrb_ r12,map_pending
+	ldrb_ r1,dmamode
+	cmp r1,#2			@(packets)
+	moveq r12,#1
+	ldr r1,[r0,#RECENT_TILENUM-dirty_map_words]
+	orr r12,r12,r1
+	mov r11,#4			@16 words, and DIRTY_TILE_BITS behind them
+1:	ldmia r0!,{r1-r7}
+	orr r12,r12,r1
+	orr r12,r12,r2
+	orr r12,r12,r3
+	orr r12,r12,r4
+	orr r12,r12,r5
+	orr r12,r12,r6
+	orr r12,r12,r7
+	subs r11,r11,#1
+	bne 1b
+	cmp r12,#0
+	bxne lr
+	ldrb_ r1,gboamdirty		@(newframe_vblank: 0: none written, 1: the buffers change places, 2: copied, 3: the third)
+	ands r1,r1,#0x7F
+	bxeq lr
+	cmp r1,#1
+	bxne lr
+	ldr_ r0,gb_oam_buffer_writing
+	ldr_ r1,gb_oam_buffer_screen
+	mov r12,#10
+2:	ldmia r0!,{r2-r5}
+	ldmia r1!,{r6,r7,r9,r11}
+	cmp r2,r6
+	cmpeq r3,r7
+	cmpeq r4,r9
+	cmpeq r5,r11
+	bxne lr
+	subs r12,r12,#1
+	bne 2b
+	bx lr
 lines_same:	@newframe_lines, dirty_map_latch: does the frame just finished have the registers of the one before, and either
 	@the same line palettes (it reuses them) or neither of them any? Every 8th line is looked at. out: Z set if so.
 	@r0-r7,r11,r12=?
@@ -3532,6 +3575,10 @@ lines_same:	@newframe_lines, dirty_map_latch: does the frame just finished have 
 	ldreq r2,[r0,#CP_DISPLAY]
 	orreq r1,r1,r2
 	movne r1,#0
+	str lr,[sp,#-4]!
+	cmp r1,#0
+	blne_long cgbp_same_early
+	ldr lr,[sp],#4
 	ldr r0,=bgp_state
 	ldrb r2,[r0,#BGP_MID]
 	orr r1,r1,r2
@@ -7267,6 +7314,7 @@ FF47_W_:
 
  CP_LAST	= 0		@lines before this one are recorded for this frame
  CP_MID		= CP_LAST	@not 0: BG palettes changed mid-frame
+ CP_SAME	= 145		@(in it: cgbp_same_early) closed, the same as the one shown. 146: not the same
  CP_N		= 1		@open entry
  CP_REC		= 2		@halfword: where the table being recorded is, from cgbp_state (cgbp_rec_next)
  CP_SHOW	= 4		@buffer of the frame on screen
@@ -7275,7 +7323,8 @@ FF47_W_:
  CP_PAL		= 16		@HBlank handler: its palettes
  CP_SKIP	= 20		@this frame reuses the last recorded table
  CP_L0		= 21		@LCDC bits $58 at the start of the last frame recorded (FF40_W_rare)
- CP_BUSY	= 23		@so many frames with the same few parts are recorded all the same, after a new table
+ CP_BUSY	= 23		@so many frames with the same table are recorded all the same, after a new one
+ CP_TRIED	= 16		@(in it) not the next frame any more: that was the same, too
  CP_LATE	= 22		@CP_DISPLAY has just ended: line 7 shows CP_SHOW once more (line_pals_end)
  CP_BUFS	= 24		@2 buffers: entry start lines (148, $FF-terminated), which palettes
  CP_MASKS	= 148		@each entry changes (148 bytes), 144 x 64-byte palettes
@@ -7520,12 +7569,14 @@ bgp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kept
 	ldr r0,=bgp_vcount
 	ldr r1,=vcountfptr
 	str r0,[r1]
+pal_vcount:	@(cgbp_line7, too) r3 = the first line with a change
 	add r3,r3,#SCREEN_Y_START-1
 	mov r0,#0x38
 	orr r0,r0,r3,lsl#8
 	strh r0,[r2,#REG_DISPSTAT]
-	bx lr
-
+	ldrb r0,[r2,#REG_VCOUNT]	@Is it that line already? Then the interrupt has been missed: that of line 7 was late, and a change on
+	cmp r0,r3			@line 1 (F1 Racing Championship's menu had its first line's colours all over the picture for a frame)
+	bxlo lr
 bgp_vcount:	@VCOUNT interrupt on the GBA line before a change: HBlank interrupt on
 	mov r2,#REG_BASE
 	add r0,r2,#REG_IE
@@ -7663,7 +7714,7 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	cmp r3,r1
 	bhs cgbp_full
 	cmp r2,#144
-	beq 2f				@already closed on line 144 (cgbp_newline)
+	bhs 2f				@already closed on line 144 (cgbp_newline), or by cgbp_same_early
 	cgbp_close
 2:	mov r0,#0
 	strb r0,[r12,#CP_N]
@@ -7671,17 +7722,22 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	cmp r1,#0			@lines into one frame only; the next shows one palette set
 	bne 3f
 	mov r1,#1			@the next frame reuses this result, without the FF69 hook
+	cmp r2,#CP_SAME
+	moveq r1,#3			@(cgbp_same_early has compared it already)
 	strb r1,[r12,#CP_SKIP]
-	bl_long cgbp_same_as_shown	@the same table as the one shown: the next 3 frames reuse it
+	bllo_long cgbp_same_as_shown	@the same table as the one shown: the next 3 frames reuse it
 	cmp r3,#1
 	bls 8f				@(every change merged away)
 	ldrb r1,[r12,#CP_SKIP]
 	cmp r1,#1			@A new one of a few parts, or the first after a frame without any: no reuse either, it may be
 	sub r1,r3,#2			@a change for good, made while the lines are drawn (Yakouchuu blacks its palettes from line
 	bne 5f				@142 on, and turns the next picture on in the next frame: that had the old colours down to
-	cmp r1,#3			@line 141. Other Life goes to white over 44 lines)
-	movlo r1,#8
-	strlob r1,[r12,#CP_BUSY]
+	ldrb r5,[r12,#CP_BUSY]		@line 141. Other Life goes to white over 44 lines)
+	and r5,r5,#CP_TRIED
+	cmp r1,#3
+	movlo r5,#8
+	orrhs r5,r5,#3			@(many take long to record)
+	strb r5,[r12,#CP_BUSY]
 	ldrhs r1,[r12,#CP_DISPLAY]
 	cmphs r1,#1
 	blo 6f
@@ -7698,25 +7754,42 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	subs r7,r7,#1
 	bne 7b
 	b 4f
+9:
 6:	bl cgbp_rec_next		@If there is room for the next one: the game may go on at once
 	bcc 4f
 	strb r0,[r12,#CP_SKIP]
 	b 3f
-5:	cmp r1,#3			@The same, a few parts, and a new one in the last frames: it may be one step of a fade, and the
-	bhs 4f				@next would be up to 3 frames late (Heroes of Might and Magic, whose status bar has its own
-	ldrb r1,[r12,#CP_BUSY]		@colours). These are recorded quickly
-	subs r1,r1,#1
-	bmi 4f
-	strb r1,[r12,#CP_BUSY]
-	b 6b
+5:	ldrb r5,[r12,#CP_BUSY]		@The same: that one stays, and this one is recorded over. If there was a new one not long ago, it may
+	ands r6,r5,#CP_TRIED-1		@be one step of a fade, and the next would be up to 3 frames late (Heroes of Might and Magic, whose
+	streqb r0,[r12,#CP_BUSY]	@status bar has its own colours). A few parts are recorded quickly: the next frame.
+	beq 5f
+	sub r5,r5,#1
+	cmp r1,#3
+	blo 7f				@Many: every other frame. But the first time it is the next one, for once: a game that changes half
+	tst r5,#CP_TRIED		@of its colours in one frame and the others in the next (Ottifanten - Kommando Stoertebeker, a step
+	bne 6f				@every 4 frames) had both halves on screen, or, one frame later, no half ones and its steps for 6
+	cmp r6,#3			@and 2 frames in turn
+	beq 7f
+	orr r5,r5,#CP_TRIED
+6:	mov r1,#1
+	strb r1,[r12,#CP_SKIP]
+	strb r5,[r12,#CP_BUSY]
+5:	ldr r1,=io_write_tbl
+	ldr r2,=FF69_W_write
+	str r2,[r1,#0x69*4]
+	ldmfd sp!,{r4-r9,pc}
+7:	strb r0,[r12,#CP_SKIP]
+	strb r5,[r12,#CP_BUSY]
+	ldmfd sp!,{r4-r9,pc}
 8:	ldr r1,[r12,#CP_DISPLAY]	@The game writes the colours that are there already: every other frame is enough (Supreme
 	cmp r1,#0			@Snowboarding on 26 lines). But not in the first frames after a table
 	movne r1,#8
 	ldreqb r1,[r12,#CP_BUSY]
+	biceq r1,r1,#CP_TRIED
 	subs r1,r1,#1
 	bmi 4f
 	strb r1,[r12,#CP_BUSY]
-	b 6b
+	b 9b
 4:	ldr r1,=io_write_tbl
 	ldr r2,=FF69_W_write
 	str r2,[r1,#0x69*4]
@@ -7739,6 +7812,49 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	beq cgbp_rec_next
 	b cgbp_rec_whole		@(when this one is on screen, the one before is not any more)
 0:	ldmfd sp!,{r4-r9,pc}
+
+cgbp_same_early:	@lines_same, a frame that has recorded a table, or shows one: is it the same as the one shown? r1 = 0 if so, else 1.
+	@Its last entry is closed for that, as cgbp_frame_end does it. (Top Gear Pocket 2: every 4th frame records the
+	@road's colours, and the frame before that one, if it was not on screen yet, never was.) r0,r2,r3,r12=?
+	ldr r12,=cgbp_state
+	ldrb r0,[r12,#CP_MID]
+	cmp r0,#CP_SAME			@asked for before in this frame
+	subhs r1,r0,#CP_SAME
+	bxhs lr
+	stmfd sp!,{r4-r9,lr}
+	ldr r2,[r12,#CP_DISPLAY]
+	cmp r0,#0
+	cmpne r2,#0
+	beq 9f
+	ldrb_ r0,sgbmode
+	ldrb_ r2,lcdctrl
+	and r2,r2,#0x80
+	eor r2,r2,#0x80
+	orrs r0,r0,r2
+	bne 9f				@(cgbp_frame_end does not take it for the same then)
+	ldrh r4,[r12,#CP_REC]
+	add r4,r12,r4
+	ldrb r3,[r12,#CP_N]
+	ldr r1,=cgbp_max
+	ldrb r1,[r1]
+	cmp r3,r1
+	bhs 9f
+	ldrb r2,[r12,#CP_LAST]
+	cmp r2,#144
+	beq 2f
+	cgbp_close
+	strb r3,[r12,#CP_N]
+2:	bl_long cgbp_same_as_shown
+	ldrb r1,[r12,#CP_SKIP]		@3 if it is
+	mov r0,#0
+	strb r0,[r12,#CP_SKIP]
+	eors r1,r1,#3
+	movne r1,#1
+	add r0,r1,#CP_SAME
+	strb r0,[r12,#CP_LAST]
+	ldmfd sp!,{r4-r9,pc}
+9:	mov r1,#1
+	ldmfd sp!,{r4-r9,pc}
 
 cgbp_full:	@cgbp_frame_end: there was no room for all of it. The last table stays, and is not recorded over in the next
 	@frame; the one after that has a whole buffer
@@ -7805,9 +7921,98 @@ cgbp_rec_next:	@where is the next table to be recorded? in: r4 = the last one (o
 4:	cmp r1,#1			@C clear
 	bx lr
 
+cgbp_faded:	@cgbp_for_good: has the picture faded out? What was left of its tiles came once more in its last dark colours (Star
+	@Wars - Obi-Wan's Adventures). It has if the palettes that change in the table are of this colour now (r1), at line 75
+	@and at the end of the frame, and were not in the table's entry for line 75 and the ones before and behind it. Or they
+	@are as they were at the table's end: a text below the picture
+	stmfd sp!,{r4-r11,lr}
+	ldr r2,=cgbp_lastn
+	ldrb r2,[r2]
+	add r11,r0,r2,lsl#6
+	add r11,r11,#CP_PALS-64		@the table's last palettes
+	ldr r2,=gbc_palette2
+	ldr r3,=gbc_palette
+	mov r8,#0			@bits: of this colour,
+	mov r10,#0			@as they were
+	mov r9,#1
+1:	ldmia r2!,{r4,r5}
+	ldmia r3!,{r6,r7}
+	cmp r4,r6
+	cmpeq r5,r7
+	bne 2f
+	cmp r4,r1
+	cmpeq r5,r1
+	orreq r8,r8,r9
+	ldmia r11,{r6,r7}
+	cmp r4,r6
+	cmpeq r5,r7
+	orreq r10,r10,r9
+2:	add r11,r11,#8
+	mov r9,r9,lsl#1
+	cmp r9,#0x100
+	bne 1b
+	orr r10,r10,r8
+	mov r2,r0
+2:	ldrb r3,[r2,#1]!
+	cmp r3,#0xFF
+	beq 3f
+	ldrb r3,[r2,#CP_MASKS]
+	bics r3,r3,r10
+	beq 2b
+	b 9f				@this one is not
+3:	add r2,r0,#CP_PALS		@r2 = the first of these entries,
+	mov r9,#1			@r9 = how many
+	ldrb r3,[r0,#1]!
+	cmp r3,#75
+	bhi 4f
+	mov r9,#2
+3:	ldrb r3,[r0,#1]!
+	cmp r3,#75
+	addls r2,r2,#64
+	bls 3b
+4:	cmp r3,#0xFF
+	addne r9,r9,#1
+5:	mov r5,r8
+	mov r4,r2
+6:	movs r5,r5,lsr#1
+	ldr r6,[r4],#4
+	ldr r7,[r4],#4
+	bcc 7f
+	cmp r6,r1
+	cmpeq r7,r1
+	bne 8f				@(another colour: this entry is not)
+7:	cmp r5,#0
+	bne 6b
+	b 9f				@it was like this already
+8:	add r2,r2,#64
+	subs r9,r9,#1
+	bne 5b
+	ldmfd sp!,{r4-r11,lr}
+	mov r0,#CP_LATE
+	b line_pals_end
+9:	ldmfd sp!,{r4-r11,lr}
+	b cgbp_not_faded
+
 cgbp_for_good:	@cgbp_frame_end, a frame that shows the last table once more. Not if that one's changes were for good:
 	@this frame had the palettes the table ends with at line 75 (gbc_palette2), where the table has others. (Other Life
 	@fades its logo in by changing colours all over the frame: the box had no upper edge for two frames)
+	ldr r0,[r12,#CP_DISPLAY]
+	cmp r0,#0
+	bxeq lr
+	ldrb r1,[r0,#CP_MASKS+1]	@one of the palettes that change in it: is it all black or white now?
+	ldr r2,=gbc_palette2-8
+	cmp r1,#0
+	beq cgbp_not_faded
+1:	add r2,r2,#8
+	tst r1,#1
+	mov r1,r1,lsr#1
+	beq 1b
+	ldr r1,[r2]
+	cmp r1,#0
+	ldrne r2,=0x7FFF7FFF
+	cmpne r1,r2
+	beq cgbp_faded
+cgbp_not_faded:
 	ldr r3,=cgbp_lastch
 	ldrb r1,[r3]
 	cmp r1,#75+3			@(a game that repeats its changes makes them a line earlier or later)
@@ -7901,39 +8106,38 @@ cgbp_same_as_shown:	@cgbp_frame_end: r4=this frame's buffer, r3=its entries (CP_
 	ldrb r6,[r1,r3]			@start lines: the shown list ends after r3 entries too
 	cmp r6,#0xFF
 	bxne lr
-	mov r5,#0
-1:	ldrb r6,[r4,r5]
-	ldrb r7,[r1,r5]
-	cmp r6,r7
-	bxne lr
-	add r5,r5,#1
-	cmp r5,r3
-	bne 1b
-	add r5,r4,#CP_MASKS		@masks, r3 bytes
-	add r6,r1,#CP_MASKS
-	mov r7,r3
-2:	ldrb r8,[r5],#1
-	ldrb r9,[r6],#1
-	cmp r8,r9
-	bxne lr
-	subs r7,r7,#1
-	bne 2b
-	add r5,r4,#CP_PALS		@palettes, 64 bytes each, 16 bytes a step
+	stmfd sp!,{r0,r2-r4,r10-r12,lr}
+	add r5,r4,#CP_PALS
 	add r6,r1,#CP_PALS
-	mov r1,r3,lsl#2
-	stmfd sp!,{r0,r2,r10,r11,lr}
-3:	ldmia r5!,{r0,r2,r7,r8}
-	ldmia r6!,{r9,r10,r11,lr}
+1:	ldrb r12,[r4,#CP_MASKS]
+	ldrb r2,[r1,#CP_MASKS]
+	ldrb r0,[r4],#1
+	ldrb r7,[r1],#1
+	cmp r12,r2
+	cmpeq r0,r7
+	bne 4f
+	orr r12,r12,#0x100
+2:	tst r12,#3			@two palettes a step, if the entry changes one of them. (Else they are those of the entry
+	beq 3f				@above in both tables. All 64 bytes of each took 30 lines for 82 entries)
+	ldmia r5,{r0,r2,r7,r8}
+	ldmia r6,{r9,r10,r11,lr}
 	cmp r0,r9
 	cmpeq r2,r10
 	cmpeq r7,r11
 	cmpeq r8,lr
 	bne 4f
-	subs r1,r1,#1
-	bne 3b
+3:	add r5,r5,#16
+	add r6,r6,#16
+	mov r12,r12,lsr#2
+	cmp r12,#1
+	bne 2b
+	subs r3,r3,#1
+	bne 1b
+	ldmfd sp!,{r0,r2-r4,r10-r12,lr}
 	mov r5,#3
 	strb r5,[r12,#CP_SKIP]
-4:	ldmfd sp!,{r0,r2,r10,r11,pc}
+	bx lr
+4:	ldmfd sp!,{r0,r2-r4,r10-r12,pc}
 	.popsection
 
 cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kept), r12 kept
@@ -7969,11 +8173,7 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
 	ldr r0,=bgp_vcount
 	ldr r1,=vcountfptr
 	str r0,[r1]
-	add r3,r3,#SCREEN_Y_START-1
-	mov r0,#0x38
-	orr r0,r0,r3,lsl#8
-	strh r0,[r2,#REG_DISPSTAT]
-	bx lr
+	b pal_vcount
 
 	.ltorg
 	.popsection

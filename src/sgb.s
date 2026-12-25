@@ -355,9 +355,17 @@ finishpacket:
 	@SGB speedhack to remove 6 frame delay. Not for Pac-In-Time (E): the shortened delays after its
 	@fade packets bring the VBlank in between the LCDC copy losing bit 7 and the clear of its
 	@VBlank flag ($3513): the handler turns the LCD off, the game then waits in HALT for a VBlank
-	@that never comes (hangs at the first Start). (J) and (U) are not affected
+	@that never comes (hangs at the first Start). (J) and (U) are not affected. Nor for Moguranya (Mole Mania): it fades with
+	@packets, and these delays are the time that each step is on the screen
 	stmfd sp!,{r1,r2}
 	ldr_ r0,memmap_tbl+0
+	ldr r1,[r0,#0x134]
+	ldr r2,=0x55474F4D		@"MOGU"
+	cmp r1,r2
+	ldreq r1,[r0,#0x138]
+	ldreq r2,=0x594E4152		@"RANY"
+	cmpeq r1,r2
+	beq 1f
 	ldrb r1,[r0,#0x14D]		@header checksum, global checksum
 	ldrb r2,[r0,#0x14E]
 	orr r1,r1,r2,lsl#8
@@ -365,6 +373,7 @@ finishpacket:
 	orr r1,r1,r2,lsl#16
 	ldr r0,=0x2F6057
 	cmp r1,r0
+1:
 	ldmfd sp!,{r1,r2}
 	beq 0f
 	adr r0,sgb_speedhack_nop

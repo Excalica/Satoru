@@ -831,7 +831,7 @@ void getsram()	//copy GBA sram to sram_copy
 //at most 32KB of cart RAM, so such a game gets its own save: its 64KB cart RAM *is* the GBA's 64KB
 //SRAM (mappers.s maps $A000 banks 0-7 straight to it; reads and writes are bytes, as SRAM needs).
 //Only when nothing else can be in that SRAM: run from a flash cart as its only game (not a
-//compilation, not Pogoshell), 64KB of writable SRAM, and no other game's Satoru saves in it. Then
+//compilation, not Pogoshell), 64KB of writable SRAM, and no Satoru saves in it (sram_has_saves). Then
 //Satoru's own save system stays off (using_flashcart() is 0, and every writer to GBA SRAM checks
 //mbc30_raw as well): no config, saved states or packed saves. The GBA save is the plain cart RAM.
 EWRAM_BSS IN_ORDER u8 mbc30_raw;
@@ -853,7 +853,10 @@ static int sram_is_64k(void)	//writable, and not mirrored at $8000. Byte 0 is pu
 	return ok && sram[0] == b0;
 }
 
-static int sram_has_other_games(u32 chk, u32 old)	//a Satoru save in GBA SRAM with another game's entries?
+//A Satoru save in GBA SRAM with anything to lose in it: any entry but a config, also this game's own. Those were made
+//while another game's were there, and were lost when the last of these had been deleted. Or a config that names an owner
+//(configdata.sram_checksum): that game's cart RAM is live behind the list, and need not have an entry in it.
+static int sram_has_saves(void)
 {
 	vu8 *sram = MEM_SRAM;
 	u32 id = sram[0] | sram[1] << 8 | sram[2] << 16 | sram[3] << 24;
@@ -866,16 +869,12 @@ static int sram_has_other_games(u32 chk, u32 old)	//a Satoru save in GBA SRAM wi
 	{
 		u32 size = sram[off] | sram[off + 1] << 8;
 		u32 type = sram[off + 2] | sram[off + 3] << 8;
-		u32 sum = sram[off + 12] | sram[off + 13] << 8 | sram[off + 14] << 16 | sram[off + 15] << 24;
 		if (size == 0)
 		{
 			return 0;
 		}
-		if (size < sizeof(stateheader) || (type != STATESAVE && type != SRAMSAVE && type != CONFIGSAVE))
-		{
-			return 1;	//not understood: leave it alone
-		}
-		if (type != CONFIGSAVE && sum != chk && sum != old)
+		if (size < sizeof(stateheader) || type != CONFIGSAVE
+			|| sram[off + 8] || sram[off + 9] || sram[off + 10] || sram[off + 11])
 		{
 			return 1;
 		}
@@ -908,7 +907,7 @@ int mbc30_raw_select(u32 cartflags)	//mbc3init (mappers.s): 1 = MBC30 cart RAM i
 		return 0;
 	}
 #endif
-	if (!sram_is_64k() || sram_has_other_games(checksum_mem(romstart), checksum_mem_old(romstart)))
+	if (!sram_is_64k() || sram_has_saves())
 	{
 		return 0;
 	}
@@ -991,11 +990,12 @@ u32 autosave_sum(const u8 *p, u32 size);	//timeout.s
 //Pokemon Red, Blue and Green unpack their pictures to $A000-$A497 in bank 0 and leave it enabled: that alone was packed
 //every 8 seconds. For auto_save_check their second KB is only what follows: free, and from $A598 the Hall of Fame. The
 //save is in bank 1. (Only these, up to 1 MB: other games save there. When it is packed for another reason, all of it is)
+//Yellow (2) does, too, but disables its cart RAM after each: autosave_decide
 static int autosave_pictures(void)
 {
 	const char *title = (const char*)romstart + 0x134;
-	return romstart[0x148] <= 5 && (!strncmp(title, "POKEMON RED", 12) || !strncmp(title, "POKEMON BLUE", 13)
-		|| !strncmp(title, "POKEMON GREEN", 14));
+	return romstart[0x148] > 5 ? 0 : !strncmp(title, "POKEMON RED", 12) || !strncmp(title, "POKEMON BLUE", 13)
+		|| !strncmp(title, "POKEMON GREEN", 14) ? 1 : !strncmp(title, "POKEMON YELLOW", 15) || !strncmp(title, "POKEMON YELAPS", 14) ? 2 : 0;
 }
 
 static u32 autosave_rest(void)
@@ -1098,11 +1098,12 @@ void autosave_work(u32 *work, int set)
 //GBA goes to sleep by itself. If the menu opens in the middle of a save, the game finishes it after the menu: that one is
 //packed too. auto_save_check goes on looking, for the menu has to know what is only work data (ui_wait)
 //Not for Pokemon, the card games and hacks of them too: when they say that the game is saved it has to be. (But for the
-//windows of Gold and Silver: autosave_scratch)
+//windows of Gold and Silver: autosave_scratch.) The puzzle games and Pocket Bomberman write on and on, and say nothing
 static int autosave_pokemon(void)
 {
 	const char *title = (const char*)romstart + 0x134;
-	return !strncmp(title, "POKE", 4) || !strncmp(title, "PM_", 3);
+	return !strncmp(title, "PM_", 3) || !strncmp(title, "PKP", 3) || (!strncmp(title, "POKE", 4) && strncmp(title, "POKEPON", 7)
+		&& strncmp(title, "POKEMONPC", 9) && strncmp(title, "POKEBOM", 7));
 }
 
 static int autosave_off(void)
@@ -1532,13 +1533,18 @@ static __attribute__((noinline)) u32 autosave_decide(int due)
 	}
 	autosave_t *a = &AUTOSAVE_STATE;
 	u16 when = frametotal >> 4;
-	u32 all = 0, saved, then;
-	int i, ask, again = sram_unpacked & 8, wait = a->wait;
+	u32 all = 0, drawn = 0, saved, then;
+	int i, ask, again = sram_unpacked & 8, wait = a->wait, pictures = autosave_pictures();
 	then = HOOK_THEN | (autosave_too_soon() ? HOOK_SOON : 0) | (autosave_writes >= AUTOSAVE_DENSE ? HOOK_DENSE : 0);
 	autosave_writes = 0;
 	for (i = 0; i < AUTOSAVE_BLOCKS; i++)
 	{
 		all |= (u32)(!a->known || autosave_sum(XGB_SRAM + i * 0x400, 0x400) != a->packed[i]) << i;
+	}
+	if (pictures)		//(nothing was saved there: not packed, not asked for)
+	{
+		drawn = all & (a->known && autosave_rest() == a->rest[0] ? 3 : 1);
+		all &= ~drawn;
 	}
 	saved = all & ~autosave_scratch();
 	if (again && (due || (!wait && !saved)))
@@ -1574,7 +1580,7 @@ static __attribute__((noinline)) u32 autosave_decide(int due)
 		}
 		return HOOK_PACK | then | (ask ? HOOK_NOW : 0);
 	}
-	if (all || autosave_scratch())
+	if (all || drawn || pictures == 2 || autosave_scratch())	//(2: the same picture once more)
 	{
 		return (all && !(autostate & AUTOSAVE_OFF) ? HOOK_PACK : 0) | (again ? HOOK_AGAIN | wait << 8 : 0);
 	}
@@ -5584,6 +5590,9 @@ static int loadstate2_run(u32 args)
 		return 0;
 	}
 	
+	extern void cheat_stale(void);
+	cheat_stale();		//it was unpacked over the ROM banks with Game Genie codes in them. (A game without a battery does not
+				//come by cleanup_ewram from here on: it stood still or ran wild)
 	u32 sound = ui_sound ? ui_sound : REG_SGCNT0_L;
 	int result = LoadState(uncompressed_save, *(u32*)(sh + 1), bytesDecompressed);
 	{

@@ -971,14 +971,17 @@ frame_work_save:
 	strb_ r0,autosave_wait
 	cmp r0,#0
 	bne autosave_look
-	ldrb_ r0,mapperdata+2		@cart RAM still disabled?
-	and r0,r0,#0x0F
+	ldrb_ r1,mapperdata+2		@cart RAM still disabled?
+	and r0,r1,#0x0F
 	cmp r0,#0x0A
 	bne 1f
 	ldr_ r0,memmap_tbl+0		@enabled again: its next disable starts a new count. Not
 	ldrb r0,[r0,#0x147]		@on a HuC-3 cart ($FE; mappers.s huc3mode): Robopon has
 	cmp r0,#0xFE			@cart RAM on in nearly every frame, and the count ran from
-	ldmnefd sp!,{pc}		@its last write (sram_W4)
+	beq 1f				@its last write (sram_W4)
+	cmp r0,#0xFF			@HuC-1: $1A is disabled, too (HUC1ramenable)
+	cmpeq r1,#0x1A
+	ldmnefd sp!,{pc}
 1:
 	ldrb_ r1,sram_dirty
 	movs r1,r1
@@ -1001,6 +1004,9 @@ autosave_look:	@games that never let the count end, or never start it (sram.c au
 	ldrb r2,[r2,#0x147]
 	cmp r2,#0xFE
 	moveq r1,#1
+	cmp r2,#0xFF
+	ldreqb_ r1,mapperdata+2
+	subeq r1,r1,#0x0A
 2:	ldrb_ r2,autosave_wait
 	ldr r3,=auto_save_check
 	mov lr,pc

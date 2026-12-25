@@ -330,13 +330,32 @@ void cheat_clear(void)
 	memset(&CHEAT_STATE, 0, sizeof(cheat_state_t));	//(the game that starts sets up INSTANT_PAGES anew)
 }
 
-static int cheat_find(const u8 *code, int any_value)
+//The codes of a cheat that is on are in CHEAT_STATE in one piece, and go out together: a code that two cheats have is there
+//twice (one switched off took it from the other, which was off then but for its rest). Bit k of first: a piece begins at code k
+static int piece(int k)				//its codes
 {
-	int k;
-	for (k = 0; k < CHEAT_STATE.count; k++)
+	int e = k + 1;
+	while (e < CHEAT_STATE.count && !(CHEAT_STATE.first >> e & 1))
 	{
-		const u8 *s = CHEAT_STATE.code[k];
-		if (s[0] == code[0] && s[2] == code[2] && s[3] == code[3] && (any_value || s[1] == code[1]))
+		e++;
+	}
+	return e - k;
+}
+
+static int cheat_find(const u8 *c)		//where a cheat's codes begin (one that asks: with any value), -1: it is off
+{
+	int codes = c[0] & 31, k, i;
+	for (k = 0; k < CHEAT_STATE.count; k += piece(k))
+	{
+		for (i = 0; i < codes && piece(k) == codes; i++)
+		{
+			const u8 *s = CHEAT_STATE.code[k + i], *w = c + 4 + i * 4;
+			if (s[0] != w[0] || s[2] != w[2] || s[3] != w[3] || (s[1] != w[1] && !cheat_asks(c)))
+			{
+				break;
+			}
+		}
+		if (codes && i == codes)
 		{
 			return k;
 		}
@@ -344,52 +363,72 @@ static int cheat_find(const u8 *code, int any_value)
 	return -1;
 }
 
-//all of its codes are switched on; *value: the value its first code writes
-int cheat_is_on(const u8 *c, int *value)
+int cheat_is_on(const u8 *c, int *value)	//*value: the value its first code writes
 {
-	int codes = c[0] & 31, k, any = cheat_asks(c);
-	for (k = 0; k < codes; k++)
+	int at = cheat_find(c);
+	if (at >= 0 && value)
 	{
-		int at = cheat_find(c + 4 + k * 4, any);
-		if (at < 0)
-		{
-			return 0;
-		}
-		if (k == 0 && value)
-		{
-			*value = CHEAT_STATE.code[at][1];
-		}
+		*value = CHEAT_STATE.code[at][1];
 	}
-	return codes > 0;
+	return at >= 0;
 }
 
-static void codes_off(const u8 *c)		//a cheat's codes out of CHEAT_STATE
+static void piece_off(int k)
 {
-	int codes = c[0] & 31, k, any = cheat_asks(c);
-	for (k = 0; k < codes; k++)
+	int n = piece(k), i;
+	for (i = k; i < k + n; i++)
 	{
-		int at = cheat_find(c + 4 + k * 4, any);
-		if (at >= 0)
-		{
-			const u8 *s = CHEAT_STATE.code[at];
-			u32 a = s[2] | s[3] << 8;
-			if (is_gg(s) && a < 0x4000 && BANK0_COPY[a] == s[1])	//the first bank's byte back
-			{
-				poke_vram(BANK0_COPY + a, bank0_byte(a));
-			}
-			memmove(CHEAT_STATE.code[at], CHEAT_STATE.code[at + 1], (CHEAT_STATE.count - at - 1) * 4);
-			CHEAT_STATE.count--;
+		const u8 *s = CHEAT_STATE.code[i];
+		u32 a = s[2] | s[3] << 8;
+		if (is_gg(s) && a < 0x4000 && BANK0_COPY[a] == s[1])	//the first bank's byte back (if another cheat
+		{							//has the code too, cheat_apply writes it again)
+			poke_vram(BANK0_COPY + a, bank0_byte(a));
 		}
 	}
+	memmove(CHEAT_STATE.code[k], CHEAT_STATE.code[k + n], (CHEAT_STATE.count - k - n) * 4);
+	CHEAT_STATE.first = (CHEAT_STATE.first & ((1 << k) - 1)) | CHEAT_STATE.first >> (k + n) << k;
+	CHEAT_STATE.count -= n;
 }
-static int codes_on(const u8 *c, int value)	//and into it (off first: another value replaces the old one); 0: no room
+
+//Two Game Genie codes for the same byte of the ROM with different values: only one can be there ("Start with 9 lives" and
+//"Start with 2 lives" were both on, and the first one counted). a[5]: the compare byte, in the code behind it
+static int gg_clash(const u8 *a, const u8 *b)
 {
-	int codes = c[0] & 31, k;
-	codes_off(c);
-	if (CHEAT_STATE.count + codes > CHEAT_MAX)
+	return is_gg(a) && is_gg(b) && a[2] == b[2] && a[3] == b[3] && a[1] != b[1] && (a[0] != b[0] || a[0] == 0x61 || a[5] == b[5]);
+}
+
+//into CHEAT_STATE: it goes for another value of the same cheat, and for the cheats that it clashes with; 0: no room
+static int codes_on(const u8 *c, int value)
+{
+	int codes = c[0] & 31, k, i, j, out = 0, room = CHEAT_MAX - CHEAT_STATE.count, old = cheat_find(c);
+	for (k = 0; k < CHEAT_STATE.count; k += piece(k))
+	{
+		int clash = k == old;
+		for (i = k; i < k + piece(k); i++)
+		{
+			for (j = 0; j < codes; j++)
+			{
+				clash |= gg_clash(CHEAT_STATE.code[i], c + 4 + j * 4);
+			}
+		}
+		if (clash)
+		{
+			out |= 1 << k;
+			room += piece(k);
+		}
+	}
+	if (codes > room)
 	{
 		return 0;
 	}
+	for (k = CHEAT_MAX - 1; k >= 0; k--)
+	{
+		if (out >> k & 1)
+		{
+			piece_off(k);
+		}
+	}
+	CHEAT_STATE.first |= 1 << CHEAT_STATE.count;
 	for (k = 0; k < codes; k++)
 	{
 		u8 *s = CHEAT_STATE.code[CHEAT_STATE.count++];
@@ -403,23 +442,28 @@ static int codes_on(const u8 *c, int value)	//and into it (off first: another va
 }
 
 //switches a cheat off, or on (a cheat that asks: with this value); 0: no room for its codes,
-//-1: a Game Genie code for a switched bank that cannot be on (see gg_sync)
+//-1: a Game Genie code for a switched bank that cannot be on (see gg_sync). Then nothing changes
 int cheat_set(const u8 *c, int on, int value)
 {
+	cheat_state_t was = CHEAT_STATE;
 	if (!on)
 	{
-		codes_off(c);
+		int at = cheat_find(c);
+		if (at >= 0)
+		{
+			piece_off(at);
+		}
 		gg_changed();
 		return 1;
 	}
 	if (!codes_on(c, value))
 	{
-		gg_changed();
 		return 0;
 	}
 	if (!gg_changed())			//a Game Genie code that is in no bank copy: more banks
-	{					//than copies, or no bank has its compare byte
-		cheat_set(c, 0, 0);
+	{					//than copies, or no bank has its compare byte. As it was before
+		CHEAT_STATE = was;
+		gg_changed();
 		return -1;
 	}
 	return 1;
@@ -439,20 +483,6 @@ static u32 cheat_hash(const u8 *c)
 	return (h ^ h >> 24) & 0xFFFFFF;
 }
 
-static int cheat_place(const u8 *c)		//where the codes of a cheat that is on begin in CHEAT_STATE
-{
-	int codes = c[0] & 31, k, first = CHEAT_MAX;
-	for (k = 0; k < codes; k++)
-	{
-		int at = cheat_find(c + 4 + k * 4, cheat_asks(c));
-		if (at < first)
-		{
-			first = at;
-		}
-	}
-	return first;
-}
-
 //The cheats switched on now, into the config, in the order they were switched on (of two for the
 //same address, the later one counts); 0: no room there
 static int remember(u32 unused)
@@ -468,7 +498,7 @@ static int remember(u32 unused)
 		int value = 0;
 		if (cheat_is_on(c, &value))
 		{
-			int at = cheat_place(c);
+			int at = cheat_find(c);
 			for (i = on++; i > 0 && place[i - 1] > at; i--)
 			{
 				place[i] = place[i - 1];

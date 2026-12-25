@@ -772,7 +772,25 @@ huc1init:
 HUC1ramenable:	@$0000-$1FFF: $0E selects the infrared port, anything else cart RAM
 @----------------------------------------------------------------------------
 	cmp r0,#0x0E
-	movne r0,#0x0A
+	beq RamEnable
+	and r1,r0,#0x0F
+	mov r0,#0x0A
+	cmp r1,#0x0A
+	ldrne r1,=autosave_early
+	ldrneb r1,[r1]
+	cmpne r1,#0
+	beq RamEnable
+	@Pokemon Card GB switches it off after each access all the same, as the European version does with its MBC5, and
+	@says as soon that it is saved. It stays on, but the count for the auto save starts as in RamEnable. (The other
+	@games on this cart: sram.c auto_save_check. $1A: timeout.s frame_work_save)
+	mov r0,#0x1A
+	ldrb_ r1,mapperdata+2
+	cmp r1,#0x0A
+	bne RamEnable
+	ldrb_ r1,sram_dirty
+	cmp r1,#0
+	movne r1,#20
+	strneb_ r1,autosave_wait
 	b RamEnable
 @----------------------------------------------------------------------------
 HUC1ramb:	@$4000-$5FFF: cart RAM bank only (not MBC1's upper ROM bank bits)

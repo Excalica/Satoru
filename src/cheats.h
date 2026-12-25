@@ -2,7 +2,7 @@
 #define __CHEATS_H__
 
 #define CHEAT_MAX 16
-typedef struct { u8 count, sum_for; u16 sum; u8 code[CHEAT_MAX][4]; u8 stale, pad[3]; } cheat_state_t;	//equates.h CHEAT_STATE (72 bytes; io.s reads stale at 68)
+typedef struct { u8 count, sum_for; u16 sum; u8 code[CHEAT_MAX][4]; u8 stale, pad; u16 first; } cheat_state_t;	//equates.h CHEAT_STATE (72 bytes; io.s reads stale at 68)
 typedef struct { const u8 *table, *first; } cheat_list_t;			//a game's cheats in a table
 
 int cheat_table_skip(const u8 *p);
