@@ -1885,7 +1885,10 @@ DoDma_hdma_long:	@DoDma (r0 = bytes) for an HBlank DMA. Its blocks are copied al
 	@bank $21, waits for the blocks on STAT mode changes, which come sooner here, and maps its
 	@bank $17 back before the last block (its checkered background showed bank $17's bytes),
 	@and switches VBK between DMAs. HDMA_ROMMAP is in EWRAM that saves can overwrite: its
-	@entries are used only if they look right (same kind of memory, VBK 0 or 1)
+	@entries are used only if they look right: VBK 0 or 1, and one bank at $4000 and $6000 or
+	@(MBC6) the same kind of memory as now. That was asked of every mapper, and bank 0 is a copy
+	@in VRAM: with it mapped at $4000 before the block moved, the block came from bank 0 (Test
+	@Drive Le Mans, Wacky Races)
 	stmfd sp!,{r4-r7,lr}
 	mov r7,r0
 	ldr r4,=HDMA_ROMMAP
@@ -1904,14 +1907,21 @@ DoDma_hdma_long:	@DoDma (r0 = bytes) for an HBlank DMA. Its blocks are copied al
 	cmp r6,#0x4000
 	bne 1f
 	ldmia r4,{r1,r3}		@$4000, $6000 as it started
-	eor r6,r1,r0
+	cmp r1,r3
+	bne 2f
+	sub r6,r1,#0x01000000		@one bank: from EWRAM, VRAM or the cartridge ($4000 below it)
+	cmp r6,#0x0D000000
+	blo 3f
+	b 1f
+2:	eor r6,r1,r0
 	tst r6,#0xFF000000
 	eoreq r6,r3,r2
 	tsteq r6,#0xFF000000
-	streq r1,[r12]
-	streq r1,[r12,#4]
-	streq r3,[r12,#8]
-	streq r3,[r12,#12]
+	bne 1f
+3:	str r1,[r12]
+	str r1,[r12,#4]
+	str r3,[r12,#8]
+	str r3,[r12,#12]
 1:	mov r0,r7
 	blx_long DoDma
 	ldmfd sp!,{r0-r3}
