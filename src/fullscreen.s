@@ -1056,6 +1056,10 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	strne r12,[r12,#FS_VCHG]
 	b 9f
 2:
+	ldrb_ r3,sgb_mask		@frozen since its line 0 (fs_line0): not drawn, what came after that is not to be seen
+	cmp r3,#1			@(Madden '95 switches the BG off: half a picture for 20 frames)
+	streq r12,[r12,#FS_VCHG]
+	beq 9f
 	ldr r3,[r12,#FS_ANY]
 	cmp r1,#0
 	bne 1f
