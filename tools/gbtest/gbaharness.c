@@ -17,7 +17,9 @@
  *   stats               "total idle" GBA cycles over stepped execution since last stats; resets
  *   stepall 0|1         make "frames" step instructions too (so stack tracking covers everything)
  *   stackstats          lowest SP in user/system mode in IWRAM, lowest SP in IRQ mode, PC/LR at the lowest
- *                       user SP, and the lowest user SP in EWRAM, while stepping; resets
+ *                       user SP, the lowest user SP in EWRAM, the lowest one in IWRAM outside of interrupts,
+ *                       its PC/LR, and how many bytes interrupts went below the SP they came at, while stepping;
+ *                       resets
  *   trace ADDR MAXFRAMES  step until the executing PC == ADDR; print the last 64 instructions
  *                       before it (pc, cpsr, r0-r3, r9, sp, lr), then "hit" or "timeout"
  *   watch ADDR LEN MAXFRAMES  step until one of LEN (<=256) bytes at ADDR changes; print the PC that
@@ -157,13 +159,49 @@ static int lastStepHalted;
 static uint64_t statTotal, statIdle;
 /* lowest SP seen in user/system mode and in IRQ mode while stepping */
 static uint32_t minSpUsr = 0xFFFFFFFF, minSpIrq = 0xFFFFFFFF, minSpEwram = 0xFFFFFFFF, minSpUsrPc, minSpUsrLr;
+/* the same for the program and its interrupts apart: together they need the sum of both, however rarely an interrupt
+ * comes at the deepest moment */
+static uint32_t minSpMain = 0xFFFFFFFF, minSpMainPc, minSpMainLr, maxIrqDepth;
 static int stepAll;
+
+static void mainStack(struct ARMCore* cpu, uint32_t sp) {
+	static uint32_t lastSp, irqSp, irqPc;
+	static int inIrq;
+	uint32_t pc = _ARMPCAddress(cpu);
+	if (cpu->cpsr.priv == MODE_IRQ) {
+		if (!inIrq && pc < 0x4000) {	/* the BIOS's vector (not crt0 setting that mode's SP) */
+			inIrq = 1;
+			irqSp = lastSp;
+			irqPc = cpu->gprs[ARM_LR] - 4;
+		}
+		return;
+	}
+	if (cpu->cpsr.priv != MODE_SYSTEM && cpu->cpsr.priv != MODE_USER) {
+		return;
+	}
+	if (inIrq && sp == irqSp && pc - (irqPc - 8) <= 16) {
+		inIrq = 0;			/* back where it came */
+	}
+	if (inIrq) {
+		if (sp < irqSp && irqSp - sp < 0x1000 && irqSp - sp > maxIrqDepth) {
+			maxIrqDepth = irqSp - sp;
+		}
+		return;
+	}
+	lastSp = sp;
+	if (sp >= 0x03000000 && sp < minSpMain) {
+		minSpMain = sp;
+		minSpMainPc = pc;
+		minSpMainLr = cpu->gprs[ARM_LR];
+	}
+}
 
 static uint64_t stepOne(struct mCore* core, struct GBA* gba) {
 	uint64_t t0 = mTimingGlobalTime(&gba->timing);
 	lastStepHalted = gba->cpu->halted;
 	core->step(core);
 	uint32_t sp = gba->cpu->gprs[ARM_SP];
+	mainStack(gba->cpu, sp);
 	if (gba->cpu->cpsr.priv == MODE_IRQ) {
 		if (sp < minSpIrq) {
 			minSpIrq = sp;
@@ -322,8 +360,10 @@ int main(int argc, char** argv) {
 		} else if (!strcmp(cmd, "stepall") && n >= 2) {
 			stepAll = a != 0;
 		} else if (!strcmp(cmd, "stackstats")) {
-			printf("%08x %08x %08x %08x %08x\n", minSpUsr, minSpIrq, minSpUsrPc, minSpUsrLr, minSpEwram);
-			minSpUsr = minSpIrq = minSpEwram = 0xFFFFFFFF;
+			printf("%08x %08x %08x %08x %08x %08x %08x %08x %08x\n", minSpUsr, minSpIrq, minSpUsrPc, minSpUsrLr, minSpEwram,
+				minSpMain, minSpMainPc, minSpMainLr, maxIrqDepth);
+			minSpUsr = minSpIrq = minSpEwram = minSpMain = 0xFFFFFFFF;
+			maxIrqDepth = 0;
 		} else if (!strcmp(cmd, "trace") && n >= 3) {
 			/* step until PC == ADDR, then print the last TRACE_LEN instructions before it */
 			enum { TRACE_LEN = 64 };

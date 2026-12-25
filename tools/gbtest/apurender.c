@@ -66,7 +66,12 @@ static void write1(int r, int v) {
 	case 0x23: GBAudioWriteNR44(&a, v); break;
 	case 0x24: GBAudioWriteNR50(&a, v); break;
 	case 0x25: GBAudioWriteNR51(&a, v); break;
-	case 0x26: GBAudioWriteNR52(&a, v); break;
+	case 0x26:
+		if (gba && !(v & 0x80)) {
+			a.ch3.size = a.ch3.bank = 0;	/* (SOUND3CNT_L is 0 with the sound off) */
+		}
+		GBAudioWriteNR52(&a, v);
+		break;
 	case 0x89: res = v >> 6; break;
 	case 0x82: cnth = (cnth & 0xFF00) | v; break;
 	case 0x83: cnth = (cnth & 0xFF) | v << 8; break;

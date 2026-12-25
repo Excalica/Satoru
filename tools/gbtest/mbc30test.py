@@ -9,6 +9,13 @@ puts the value in D and runs LD B,B. Checks:
   32KB SRAM    the mode stays off: banks 0-3 are kept (apart, across a power-off), and the start of banks 4
                and 5 (what Pokemon Crystal has there) in a part of bank 3; the rest reads $FF
   other games  a GBA save holding another game's Satoru saves: the mode stays off, those saves kept
+  own entries  its own save made beside another game's, which is deleted then: the mode stays off, its save is
+               there (up to v1.20 the next start took the GBA SRAM for its cart RAM, and the save was gone). Once
+               with its cart RAM packed in the list, once live behind it, once live without an entry, once with a
+               saved state only
+  live save    another game's cart RAM live in GBA SRAM, with only the config in the list: the mode stays off,
+               that save is kept
+  config only  a list with nothing but a config without an owner: the mode is on, as ever
   compilation  the ROM next to another game: the mode stays off
 
 usage: mbc30test.py --emu satoru.gba --elf satoru.elf --out DIR
@@ -19,6 +26,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from harness import symbols
 XGB_SRAM = 0x02038000
+import struct
+sys.path.insert(0, os.path.join(HERE, ".."))
+import satorusave
 from savetest import Session, KEY_A, KEY_R, KEY_SELECT, build_rom as build_save_rom
 
 
@@ -164,6 +174,83 @@ def run(emu, elf, out):
     kept = s.report()
     s.h.close()
     results["other games"] = dict(mode=on, other_game=vals, other_game_after=kept, ok=on == 0 and kept == vals[-1])
+
+    # its own save made beside another game's, which is deleted then
+    def strip(path, keep, owner):
+        sv = satorusave.SatoruSave(open(path, "rb").read())
+        sv.entries = [e for e in sv.entries if e.title != "FILLER" and e.type in keep]
+        if not owner:
+            sv.config().set_owner(0, 0)
+        open(path, "wb").write(sv.write())
+        return sorted(e.type for e in sv.entries)
+
+    ALL = (satorusave.CONFIGSAVE, satorusave.SRAMSAVE, satorusave.STATESAVE)
+    for case, size, keep in (("packed", 34000, ALL), ("live", 1000, ALL), ("alone", 1000, ALL[:1]),
+                             ("state", 1000, ALL[::2])):
+        sav = fresh(os.path.join(out, "own_%s.sav" % case))
+        raw = bytearray(size)
+        struct.pack_into("<HHIII", raw, 0, size, satorusave.STATESAVE, 0, 0, 0x11111111)
+        raw[16:22] = b"FILLER"
+        sv = satorusave.SatoruSave(bytes(0x10000))
+        sv.entries.append(satorusave.Entry(bytes(raw)))
+        open(sav, "wb").write(sv.write())
+        s = Session(gba, elf, sav, 64)
+        boot(s)
+        off = raw_flag(s, elf)
+        press_a(s)
+        if case == "state":
+            s.hotkey(KEY_SELECT)
+        s.menu()
+        s.g.run_gb_frames(30)
+        s.h.close()
+        s = Session(gba, elf, sav, 64)
+        before = boot(s)
+        s.h.close()
+        types = strip(sav, keep, case != "state")
+        s = Session(gba, elf, sav, 64)
+        after = boot(s)
+        on = raw_flag(s, elf)
+        s.h.close()
+        left = satorusave.SatoruSave(open(sav, "rb").read()).entries if open(sav, "rb").read(4) != bytes(4) else []
+        results["own " + case] = dict(mode=[off, on], entries=types, before=before, after=after,
+                                      ok=[off, on] == [0, 0] and (case == "state" or before == after)
+                                      and set(types) <= {e.type for e in left})
+
+    # another game's cart RAM live in GBA SRAM, the list has only the config
+    for kind in ("mbc2", "mbc5_32k"):
+        live_rom = os.path.join(out, "live_%s.gb" % kind)
+        build_save_rom(live_rom, logo, kind)
+        live = live_rom[:-3] + ".gba"
+        open(live, "wb").write(open(emu, "rb").read() + open(live_rom, "rb").read())
+        sav = fresh(os.path.join(out, "live_%s.sav" % kind))
+        s = Session(live, elf, sav, 64)
+        vals = [s.report(), s.report(), s.press_a()]
+        s.h.close()
+        types = strip(sav, (satorusave.CONFIGSAVE,), True)
+        s = Session(gba, elf, sav, 64)
+        boot(s)
+        on = raw_flag(s, elf)
+        press_a(s)
+        s.h.close()
+        s = Session(live, elf, sav, 64)
+        kept = s.report()
+        s.h.close()
+        results["live " + kind] = dict(mode=on, entries=types, other_game=vals, other_game_after=kept,
+                                       ok=on == 0 and kept == vals[-1])
+
+    # a list with only a config that names no owner: on
+    sav = fresh(os.path.join(out, "config.sav"))
+    raw = bytearray(48)
+    struct.pack_into("<HH", raw, 0, 48, satorusave.CONFIGSAVE)
+    raw[5], raw[6], raw[16:19] = satorusave.DEFAULT_PALETTEBANK, satorusave.DEFAULT_MISC, b"CFG"
+    sv = satorusave.SatoruSave(bytes(0x10000))
+    sv.entries.append(satorusave.Entry(bytes(raw)))
+    open(sav, "wb").write(sv.write())
+    s = Session(gba, elf, sav, 64)
+    boot(s)
+    on = raw_flag(s, elf)
+    s.h.close()
+    results["config only"] = dict(mode=on, ok=on == 1)
 
     # a compilation: off
     comp = os.path.join(out, "compilation.gba")

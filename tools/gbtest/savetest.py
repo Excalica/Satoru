@@ -36,11 +36,24 @@ The one the cursor only passes over writes its first value as it starts: its pac
 empty (Pokemon Prism wrote 4 bytes at each start; 64KB GBA SRAM packed them as the cursor moved on, 32KB
 by the auto save). The chosen one keeps what it wrote in the list, though it writes nothing after it.
 
+"sound state": channels 1 and 3 play when the state is saved, the game's last write to their NRx4 being
+without the start bit (Aladdin's channel 3); channel 2's note is over, its last write with it. Loaded after
+a power-on 1 and 3 must play again, with the wave, and 2 stay silent.
+
 "SGB state": a Super Game Boy game's state holds its colours, attributes, screen mask, the palettes and
 attribute files sent for later and its border: loaded after a power-on, before the game has sent any, all are
 back and on the display. The size in its header leaves them out (versions up to v1.20 must not see them), and
 where there is no room for all of it (GBA SRAM filled in the Save menu) it goes in without the border,
 then without the files, then without any of it. Satoru's own border is not saved.
+
+"full screen, memory": what a game has in memory is the same after the full screen comes on, after Satoru's menu in it, and
+when it is switched off and on: work RAM, and in an SGB game its palettes and the palettes and attribute files sent for later. The
+full screen keeps other things in place of those in a CGB game, and cleared one of the palettes in every game: Rock'n Monster!!
+had black sprites. In an SGB game's state, too, saved in one kind of picture and loaded in the other, and when the Load menu goes
+to that game from a CGB one.
+
+"auto save off": the switch in the menu's settings. A 32KB game on 32KB of GBA SRAM is then packed only when
+Satoru's menu opens, or before the GBA goes to sleep by itself.
 
 usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR      (exit status 1 on a failure)
 """
@@ -60,7 +73,8 @@ def build_rom(path, logo_source, kind, title=b"SAVETEST", sgb=False):
     (kind "mbc5_32k", cart type $1B, counter in RAM bank 3; "mbc5_32k_close" also disables cart
     RAM after each access; "huc3_32k_close" is that as a HuC-3 cart, type $FE, whose $0000 write
     of $00 is its read-only mode: Robopon and Pocket Family leave cart RAM that way, and Pocket
-    Family GB2 then keeps writing the mode and the RAM bank while it waits; "huc3_32k_open"
+    Family GB2 then keeps writing the mode and the RAM bank while it waits; "huc1_32k_close" as a HuC-1
+    cart, type $FF, which has no such switch: Pokemon Card GB writes the $00 all the same; "huc3_32k_open"
     never switches cart RAM off and goes to the clock's mode $0B and back on every pass, as
     Robopon does)."""
     code, labels, fixups = bytearray(), {}, []
@@ -131,6 +145,8 @@ def build_rom(path, logo_source, kind, title=b"SAVETEST", sgb=False):
         rom[0x147], rom[0x148], rom[0x149] = 0x06, 0x00, 0x00  # MBC2 + battery, 32kB ROM
     elif kind.startswith("huc3"):
         rom[0x147], rom[0x148], rom[0x149] = 0xFE, 0x00, 0x03  # HuC-3, 32kB RAM
+    elif kind.startswith("huc1"):
+        rom[0x147], rom[0x148], rom[0x149] = 0xFF, 0x00, 0x03  # HuC-1, 32kB RAM
     else:
         rom[0x147], rom[0x148], rom[0x149] = 0x1B, 0x00, 0x03  # MBC5 + RAM + battery, 32kB RAM
     if sgb:
@@ -142,10 +158,11 @@ def build_rom(path, logo_source, kind, title=b"SAVETEST", sgb=False):
 
 class Session:
     """One power-on of the GBA with the given battery save."""
+    stacks = None       # stackcheck.py: a list, which gets the harness of each session with its stack's use
 
     def __init__(self, gba, elf, sav, sram_kb, stepall=False):
         self.h = Harness(gba, save=sav, sram_kb=sram_kb)
-        if stepall:
+        if stepall or Session.stacks is not None:
             self.h.stepall()
         self.elf_symbols = symbols(elf)
         self.g = Satoru(self.h, self.elf_symbols)
@@ -213,6 +230,8 @@ class Session:
 
     def close(self):
         self.h.frames(30)
+        if Session.stacks is not None:
+            Session.stacks.append((self.h, self.h.stackstats()))
         self.h.close()
 
 
@@ -245,16 +264,21 @@ def run(emu, elf, out):
     results["full at start"] = run_full_at_start(emu, elf, logo, os.path.join(out, "full_at_start"))
     results["full, 32KB game"] = run_full_32k(emu, elf, logo, os.path.join(out, "full_32k"))
     results["no config"] = run_no_config(emu, elf, logo, os.path.join(out, "no_config"))
+    results["repair"] = run_repair(emu, elf, logo, os.path.join(out, "repair"))
     results["exactly full"] = run_exactly_full(emu, elf, logo, os.path.join(out, "exactly_full"))
     results["damaged list"] = run_damaged_list(emu, elf, logo, os.path.join(out, "damaged_list"))
     results["switched off"] = run_switched_off(emu, elf, logo, os.path.join(out, "switched_off"))
     results["load without room"] = run_load_no_room(emu, elf, logo, os.path.join(out, "load_no_room"))
+    results["load, other game"] = run_load_other(emu, elf, logo, os.path.join(out, "load_other"))
+    results["load, cheats"] = run_load_cheats(emu, elf, logo, os.path.join(out, "load_cheats"))
+    results["cheats"] = run_cheats(emu, elf, logo, os.path.join(out, "cheats"))
     results["load, or never"] = run_load_never(emu, elf, logo, os.path.join(out, "load_never"))
     results["too different"] = run_too_different(emu, elf, logo, os.path.join(out, "too_different"))
     results["enough space"] = run_enough_space(emu, elf, logo, os.path.join(out, "enough_space"))
     results["busy writer"] = run_busy_writer(emu, elf, logo, os.path.join(out, "busy_writer"))
     results["half a save"] = run_half_save(emu, elf, logo, os.path.join(out, "half_save"))
     results["menu in a save"] = run_menu_in_save(emu, elf, logo, os.path.join(out, "menu_in_save"))
+    results["auto save off"] = run_auto_save_off(emu, elf, logo, os.path.join(out, "auto_save_off"))
     results["saved in time"] = run_saved_in_time(emu, elf, logo, os.path.join(out, "saved_in_time"))
     results["asked again"] = run_asked_again(emu, elf, logo, os.path.join(out, "asked_again"))
     results["went on"] = run_went_on(emu, elf, logo, os.path.join(out, "went_on"))
@@ -265,9 +289,11 @@ def run(emu, elf, out):
         results["%s %dK SRAM save menu" % (kind, sram_kb)] = run_save_menu(emu, elf, logo, kind, sram_kb,
                                                                       os.path.join(out, "savemenu_%s_%dk" % (kind, sram_kb)))
     results["damaged state"] = run_damaged_state(emu, elf, logo, os.path.join(out, "damaged_state"))
+    results["sound state"] = run_sound_state(emu, elf, logo, os.path.join(out, "sound_state"))
     results["state and sound"] = run_state_sound(emu, elf, logo, os.path.join(out, "state_sound"))
     results["state and LCD"] = run_state_lcd(emu, elf, logo, os.path.join(out, "state_lcd"))
     results["SGB state"] = run_sgb_state(emu, elf, logo, os.path.join(out, "sgb_state"))
+    results["full screen, memory"] = run_full_memory(emu, elf, logo, os.path.join(out, "full_memory"))
     for kind, sram_kb in (("mbc2", 32), ("mbc5_32k", 64), ("mbc5_32k_close", 32)):
         results["%s %dK SRAM game list" % (kind, sram_kb)] = run_rom_list(emu, elf, logo, kind, sram_kb,
                                                                      os.path.join(out, "list_%s_%dk" % (kind, sram_kb)))
@@ -399,19 +425,24 @@ def run_full_at_start(emu, elf, logo, out):
     (up to v1.20 that ran over it). A game list, whose preview would run over it, or one ROM that is another game: the menu
     comes again until there is room. "no entry": there was no room for one, and then the cart RAM's ROM is not on the cart
     any more: the menu comes again until there is, it is packed, and the game has it when it is back. "nobody": the same,
-    but all of the live cart RAM is $FF: nothing is asked for that, and it gets no entry."""
+    but all of the live cart RAM is $FF: nothing is asked for that, and it gets no entry. "old key": as "no entry", from a
+    version before 1.2: the entry ("?") stays as it is, and the game starts without one. Another game can have the same old
+    key (Pokemon Gold and Silver), and without a title there is no telling whose it is."""
     import random
     os.makedirs(out, exist_ok=True)
     res, rnd = {}, random.Random(3)
-    for case, kind in (("8KB", "mbc2"), ("32KB", "mbc5_32k"), ("list", "mbc2"), ("other game", "mbc2"), ("no entry", "mbc2"), ("nobody", "mbc2")):
+    for case, kind in (("8KB", "mbc2"), ("32KB", "mbc5_32k"), ("list", "mbc2"), ("other game", "mbc2"), ("no entry", "mbc2"), ("nobody", "mbc2"),
+                       ("old key", "mbc2")):
         roms = []
-        for title in (b"SAVETEST",) + ((b"OTHER GAME",) if case in ("list", "other game", "no entry", "nobody") else ()):
+        for title in (b"SAVETEST",) + ((b"OTHER GAME",) if case in ("list", "other game", "no entry", "nobody", "old key") else ()):
             rom = os.path.join(out, "full.gb")
             build_rom(rom, logo, kind, title)
             roms.append(open(rom, "rb").read())
+        if case == "old key":                                                                      # (that key goes by the first 16KB)
+            roms[1] = roms[1][:0x3000] + b"\x01" + roms[1][0x3001:]
         one, gba = os.path.join(out, "one.gba"), os.path.join(out, case + ".gba")
         open(one, "wb").write(open(emu, "rb").read() + roms[0])
-        open(gba, "wb").write(open(emu, "rb").read() + (roms[1] if case in ("other game", "no entry", "nobody") else b"".join(roms[::-1])))   # the list:
+        open(gba, "wb").write(open(emu, "rb").read() + (roms[1] if case in ("other game", "no entry", "nobody", "old key") else b"".join(roms[::-1])))   # the list:
                                                                                                    # on the other game first
         sav = os.path.join(out, case + ".sav")
         if os.path.exists(sav):
@@ -431,10 +462,12 @@ def run_full_at_start(emu, elf, logo, out):
         struct.pack_into("<HHIII", fill, 0, n, satorusave.STATESAVE, 0, 0, 0x11111111)
         fill[16:22] = b"FILLER"
         data[4 + used:4 + used + n + 8] = fill + b"\0\0\0\0\xff\xff\xff\xff"
-        if case in ("no entry", "nobody"):
+        if case in ("no entry", "nobody", "old key"):
             sv.entries = [e for e in sv.entries if e.type == satorusave.CONFIGSAVE]
             fill_up(sv, 60)
-            data = bytearray(sv.write()[:sv.save_start]) + (data[sv.save_start:] if case == "no entry" else bytearray(b"\xFF" * 0x2000))
+            if case == "old key":
+                sv.config().set_owner(satorusave.rom_checksum_old(roms[0]), 0)
+            data = bytearray(sv.write()[:sv.save_start]) + (data[sv.save_start:] if case != "nobody" else bytearray(b"\xFF" * 0x2000))
         open(sav, "wb").write(data)
         h = Harness(gba, save=sav, sram_kb=64); h.frames(400)
         if case == "nobody":
@@ -445,17 +478,21 @@ def run_full_at_start(emu, elf, logo, out):
 
         def tap(k, wait):
             h.cmd("keys %x" % k); h.frames(4); h.cmd("keys 0"); h.frames(wait)
-        if case != "no entry":
+        if case not in ("no entry", "old key"):
             tap(KEY_SELECT, 60)                                                                    # its own entry: stays
         for _ in range(20):
             tap(KEY_B, 100)
-        if case in ("list", "other game", "no entry"):
+        if case in ("list", "other game", "no entry", "old key"):
             kept = h.read(0xE000000 + at, 1)[0] & 15
-            if case != "no entry":                                                                 # (past the game's own)
+            if case not in ("no entry", "old key"):                                                # (past the game's own)
                 tap(0x080, 30)
             tap(KEY_SELECT, 60); tap(KEY_B, 400)                                   # FILLER goes: the list
             h.close()
             s = Session(one, elf, sav, 64); res[case] = [kept, s.report()]; s.close()
+            if case == "old key":
+                lost = [e for e in satorusave.SatoruSave(open(sav, "rb").read()).entries if e.type == satorusave.SRAMSAVE
+                        and e.title == "?" and e.checksum == satorusave.rom_checksum_old(roms[0])]
+                res[case] = [kept, 5 if len(lost) == 1 and res[case][1] != 5 else res[case]]
         else:
             h.frames(200); h.close()
             now = open(sav, "rb").read()
@@ -542,6 +579,35 @@ def run_state_sound(emu, elf, logo, out):
     return dict(before=before, after=after, ok=before == after == (5, True))
 
 
+def run_sound_state(emu, elf, logo, out):
+    os.makedirs(out, exist_ok=True)
+    rom = os.path.join(out, "sound.gb")
+    build_rom(rom, logo, "mbc2")
+    gba = rom[:-3] + ".gba"
+    open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+    sav = os.path.join(out, "sound.sav")
+    if os.path.exists(sav):
+        os.remove(sav)
+    wave = bytes(range(0x10, 0x20))
+    s = Session(gba, elf, sav, 64); s.report(); s.h.frames(60)
+
+    def io(at, *b): s.h.write(0x4000000 + at, bytes(b))
+    io(0x84, 0x80); io(0x80, 0x77); io(0x81, 0xFF)
+    io(0x62, 0x80); io(0x63, 0xF0); io(0x64, 0x00); io(0x65, 0x87)     # channel 1, no envelope
+    io(0x70, 0x40); io(0x90, *wave); io(0x70, 0xC0); io(0x73, 0x20); io(0x74, 0x00); io(0x75, 0x87)   # channel 3
+    s.h.write(s.elf_symbols["GLOBAL_PTR_BASE"] + s.elf_symbols["sound_shadow"], bytes([0x80, 0x00, 0x07, 0x80, 0x00, 0x87, 0x00, 0x00, 0x07]))
+    # (NR11 13 14, 21 23 24, 31 33 34 as the game wrote them last)
+    s.h.frames(2)
+    before = s.h.read(0x4000084, 1)[0] & 15
+    s.hotkey(KEY_SELECT); s.close()
+    s = Session(gba, elf, sav, 64); s.report(); s.h.frames(60)
+    s.hotkey(KEY_START)
+    after = s.h.read(0x4000084, 1)[0] & 15
+    kept = s.h.read(0x4000090, 16) == wave
+    s.h.write(0x4000070, b"\x80")                      # the bank that plays: turned, as it does
+    kept = kept and s.h.read(0x4000090, 16).hex() in wave.hex() * 2
+    s.close()
+    return dict(playing=[before, after], wave=kept, ok=before == after == 5 and kept)
 def run_state_lcd(emu, elf, logo, out):
     """A state loaded while the running game has its LCD off, and the other way round: afterwards STAT goes through
     its modes if the state's LCD is on, and stays in mode 0 if it is off (up to v1.20 as the running game had it).
@@ -775,6 +841,62 @@ def run_no_config(emu, elf, logo, out):
         states = [e.size for e in satorusave.SatoruSave(open(sav, "rb").read()).entries if e.title == "GAME A"]
         size = size or states[0]
         res[name] = dict(states=states, ok=bool(states) == (name != "reserve, no room"))
+    res["ok"] = all(r["ok"] for r in res.values())
+    return res
+
+
+def run_repair(emu, elf, logo, out):
+    """satorusave.py repair, on saves as v1.20's Save menu left them with 2 or 3 ROMs in the list: that many bytes
+    in place of the first state. Then "later": a state saved after that, which the GBA wrote 2 bytes too low. What is
+    left is byte for byte as before, the original file is not touched, a healthy save gives no new one, and the game
+    has its cart RAM and state. A NEW.sav that is there stays, but for --force; a missing file is said in one line."""
+    import subprocess
+    os.makedirs(out, exist_ok=True)
+    rom, gba, sav, new = (os.path.join(out, "r." + e) for e in ("gb", "gba", "sav", "new.sav"))
+    build_rom(rom, logo, "mbc2")
+    open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+    if os.path.exists(sav):
+        os.remove(sav)
+    s = Session(gba, elf, sav, 64); s.report(); s.report(); s.press_a(); s.hotkey(KEY_SELECT)      # saved at 2
+    s.menu(); s.close()
+    good = satorusave.SatoruSave(open(sav, "rb").read())
+    good.settle()
+    entries = [bytes(e.raw) for e in good.entries]
+    at = next(i for i, e in enumerate(good.entries) if e.type == satorusave.STATESAVE)
+    state = entries.pop(at)
+    tool = os.path.join(os.path.dirname(os.path.abspath(satorusave.__file__)), "satorusave.py")
+    res = {}
+    for case, rest, later in (("healthy", 0, False), ("2 ROMs", 2, False), ("3 ROMs", 3, False), ("2 ROMs, later", 2, True)):
+        body = bytearray(b"".join(entries[:1]) + struct.pack("<I", rest)[:rest] + b"".join(entries[1:]) + state)
+        want = entries + [state]
+        end = (4 + len(body)) & ~3                                     # words go to the address rounded down
+        body = body[:end - 4]
+        if later:
+            body += state
+            want = want + [state]
+        data = bytearray(good.write())
+        data[4:good.save_start] = (bytes(body) + struct.pack("<II", 0, 0xFFFFFFFF)).ljust(good.save_start - 4, b"\0")
+        open(sav, "wb").write(data)
+        if os.path.exists(new):
+            os.remove(new)
+        subprocess.run([sys.executable, tool, "repair", sav, new], check=True, stdout=subprocess.DEVNULL)
+        same = open(sav, "rb").read() == data
+        if not rest:
+            res[case] = dict(same=same, written=os.path.exists(new), ok=same and not os.path.exists(new))
+            continue
+        got = [bytes(e.raw) for e in satorusave.SatoruSave(open(new, "rb").read()).entries]
+        s = Session(gba, elf, new, 64)
+        count = [s.report(), s.press_a(), s.press_a()]                 # 2, 3, 4
+        s.hotkey(KEY_START); s.last = None
+        count.append(s.press_a()); s.close()                           # the state's 2, and 1
+        if case == "3 ROMs":
+            run = lambda *args: subprocess.run([sys.executable, tool, "repair", *args], capture_output=True, text=True)
+            open(new, "wb").write(b"mine")
+            first, there = run(sav, new).returncode, open(new, "rb").read() == b"mine"
+            forced, gone = run(sav, new, "--force").returncode, run(sav + ".no")
+            res["files"] = dict(ok=first != 0 and there and forced == 0 and os.path.getsize(new) == len(data)
+                                and gone.returncode != 0 and gone.stderr.count("\n") == 1)
+        res[case] = dict(same=same, entries=got == want, count=count, ok=same and got == want and count == [2, 3, 4, 3])
     res["ok"] = all(r["ok"] for r in res.values())
     return res
 
@@ -1069,7 +1191,7 @@ def last_entry(sram):
 def run_menu_in_save(emu, elf, logo, out):
     """32KB game on 32KB of GBA SRAM: Satoru's menu is opened while it saves, and the GBA is switched off in it: the old
     save or the new one is there, not half of each (up to v1.20 Pokemon Red had only NEW GAME then). "closed": the game
-    goes on after the menu, and its save is there in the end."""
+    goes on after the menu, and its save is there in the end. The same for games that write to GBA SRAM directly."""
     os.makedirs(out, exist_ok=True)
     rom, gba, sav = (os.path.join(out, "m." + e) for e in ("gb", "gba", "sav"))
     res = {}
@@ -1097,6 +1219,35 @@ def run_menu_in_save(emu, elf, logo, out):
                 (ends if close else half).append(values)
         res[case] = dict(in_menu=[v[0] if len(set(v)) == 1 else v for v in half], closed=[v[0] for v in ends],
                          ok=all(len(set(v)) == 1 and v[0] for v in half) and all(len(set(v)) == 1 and v[0] > 1 for v in ends))
+    # The game's RAM is in GBA SRAM itself: a 32KB game on 64KB, an 8KB game. What it finds after the power cut counts
+    for kb, size in ((64, 3), (64, 2), (32, 2)):
+        for case, off, counts in (("disables", 1, 0), ("always on, counts", 0, 1)):
+            half, ends = [], []
+            for wait, later, close in ((3, 6, False), (12, 20, False), (12, 60, False), (12, 20, True)):
+                build_rom(rom, logo, "mbc5_32k_close")
+                code = half_save_code(off, counts, wait)
+                data = bytearray(open(rom, "rb").read())
+                data[0x150:0x150 + len(code)] = code
+                data[0x149] = size
+                data[0x14D] = -(sum(data[0x134:0x14D]) + 25) & 0xFF
+                open(gba, "wb").write(open(emu, "rb").read() + data)
+                if os.path.exists(sav):
+                    os.remove(sav)
+                s = Session(gba, elf, sav, kb)
+                s.h.frames(300); s.press(KEY_A, after=1500)
+                s.press(KEY_A, hold=4, after=later)
+                s.h.cmd("keys %x" % KEY_L); s.h.frames(2); s.h.cmd("keys %x" % (KEY_L | KEY_R)); s.h.frames(4)
+                s.h.cmd("keys 0"); s.h.frames(150)
+                if close:
+                    s.press(KEY_B, after=300)
+                s.close()
+                s = Session(gba, elf, sav, kb); s.h.frames(120)
+                values = [s.h.read(s.elf_symbols["XGB_SRAM"] + 0x800 + 0x400 * i, 1)[0] for i in range(6)]
+                s.close()
+                (ends if close else half).append(values)
+            res["%dKB game on %dKB, %s" % (32 if size == 3 else 8, kb, case)] = dict(
+                in_menu=[v[0] if len(set(v)) == 1 else v for v in half], closed=[v[0] for v in ends],
+                ok=all(len(set(v)) == 1 and v[0] for v in half) and all(len(set(v)) == 1 and v[0] > 1 for v in ends))
     res["ok"] = all(r["ok"] for r in res.values())
     return res
 
@@ -1142,6 +1293,134 @@ def run_saved_in_time(emu, elf, logo, out):
                 break
     s.close()
     return dict(saved=said, late=late, ok=said == 8 and not late)
+
+
+def run_auto_save_off(emu, elf, logo, out):
+    """32KB games on 32KB of GBA SRAM with the auto save switched off in the menu (Options, fifth line), then the
+    GBA switched off. "game": what it saves is not packed while it runs, the menu packs it, and the setting is there at
+    the next start; switched on again, it is packed within 9 seconds. "asleep": before the GBA goes to sleep by
+    itself. "asleep, full": there is no room for it, and that is asked when the GBA is awake again, the next time too if
+    the game has saved again. "busy": the menu packs a game too that writes to its cart RAM all the time (it knows what is only work
+    data). "in a save": the menu opened while the game saves, which it finishes after the menu: that is packed. "Pokemon": its
+    saves are packed all the same, at once, and if there is no room that is asked. (Not those of its puzzle games.)"""
+    os.makedirs(out, exist_ok=True)
+    rom, gba, sav = (os.path.join(out, "o." + e) for e in ("gb", "gba", "sav"))
+    DOWN, RIGHT = 0x80, 0x10
+
+    def start(code=None, title=b"SAVETEST"):
+        build_rom(rom, logo, "mbc5_32k_close", title)
+        data = bytearray(open(rom, "rb").read())
+        if code:
+            data[0x150:0x150 + len(code)] = code
+        open(gba, "wb").write(open(emu, "rb").read() + data)
+        if os.path.exists(sav):
+            os.remove(sav)
+        return Session(gba, elf, sav, 32)
+
+    def switch(s):                                     # as the player does it
+        s.h.frames(60); s.h.cmd("keys %x" % KEY_L); s.h.frames(4)
+        s.press(KEY_MENU, after=90)
+        s.press(DOWN); s.press(RIGHT); s.press(KEY_A, after=40)
+        for _ in range(4):
+            s.press(DOWN, after=12)
+        s.press(KEY_A); s.press(KEY_B, after=40); s.press(KEY_B, after=90)
+        return s.h.read(s.elf_symbols["autostate"], 1)[0]
+
+    def packed(s=None):
+        ram = b"".join(bytes(s.h.read(0xE000000 + i, 512)) for i in range(0, 0x6000, 512)) if s else open(sav, "rb").read()
+        return last_entry(ram)
+
+    res = {}
+    s = start()
+    seen = [s.report(), s.report(), switch(s), s.press_a()]    # empty, 1, off, 2: not packed
+    s.h.frames(1500); s.close()
+    s = Session(gba, elf, sav, 32)
+    seen += [s.report(), s.h.read(s.elf_symbols["autostate"], 1)[0], s.press_a()]    # 1 again, still off, 2
+    s.menu(); s.close()
+    s = Session(gba, elf, sav, 32)
+    seen += [s.report(), switch(s), s.press_a()]       # 2, on, 3
+    s.h.frames(540); s.close()
+    s = Session(gba, elf, sav, 32)
+    seen.append(s.report()); s.close()                 # 3
+    res["game"] = dict(seen=seen, ok=seen[0] in (0, 15) and seen[1:] == [1, 2, 2, 1, 2, 2, 2, 0, 3, 3])
+
+    s = start()
+    s.report(); s.report(); switch(s)
+    value = s.press_a()
+    before = packed(s)[0x6000]
+    s.h.write(s.elf_symbols["fiveminutes"], struct.pack("<I", 2)); s.h.frames(60); s.close()
+    res["asleep"] = dict(value=value, before=before, packed=packed()[0x6000])
+    res["asleep"]["ok"] = value == 2 and before == 1 and packed()[0x6000] == 2
+
+    s = start()
+    s.report(); s.report(); switch(s); s.h.frames(60); s.close()
+    sv = satorusave.SatoruSave(open(sav, "rb").read()); sv.settle()
+    fill_up(sv, 60)
+    open(sav, "wb").write(sv.write().ljust(0x8000, b"\0"))
+    s = Session(gba, elf, sav, 32); s.report()
+    data = random.Random(5).randbytes(4096)
+    for i in range(0, 4096, 256):
+        s.h.write(s.elf_symbols["XGB_SRAM"] + 0x100 + i, data[i:i + 256])
+    s.press_a(); s.h.frames(300)
+    shown = [on_screen(s)]
+    s.h.write(s.elf_symbols["fiveminutes"], struct.pack("<I", 2)); s.h.frames(60)
+    shown.append(on_screen(s))
+    s.press(KEY_START | KEY_SELECT, after=300)         # awake
+    shown.append(on_screen(s))
+    for again in (False, True):                        # "Go on without saving", asleep again: with nothing new, and after a save
+        if on_screen(s):
+            s.press(KEY_B, after=120); s.press(DOWN, after=20); s.press(KEY_A, after=60)
+        if again:
+            s.press_a(); s.h.frames(300)
+        s.h.write(s.elf_symbols["fiveminutes"], struct.pack("<I", 2)); s.h.frames(60)
+        s.press(KEY_START | KEY_SELECT, after=300)
+        shown.append(on_screen(s))
+    s.close()
+    res["asleep, full"] = dict(shown=shown, ok=shown == [None, None, "ask", None, "ask"])
+
+    seen = {}
+    for title in (b"POKEMON RED", b"PM_CRYSTAL", b"PKPCRYSTAL", b"POKECARD", b"POKEPON", b"POKEMONPC", b"POKEBOM"):
+        s = start(title=title)
+        seen[title.decode()] = [s.report(), s.report(), switch(s), s.press_a()]
+        s.h.frames(60); s.close()
+        s = Session(gba, elf, sav, 32)
+        seen[title.decode()].append(s.report()); s.close()
+    s = start(title=b"POKEMON RED")
+    s.report(); s.report(); switch(s); s.h.frames(60); s.close()
+    sv = satorusave.SatoruSave(open(sav, "rb").read()); sv.settle()
+    fill_up(sv, 60)
+    open(sav, "wb").write(sv.write().ljust(0x8000, b"\0"))
+    s = Session(gba, elf, sav, 32); s.report()
+    for i in range(0, 4096, 256):
+        s.h.write(s.elf_symbols["XGB_SRAM"] + 0x2100 + i, data[i:i + 256])
+    s.press_a(); s.h.frames(240)
+    seen["full"] = on_screen(s); s.close()
+    want = {k: [1, 2, 2, 2 if k not in ("POKEPON", "POKEMONPC", "POKEBOM") else 1] for k in seen if k != "full"}
+    res["Pokemon"] = dict(seen=seen, ok=seen["full"] == "ask" and all(seen[k][0] in (0, 15) and seen[k][1:] == want[k] for k in want))
+
+    s = start(half_save_code(1, 1, 3))                 # $A001 counts in every frame
+    s.h.frames(1200); switch(s); s.h.frames(900)       # (what is work data has to be known first)
+    s.press(KEY_A, after=900)
+    before = packed(s)[0x800]
+    s.h.cmd("keys %x" % KEY_L); s.h.frames(2); s.h.cmd("keys %x" % (KEY_L | KEY_R)); s.h.frames(4)
+    s.h.cmd("keys 0"); s.h.frames(150); s.close()
+    res["busy"] = dict(before=before, packed=packed()[0x800], ok=before != 1 and packed()[0x800] == 1)
+
+    s = start(half_save_code(1, 0, 20))
+    s.h.frames(120); switch(s)
+    s.press(KEY_A, hold=4, after=50)
+    s.h.cmd("keys %x" % KEY_L); s.h.frames(2); s.h.cmd("keys %x" % (KEY_L | KEY_R)); s.h.frames(4)
+    s.h.cmd("keys 0"); s.h.frames(150)
+    values = [[(packed(s) or bytes(0x8000))[0x800 + 0x400 * i] for i in range(6)]]
+    s.press(KEY_B, after=900)
+    values.append([packed(s)[0x800 + 0x400 * i] for i in range(6)])
+    s.press(KEY_A, after=900)                          # the next one is not
+    values.append([packed(s)[0x800 + 0x400 * i] for i in range(6)])
+    s.close()
+    res["in a save"] = dict(menu=values[0], after=values[1], next=values[2],
+                            ok=1 not in values[0] and values[1:] == [[1] * 6] * 2)
+    res["ok"] = all(r["ok"] for r in res.values())
+    return res
 
 
 def on_screen(s):
@@ -1232,7 +1511,7 @@ def run_went_on(emu, elf, logo, out):
     long the first question was ago. "same": what there was no room for once more. "window": before that the game writes to
     a single KB, as Pokemon Gold does when the START menu opens. "always on": the game never disables its cart RAM (up to
     v1.20 it was not saved any more then): within 8 seconds and a half, and asked for a minute after the last question. "card game": Pokemon TCG by its title writes in every
-    frame, and says so 4 frames after the last one."""
+    frame, and says so 4 frames after the last one. "HuC-1": Pokemon Card GB on such a cart."""
     os.makedirs(out, exist_ok=True)
     rom, gba, sav = (os.path.join(out, "o." + e) for e in ("gb", "gba", "sav"))
     rnd = random.Random(8)
@@ -1242,12 +1521,14 @@ def run_went_on(emu, elf, logo, out):
     for off, pause, gap, then in ((1, 5, 0, small), (1, 5, 300, small), (1, 5, 600, small), (1, 30, 0, small), (1, 30, 300, small),
                                   (1, 30, 600, small), (1, 5, 0, second), (1, 5, 300, second), (1, 5, 600, second),
                                   (1, 30, 300, second), (1, 30, 600, second), (1, 5, 600, first), (1, 5, -150, second),
-                                  (0, 5, 600, small), (0, 5, 3600, second), (1, 1, 600, small), (1, 1, 600, second)):
+                                  (0, 5, 600, small), (0, 5, 3600, second), (1, 1, 600, small), (1, 1, 600, second),
+                                  (2, 1, 600, small), (2, 1, 600, second)):
         case = "%s, %d, %s%d, %s" % ("disables" if off else "always on", pause, "window " if gap < 0 else "", abs(gap),
                                      "fits" if then is small else "same" if then is first else "other")
         if pause == 1:
-            case = "card game, " + case
-        build_rom(rom, logo, "mbc5_32k_close", b"POKECARD" if pause == 1 else b"SAVETEST")
+            case = ("card game, HuC-1, " if off == 2 else "card game, ") + case
+        build_rom(rom, logo, "huc1_32k_close" if off == 2 else "mbc5_32k_close",
+                  b"POKEMON CARD GB" if off == 2 else b"POKECARD" if pause == 1 else b"SAVETEST")
         disable = (0xAF, 0xEA, 0x00, 0x00) if off else (0, 0, 0, 0)
         code = bytearray((0xF3, 0x31, 0xFE, 0xFF, 0x3E, 0x10, 0xE0, 0x00, 0xAF, 0xE0, 0x81))    # di / sp / buttons / said = 0
         loop = len(code)
@@ -1332,7 +1613,8 @@ def run_work_data(emu, elf, logo, out):
     """32KB game on 32KB of GBA SRAM that never disables its cart RAM and writes to $A100 in bank 0 every 456 frames, as
     Pokemon Red does with its pictures. With Red's title that alone is not packed (each time the game stands still for 5
     frames), but what it saves in bank 1 (A), or in the Hall of Fame in bank 0, at $A598 (B) or $A820 (Select), is,
-    within 15 seconds, and the pictures with it. With another title all are."""
+    within 15 seconds, and the pictures with it. With another title all are. "Yellow" (and "SAVETEST, closes"): it disables
+    its cart RAM after each write."""
     os.makedirs(out, exist_ok=True)
     rom, gba, sav = (os.path.join(out, "w." + e) for e in ("gb", "gba", "sav"))
     code = bytearray((0xF3, 0x31, 0xFE, 0xFF, 0x3E, 0x10, 0xE0, 0x00, 0x3E, 0x0A, 0xEA, 0x00, 0x00))    # buttons / enable
@@ -1349,10 +1631,23 @@ def run_work_data(emu, elf, logo, out):
     code += bytes((0x05, 0x20, (wait - len(code) - 3) & 0xFF, 0x0D, 0x20, (wait - len(code) - 6) & 0xFF,
                    0x18, (loop - len(code) - 8) & 0xFF))                                     # (200 frames, and 256)
     res = {}
-    for title in (b"POKEMON RED", b"POKEMON BLUE", b"POKEMON GREEN", b"SAVETEST"):
-        build_rom(rom, logo, "mbc5_32k", title)
+    closes = bytearray((0xF3, 0x31, 0xFE, 0xFF, 0x3E, 0x10, 0xE0, 0x00))                      # the same, for Yellow
+    loop = len(closes)
+
+    def closed(bank, at):                                                                    # enable / bank / inc (at) / disable
+        return bytes((0x3E, 0x0A, 0xEA, 0x00, 0x00, 0x3E, bank, 0xEA, 0x00, 0x40, 0x21, at & 255, at >> 8, 0x34, 0xAF, 0xEA, 0x00, 0x00))
+    closes += closed(0, 0xA100) + bytes((0x01, 0x02, 0xC8))
+    wait = len(closes)
+    closes += bytes((0xF0, 0x44, 0xFE, 0x90, 0x20, 0xFA, 0xF0, 0x44, 0xFE, 0x90, 0x28, 0xFA))
+    for bit, bank, at in ((1, 1, 0xA000), (2, 0, 0xA598), (4, 0, 0xA820)):
+        closes += bytes((0xF0, 0x00, 0xE6, bit, 0x20, 0x12)) + closed(bank, at)
+    closes += bytes((0x05, 0x20, (wait - len(closes) - 3) & 0xFF, 0x0D, 0x20, (wait - len(closes) - 6) & 0xFF,
+                     0x18, (loop - len(closes) - 8) & 0xFF))
+    for title in (b"POKEMON RED", b"POKEMON BLUE", b"POKEMON GREEN", b"POKEMON YELLOW", b"POKEMON YELAPSD", b"SAVETEST", b"SAVETEST, closes"):
+        run = closes if b"YEL" in title or b"closes" in title else code
+        build_rom(rom, logo, "mbc5_32k", title.split(b",")[0])
         data = bytearray(open(rom, "rb").read())
-        data[0x150:0x150 + len(code)] = code
+        data[0x150:0x150 + len(run)] = run
         open(gba, "wb").write(open(emu, "rb").read() + data)
         if os.path.exists(sav):
             os.remove(sav)
@@ -1378,7 +1673,7 @@ def run_work_data(emu, elf, logo, out):
             saved.append(n if now[at] == want[0] and (now[0x100] - pictures) & 0xFF < 3 else None)
         s.close()
         res[title.decode()] = dict(packs=packs, saved=saved, ok=None not in saved and max(saved) < 900 and
-                                   (packs > 2 if title == b"SAVETEST" else packs <= 1))
+                                   (packs > 2 if b"SAVETEST" in title else packs <= 1))
     res["ok"] = all(r["ok"] for r in res.values())
     return res
 
@@ -1781,6 +2076,204 @@ def run_load_no_room(emu, elf, logo, out):
     return res
 
 
+def run_load_other(emu, elf, logo, out):
+    """An 8KB game runs, its live cart RAM does not go into its entry any more, and the list is full. In the Load menu a state
+    of another game is picked: first the running game's cart RAM has to be packed. The delete menu comes, and it can be
+    left: the state is not loaded, the game goes on, and what it saved is there at the next start. (The menu came again and
+    again until there was room.)"""
+    os.makedirs(out, exist_ok=True)
+    sy, rnd = symbols(elf), random.Random(11)
+    gba, sav = os.path.join(out, "o.gba"), os.path.join(out, "o.sav")
+    roms = []
+    for title in (b"GAME A", b"GAME B"):
+        rom = os.path.join(out, title.decode()[-1] + ".gb"); build_rom(rom, logo, "mbc2", title); roms.append(open(rom, "rb").read())
+    if os.path.exists(sav):
+        os.remove(sav)
+    for rom in roms[::-1]:                                             # GAME B with a state, then GAME A
+        open(gba, "wb").write(open(emu, "rb").read() + rom)
+        s = Session(gba, elf, sav, 64); s.report(); s.report(); s.press_a()
+        if rom is roms[1]:
+            s.hotkey(KEY_SELECT)
+        s.menu(); s.close()
+    sv = satorusave.SatoruSave(open(sav, "rb").read()); sv.settle()
+    fill_up(sv, 60)
+    open(sav, "wb").write(sv.write().ljust(0x10000, b"\0"))
+    open(gba, "wb").write(open(emu, "rb").read() + b"".join(roms))
+    s = Session(gba, elf, sav, 64); s.h.frames(120); s.press(KEY_A, after=200); s.report(); running = s.press_a()
+    data = rnd.randbytes(1280)
+    for i in range(0, 1280, 128):
+        s.h.write(sy["XGB_SRAM"] + 0x100 + i, data[i:i + 128]); s.h.write(0xE00E100 + i, data[i:i + 128])
+    states = lambda: [e.title for e in satorusave.SatoruSave(bytes(s.h.read(0xE000000, 0x10000))).entries if e.type == satorusave.STATESAVE]
+    before = states()
+    cheat = b"\x01\0\0\0" + bytes((0x01, 0x5A, 0x00, 0xC7))         # and a cheat is on in it: it stays
+    s.h.write(sy["CHEAT_STATE"], cheat)
+    s.h.cmd("keys %x" % KEY_L); s.h.frames(4); s.press(KEY_MENU, after=250)
+    shown = [on_screen(s)]                                             # the menu packs it: no room
+    s.press(KEY_B, after=200); shown.append(on_screen(s))
+    s.press(0x010); s.press(KEY_A, after=60); s.press(KEY_A, after=300)
+    shown.append(on_screen(s))                                         # the state: no room
+    s.press(KEY_B, after=200); shown.append(on_screen(s))
+    s.press(0x080, after=20); s.press(KEY_A, after=120); shown.append(on_screen(s))
+    s.press(KEY_B, after=60); s.press(KEY_B, after=120)
+    after = s.press_a(); kept = states() == before and s.h.read(sy["CHEAT_STATE"], 1) + s.h.read(sy["CHEAT_STATE"] + 4, 4) == cheat[:1] + cheat[4:]
+    s.h.frames(60); s.close()
+    sv = satorusave.SatoruSave(open(sav, "rb").read())                 # it still is the live copy, and that counts at the next start
+    owner, live = sv.live() or (0, b"")
+    mine = owner == satorusave.rom_checksum(roms[0]) and live[0x100:0x600] == data and live[0] & 15 == after
+    res = dict(shown=shown, running=running, after=after, states=kept, kept=mine)
+    res["ok"] = shown == ["ask", None, "ask", "kept", None] and after == running + 1 and kept and mine
+    return dict(ok=res["ok"], left=res)
+
+
+def cheat_table(roms, codes):
+    """A table of cheats as it stands in front of the first ROM (cheats.c): one cheat of one code for each ROM."""
+    games = []
+    for rom, code in zip(roms, codes):
+        key = rom[0x14E] | rom[0x14F] << 8 | rom[0x14D] << 16 | (sum(rom[0x134:0x144]) & 0xFF) << 24
+        games.append((key, sum(rom[:0x4000]) & 0xFFFF, code))
+    games.sort()
+    at = 24 + 12 * len(games)
+    index, body = b"", b""
+    for key, total, code in games:
+        index += struct.pack("<IIHH", key, at + len(body), total, 0)
+        body += struct.pack("<HB", 1, 1) + struct.pack("<I", at + len(games) * 12)[:3] + code + bytes(2)
+    t = index + body + b"TEST"
+    t += bytes(-len(t) % 4)
+    return b"SATORU-CHEATS-3\0" + struct.pack("<II", len(t) + 32, len(games)) + t + struct.pack("<I", len(t) + 32) + b"SCHT"
+
+
+def run_load_cheats(emu, elf, logo, out):
+    """A cheat is on in GAME A, another one in GAME B. In the list GAME A runs, and in the Load menu a state of GAME B is
+    picked: that game's cheat is on then, and GAME A's does not write to it any more. (It went on, once a frame, into the
+    other game's RAM and cart RAM, and the menu could not switch it off.)"""
+    os.makedirs(out, exist_ok=True)
+    sy = symbols(elf)
+    gba, sav = os.path.join(out, "c.gba"), os.path.join(out, "c.sav")
+    roms, codes = [], (bytes((0x01, 0x5A, 0x10, 0xC7)), bytes((0x01, 0xA5, 0x20, 0xC7)))      # $C710 = $5A, $C720 = $A5
+    for title in (b"GAME A", b"GAME B"):
+        rom = os.path.join(out, title.decode()[-1] + ".gb"); build_rom(rom, logo, "mbc5_32k", title); roms.append(open(rom, "rb").read())
+    if os.path.exists(sav):
+        os.remove(sav)
+    table = cheat_table(roms, codes)
+
+    def on(s):
+        c = s.h.read(sy["CHEAT_STATE"], 68)
+        return [bytes(c[4 + 4 * i:8 + 4 * i]).hex() for i in range(c[0])]
+
+    def written(s):
+        for a in (0x710, 0x720):
+            s.h.write(sy["XGB_RAM"] + a, b"\0")
+        s.h.frames(8)
+        return [s.h.read(sy["XGB_RAM"] + a, 1)[0] for a in (0x710, 0x720)]
+    res = {}
+    for i in (1, 0):
+        open(gba, "wb").write(open(emu, "rb").read() + table + roms[i])
+        s = Session(gba, elf, sav, 64); s.report(); s.report(); s.press_a()
+        s.h.cmd("keys %x" % KEY_L); s.h.frames(4); s.press(KEY_MENU, after=90)
+        for k in range(10):
+            s.press(0x010, after=8)
+        s.press(KEY_A, after=110); s.press(KEY_A, after=20); s.press(KEY_B, after=200); s.press(KEY_B, after=120)
+        res["GAME " + "AB"[i]] = [on(s), written(s)]
+        if i:
+            s.hotkey(KEY_SELECT)
+        s.menu(); s.close()
+    open(gba, "wb").write(open(emu, "rb").read() + table + b"".join(roms))
+    s = Session(gba, elf, sav, 64); s.h.frames(120); s.press(KEY_A, after=400)
+    res["list, GAME A"] = [on(s), written(s)]
+    s.h.cmd("keys %x" % KEY_L); s.h.frames(4); s.press(KEY_MENU, after=250)
+    s.press(0x010); s.press(KEY_A, after=60); s.press(KEY_A, after=300); s.press(KEY_B, after=120); s.press(KEY_B, after=120)
+    res["loaded, GAME B"] = [on(s), written(s)]
+    s.menu()
+    res["and later"] = [on(s), written(s)]
+    s.close()
+    a, b = codes[0].hex(), codes[1].hex()
+    want = {"GAME A": [[a], [0x5A, 0]], "GAME B": [[b], [0, 0xA5]], "list, GAME A": [[a], [0x5A, 0]],
+            "loaded, GAME B": [[b], [0, 0xA5]], "and later": [[b], [0, 0xA5]]}
+    return dict(ok=res == want, **res)
+
+
+def run_cheats(emu, elf, logo, out):
+    """A game without a battery, whose bank 1 returns 9 and whose first bank writes 7 to $C710, and cheats switched on and off
+    in the menu. "state": a Game Genie code makes 5 of the 9, also after a state of the game is loaded, and the bank's other
+    bytes are right (the state was unpacked over its copy, and 47 games stood still or ran wild). "same byte", in both banks: a second code for the same byte takes the place
+    of the first, and with that one off the byte is the game's again. "shared": two cheats have a code in common; one
+    switched off leaves the other as it was."""
+    os.makedirs(out, exist_ok=True)
+    sy = symbols(elf)
+    rom, gba, sav = (os.path.join(out, "g." + e) for e in ("gb", "gba", "sav"))
+    build_rom(rom, logo, "mbc5_32k")
+    data = bytearray(open(rom, "rb").read())
+    code = bytes((0xF3, 0x31, 0xFE, 0xFF, 0x3E, 0x01, 0xEA, 0x00, 0x20,          # di / sp / bank 1
+                  0xCD, 0x00, 0x40, 0x57, 0x40,                                   # call $4000 / ld d,a / ld b,b: the report
+                  0x3E, 0x07, 0xEA, 0x10, 0xC7,                                   # 7 to $C710
+                  0xF0, 0x44, 0xFE, 0x90, 0x20, 0xFA, 0xF0, 0x44, 0xFE, 0x90, 0x28, 0xFA, 0x18, 0xE4))      # a frame / again
+    data[0x150:0x150 + len(code)] = code
+    data[0x4000:0x8000] = bytes((0x3E, 0x09, 0xC9)) + random.Random(4).randbytes(0x3FFD)                # ld a,9 / ret
+    data[0x143], data[0x147], data[0x149] = 0xC0, 0x19, 0                        # GBC: a state of 48 KB
+    data[0x14D] = -(sum(data[0x134:0x14D]) + 25) & 0xFF
+
+    def genie(value, was, address):
+        return struct.pack("<BBHBBH", 0x60, value, address, 0x62, was, address)
+
+    def ram(*what):
+        return b"".join(struct.pack("<BBH", 1, v, a) for a, v in what)
+    cheats = (genie(5, 9, 0x4001), genie(2, 9, 0x4001), genie(8, 7, 0x15F), genie(3, 7, 0x15F),
+              ram((0xC720, 0x11), (0xC721, 0x22)), ram((0xC721, 0x22), (0xC722, 0x33)))
+    key = data[0x14E] | data[0x14F] << 8 | data[0x14D] << 16 | (sum(data[0x134:0x144]) & 0xFF) << 24
+    body = b"".join(struct.pack("<I", len(c) // 4 | (36 + 2 + sum(4 + len(d) for d in cheats) + 3 * i) << 8) + c
+                    for i, c in enumerate(cheats))
+    t = struct.pack("<IIHHH", key, 36, sum(data[:0x4000]) & 0xFFFF, 0, len(cheats)) + body
+    t += b"".join(b"C%d\0" % i for i in range(len(cheats)))
+    t += bytes(-len(t) % 4)
+    table = b"SATORU-CHEATS-3\0" + struct.pack("<II", len(t) + 32, 1) + t + struct.pack("<I", len(t) + 32) + b"SCHT"
+    open(gba, "wb").write(open(emu, "rb").read() + table + data)
+    if os.path.exists(sav):
+        os.remove(sav)
+    s = Session(gba, elf, sav, 64); s.report(); s.h.frames(60)
+
+    def switch(*rows):                                                            # in the menu, as the player does it
+        s.h.cmd("keys %x" % KEY_L); s.h.frames(4); s.press(KEY_MENU, after=90)
+        for k in range(10):
+            s.press(0x010, after=8)
+        s.press(KEY_A, after=110)
+        for r in rows:
+            for k in range(r):
+                s.press(0x080, after=8)
+            s.press(KEY_A, after=20)
+            for k in range(r):
+                s.press(0x040, after=8)
+        s.press(KEY_B, after=200); s.press(KEY_B, after=120)
+
+    def now():
+        s.last = None
+        value = s.report(30)
+        c = s.h.read(sy["CHEAT_STATE"], 68)
+        return [value, s.h.read(sy["XGB_RAM"] + 0x710, 1)[0], bytes(c[4:4 + 4 * c[0]]).hex()]
+
+    def wrong():                                                                  # bytes of bank 1 as the game sees it, with a 5
+        at = struct.unpack("<I", bytes(s.h.read(sy["g_memmap_tbl"] + 16, 4)))[0] + 0x4000
+        bank = b"".join(bytes(s.h.read(at + i, 512)) for i in range(0, 0x4000, 512))
+        return sum(x != y for x, y in zip(bank, b"\x3E\x05" + data[0x4002:0x8000]))
+    res = {"start": now()}
+    switch(0); one = now() + [wrong()]
+    s.h.write(sy["XGB_RAM"] + 0x730, bytes((0x77,)))                              # (to see that it was loaded)
+    s.h.frames(4); s.hotkey(KEY_SELECT); s.h.frames(200)
+    s.h.write(sy["XGB_RAM"] + 0x730, bytes(1))
+    s.hotkey(KEY_START); s.h.frames(120)
+    res["state"] = [one, now() + [wrong()], s.h.read(sy["XGB_RAM"] + 0x730, 1)[0]]
+    switch(1); two = now(); switch(1)
+    res["same byte"] = [two, now()]
+    switch(2); two = [now()]; switch(3); two.append(now()); switch(3)
+    res["same byte, first bank"] = two + [now()]
+    switch(4, 5); two = [now()]; switch(4); two.append(now()); switch(5)
+    res["shared"] = two + [now()]
+    s.close()
+    h = [c.hex() for c in cheats]
+    want = {"start": [9, 7, ""], "state": [[5, 7, h[0], 0]] * 2 + [0x77], "same byte": [[2, 7, h[1]], [9, 7, ""]],
+            "same byte, first bank": [[9, 8, h[2]], [9, 3, h[3]], [9, 7, ""]], "shared": [[9, 7, h[4] + h[5]], [9, 7, h[5]], [9, 7, ""]]}
+    return dict(ok=res == want, **res)
+
+
 def run_load_never(emu, elf, logo, out):
     """32KB game on 32KB of GBA SRAM: a state is loaded whose cart RAM does not pack, and there is no room to keep it. "9000",
     bytes: with another save deleted there is. The state itself is in the list, and SELECT does nothing on it (it was
@@ -1875,7 +2368,7 @@ def run_too_different(emu, elf, logo, out):
         fill_up(sv)
         open(sav, "wb").write(sv.write())
         s = Session(gba, elf, sav, 32); s.report(); s.h.frames(1900); fill(s)
-        s.h.cmd("keys %x" % KEY_A); s.h.frames(6); s.h.cmd("keys 0"); s.h.frames(200)
+        s.h.cmd("keys %x" % KEY_A); s.h.frames(6); s.h.cmd("keys 0"); s.h.frames(300)
         shown = [on_screen(s)]
         whole = last_entry(b"".join(bytes(s.h.read(0xE000000 + i, 512)) for i in range(0, 0x8000, 512))) == old
         import namestest
@@ -2212,6 +2705,80 @@ def run_sgb_state(emu, elf, logo, out):
     return dict(restored=back, palettes=shown, attributes=cells, header=size, own_border=own, no_room=last, old_unmasked=unmasked,
                 ok=unmasked and all(back) and all(shown) and cells and 0 < size < 0x7000 and len(own) == 1 and 8192 < own[0] < 10000
                 and len(last) > 2 and last[0] > 16384 and last[-1] < 1000 and last == sorted(last, reverse=True))
+
+
+def run_full_memory(emu, elf, logo, out):
+    os.makedirs(out, exist_ok=True)
+    sy, rnd = symbols(elf), random.Random(3)
+    colours = b"".join(struct.pack("<4H", 0x1234, *(rnd.randrange(0x8000) for _ in range(3))) for _ in range(4))
+    memory = [(sy["SGB_ATFS"], rnd.randbytes(4096)), (sy["SGB_PALS"], rnd.randbytes(4096)), (sy["SGB_PALETTE"], colours),
+              (sy["SGB_ATTRIBUTES"], bytes((x // 5 + y) & 3 for y in range(18) for x in range(20)) + rnd.randbytes(112)),
+              (sy["GBC_EXRAM"], rnd.randbytes(0x6000))]
+    roms = {}
+    for name in ("dmg", "sgb", "cgb"):
+        rom = os.path.join(out, name + ".gb"); build_rom(rom, logo, "mbc2", b"MEMORY " + name.encode(), sgb=name == "sgb")
+        data = bytearray(open(rom, "rb").read())
+        if name == "cgb":
+            data[0x143] = 0x80
+            data[0x14D] = -sum(data[0x134:0x14D]) - 25 & 0xFF
+        roms[name] = bytes(data)
+        open(rom + "a", "wb").write(open(emu, "rb").read() + roms[name])
+    gba = lambda name: os.path.join(out, name + ".gba")
+    open(gba("both"), "wb").write(open(emu, "rb").read() + roms["sgb"] + roms["cgb"])
+    sav = os.path.join(out, "m.sav")
+
+    def picture(s, full):                              # R+Right: normal, full screen, 4:3, 10:9, normal
+        for _ in range(4):
+            if (s.h.read(sy["stretchmode"], 1) != b"\0") == bool(full):
+                break
+            s.h.cmd("keys %x" % KEY_R); s.h.frames(4); s.press(KEY_R | 0x010, after=30)
+        s.h.frames(30)
+    def put(s):
+        for at, data in memory:
+            for i in range(0, len(data), 256):
+                s.h.write(at + i, data[i:i + 256])
+    def differs(s, cgb=False):                         # the parts that are not as they were
+        res = []
+        for at, data in memory:
+            now = b"".join(s.h.read(at + i, min(2048, len(data) - i)) for i in range(0, len(data), 2048))
+            if cgb and at == sy["SGB_PALS"]:           # (fullscreen.s FS_HS: two words that it does clear)
+                data = data[:8] + bytes(8) + data[16:]
+            if now != data:
+                n = [i for i in range(len(data)) if now[i] != data[i]]
+                res.append("%x %d-%d" % (at, n[0], n[-1]))
+        return res
+    def start(name, full, game=0):
+        s = Session(gba(name), elf, sav, 64); s.h.frames(120)
+        if name == "both":
+            s.press(0x080, after=30); s.press(KEY_A, after=200)
+        s.h.frames(60); picture(s, full)
+        return s
+    def new():
+        if os.path.exists(sav):
+            os.remove(sav)
+
+    res = {}
+    for name in ("dmg", "sgb", "cgb"):
+        new()
+        s = start(name, 0); put(s)
+        mode = s.h.read(sy["_gbcmode"], 1)[0] * 2 + s.h.read(sy["_sgbmode"], 1)[0]
+        picture(s, 1); r = [mode != ("dmg", "sgb", "cgb").index(name), differs(s, name == "cgb")]
+        s.menu(); r.append(differs(s, name == "cgb"))
+        picture(s, 0); picture(s, 1); r.append(differs(s, name == "cgb")); s.close()
+        res[name] = [x for x in r if x]
+    for saved, loaded in ((0, 1), (1, 0), (1, 1)):
+        new()
+        s = start("sgb", saved); put(s); s.hotkey(KEY_SELECT); r = differs(s); s.close()
+        s = start("sgb", loaded); s.hotkey(KEY_START); s.h.frames(30)
+        res["state, %s to %s" % (("normal", "full")[saved], ("normal", "full")[loaded])] = r + [
+            x for x in differs(s) if not x.startswith("%x" % sy["GBC_EXRAM"])]; s.close()
+    s = start("both", 1)                               # the CGB game runs; the Load menu, the SGB game's state
+    r = [] if s.h.read(sy["_gbcmode"], 1) != b"\0" else ["no CGB game"]
+    s.h.cmd("keys %x" % KEY_L); s.h.frames(4); s.press(KEY_MENU, after=250)
+    s.press(0x010); s.press(KEY_A, after=60); s.press(KEY_A, after=300); s.press(KEY_B, after=60); s.h.frames(60)
+    r += [] if s.h.read(sy["_gbcmode"], 1) + s.h.read(sy["stretchmode"], 1) == b"\0\1" else ["not the SGB game in full screen"]
+    res["state, from a CGB game"] = r + [x for x in differs(s) if not x.startswith("%x" % sy["GBC_EXRAM"])]; s.close()
+    return dict(ok=not any(res.values()), **res)
 
 
 def run_kind(gba, elf, out, sram_kb, tests):

@@ -16,7 +16,8 @@ first: that one must not get the setting nor replace its slot (sram.c old_key_is
 satorusave.py: a plain save with a clock block in, Satoru's clock, the block out, and mGBA's GB core
 reading it. Last, behind the game list, which runs the game under the cursor: a game that sets its clock
 as it starts (as Pokemon Crystal without a saved game) keeps the setting it had when the cursor only
-passes over it (sram.c sram_preview_leave).
+passes over it (sram.c sram_preview_leave). "saved state": loading one does not change the clock, whether it is from a longer
+session or from earlier in this one (rtc.c clock_frames).
 
 usage: rtctest.py --emu satoru.gba --elf satoru.elf --out DIR
 """
@@ -24,7 +25,7 @@ import argparse, os, struct, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from savetest import Session, KEY_A
+from savetest import Session, KEY_A, KEY_SELECT, KEY_START
 from harness import Harness
 SATORUSAVE = os.path.join(HERE, "..", "satorusave.py")
 sys.path.insert(0, os.path.join(HERE, ".."))
@@ -139,6 +140,7 @@ def run(emu, elf, out):
     results["3 games 32KB RAM 32K"] = three_games(emu, elf, logo, out, 32, 0x03)
     results["older save 32K"] = older_save(gba, elf, rom, out)
     results["older save, same 16KB"] = older_same16k(emu, elf, logo, out)
+    results["saved state"] = saved_state(gba, elf, out)
     results["satorusave"] = satorusave_round_trip(gba, elf, rom, out)
     for sram_kb in (32, 64):
         results["game list %dK" % sram_kb] = game_list(emu, elf, logo, out, sram_kb)
@@ -186,6 +188,26 @@ def game_list(emu, elf, logo, out, sram_kb):
     slot_day = kept[1][3] if kept else None
     rec_day = rec[7] if rec else None
     return dict(start_at=at, slot_day=slot_day, rec_day=rec_day, ok=slot_day == 100 and rec_day == 100)
+
+
+def saved_state(gba, elf, out):
+    """The clock is set to 12:00:00, and a state is saved 3 minutes later. At the next start it is loaded after 5 seconds, and
+    the clock was 3 minutes ahead then (up to v1.20). The same session: loaded 100 seconds after it was saved."""
+    sav = os.path.join(out, "state.sav")
+    if os.path.exists(sav):
+        os.remove(sav)
+    regs = lambda s: s.h.read(s.elf_symbols["rtc_regs"], 3)          # seconds, minutes, hours
+    clock = lambda s: (regs(s)[2] * 60 + regs(s)[1]) * 60 + regs(s)[0]
+    s = Session(gba, elf, sav, 32); boot_clock(s); s.quick_keys_on(); s.h.frames(60)
+    s.h.cmd("keys %x" % KEY_A); s.report(120); s.h.cmd("keys 0")
+    s.g.run_gb_frames(180 * 60); s.hotkey(KEY_SELECT); s.g.run_gb_frames(75 * 60)
+    s.h.close()
+    s = Session(gba, elf, sav, 32); boot = boot_clock(s); s.quick_keys_on(); s.g.run_gb_frames(300)
+    before = clock(s); s.hotkey(KEY_START); s.g.run_gb_frames(120); new = clock(s) - before
+    s.hotkey(KEY_SELECT); before = clock(s)
+    s.g.run_gb_frames(6000); s.hotkey(KEY_START); s.g.run_gb_frames(120); same = clock(s) - before
+    s.h.close()
+    return dict(next_start=boot, new_session=new, same_session=same, ok=boot[1:] in ([12, 4], [12, 5]) and 1 <= new <= 6 and 100 <= same <= 108)
 
 
 def three_games(emu, elf, logo, out, sram_kb, ram=0x02):

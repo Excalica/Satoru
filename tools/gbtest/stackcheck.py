@@ -1,14 +1,17 @@
 # Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 """Check how close Satoru's user stack comes to the data below it.
 
-IWRAM is nearly full and .bss ends just below the user stack. In normal play the stack is deepest in
-the VBlank handler (display_frame -> transfer_palette_), which runs in system mode on top of the
-emulation loop's stack: about 300 bytes. Below .bss's end sits CHR_DECODE (the tile decode table); if
-the stack reaches it, tiles decode wrongly until a canary (CANARY2) triggers a rebuild. Until
-2026-11-01 the stack overran it by up to 168 bytes, and 24 more bytes of IWRAM broke cpu_instrs.
+IWRAM is nearly full and .bss ends just below the user stack. Interrupts (the VBlank handler) run in system
+mode on top of it. Below .bss's end sits CHR_DECODE (the tile decode table); if the stack reaches it, tiles
+decode wrongly until a canary (CANARY2) triggers a rebuild. Until 2026-11-01 the stack overran it by up to
+168 bytes, and 24 more bytes of IWRAM broke cpu_instrs.
 
 Every byte added to IWRAM moves .bss's end up, so run this after any change that adds IWRAM code or
-data. It steps every instruction of real workloads and reports the lowest SP and where it happened.
+data, and after changes to the menus and the save code. It steps every instruction of real workloads and
+reports the lowest SP of the program and how deep interrupts go. Both together have to fit: an interrupt
+seldom comes at the deepest moment here, but it does on some GBA. The menus, the questions for room and
+what a list of ROMs is looked through for have their stack in EWRAM (sram.c menu_stack), and so has the
+loading of a state (LOAD_STACK).
 
 usage: stackcheck.py --emu satoru.gba --elf satoru.elf --roms ROMS --out DIR
                      [--game GAME ...] [--min-spare BYTES]
@@ -33,6 +36,45 @@ def symbolizer(elf):
 import savetest
 
 
+class Apart:
+    """The deepest SP of the program over all workloads of a line, and how deep interrupts went."""
+    main, at, irq = 0xFFFFFFFF, (0, 0), 0
+
+    @classmethod
+    def add(cls, h):
+        if h.main_sp < cls.main:
+            cls.main, cls.at = h.main_sp, h.main_at
+        cls.irq = max(cls.irq, h.irq_depth)
+
+    @classmethod
+    def take(cls):
+        r = cls.main, cls.at, cls.irq
+        cls.main, cls.at, cls.irq = 0xFFFFFFFF, (0, 0), 0
+        return r
+
+
+# savetest.py's tests that go through the menus and the save code with little room, or with a list of ROMs
+SCENES = (("menus of a list", ("run_menu_names",)), ("SGB state, little room", ("run_sgb_state",)), ("full at the start", ("run_full_at_start",)),
+          ("state, other game", ("run_load_other", "run_load_cheats")), ("full, first save", ("run_asked_again", "run_saved_in_time")),
+          ("full, more is asked", ("run_too_different", "run_enough_space")))
+
+
+def run_scene(emu, elf, out, names):
+    logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "roms", "mooneye-test-suite",
+                        "emulator-only", "mbc2", "ram.gb")
+    best = None
+    savetest.Session.stacks = []
+    for name in names:
+        if not getattr(savetest, name)(emu, elf, logo, os.path.join(out, name))["ok"]:
+            sys.exit("stackcheck: savetest.py %s failed" % name)
+    for h, (usr, irq) in savetest.Session.stacks:
+        Apart.add(h)
+        if best is None or usr < best[0]:
+            best = (usr, min(irq, best[1]) if best else irq, h.deepest)
+    savetest.Session.stacks = None
+    return best
+
+
 def run_rom(emu, elf, rom, gb_frames, out, screen=0):
     """screen 1: full screen (fullscreen.s) with every frame drawn."""
     gba = os.path.join(out, os.path.basename(rom) + ".gba")
@@ -47,6 +89,7 @@ def run_rom(emu, elf, rom, gb_frames, out, screen=0):
     g.run_gb_frames(gb_frames, absolute=True, max_gba_frames=gb_frames * 3)
     usr, irq = h.stackstats()
     deepest = h.deepest
+    Apart.add(h)
     h.close()
     return usr, irq, deepest
 
@@ -83,12 +126,14 @@ def run_saves(emu, elf, out):
             s.hotkey(savetest.KEY_START)
         s.press_a()
         usr, irq = s.h.stackstats()
+        Apart.add(s.h)
         deepest, low = s.h.deepest, s.h.ewram_sp
         run_saves.list_stack = int.from_bytes(s.h.read(s.elf_symbols["ewram_start"], 4), "little") + 0x10000 - 32
         s.close()
         s = savetest.Session(gba, elf, sav, sram_kb, stepall=True)   # boot with an existing save: packing/unpacking
         s.report()
         usr2, irq2 = s.h.stackstats()
+        Apart.add(s.h)
         low = min(low, s.h.ewram_sp)
         if usr2 < usr:
             deepest = s.h.deepest
@@ -143,6 +188,7 @@ def run_no_room(emu, elf, out):
         if s.press_a() != 2 or shown != ([None] if live else ["ask", "kept"]):
             sys.exit("stackcheck: the state was not loaded as expected (%s: %s)" % (kind, shown))
         usr, irq = s.h.stackstats()
+        Apart.add(s.h)
         if best is None or usr < best[0]:
             best = (usr, min(irq, best[1]) if best else irq, s.h.deepest)
         s.close()
@@ -169,6 +215,7 @@ def main():
                                                                          "cpu_instrs.gb"), 3400, a.out)),
                  ("saves", lambda: run_saves(a.emu, a.elf, a.out)),
                  ("no room for a state", lambda: run_no_room(a.emu, a.elf, a.out))]
+    workloads += [(name, lambda tests=tests: run_scene(a.emu, a.elf, a.out, tests)) for name, tests in SCENES]
     for rel in ("cgb-acid2/cgb-acid2.gbc", "scribbltests/fairylake/fairylake.gb"):
         workloads.append(("full screen " + os.path.basename(rel), lambda rel=rel: run_rom(
             a.emu, a.elf, os.path.join(a.roms, *rel.split("/")), 400, a.out, screen=1)))
@@ -176,7 +223,7 @@ def main():
     workloads += [("full screen " + os.path.basename(g), lambda g=g: run_rom(a.emu, a.elf, g, 1800, a.out, screen=1))
                   for g in a.game]
     ok = True
-    worst_usr, worst_irq = 0xFFFFFFFF, 0xFFFFFFFF
+    worst_usr, worst_irq, depth, worst_main = 0xFFFFFFFF, 0xFFFFFFFF, 0, (0xFFFFFFFF, "")
     sym = symbolizer(a.elf)
     for name, fn in workloads:
         usr, irq, (pc, lr) = fn()
@@ -185,11 +232,17 @@ def main():
               " | IRQ stack %2d deep" % (name, sp_usr - usr, usr - bss_end,
                                         max(0, (chr_end - usr + 3) // 4), sp_irq - irq))
         print("  %-28s deepest at %s (lr %s)" % ("", sym(pc), sym(lr)))
+        main_sp, (pc, lr), down = Apart.take()
+        depth, worst_main = max(depth, down), min(worst_main, (main_sp, name))
+        print("  %-28s without interrupts %4d above .bss end, at %s (lr %s); interrupts %d deep" % (
+            "", main_sp - bss_end, sym(pc), sym(lr), down))
         if name == "saves" and run_saves.ewram != 0xFFFFFFFF:
             deep = run_saves.list_stack - run_saves.ewram
             print("  %-28s sram.c LIST_STACK %d bytes deep (%d are free)" % ("", deep, LIST_ROOM))
             ok = 0 <= deep <= LIST_ROOM
-    spare = worst_usr - bss_end
+    spare = min(worst_usr, worst_main[0] - depth) - bss_end
+    print("deepest without interrupts: %s, %d above .bss end; with the deepest interrupt on top %d" % (
+        worst_main[1], worst_main[0] - bss_end, worst_main[0] - depth - bss_end))
     problems = [] if ok else ["the stack of the save code in EWRAM runs into its buffers"]
     if spare < a.min_spare:
         problems.append("user stack comes within %d bytes of .bss (need %d)" % (spare, a.min_spare))

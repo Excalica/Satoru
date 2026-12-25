@@ -96,9 +96,12 @@ def load(log, start=0.0):
     v = a["val"].copy()
     v[a["reg"] == 0x1A] &= 0x80                         # (NR30: the GBA's has its bank bit too)
     v[a["reg"] == 0x1C] &= 0x60
+    s3 = np.flatnonzero(a["reg"] == 0x1A)               # (off for a moment as channel 3 starts, for the copy of the
+    off = s3[:-1][(v[s3[:-1]] == 0) & (np.diff(a["t"][s3].astype(np.int64)) < 400)]      # wave, _FF1EW: not the game's)
+    v[off] = 0x80
     k = a["reg"].astype(np.int64) << 8 | v
-    old, keep = {}, np.ones(len(k), bool)               # NR50, NR51 written again as they are (every frame): nothing new
-    for i in np.flatnonzero((a["reg"] == 0x24) | (a["reg"] == 0x25)):
+    old, keep = {}, np.ones(len(k), bool)               # NR50, NR51 written again as they are (every frame): nothing new.
+    for i in np.flatnonzero((a["reg"] == 0x24) | (a["reg"] == 0x25) | (a["reg"] == 0x1A)):   # NR30: _FF30W's bank switch
         keep[i] = old.get(k[i] >> 8) != k[i]
         old[k[i] >> 8] = k[i]
     return a["t"][keep] / CLOCK, k[keep]
@@ -261,6 +264,9 @@ def game(a, rom):
         tr, ts, writes = tr[part], ts[part], np.sum((ref[1] >> 8 != 0x25) & (ref[0] >= a.start) & (ref[0] < a.start + a.seconds))
         run = delays(tr, ts)
         delay = float(run[0]) if len(tr) else t0
+        middle = float(np.median(run)) if len(tr) else t0
+        if abs(delay - middle) > 1:                    # a write before the first note, matched with the wrong one
+            delay = middle
         late = np.abs(ts - tr - run) * 1000 if len(tr) else np.zeros(1)
         warp = (tr - a.start, run - delay)
         how = "res=%d" % a.res if tag == "after" and a.res is not None else "hw"

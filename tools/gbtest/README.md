@@ -168,7 +168,8 @@ spare); the menu packs it and gives the whole SRAM back until the game resumes. 
 SRAM, or too many saves) 32KB cart RAM is only saved when the menu opens, and by the auto-save
 when the game switches its cart RAM off.
 
-The auto-save packs the cart RAM 20 frames after the last write (`autosave_hook`; the Pokemon card games: 2). If there is no
+The auto-save packs the cart RAM 20 frames after the last write (`autosave_hook`; the Pokemon card games: 2. Pokemon Card GB
+has a HuC-1, which cannot switch its RAM off; the game's attempt counts: `HUC1ramenable`). If there is no
 room the player is asked 4 or 12 frames later, after the last burst of a save and before the game says that it is saved
 (Pokemon Gold, Silver and Crystal: 35 frames). If he goes on without saving, each later save is packed when there is room
 for it, or asked for again ("went on" in `savetest.py`). A game that writes on and on is asked for once in 2 minutes, and
@@ -192,7 +193,10 @@ the running game and its live copy. Without room for it the delete menu comes, a
 not loaded and the game goes on ("load without room" in `savetest.py`). The state itself can't be deleted there, and if
 deleting all the rest would not do, that is said at once ("load, or never"). The live area is taken over only when what
 is in it is packed: with a game list, or one ROM that is another game, the delete menu comes again at the start until
-there is room ("full at start").
+there is room ("full at start"). A state of another game: the cheats of the game that ran go off, and those switched
+on in the other one the last time come on ("load, cheats"). If the load is given up they stay as they were. A state is
+unpacked where the ROM banks with Game Genie codes in them are kept: they are built again before the game goes on
+("cheats", with two cheats for the same byte of the ROM and two that have a code in common).
 
 `tools/satorusave.py` moves a game's cart RAM between Satoru's GBA save and a plain Game Boy save
 (cartridge dumps, EverDrive GB, emulators); `satorusave_test.py` checks it with Satoru itself:
@@ -253,19 +257,29 @@ this system) the compilation the patcher makes from the same files and names mus
 here byte for byte. Exit status 1 if a check fails. Run it after a change to the names, to `textstart`,
 `findrom` or the ROM menu.
 
-## Stack headroom (run after any change that adds IWRAM code or data)
+## Stack headroom (run after any change that adds IWRAM code or data, or to the menus and the save code)
 
     python3 tools/gbtest/stackcheck.py --emu satoru.gba --elf satoru.elf \
         --roms tools/gbtest/roms --out tools/gbtest/out/stack --game path/to/game.gbc
 
-IWRAM is nearly full and .bss ends just below the user stack. The deepest stack in normal play is the
-VBlank handler, which runs in system mode on top of the emulation loop's stack (about 300 bytes).
-Below .bss's end sits CHR_DECODE, the tile decode table; a stack that reaches it makes tiles decode
-wrongly until a canary triggers a rebuild. Until 2026-11-01 the stack overran it by up to 168 bytes
-(24 more bytes of IWRAM broke cpu_instrs); moving rarely-run code to ROM fixed that, leaving 80 bytes
-spare. The check steps every instruction of real workloads (cpu_instrs, quick save/load, any --game),
-reports the deepest stack and where it happened, and fails with less than --min-spare bytes (32).
+IWRAM is nearly full and .bss ends just below the user stack. Interrupts (the VBlank handler) run in
+system mode on top of it. Below .bss's end sits CHR_DECODE, the tile decode table; a stack that reaches
+it makes tiles decode wrongly until a canary triggers a rebuild. Until 2026-11-01 the stack overran it by
+up to 168 bytes (24 more bytes of IWRAM broke cpu_instrs); moving rarely-run code to ROM fixed that.
 Keep code that runs at most a few times per frame in .text (ROM) rather than IWRAM.
+
+The check steps every instruction of real workloads: cpu_instrs, quick save and load, the menus and
+questions of `savetest.py` that go deepest (a list of ROMs, no room, a state of another game), any --game.
+An interrupt seldom comes at the deepest moment of a run, but on some GBA it does. So the deepest stack
+of the program and the deepest interrupt are measured apart (`stackstats` in gbaharness.c), and the
+check fails if both together leave less than --min-spare bytes (32). In a game that plays samples an
+interrupt can come on top of another one: 3D Pocket Pool has 4 bytes left then (`--game`).
+
+What goes deep in a menu has its stack in EWRAM: `menu_stack` (sram.c) for the questions for room, the
+lists of saves and cheats and whatever looks through a list of ROMs, `LOAD_STACK` (lcd.s) for loading a
+state and what packs cart RAM from a menu. `menu_stack` is where the LZO workspace is: not for a function
+that packs. The auto save has nothing but small frames under the packing (`autosave_hook`: first it is
+decided, then packed, then the rest).
 
 ## Sound
 
@@ -384,6 +398,26 @@ Palace II's ldh a,($55) / inc a / ret z / jr; it must cost no more than the read
 (bit 7,a / jr z, which ends the line), and one stopped with res 7,(hl). It sums LY and DIV after each wait.
 With `--base-emu` the sums, the frames taken and the VRAM written must be the same as on the other build; the
 busy cycles of both are printed. Run it after any change to those routines. Exit status 1 on a failure.
+
+## Core
+
+    python3 tools/gbtest/coretest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/core \
+        [--base-emu old.gba --base-elf old.elf] [--only bank,ly,sram,timer]
+
+Four things in the core, each with ROMs made on the spot: HBlank DMA from a ROM bank that is switched away before
+its block moves, the loops on LY that FF44_R's hacks skip through, the writers of a 32 KB game's cart RAM, and
+the timer interrupts in 60 frames at eleven settings of TAC and TMA, some of them with more ticks in a line than
+TMA leaves to count. Run it after any change to `DoDma_hdma_long`, `FF44_R`, `sram_W3`, `sram_W4`, `checkTimerIRQ`
+or `tima_set`. Exit status 1 on a failure.
+
+## Colours by the line in full screen
+
+    python3 tools/gbtest/fspaltest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/fspal \
+        [--base-emu old.gba --base-elf old.elf]
+
+Still pictures whose palettes change during the lines, made on the spot, in full screen: they have to stand still
+(with `--base-emu`: and be the other build's), and the normal screen has to be as before when it comes back. It
+takes some minutes. Run it after any change to `fs_palrec`, `fs_rowbuf` or the palette DMA in fullscreen.s.
 
 ## Idle loops
 

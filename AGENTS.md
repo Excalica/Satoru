@@ -78,6 +78,9 @@ Set up once with `tools/gbtest/build.sh` and `fetch_roms.sh`. Runs are determini
   --elf satoru.elf --out DIR [--base-emu OLD.gba --base-elf OLD.elf]` after a change to them or to `FF69_W_write`.
 - Loops that poll HDMA5 (`FF55_R`, `FF55_poll`, `FF55_more` in io.s): `hdmatest.py --emu satoru.gba --elf satoru.elf
   --out DIR [--base-emu OLD.gba --base-elf OLD.elf]` after a change to them.
+- HBlank DMA's ROM bank, loops on LY, the writers of 32KB cart RAM, timer interrupts (`checkTimerIRQ`, `tima_set`):
+  `coretest.py --emu satoru.gba --elf satoru.elf --out DIR` after a change to them. Colours by the line in full screen
+  (`fs_palrec`, `fs_rowbuf`): `fspaltest.py`, with the same options.
 - The game list's names (`romnames`, `menuname` in main.c; the table Satoru-Multi-Patcher writes in front of the
   first ROM): `namestest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out DIR [--patcher BINARY]`
   after a change to them, to `textstart`, `findrom` or the ROM menu.
