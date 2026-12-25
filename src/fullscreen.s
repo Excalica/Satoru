@@ -3745,7 +3745,41 @@ vbl_display:	@vblank: the display, normal or full screen
 	bl_long oaml0_vbl		@(Lucky Luke: the dirty tiles wait for the OAM copied for them)
 	bl_long consume_dirty_tiles
 	bl_long force_ui_at_top
-	ldr r0,=do_gba_hdma		@the VCOUNT interrupt (vblankinterrupt)
+	mov r1,#REG_BASE		@A new page can take longer than the vblank (300 tiles and more): line 7 is over, and the
+	ldrb r0,[r1,#REG_VCOUNT]	@whole picture had the registers of its first line (The Powerpuff Girls' menu was full of
+	sub r0,r0,#SCREEN_Y_START-1	@wrong tiles from line 45 on). They come in from here on, then
+	cmp r0,#130
+	bhs 2f
+	ldr r2,=bgp_state		@(not with palettes by the line)
+	ldr r3,[r2,#BGP_DISPLAY]
+	ldr r2,[r2,#BGP_SHOW]
+	orr r3,r3,r2
+	ldr r2,=cgbp_state
+	ldr r0,[r2,#CP_DISPLAY]
+	orr r3,r3,r0
+	ldr r0,[r2,#CP_SHOW]
+	orrs r3,r3,r0
+	bne 2f
+	ldrb r2,[r1,#REG_VCOUNT]	@(at the start of a line)
+3:	ldrb r0,[r1,#REG_VCOUNT]
+	cmp r0,r2
+	beq 3b
+	sub r0,r0,#SCREEN_Y_START-1
+	ldr_ r2,bigbufferbase2		@as do_gba_hdma, r0 lines on
+	ldr_ r3,dispcntbase2
+	stmfd sp!,{r2,r3}
+	add r2,r2,r0,lsl#3
+	add r2,r2,r0,lsl#4
+	add r3,r3,r0,lsl#1
+	str_ r2,bigbufferbase2
+	str_ r3,dispcntbase2
+	bl_long do_gba_hdma
+	ldmfd sp!,{r2,r3}
+	str_ r2,bigbufferbase2
+	str_ r3,dispcntbase2
+	ldr r0,=end_gba_hdma
+	ldmfd sp!,{pc}
+2:	ldr r0,=do_gba_hdma		@the VCOUNT interrupt (vblankinterrupt)
 	ldmfd sp!,{pc}
 
 fps_sprites:	@from showfps_ (lcd.s), r0-r3 free: in full screen the 8 characters of fpstext as
