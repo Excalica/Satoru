@@ -1629,8 +1629,9 @@ fs_bg:	@the line's BG and window. in: r1,r5,r9,r12 as fs_head leaves them. Uses 
 	ldmfd sp!,{pc}
 
 @----------------------------------------------------------------------------
-fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last: FS_SEL,
-	@FS_SELN. Out: r0 = how many. Uses r0-r9,r11,r12
+fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last: FS_SEL, FS_SELN, and
+	@what fs_sprdraw needs of each (fs_dl). Most lines have the sprites of the line before: then all of it is
+	@there. Out: r0 = how many. Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
 	stmfd sp!,{lr}
 	ldr r12,=FS_STATE
@@ -1655,6 +1656,9 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	ldreq r6,=FS_OAMS2
 	ldrhi r6,=FS_OAMS3
 	str r6,[r12,#FS_OAMP]
+	ldr r2,=fs_dl			@(no line's sprites known)
+	mvn r0,#0
+	str r0,[r2,#8]
 	ldr r2,=FS_SMASK		@from this line on (the lines before are drawn), cleared
 	bic r3,r11,#1			@2 lines at a time
 	add r2,r2,r3,lsl#3
@@ -1694,19 +1698,33 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 3:	add r5,r5,#4
 	cmp r5,#160
 	bne 1b
-0:	ldr r6,[r12,#FS_OAMP]
-	tst r9,#2			@sprites off on this line (the mask is built either way:
-	beq 4f				@Mortal Kombat 4 turns them on at line 14)
+0:	tst r9,#2			@sprites off on this line (the mask is built either way:
+	moveq r0,#0			@Mortal Kombat 4 turns them on at line 14)
+	ldmeqfd sp!,{pc}
 	ldr r2,=FS_SMASK		@this line's sprites, at most 10 in OAM order
 	add r2,r2,r11,lsl#3
-	ldr r8,[r2]			@OAM 0-31
-	ldr r2,[r2,#4]			@OAM 32-39
+	ldmia r2,{r1,r2}		@OAM 0-31, 32-39
+	ldr r3,=fs_dl			@the ones of the last line, with the same size and master priority?
+	and r8,r9,#7
+	ldmia r3,{r0,r4,r5}
+	cmp r0,r1
+	cmpeq r4,r2
+	cmpeq r5,r8
+	ldreq r0,[r12,#FS_SELN]
+	ldmeqfd sp!,{pc}
+	stmia r3,{r1,r2,r8}
+	ldr r6,[r12,#FS_OAMP]
+	mov r8,r1
 	add r3,r12,#FS_SEL
 	mov r4,#0
 	mov r5,#0
 	mov r0,#2
 6:	cmp r8,#0
 	beq 7f
+4:	tst r8,#0xFF			@(eight entries not on the line)
+	moveq r8,r8,lsr#8
+	addeq r5,r5,#32
+	beq 4b
 5:	movs r8,r8,lsr#1		@(an entry not on the line: there is one after it)
 	addcc r5,r5,#4
 	bcc 5b
@@ -1721,10 +1739,8 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	mov r8,r2
 	mov r5,#128
 	b 6b
-2:	cmp r4,#0
-	beq 4f
-	ldr r0,[r12,#FS_FLAGS]
-	tst r0,#1
+2:	ldr r7,[r12,#FS_FLAGS]
+	tst r7,#1
 	bne 3f
 	@DMG: the sprite with the smaller X wins, then the lower OAM entry: sort by X (stable)
 	mov r5,#1
@@ -1749,23 +1765,139 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	add r5,r5,#1
 	b 0b
 3:	str r4,[r12,#FS_SELN]
-	mov r0,r4
+	@fs_dl, the lowest priority first: per sprite the address of its tile's row at line n is n * 2 further on
+	@(bit 0: flipped, n * 2 back, and 1); bits 0-7 its first column's word, 8-12 its pixels * 8 to shift, 16-17
+	@fs_spr_put's r1, 24-26 its palette, 31 flipped sideways; its colour base (4 bytes); where opl_state says for
+	@each line which colours its palette has (0: always its own), and what it said last
+	ldr r12,=fs_dl+16
+1:	subs r4,r4,#1
+	bmi 9f
+	ldr r0,[r3,r4,lsl#2]
+	ldr r0,[r6,r0]			@Y, X, tile, attributes
+	mov r1,r0,lsl#16
+	mov r1,r1,lsr#24
+	sub r2,r1,#1
+	cmp r2,#167			@(X 0 or 168+: not on the screen)
+	bhs 1b
+	mov r8,r0,lsr#24
+	and r2,r1,#3
+	bic r1,r1,#3
+	orr r1,r1,r2,lsl#11
+	tst r8,#0x20
+	orrne r1,r1,#0x80000000
+	mov r5,#0
+	tst r7,#1			@on top: DMG without the attribute's bit 7, CGB with the
+	beq 5f				@master priority off (LCDC bit 0)
+	and r2,r8,#7			@palette
+	tst r9,#1
+	beq 4f
+	tst r8,#0x80			@CGB: under BG colours 1-3 of tiles with the priority bit,
+	orreq r1,r1,#0x20000		@with bit 7 under all BG colours 1-3 (never under a
+	orrne r1,r1,#0x10000		@sprite's pixel)
+4:	ldr r11,=opl_state		@a palette with other colours on some lines
+	ldrb lr,[r11,#OPL_MASK]
+	mov lr,lr,lsr r2
+	tst lr,#1
+	addne lr,r2,r2,lsl#3
+	addne r5,r11,lr,lsl#4
+	addne r5,r5,#OPL_ROWS
+	b 6f
+5:	tst r8,#0x80
+	orrne r1,r1,#0x10000
+	mov r2,r8,lsr#4
+	and r2,r2,#1			@OBP0/OBP1
+	tst r7,#2
+	blne_long fs_sgbcell
+6:	orr r1,r1,r2,lsl#24
+	add r2,r2,#0x30
+	mov r2,r2,lsl#2
+	orr r2,r2,r2,lsl#8
+	orr r2,r2,r2,lsl#16
+	mov r11,r0,lsl#8
+	mov r11,r11,lsr#24		@tile
+	and r0,r0,#0xFF
+	sub r0,r0,#16			@its top line
+	tst r9,#4
+	bicne r11,r11,#1
+	mov r11,r11,lsl#4
+	tst r8,#0x40
+	subeq r0,r11,r0,lsl#1
+	addne r0,r11,r0,lsl#1
+	beq 7f
+	tst r9,#4
+	addeq r0,r0,#2*7+1
+	addne r0,r0,#2*15+1
+7:	tst r7,#1
+	tstne r8,#8
+	addne r0,r0,#0x2000
+	ldr r11,=XGB_VRAM
+	add r0,r0,r11
+	mvn r8,#0
+	stmia r12!,{r0,r1,r2,r5,r8}
+	b 1b
+9:	str r12,fs_dl+12
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_SELN]
 	ldmfd sp!,{pc}
-4:	mov r4,#0
-	b 3b
+	.ltorg
+fs_dl:	.word 0,0,-1,0			@the line's sprites (FS_SMASK's 2 words) and LCDC bits 0-2 it is for, its end,
+	.space 10*20			@then 5 words a sprite. (Word access: VRAM)
 
 fs_sprdraw:	@fs_sprsel's sprites onto the line, the lowest priority first. Uses r0-r4,r6,r12
-	stmfd sp!,{lr}
+	stmfd sp!,{r5,r7-r11,lr}
+	ldr r7,=0x01010101
+	adr r10,fs_dl+16
+	b 8f
+1:	ldmia r10!,{r0,r1,r5,r8,r11}
 	ldr r12,=FS_STATE
-	add r3,r12,#FS_SEL
-	ldr r4,[r12,#FS_SELN]
-	ldr r6,[r12,#FS_OAMP]
-3:	subs r4,r4,#1
-	ldmmifd sp!,{pc}
-	ldr r0,[r3,r4,lsl#2]
-	add r0,r6,r0
-	bl fs_sprite
-	b 3b
+	ldr r3,[r12,#FS_N]
+	cmp r8,#0
+	bne 5f
+2:	tst r0,#1			@its row on this line
+	addeq r0,r0,r3,lsl#1
+	subne r0,r0,r3,lsl#1
+	ldreqh r2,[r0]
+	ldrneh r2,[r0,#-1]
+	cmp r2,#0
+	beq 8f
+	ldr r3,=fs_tab
+	cmp r1,#0
+	addmi r3,r3,#2048
+	mov r4,r2,lsr#8
+	and r2,r2,#0xFF
+	add r4,r3,r4,lsl#3
+	add r2,r3,r2,lsl#3
+	ldmia r4,{r4,r9}
+	ldmia r2,{r2,r11}
+	orr r2,r2,r4,lsl#1		@pixels 0-3
+	orr r11,r11,r9,lsl#1		@pixels 4-7
+	@onto the line: bitmap column X (the picture is in columns 8-167; a sprite partly off
+	@it writes columns that are never shown)
+	ldr r6,[r12,#FS_DST]
+	and r4,r1,#0xFF
+	add r6,r6,r4
+	sub r6,r6,#8
+	mov r9,#0
+	mov r4,r1,lsr#8
+	ands r4,r4,#0x1F
+	beq 3f
+	rsb r3,r4,#32
+	mov r9,r11,lsr r3
+	mov r11,r11,lsl r4
+	orr r11,r11,r2,lsr r3
+	mov r2,r2,lsl r4
+3:	mov r1,r1,lsr#16
+	and r1,r1,#3
+	mov lr,pc
+	ldr pc,=fs_spr_put
+8:	ldr r0,fs_dl+12
+	cmp r10,r0
+	blo 1b
+	ldmfd sp!,{r5,r7-r11,pc}
+5:	ldrb r4,[r8,r3]			@its palette's colours on this line: as on the last one?
+	cmp r4,r11
+	blne_long fs_opl
+	b 2b
 
 @----------------------------------------------------------------------------
 fs_basecheck:	@line 0 of a frame to draw (fs_line0): what is new since the last frame checked.
@@ -2730,114 +2862,6 @@ fs_funnel:	@r3 words to r2 from byte r0 (0-7) of the words at r1. Uses r4,r5,r12
 	subs r3,r3,#1
 	bne 2b
 	bx lr
-
-@----------------------------------------------------------------------------
-fs_sprite:	@one sprite on the line. in: r0 = its OAM entry. Uses r0-r2,r12
-@----------------------------------------------------------------------------
-	stmfd sp!,{r3-r9,r11,lr}
-	ldr r12,=FS_STATE
-	ldr r11,[r12,#FS_N]
-	ldr r9,[r12,#FS_LCDC]
-	ldr r7,[r12,#FS_FLAGS]
-	ldrb r1,[r0]			@Y
-	ldrb r2,[r0,#2]			@tile
-	ldrb r3,[r0,#3]			@attributes
-	ldrb r4,[r0,#1]			@X
-	@palette -> r5 = colour base
-	tst r7,#1
-	andne r5,r3,#7			@CGB
-	bne 5f
-	mov r5,r3,lsr#4
-	and r5,r5,#1			@OBP0/OBP1
-	tst r7,#2
-	beq 5f
-	sub r12,r1,#12			@SGB: palette 2n/2n+1 of the cell under the centre
-	tst r9,#4			@(as sgb_attr_sprites)
-	addne r12,r12,#4
-	bic r12,r12,r12,asr#31		@(below 0: 0)
-	cmp r12,#143
-	movgt r12,#143
-	mov r12,r12,lsr#3
-	add r12,r12,r12,lsl#2
-	mov r12,r12,lsl#2
-	subs lr,r4,#4
-	movlt lr,#0
-	cmp lr,#159
-	movgt lr,#159
-	add r12,r12,lr,lsr#3
-	ldr lr,=SGB_ATTRIBUTES
-	ldrb r12,[lr,r12]
-	add r5,r5,r12,lsl#1
-5:	mov r5,r5,lsl#2
-fs_opl_ins:
-	add r5,r5,#0xC0			@(fs_opl_patch: b fs_opl_tramp while OBJ palettes have other sets)
-fs_opl_back:
-	@the row
-	sub r1,r11,r1
-	add r1,r1,#16
-	tst r9,#4
-	moveq r6,#7			@height - 1
-	movne r6,#15
-	bicne r2,r2,#1
-	tst r3,#0x40
-	rsbne r1,r1,r6
-	tst r9,#4
-	addne r2,r2,r1,lsr#3
-	and r1,r1,#7
-	ldr r6,=XGB_VRAM
-	add r6,r6,r2,lsl#4
-	tst r7,#1
-	tstne r3,#8
-	addne r6,r6,#0x2000
-	add r6,r6,r1,lsl#1
-	ldrh r6,[r6]
-	ldr lr,=fs_tab
-	tst r3,#0x20
-	addne lr,lr,#2048
-	and r2,r6,#0xFF
-	mov r6,r6,lsr#8
-	add r2,lr,r2,lsl#3
-	add r6,lr,r6,lsl#3
-	ldmia r2,{r2,r11}
-	ldmia r6,{r6,lr}
-	orr r2,r2,r6,lsl#1		@pixels 0-3
-	orr r11,r11,lr,lsl#1		@pixels 4-7
-	@onto the line: bitmap column X (the picture is in columns 8-167; a sprite partly off
-	@it writes columns that are never shown)
-	cmp r4,#0
-	cmpne r4,#168
-	bhs 0f				@(X 0 or 168+: not on the screen)
-	mov r1,#0			@on top: DMG without the attribute's bit 7, CGB with the
-	tst r7,#1			@master priority off (LCDC bit 0)
-	beq 7f
-	tst r9,#1
-	beq 9f
-	mov r1,#2			@CGB: under BG colours 1-3 of tiles with the priority bit,
-7:	tst r3,#0x80			@with bit 7 under all BG colours 1-3 (never under a
-	movne r1,#1			@sprite's pixel)
-9:	ldr r6,=FS_STATE
-	ldr r6,[r6,#FS_DST]
-	sub r6,r6,#8
-	and r0,r4,#3
-	bic r4,r4,#3
-	add r6,r6,r4			@the first word
-	orr r5,r5,r5,lsl#8
-	orr r5,r5,r5,lsl#16
-	mov r9,#0
-	movs r0,r0,lsl#3
-	beq 8f
-	rsb r3,r0,#32
-	mov r9,r11,lsr r3
-	mov r11,r11,lsl r0
-	orr r11,r11,r2,lsr r3
-	mov r2,r2,lsl r0
-8:	ldr r7,=0x01010101
-	mov lr,pc
-	ldr pc,=fs_spr_put
-0:	ldmfd sp!,{r3-r9,r11,pc}
-fs_opl_tramp:
-	ldr pc,fs_opl_adr
-fs_opl_adr:	.word fs_opl
 
 @----------------------------------------------------------------------------
 fs_newline:	@FF69_W (lcd.s, ff69_new): the first BG palette write for line r2 (scanline, +1 in HBlank).
@@ -4078,26 +4102,48 @@ fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
 	streq r1,[r0,#0x55*4]
 	bx lr
 
-fs_opl:	@fs_sprite (fs_opl_ins patched): r5 = the sprite's palette << 4, r3 = its attributes, r11 = the
-	@line, r7 = FS_FLAGS. out: r5 = its colour base: entries 4-7 of bank 8 + palette, or, where
-	@lcd.s' rows (opl_frame_end) give the palette other colours on this line, entries 12-15 of
-	@the bank 8 + n that holds them (n: the GBA OBJ palette 8 + n of the normal picture). Test
-	@Drive Le Mans' instruments and car, Wacky Races' driver and numbers had one set a frame
-	@here. r6,r12,lr = ?
-	add r5,r5,#0xC0
-	tst r7,#1
-	beq 9f
+fs_sgbcell:	@fs_sprsel, SGB: r2 = OBP0/OBP1 -> palette 2n/2n+1 of the cell under the sprite's centre (as
+	@sgb_attr_sprites). r0 = the OAM entry, r9 = LCDC. r5 = 0 again, r11,lr = ?
+	str lr,[sp,#-4]!
+	and r11,r0,#0xFF
+	sub r11,r11,#12
+	tst r9,#4
+	addne r11,r11,#4
+	bic r11,r11,r11,asr#31		@(below 0: 0)
+	cmp r11,#143
+	movgt r11,#143
+	mov r11,r11,lsr#3
+	add r11,r11,r11,lsl#2
+	mov r11,r11,lsl#2
+	mov r5,r0,lsl#16
+	mov r5,r5,lsr#24
+	subs r5,r5,#4
+	movlt r5,#0
+	cmp r5,#159
+	movgt r5,#159
+	add r11,r11,r5,lsr#3
+	ldr r5,=SGB_ATTRIBUTES
+	ldrb r11,[r5,r11]
+	add r2,r2,r11,lsl#1
+	mov r5,#0
+	ldr pc,[sp],#4
+	.ltorg
+fs_opl:	@fs_sprdraw, a sprite whose palette has other colours on some lines (r1 = its word 2, r10 = behind its place in
+	@fs_dl), on the first line and where they change: r4 = what lcd.s' rows (opl_frame_end) say for this one: 0 its
+	@own colours, entries 4-7 of bank 8 + palette, or 1 + the entry whose colours it has: entries 12-15 of the bank
+	@8 + n that holds them (n: the GBA OBJ palette 8 + n of the normal picture). Out: r5 = its colour base, kept in
+	@fs_dl. Test Drive Le Mans' instruments and car, Wacky Races' driver and numbers had one set a frame here.
+	@r0,r1,r3,r12 kept, r4,r8,r11 = ?
+	stmfd sp!,{r0,r1,r3,r6,r12,lr}
+	str r4,[r10,#-4]
+	mov r5,r1,lsr#24
+	and r5,r5,#7
+	add r5,r5,#0x30			@(* 4: $C0 + palette * 4)
 	ldr r12,=opl_state
-	ldrb r6,[r12,#OPL_MASK]
-	and lr,r3,#7
-	mov r6,r6,lsr lr
-	tst r6,#1
-	beq 9f
-	ldrb r6,[r12,#OPL_NEXT]
-	tst r6,#0xC0
+	ldrb r8,[r12,#OPL_NEXT]
+	tst r8,#0xC0
 	beq 1f
-	stmfd sp!,{r0,r1,r5,lr}
-	tst r6,#0x40			@all free again: the bitmap may hold their entries, every
+	tst r8,#0x40			@all free again: the bitmap may hold their entries, every
 	beq 0f				@line is drawn again
 	ldr r0,=oaml0_on		@(Obi-Wan, hack_obiwan, has more than eight sets in every frame: only
 	ldrb r0,[r0]			@the lines with sprites, the others have none of these entries)
@@ -4106,57 +4152,42 @@ fs_opl:	@fs_sprite (fs_opl_ins patched): r5 = the sprite's palette << 4, r3 = it
 	ldrne r0,=FS_PKTB
 	mvn r1,#0
 	str r1,[r0]
-0:
+0:	str r5,[sp,#-4]!
 	bl_long opl_newslots
-	ldmfd sp!,{r0,r1,r5,lr}
-1:	add r6,lr,lr,lsl#3
-	add r6,r12,r6,lsl#4
-	add r6,r6,#OPL_ROWS
-	ldrb r6,[r6,r11]
-	cmp r6,#0
+	ldr r5,[sp],#4
+1:	cmp r4,#0
 	beq 9f
-	add lr,r12,#OPL_SLOT
-	ldrb lr,[lr,r6]
-	cmp lr,#0
+	add r8,r12,#OPL_SLOT
+	ldrb r8,[r8,r4]
+	cmp r8,#0
 	bne 2f
-	stmfd sp!,{r0,r1}
-	mov r1,r6
+	mov r1,r4
 	bl_long opl_assign
-	movs lr,r0
-	subne r0,r0,#8			@its colours to the palette now: the lines are drawn after
-	addne r1,r12,#OPL_GBA		@fs_present
-	addne r1,r1,r0,lsl#3
-	ldrne r6,=AGB_PALETTE+0x1C0
-	addne r6,r6,r0,lsl#3
-	ldmneia r1,{r0,r1}
-	stmneia r6,{r0,r1}
-	ldmfd sp!,{r0,r1}
-	cmp lr,#0
-	beq 9f
-2:	sub lr,lr,#8
-	mov r5,lr,lsl#2
-	add r5,r5,#0xE0
-9:	ldr pc,=fs_opl_back
-fs_opl_patch:	@opl_frame_end: fs_sprite goes through fs_opl while a palette has a row (OPL_MASK),
-	@else not. out: ne if the full screen is not on. r0-r2 = ?
+	mov r8,r0
+	sub r0,r0,#8			@its colours to the palette now: the lines are drawn after
+	add r1,r12,#OPL_GBA		@fs_present
+	add r1,r1,r0,lsl#3
+	ldr r6,=AGB_PALETTE+0x1C0
+	add r6,r6,r0,lsl#3
+	ldmia r1,{r0,r1}
+	stmia r6,{r0,r1}
+2:	add r5,r8,#0x30			@(* 4: $E0 + (n - 8) * 4)
+9:	mov r5,r5,lsl#2
+	orr r5,r5,r5,lsl#8
+	orr r5,r5,r5,lsl#16
+	str r5,[r10,#-12]
+	ldmfd sp!,{r0,r1,r3,r6,r12,pc}
+	.ltorg
+fs_opl_patch:	@opl_frame_end, new rows: fs_sprsel makes its list anew, whose sprites ask them again. out: ne if the full
+	@screen is not on. r0-r2 = ?
 	str lr,[sp,#-4]!
 	bl fs_hooked
 	ldrne pc,[sp],#4
-	ldr r0,=opl_state
-	ldrb r0,[r0,#OPL_MASK]
-	ldr r1,=fs_opl_ins
-	cmp r0,#0
-	ldreq r0,fs_opl_orig
-	ldrne r0,=fs_opl_tramp
-	subne r0,r0,r1
-	subne r0,r0,#8
-	movne r0,r0,lsl#6
-	movne r0,r0,lsr#8
-	orrne r0,r0,#0xEA000000
-	str r0,[r1]
+	ldr r1,=fs_dl
+	mvn r0,#0
+	str r0,[r1,#8]
 	cmp r0,r0			@(eq)
 	ldr pc,[sp],#4
-fs_opl_orig:	add r5,r5,#0xC0
 fs_hooked:	@the mode is set up (one of its scanline hooks is on)? eq: yes. r0,r1=?
 	ldr_ r0,scanlinehook
 	ldr r1,=full_line_hook
