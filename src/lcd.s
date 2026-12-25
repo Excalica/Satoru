@@ -2731,6 +2731,23 @@ dirty_map_latch:	@newframe_vblank, a frame's lines are through (GBA VBlank inter
 	ldrne r2,=fs_idle_hook
 	cmpne r1,r2
 	beq 9f
+	ldr r1,=vcountfptr		@Done after the vblank, but before line 7, where do_gba_hdma takes the registers:
+	ldr r1,[r1]			@the picture that starts now is this frame, in its own colours (Mr. Driller,
+	ldr r2,=do_gba_hdma		@X-Men - Mutant Academy)
+	cmp r1,r2
+	bne 7f
+	mov r1,#REG_BASE
+	ldrb r1,[r1,#REG_VCOUNT]
+	cmp r1,#160
+	bhs 6f
+	cmp r1,#5			@(lines 5 and 6: too late)
+	bhs 7f
+6:	stmfd sp!,{r0,lr}
+	bl_long transfer_palette_
+	ldmfd sp!,{r0,lr}
+	mov r1,#1
+	strb_ r1,bg_cache_updateok
+7:
 	mov r1,#dirty_map_words-dirty_map_pending
 	strb_ r1,map_off
 	ldmia r0,{r1-r7,r9}		@most frames write no map row: the 16 words at once
@@ -2802,7 +2819,9 @@ display_frame:	@called at vblank
 1:	bic r0,r0,#4
 	strb_ r0,bg_cache_updateok
 	bl_long transfer_palette_
-2:
+2:	ldrb_ r0,update_border_palette	@(taken by transfer_palette_, if it was called.) A new border's colours do not wait:
+	cmp r0,#0			@a CGB game that is started once more after its SGB border came in (autoborder)
+	blne_long _update_the_border_palette	@clears this in sgb_reset, and the border stayed black (Dragon Quest Monsters)
 	bl_long display_bg
 	
 	ldmfd sp!,{globalptr,pc}

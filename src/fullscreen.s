@@ -123,8 +123,9 @@
  FS_BASECHG	= 108		@tiles, maps, OAM or palettes changed since the last frame checked
 				@(fs_basecheck, line 0): else lines with the same registers
 				@as drawn are kept
- FS_DRAWN	= 112		@a line of this frame was drawn
+ FS_DRAWN	= 112		@a line of this frame was drawn: the last one + 1 (fs_head)
  FS_VCHG	= 116		@tiles changed (flush_recent_tiles, lcd.s)
+ FS_ONECOL	= PAL_NEXT	@(EWRAM, the normal screen's) vblanks the screen has been of one colour
  FS_STALE	= 484		@the bitmap is from before the game's LCD went off: white until
 				@a new frame is ready (Zelda DX: the title, between its white frames)
  FS_SMH		= 488		@sprite height FS_SMASK was built for, | line of the last DMA << 8
@@ -1114,10 +1115,14 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	@Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
 	stmfd sp!,{lr}
-	ldr r12,=FS_STATE		@All BG colours on screen the same, and lines to draw: they come first, unseen,
-	ldr r0,[r12,#FS_ANY]		@and the palettes at the next vblank. A game that comes out of a black screen
+	ldr r12,=FS_STATE		@The screen has been of one colour for a while, and lines to draw: they come first,
+	ldr r0,[r12,#FS_ANY]		@unseen, and the palettes at the next vblank. A game that comes out of a black screen
 	cmp r0,#0			@has a whole new picture, which the display overtakes: it showed the old one,
-	beq 3f				@below, in the new colours for a frame (NASCAR 2000, on to the race; Moorhuhn 3)
+	beq 3f				@below, in the new colours for a frame (NASCAR 2000, on to the race; Moorhuhn 3).
+	ldr r0,=FS_ONECOL		@Not after a flash (Bad Badtz-Maru Robo Battle: two frames white, two of the picture)
+	ldr r0,[r0]
+	cmp r0,#3
+	blo 3f
 	ldr r0,[r12,#FS_NSHOW]
 	cmp r0,#1			@(palettes by the line on screen: not one colour)
 	bhi 3f
@@ -1129,7 +1134,8 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	cmp r3,#0
 	movne r3,#8
 	moveq r3,#2
-1:	ldr r2,=FS_PALS
+1:	mov r4,r3
+	ldr r2,=FS_PALS
 	ldr r0,[r2]
 	cmp r0,r0,ror#16
 	bne 3f
@@ -1138,6 +1144,31 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	bne 3f
 	subs r3,r3,#1
 	bne 2b
+	ldr r1,[r12,#FS_NREC]		@And the new ones: still one colour (a game makes its next picture behind a
+	cmp r1,#1			@black screen)? Then nothing can be seen too early: at once
+	bhi 7f
+	ldr r2,=gbc_palette2
+	ldr r0,[r2]
+	cmp r0,r0,ror#16
+	bne 7f
+6:	ldr r1,[r2],#4
+	cmp r1,r0
+	bne 7f
+	subs r4,r4,#1
+	bne 6b
+	b 3f
+7:	ldr r2,=FS_LNEW+4		@Few lines to draw: the picture there was, and right in the new colours
+	ldr r1,[r12,#FS_STAMP]
+	mov r3,#144
+	mov r4,#0
+8:	ldr r0,[r2],#8
+	eor r0,r0,r1
+	movs r0,r0,lsr#12
+	addeq r4,r4,#1
+	subs r3,r3,#1
+	bne 8b
+	cmp r4,#48
+	blo 3f
 	mov r0,#4			@(2 at the end of the burst, which can take longer than to the next vblank)
 	str r0,[r12,#FS_READY]
 	ldr pc,=fs_burst_go
@@ -1266,7 +1297,6 @@ fs_burst_l:
 	ldmfd sp!,{r0}
 	bl fs_setst
 8:	ldr r12,=FS_STATE
-	str r12,[r12,#FS_DRAWN]
 	b 9f
 7:	tst r4,#0x100			@kept: the window's line counter as if drawn
 	ldrne r0,[r12,#FS_WINLINE]
@@ -1404,7 +1434,7 @@ fs_bg:	@the line's BG and window. in: r1,r5,r9,r12 as fs_head leaves them. Uses 
 	ldr r2,=FS_LREG
 	add r2,r2,r1,lsl#3
 	stmia r2,{r3,r4}
-	mov r0,#1
+	add r0,r1,#1
 	str r0,[r12,#FS_DRAWN]
 
 	@--- BG, as far as the window leaves it visible
@@ -3400,12 +3430,26 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	ldr r0,[r1]
 	add r0,r0,#1
 	str r0,[r1]
+	ldr r0,=AGB_PALETTE+0x100	@vblanks in a row with one colour on screen (BG palette 0; fs_burst looks at all)
+	ldmia r0,{r1,r2}
+	ldr r3,=FS_ONECOL
+	ldr r0,[r3]
+	cmp r1,r2
+	cmpeq r1,r1,ror#16
+	addeq r0,r0,#1
+	movne r0,#0
+	str r0,[r3]
 	ldr r12,=FS_STATE		@a finished frame in the back buffer (FS_SYNC)? Its palettes
 	ldr r0,[r12,#FS_READY]		@and its lines go on screen together (no tearing): the lines
 	cmp r0,#0			@noted for it, top first, ahead of the display if it runs
-	cmpne r0,#4			@(4: on a screen of one colour, not done yet: fs_burst)
 	beq 7f				@past vblank. By the CPU, so sound DMA keeps running
-	mov r1,#0			@(FS_READY 2: only the palettes, of a frame fs_burst drew
+	cmp r0,#4			@(4: on a screen of one colour, not done yet: fs_burst. With half of the
+	bne 6f				@lines drawn since the last vblank or later, the others are drawn before the
+	ldr r1,[r12,#FS_DRAWN]		@display gets there: the palettes now)
+	cmp r1,#72
+	blo 7f
+	mov r0,#2
+6:	mov r1,#0			@(FS_READY 2: only the palettes, of a frame fs_burst drew
 	str r1,[r12,#FS_READY]		@outside the vblank)
 	cmp r0,#2
 	strne r1,[r12,#FS_STALE]
@@ -4158,8 +4202,6 @@ fs_beamline:	@the same line as in fs_burst's loop, but drawn aside
 	bl_long fs_setst
 8:	bl fs_asideout
 	ldr r12,=FS_STATE
-	mov r0,#1
-	str r0,[r12,#FS_DRAWN]
 	b 9f
 7:	tst r4,#0x100
 	ldrne r0,[r12,#FS_WINLINE]
