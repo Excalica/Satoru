@@ -158,6 +158,7 @@
  FS_PALCHG	= 568		@palettes changed since the last frame checked: fs_present, but no
 				@line is drawn again for it (the bitmap holds palette entries)
  FS_MIDW	= 544		@tiles written by the CPU since line 0 (full_line_hook, fs_w4f)
+ FS_BEAM	= 4		@fs_beam: GBA lines the display may be ahead
  FS_READY	= 104		@a finished frame waits for the vblank: 1 in the back buffer
 				@(FS_SYNC), 2 drawn by fs_burst, its palettes to be set
  FS_BKROW	= 176		@back buffer: a line with 8 bytes before and after it, which
@@ -170,7 +171,8 @@
 	.if (FS_BK0 & 3) || (FS_BK1 & 3)
 	.error "the full screen back buffer must be word aligned"
 	.endif
-	.if FS_BK1 + FS_BKROW*(144 - FS_SPLIT) > objl_state + OL_SIZE
+ FS_ASIDE	= FS_BK1 + FS_BKROW*(144 - FS_SPLIT)	@one more: a line drawn aside (fs_beamline)
+	.if FS_ASIDE + FS_BKROW > objl_state + OL_SIZE
 	.error "the full screen back buffer does not fit the per-line sprite state"
 	.endif
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
@@ -1101,6 +1103,7 @@ fs_parlast:	@the kind preferred, if there is one and it is past its first frame,
 	.popsection
 
 @----------------------------------------------------------------------------
+	.pushsection .text
 fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top first.
 	@Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
@@ -1116,6 +1119,9 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	mov r2,#REG_BASE
 	mov r0,#1
 	strb r0,[r2,#REG_IME]
+	ldr pc,=fs_burst_go		@(from here on in VRAM, the head once a frame drawn)
+	.ltorg
+	.popsection
 fs_burst_go:
 0:	ldr r12,=FS_STATE
 	ldr r0,[r12,#FS_ANY]		@no line noted and no sprites to draw again: it was for
@@ -1127,8 +1133,9 @@ fs_burst_go:
 	mvn r0,#0
 	str r0,[r12,#FS_SMH]		@(FS_SMASK is built at the first line drawn)
 	mov r1,#0
-1:	stmfd sp!,{r1}
-	ldr r12,=FS_STATE
+	ldr pc,=fs_beam
+fs_burst_l:
+	stmfd sp!,{r1,r2}		@(r2: the line at which fs_beam looks again. r12 = FS_STATE here)
 	ldr r2,=FS_LNEW
 	add r2,r2,r1,lsl#3
 	ldmia r2,{r3,r4}
@@ -1138,7 +1145,12 @@ fs_burst_go:
 	bne 0f
 	str r3,[r12,#FS_RA]		@noted: its BG and its sprites
 	str r4,[r12,#FS_RB]
-	bl fs_render
+	bl fs_head			@(fs_render, without its stack)
+	bl fs_bg
+	bl fs_sprsel
+	cmp r0,#0
+	movne r0,#2			@(sprites on it, and no copy without them)
+	bne 3f
 	b 8f
 0:	mov r8,#1			@r8: its BG is drawn
 	ldr r2,=FS_LREG			@not noted for this frame: as it was drawn
@@ -1221,17 +1233,19 @@ fs_burst_go:
 	ldmfd sp!,{r0}
 	bl fs_setst
 8:	ldr r12,=FS_STATE
-	mov r0,#1
-	str r0,[r12,#FS_DRAWN]
+	str r12,[r12,#FS_DRAWN]
 	b 9f
 7:	tst r4,#0x100			@kept: the window's line counter as if drawn
 	ldrne r0,[r12,#FS_WINLINE]
 	addne r0,r0,#1
 	strne r0,[r12,#FS_WINLINE]
-9:	ldmfd sp!,{r1}
+9:	ldmfd sp!,{r1,r2}
 	add r1,r1,#1
+	cmp r1,r2
+	blo fs_burst_l
 	cmp r1,#144
-	bne 1b
+	ldrne pc,=fs_beam
+fs_burst_e:
 	ldr r12,=FS_STATE
 	ldr r0,[r12,#FS_DRAWN]		@(the bitmap is the game's again after its LCD was off)
 	cmp r0,#0
@@ -1300,7 +1314,7 @@ fs_bkline:	@the line's 160 bytes in the bitmap to its place in the back buffer (
 	ldmfd sp!,{r4-r10,pc}
 
 fs_head:	@a line's state for fs_bg, fs_sprsel, fs_sprdraw. in: r1 = line, FS_RA, FS_RB.
-	@Uses r0,r2,r5,r9,r12
+	@Out: r1, r5 = FS_FLAGS, r9 = LCDC, r12 = FS_STATE. Uses r0,r2
 	ldr r12,=FS_STATE
 	ldrb r9,[r12,#FS_RA]		@LCDC
 	ldrb_ r0,gbcmode
@@ -1335,13 +1349,9 @@ fs_head:	@a line's state for fs_bg, fs_sprsel, fs_sprdraw. in: r1 = line, FS_RA,
 	bx lr
 
 @----------------------------------------------------------------------------
-fs_bg:	@the line's BG and window (after fs_head). Uses r0-r9,r11,r12
+fs_bg:	@the line's BG and window. in: r1,r5,r9,r12 as fs_head leaves them. Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
 	stmfd sp!,{lr}
-	ldr r12,=FS_STATE
-	ldr r1,[r12,#FS_N]
-	ldr r9,[r12,#FS_LCDC]
-	ldr r5,[r12,#FS_FLAGS]
 	@window on this line? FS_WX0 = its first column (-7..159), else 160
 	ldr r4,[r12,#FS_RB]
 	mov r7,#160
@@ -3937,6 +3947,180 @@ fs_idle144:	@line 144 of a frame that is not drawn (sgb_attr_bufferfinish): it w
 	bx lr
 1:	str r1,[r1,#FS_REGW]
 	ldmfd sp!,{r2-r9}
+	bx lr
+	.ltorg
+fs_beam:	@fs_burst: line r1 is drawn next, into the bitmap on screen. Its BG comes first and its sprites
+	@after that: if the display comes by between the two, sprites miss a line for a frame (Alone in
+	@the Dark - The New Nightmare, once in 200-400 frames). So if it is about to, the line is drawn
+	@aside (FS_ASIDE) and copied at once when done. Else r2 = the line before which it can not be
+	@near, on to fs_burst_l. Uses r0,r2-r5,r12 (a line drawn: as fs_burst)
+	mov r0,#REG_BASE
+	ldrh r0,[r0,#REG_VCOUNT]
+	add r2,r1,r1,lsr#3		@(GBA line = line * 1.11)
+	add r2,r2,#2
+	cmp r0,#160
+	addhs r2,r2,#228		@(VBlank: before the picture)
+	subs r2,r2,r0			@r2: lines the display has to go, + 2
+	bmi 2f
+	subs r2,r2,#FS_BEAM+2
+	bls fs_beamline
+	mov r2,r2,lsr#2			@ahead of it: a line drawn takes less than 5 GBA lines
+	b 3f
+2:	add r3,r2,#228-FS_BEAM-2		@behind it: at most 1.11 lines nearer with each,
+	rsb r2,r2,#0
+	sub r2,r2,r2,lsr#3
+	sub r2,r2,#1
+	cmp r2,r3,lsr#2			@and in the next picture it comes from above
+	movhi r2,r3,lsr#2
+3:	add r2,r2,r1
+	add r2,r2,#1
+	cmp r2,#144
+	movhi r2,#144
+	ldr pc,=fs_burst_l
+	.ltorg
+fs_beamline:	@the same line as in fs_burst's loop, but drawn aside
+	stmfd sp!,{r1}
+	ldr r12,=FS_STATE
+	ldr r2,=FS_LNEW
+	add r2,r2,r1,lsl#3
+	ldmia r2,{r3,r4}
+	ldr r0,[r12,#FS_STAMP]
+	eor r0,r0,r4
+	movs r0,r0,lsr#12
+	bne 0f
+	str r3,[r12,#FS_RA]
+	str r4,[r12,#FS_RB]
+	bl_long fs_head
+	mov r0,#0
+	bl fs_aside
+	bl_long fs_bg
+	bl_long fs_sprsel
+	cmp r0,#0
+	beq 8f
+	mov r0,#2
+	bl_long fs_setst
+	bl_long fs_sprdraw
+	b 8f
+0:	mov r8,#1
+	ldr r2,=FS_LREG
+	add r2,r2,r1,lsl#3
+	ldmia r2,{r3,r4}
+	ldr r0,[r12,#FS_OAMCHG]
+	cmp r0,#0
+	beq 7f
+	and r7,r4,#0xC00
+	mov r4,r4,lsl#22
+	mov r4,r4,lsr#22
+	ldr r0,[r12,#FS_SNL]
+	and r2,r0,#0xFF
+	cmp r1,r2
+	addhs r4,r4,#0x400
+	mov r0,r0,lsr#8
+	and r2,r0,#0xFF
+	cmp r1,r2
+	addhs r4,r4,#0x400
+	mov r0,r0,lsr#8
+	cmp r1,r0
+	addhs r4,r4,#0x400
+	cmp r7,#0x800
+	movne r8,#0
+	cmp r7,#0
+	bne 4f
+	tst r3,#4
+	moveq r5,#8
+	movne r5,#16
+	mov r0,r4,lsr#10
+	and r0,r0,#3
+	orr r5,r5,r0,lsl#8
+	ldr r0,[r12,#FS_SMH]
+	cmp r0,r5
+	bne 4f
+	ldr r2,=FS_SMASK
+	add r2,r2,r1,lsl#3
+	ldmia r2,{r0,r2}
+	orrs r0,r0,r2
+	beq 7f
+4:	ldr r0,[r12,#FS_OAMCHG]
+	mov r2,r1,lsr#3
+	mov r0,r0,lsr r2
+	tst r0,#1
+	beq 7f
+	str r3,[r12,#FS_RA]
+	str r4,[r12,#FS_RB]
+	bl_long fs_head
+	rsb r0,r8,#1
+	bl fs_aside
+	cmp r8,#0
+	beq 5f
+	stmfd sp!,{r7,r8}
+	bl_long fs_bg
+	ldmfd sp!,{r7,r8}
+	b 6f
+5:	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_RB]
+	tst r0,#0x100
+	ldrne r0,[r12,#FS_WINLINE]
+	addne r0,r0,#1
+	strne r0,[r12,#FS_WINLINE]
+	cmp r7,#0x400
+	moveq r0,#1
+	bleq_long fs_bkline
+6:	stmfd sp!,{r7,r8}
+	bl_long fs_sprsel
+	ldmfd sp!,{r7,r8}
+	cmp r0,#0
+	bleq_long fs_setst
+	beq 8f
+	ldr r12,=FS_STATE
+	cmp r8,#0
+	cmpeq r7,#0x400
+	moveq r0,#1
+	beq 3f
+	mov r0,#0
+	bl_long fs_bkline
+	mov r0,#1
+3:	stmfd sp!,{r0}
+	bl_long fs_sprdraw
+	ldmfd sp!,{r0}
+	bl_long fs_setst
+8:	bl fs_asideout
+	ldr r12,=FS_STATE
+	mov r0,#1
+	str r0,[r12,#FS_DRAWN]
+	b 9f
+7:	tst r4,#0x100
+	ldrne r0,[r12,#FS_WINLINE]
+	addne r0,r0,#1
+	strne r0,[r12,#FS_WINLINE]
+9:	ldmfd sp!,{r1}
+	add r1,r1,#1
+	cmp r1,#144
+	bne fs_beam
+	ldr pc,=fs_burst_e
+fs_aside:	@after fs_head: the line goes to FS_ASIDE. r0 nonzero: with what the bitmap has. Uses r0-r2,r12
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_DST]
+	ldr r2,=FS_ASIDE+8
+	str r2,[r12,#FS_DST]
+	cmp r0,#0
+	ldreq r1,[r12,#FS_N]		@(for fs_bg)
+	bxeq lr
+	b fs_aside40
+fs_asideout:	@the line drawn aside into the bitmap, at once (400 cycles). Uses r0-r2,r12
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_N]
+	rsb r2,r0,r0,lsl#4
+	mov r2,r2,lsl#4
+	add r2,r2,#0x06000000
+	add r2,r2,#8
+	ldr r1,=FS_ASIDE+8
+fs_aside40:	@40 words from r1 to r2
+	stmfd sp!,{r3-r10}
+	.rept 5
+	ldmia r1!,{r3-r10}
+	stmia r2!,{r3-r10}
+	.endr
+	ldmfd sp!,{r3-r10}
 	bx lr
 	.ltorg
 fs_behind:	@fs_burst, the game is behind real time and the GBA is in the middle of its picture:
