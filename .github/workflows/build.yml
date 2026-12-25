@@ -1,13 +1,15 @@
 # Originally from MiGoomba by Michele Primavera (https://github.com/michyprima/migoomba).
 name: Build
 
-# Every push builds the ROMs as workflow artifacts; a v* tag also publishes them as a release.
+# Every push builds the ROMs with devkitPro as workflow artifacts. A v* tag publishes the released files: those are built with
+# tools/toolchain and have to be the tested ones, byte for byte (release.sha1), as Satoru-Multi-Patcher's translator accepts
+# nothing else. A new release needs a new release.sha1 and release.tree first.
 # Started by hand with release_tag (and target, a commit), it builds that commit and publishes it as the
 # release release_tag, creating the tag if it doesn't exist (for when a tag can't be pushed).
 on:
   push:
     branches: [master]
-    tags: ['v*']
+    tags: ['v*', 'V*']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -54,24 +56,64 @@ jobs:
           name: satoru
           path: out/*.gba
 
+  # The files of a release: tools/toolchain/release.tree names the src folder that they were built from. Other sources
+  # (a push after the release) have nothing to compare: skipped, but not for a release.
+  release:
+    runs-on: ubuntu-24.04         # its ARM compiler is the one the release was built with
+    permissions:
+      contents: write
+    env:
+      PUBLISH: ${{ github.ref_type == 'tag' || inputs.release_tag != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target || github.ref }}
+
+      - name: Is this the source of the release?
+        id: same
+        run: |
+          if [ "$(git rev-parse HEAD:src)" = "$(cat tools/toolchain/release.tree)" ]; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          elif [ "$PUBLISH" = true ]; then
+            echo "::error::src is not the released source (tools/toolchain/release.tree)"; exit 1
+          fi
+
+      - name: Build and compare with the released files
+        if: steps.same.outputs.yes == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make python3 gcc-arm-none-eabi libnewlib-arm-none-eabi
+          sh tools/toolchain/build_release.sh out
+          rm -f out/*.log
+          cp docs/Translator_Games.txt docs/Uebersetzer_Spiele.txt out/
+          (cd out && sha1sum *.gba > SHA1.txt)
+
+      - uses: actions/upload-artifact@v4
+        if: steps.same.outputs.yes == 'true'
+        with:
+          name: satoru-release
+          path: out/*
+
       - name: Publish release
         if: github.ref_type == 'tag' || inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           target_commitish: ${{ inputs.target || github.sha }}
-          files: out/*.gba
+          files: |
+            out/*.gba
+            out/*.txt
           generate_release_notes: true
 
   # Satoru-Multi-Patcher (tools/multipatcher; it has its own version, in main.go): one program per system, on a
   # tag added to the same release.
   multipatcher:
-    needs: build                  # after build: only one job creates a new release
-    runs-on: ubuntu-latest
+    needs: release                # after it: only one job creates a new release
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     env:
-      NAME: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name || github.sha) }}
+      PUBLISH: ${{ github.ref_type == 'tag' || inputs.release_tag != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,13 +121,14 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: stable
+          go-version: '1.24.7'     # the released Windows program, byte for byte (tools/multipatcher/release.sha1)
 
       - name: Build
         run: |
           sudo apt-get update
           sudo apt-get install -y binutils-mingw-w64-x86-64 zip
           tools/multipatcher/build.sh out
+          (cd out && sha1sum -c ../tools/multipatcher/release.sha1) || { echo "::warning::the Windows program is not the released one"; [ "$PUBLISH" != true ]; }
 
       # Signing the .exe goes here, once there is a certificate: sign out/satoru-multi-patcher.exe,
       # then pack it again (zip -j out/satoru-multi-patcher_VERSION_windows.zip out/satoru-multi-patcher.exe).
