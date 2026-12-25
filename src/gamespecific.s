@@ -834,6 +834,10 @@ game_specific_hacks_reset:
 	str r2,[r1]
 	strb_ r0,speedhack_mode
 	strb_ r0,lcdhack
+	ldr r1,=delay_apply1		@no hack_phase
+	str_ r1,hack_vec1
+	ldr r1,=delay_apply2
+	str_ r1,hack_vec2
 
 	bl update_lcdhack
 
@@ -943,6 +947,9 @@ hack_table:
 	.word hack_toshinden		@battle arena toshinden (e, u)
 	.word hack_toshinden		@nettou toushinden (j)
 	.word hack_mode3_bands		@puzzle bobble millennium (j)
+	.word hack_phase		@boxxle (u, ue)
+	.word hack_phase		@double dragon 3 (u)
+	.word hack_phase		@ferrari - grand prix challenge (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1013,6 +1020,9 @@ hack_game_names:
 	.asciz "BA.TOSHINDEN"		@asks for four SGB pads twice in some frames, with interrupts off (hack_toshinden)
 	.asciz "NETTOU TOSHINDE"
 	.asciz "PUZ BUB MILBP5J"	@its title writes 32 palette bytes a line, and has 8 sprites on a few lines (hack_mode3_bands)
+	.asciz "BOXXLE"			@they run ahead of the GB when their wait loops begin anew in every line (hack_phase)
+	.asciz "DOUBLE DRAGON 3"
+	.asciz "FERRARI G-PRIX"
 	.byte 0
 	.align 2
 	
@@ -1161,6 +1171,17 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 	and r1,r1,#8
 	bic r0,r0,r1,lsr#3
 	bx lr
+
+hack_phase:	@The wait loops' passes that come back within the line are done at once, and the rest of the line is run: the
+	@CPU is where it would be on the GB as the line ends (phase_apply1). With the whole line gone (gbz80.s
+	@speedhack_apply) the loop begins anew in every line, and when the VBlank comes between its read of the flag and
+	@its branch, the game loses one more line behind it. These ran out of step with the GB by that: Boxxle's demo,
+	@Double Dragon 3. It costs some 100 cycles a line of the wait, more than Logical has to spare: only for games that need it
+	ldr r1,=phase_apply1
+	str_ r1,hack_vec1
+	ldr r1,=phase_apply2
+	str_ r1,hack_vec2
+	b hack_countwait		@(as a game that is not in the list)
 
 hack_toshinden:	@Battle Arena Toshinden: more reads of FF00 in a frame (io.s JOY_POLL_SGB)
 	mov r0,#0x80
@@ -2997,16 +3018,22 @@ _E3_addloop:	@the jr of "L: ld a,n / ld hl,nn / add a,(hl) / ld (hl),a / jr L" (
 	add gb_pc,gb_pc,r0
 	fetch 8
 	.ltorg
-wait_apply2:	@from gbz80.s speedhack_check: a branch back to the second hack's loop was taken, a wait loop. Counted on its
-	@own, quickhackfinder takes it out if it is hardly used. Else as speedhack_apply
-	ldr_ r1,speedhack_uses2
-	add r1,r1,#1
-	str_ r1,speedhack_uses2
-	ldrb_ r1,speedhack_pass2
+phase_apply2:	@hack_phase: as phase_apply1, for the second hack, counted on its own (as speedhack_apply2)
+	ldrb_ r1,phase_pass2
 	cmp r1,#0
-	andeq cycles,cycles,#CYC_MASK
-	bxeq lr
-	ldr r2,=delay_recip
+	beq delay_apply2
+	ldr_ r2,speedhack_uses2
+	add r2,r2,#1
+	str_ r2,speedhack_uses2
+	b 0f
+phase_apply1:	@hack_phase: from gbz80.s speedhack_check (speedhack_b1): a branch back to the first hack's loop was taken, a
+	@wait loop, or a delay loop (phase_pass1 0). r1,r2 = ?
+	ldrb_ r1,phase_pass1
+	cmp r1,#0
+	beq delay_apply1
+	mov r2,#1
+	strb_ r2,quickhackused
+0:	ldr r2,=delay_recip		@whole passes = cycles / a pass (the reciprocal rounded up: exact for up to 912 cycles)
 	add r2,r2,r1,lsl#1
 	ldrh r2,[r2]
 	add r2,r2,#1
@@ -3015,13 +3042,13 @@ wait_apply2:	@from gbz80.s speedhack_check: a branch back to the second hack's l
 	mul r0,r2,r1
 	sub cycles,cycles,r0,lsl#(CYC_SHIFT+2)
 	bx lr
-delay_apply2:	@from gbz80.s speedhack_check: a jr nz back to the second hack's loop was taken,
+delay_apply2:	@from gbz80.s speedhack_check (speedhack_b2): a jr nz back to the second hack's loop was taken,
 	@and that is a delay loop in a ROM bank (speedhack.c find_delay). Counted as speedhack_apply2 counts,
 	ldr_ r1,speedhack_uses2
 	add r1,r1,#1
 	str_ r1,speedhack_uses2
 	b 0f
-delay_apply1:	@the first hack's, as speedhack_apply notes its use.
+delay_apply1:	@the first hack's (speedhack_b1), as speedhack_apply notes its use.
 	mov r1,#1
 	strb_ r1,quickhackused
 0:	@Then as _FC_delay behind its ldrsb: gb_pc = the loop's head, r0 = the jr's offset
