@@ -39,7 +39,7 @@ EWRAM_BSS char pogoshell_romname[32];	//keep track of rom name (for state saving
 EWRAM_BSS char pogoshell=0;
 #endif
 #if RTCSUPPORT
-EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: white_seen (ui.h), bit 3: the greeting was shown (ui.c)
+EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: white_seen (ui.h)
 #endif
 EWRAM_BSS char gameboyplayer=0;
 EWRAM_BSS char gbaversion;
@@ -510,7 +510,7 @@ void C_entry()
 			drawtext(8,"flash block for saves.",0);
 			drawtext(10,"Use fewer or smaller",0);
 			drawtext(11,"Game Boy ROMs.",0);
-			drawtext(19,"Satoru " VERSION,0);
+			drawtext(19,SATORU_VERSION,0);
 			while (1)
 			{
 				waitframe();
@@ -531,7 +531,7 @@ void C_entry()
 			drawtext(3,"  game.gb > game.gba",0);
 			drawtext(4,"or use Pogoshell with a",0);
 			drawtext(5,"supported flash cartridge.",0);
-			drawtext(19,"Satoru " VERSION,0);
+			drawtext(19,SATORU_VERSION,0);
 			while (1)
 			{
 				waitframe();
@@ -600,7 +600,6 @@ void C_entry()
 	//load font+palette
 	loadfont();
 	loadfontpal();
-	DESIGN_SET(DESIGN_XMAS);	//the Xmas version starts with the Christmas design (readconfig: also with an older version's settings)
 	stime=3;		//autosleep off unless the saved settings say otherwise: on some consoles
 				//(IPS screen/LED mods) the keys can't wake the GBA from sleep
 #if CARTSRAM

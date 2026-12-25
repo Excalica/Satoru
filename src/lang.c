@@ -9,7 +9,6 @@ EWRAM_BSS u8 language;	//0 English, 1 German, 2 Spanish, 3 French, 4 Italian (co
 const lang_t langs[LANG_COUNT] =
 {
 	{	//EN
-		.greeting = { "Merry Christmas", "and a Happy New Year!", "Press any key" },
 		.bauto = "B autofire: ",
 		.aauto = "A autofire: ",
 		.lang = "Language: ",
@@ -91,7 +90,6 @@ const lang_t langs[LANG_COUNT] =
 		.paledit = { "Pad: colour, A: edit", "Left/Right: R G B", "Up/Down: value, A: done", "B: save and back" },
 	},
 	{	//DE
-		.greeting = { "Frohe Weihnachten", "und ein gutes neues Jahr!", "Taste druecken" },
 		.bauto = "B-Dauerfeuer: ",
 		.aauto = "A-Dauerfeuer: ",
 		.lang = "Sprache: ",
@@ -173,7 +171,6 @@ const lang_t langs[LANG_COUNT] =
 		.paledit = { "Pad: Farbe, A: aendern", "Links/Rechts: R G B", "Hoch/Runter: Wert, A: fertig", "B: speichern und zurueck" },
 	},
 	{	//ES
-		.greeting = { "Feliz Navidad", "y felices fiestas!", "Pulsa un boton" },
 		.bauto = "Turbo B: ",
 		.aauto = "Turbo A: ",
 		.lang = "Idioma: ",
@@ -255,7 +252,6 @@ const lang_t langs[LANG_COUNT] =
 		.paledit = { "Cruceta: color, A: editar", "Izq./Der.: R G B", "Arriba/Abajo: valor, A: ok", "B: guardar y volver" },
 	},
 	{	//FR
-		.greeting = { "Joyeux Noel", "et bonne annee !", "Appuie sur une touche" },
 		.bauto = "Tir auto B: ",
 		.aauto = "Tir auto A: ",
 		.lang = "Langue: ",
@@ -337,7 +333,6 @@ const lang_t langs[LANG_COUNT] =
 		.paledit = { "Croix: couleur, A: modifier", "Gauche/Droite: R G B", "Haut/Bas: valeur, A: fini", "B: sauver et retour" },
 	},
 	{	//IT
-		.greeting = { "Buon Natale", "e felice anno nuovo!", "Premi un tasto" },
 		.bauto = "Turbo B: ",
 		.aauto = "Turbo A: ",
 		.lang = "Lingua: ",
