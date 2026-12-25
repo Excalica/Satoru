@@ -39,7 +39,7 @@ EWRAM_BSS char pogoshell_romname[32];	//keep track of rom name (for state saving
 EWRAM_BSS char pogoshell=0;
 #endif
 #if RTCSUPPORT
-EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: egg_seen (ui.h)
+EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: egg_seen (ui.h), bit 3: the greeting was shown (ui.c)
 #endif
 EWRAM_BSS char gameboyplayer=0;
 EWRAM_BSS char gbaversion;
@@ -600,6 +600,7 @@ void C_entry()
 	//load font+palette
 	loadfont();
 	loadfontpal();
+	DESIGN_SET(DESIGN_XMAS);	//the Xmas version starts with the Christmas design (readconfig: also with an older version's settings)
 	stime=3;		//autosleep off unless the saved settings say otherwise: on some consoles
 				//(IPS screen/LED mods) the keys can't wake the GBA from sleep
 #if CARTSRAM

@@ -154,6 +154,11 @@ static int cheat_game_run(u32 list)
 //the cheats of the game that runs: their number (0: none)
 int cheat_game(cheat_list_t *l)
 {
+	extern const u32 layout_blob[];
+	if (layout_blob[1])		//a translated game (layout.c, Satoru-Multi-Patcher): none in this version. No tile in the menu, none
+	{				//switched on again; what is kept of them for the game stays as it is
+		return 0;
+	}
 	return menu_stack(cheat_game_run, (u32)l);	//(the menu asks for it each time it draws its tiles, and is deep then)
 }
 

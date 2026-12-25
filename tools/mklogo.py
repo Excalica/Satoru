@@ -3,7 +3,7 @@
 import sys
 from PIL import Image
 C,R=int(sys.argv[1]),int(sys.argv[2])
-im=Image.open('/home/user/satoru_master/docs/satoru_logo.png').convert('RGBA')
+im=Image.open('docs/satoru_logo.png').convert('RGBA')
 W,H=C*8,R*8
 s=min(W/im.width,H/im.height); w,h=max(1,round(im.width*s)),max(1,round(im.height*s))
 sm=im.resize((w,h),Image.LANCZOS)

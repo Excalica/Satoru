@@ -358,17 +358,13 @@ static void icon_picture(int k, int id)		//tile id's picture into cells k
 		memcpy32(to + 16 * 32, SNOWED(id) + 256, 128);		//4 of the 16x32 one)
 	}
 }
-static void snow_fall(int t)			//every frame t the tiles show (after icons_take)
+static void snow_draw(int t)			//every frame t the tiles show (after icons_take)
 {
 	static const u32 flake[SNOW_BYTES / 4] = {
 		0x00000000, 0x00010000, 0x00111000, 0x00010000, 0, 0, 0, 0,
 		0x00000000, 0x00011000, 0x00011000, 0x00000000, 0, 0, 0, 0,
 		0x00010000, 0x01010100, 0x00111000, 0x11111110, 0x00111000, 0x01010100, 0x00010000, 0 };
 	int i;
-	if (DESIGN_NOW != DESIGN_XMAS)
-	{
-		return;
-	}
 	memcpy32(SNOW_VRAM, flake, SNOW_BYTES);
 	for (i = 0; i < SNOW_FLAKES; i++)
 	{
@@ -380,6 +376,13 @@ static void snow_fall(int t)			//every frame t the tiles show (after icons_take)
 		o[1] = x & 511;
 		o[2] = (SNOW_CELL + kind) | 1 << 10 | (kind == 1 ? 14 : 15) << 12;	//(priority 1: behind the texts and tiles)
 		o[0] = (y & 255) | 0x0400;
+	}
+}
+static void snow_fall(int t)
+{
+	if (DESIGN_NOW == DESIGN_XMAS)
+	{
+		snow_draw(t);
 	}
 }
 static void snow_none(void)
@@ -558,6 +561,159 @@ static void logo3d(void)
 	}
 	icons_blank();
 }
+//The greeting of the Xmas version, the first time the menu opens after the GBA was switched on, in place of its tiles until a
+//key is pressed: "Merry Christmas" with snow on it, a tree whose lights blink with the music, a snowman and presents
+//(tools/menuicons/make_xmas.py), falling snow, two lines in the menu's language, and Jingle Bells (James Pierpont, 1857) on
+//the GB's own four channels. The game's sound registers are kept meanwhile and put back (state.s)
+extern const u8 xmas_bin[], xmaspal_bin[];
+void SaveSound(u8 *io);
+void LoadSound(u8 *io);
+#define greeted (rtc & 8)		//(bit 3 of rtc, main.c: .sbss must not grow)
+#define SNDREG(a) (*(vu8*)(0x04000000 + (a)))	//(by the byte, as the GB)
+#define JB_EIGHTH 10			//frames
+enum { nZ, nD4, nDs4, nE4, nF4, nFs4, nG4, nGs4, nA4, nAs4, nB4, nC5, nCs5, nD5, nDs5, nE5, nF5, nFs5, nG5, nGs5, nA5, nAs5, nB5, nC6, nCs6, nD6, nDs6, nE6 };
+static const u16 jb_freq[] = { 0, 1602, 1627, 1650, 1673, 1694, 1714, 1732, 1750, 1767, 1783, 1798, 1812, 1825, 1837, 1849, 1860,
+	1871, 1881, 1890, 1899, 1907, 1915, 1923, 1930, 1936, 1943, 1949 };	//(channel 3 sounds an octave lower)
+//each voice: note, eighths; 0, 0 is the end. The chorus, then a verse, 16 bars each
+static const u8 jb_melody[] = {
+	nB5,2,nB5,2,nB5,4, nB5,2,nB5,2,nB5,4, nB5,2,nD6,2,nG5,3,nA5,1, nB5,8,
+	nC6,2,nC6,2,nC6,3,nC6,1, nC6,2,nB5,2,nB5,2,nB5,1,nB5,1, nB5,2,nA5,2,nA5,2,nB5,2, nA5,4,nD6,4,
+	nB5,2,nB5,2,nB5,4, nB5,2,nB5,2,nB5,4, nB5,2,nD6,2,nG5,3,nA5,1, nB5,8,
+	nC6,2,nC6,2,nC6,3,nC6,1, nC6,2,nB5,2,nB5,2,nB5,1,nB5,1, nD6,2,nD6,2,nC6,2,nA5,2, nG5,8,
+	nD5,2,nB5,2,nA5,2,nG5,2, nD5,6,nD5,1,nD5,1, nD5,2,nB5,2,nA5,2,nG5,2, nE5,8,
+	nE5,2,nC6,2,nB5,2,nA5,2, nFs5,8, nD6,2,nD6,2,nC6,2,nA5,2, nB5,8,
+	nD5,2,nB5,2,nA5,2,nG5,2, nD5,8, nD5,2,nB5,2,nA5,2,nG5,2, nE5,6,nE5,2,
+	nE5,2,nC6,2,nB5,2,nA5,2, nD6,2,nD6,2,nD6,2,nD6,2, nE6,2,nD6,2,nC6,2,nA5,2, nG5,4,nD6,4, 0,0 };
+static const u8 jb_second[] = {
+	nG5,2,nG5,2,nG5,4, nG5,2,nG5,2,nG5,4, nG5,2,nB5,2,nD5,3,nFs5,1, nG5,4,nD5,4,
+	nE5,2,nE5,2,nE5,3,nE5,1, nE5,2,nD5,2,nD5,2,nD5,1,nD5,1, nCs5,2,nCs5,2,nCs5,2,nCs5,2, nFs5,4,nFs5,4,
+	nG5,2,nG5,2,nG5,4, nG5,2,nG5,2,nG5,4, nG5,2,nB5,2,nD5,3,nFs5,1, nG5,4,nD5,4,
+	nE5,2,nE5,2,nE5,3,nE5,1, nE5,2,nD5,2,nD5,2,nD5,1,nD5,1, nFs5,2,nFs5,2,nFs5,2,nFs5,2, nB4,8,
+	nZ,2,nB4,2,nZ,2,nD5,2, nZ,2,nB4,2,nZ,2,nB4,2, nZ,2,nB4,2,nZ,2,nD5,2, nZ,2,nC5,2,nZ,2,nG4,2,
+	nZ,2,nC5,2,nZ,2,nE5,2, nZ,2,nC5,2,nZ,2,nA4,2, nZ,2,nFs5,2,nZ,2,nFs5,2, nZ,2,nD5,2,nZ,2,nG5,2,
+	nZ,2,nB4,2,nZ,2,nD5,2, nZ,2,nB4,2,nZ,2,nB4,2, nZ,2,nB4,2,nZ,2,nD5,2, nZ,2,nC5,2,nZ,2,nG4,2,
+	nZ,2,nC5,2,nZ,2,nE5,2, nZ,2,nFs5,2,nZ,2,nA5,2, nZ,2,nFs5,2,nZ,2,nFs5,2, nB4,4,nFs5,4, 0,0 };
+#define JB_BAR(a,b) a,2,nZ,2,b,2,nZ,2
+static const u8 jb_bass[] = {
+	JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nC5,nG4), JB_BAR(nG4,nD4), JB_BAR(nA4,nE4), JB_BAR(nD4,nFs4),
+	JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nC5,nG4), JB_BAR(nG4,nD4), JB_BAR(nD4,nA4), nG4,2,nD4,2,nG4,2,nZ,2,
+	JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nC5,nG4), JB_BAR(nA4,nE4), JB_BAR(nD4,nA4), JB_BAR(nD4,nFs4), JB_BAR(nG4,nD4),
+	JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nC5,nG4), JB_BAR(nA4,nE4), JB_BAR(nD4,nA4), JB_BAR(nD4,nFs4), JB_BAR(nG4,nD4), 0,0 };
+static const u8 *const jb_voice[3] = { jb_melody, jb_second, jb_bass };
+
+static void jingle_note(int v, int note, int eighths)	//voice v goes on with that note (0: none)
+{
+	int x = jb_freq[note];
+	if (v == 0)
+	{
+		SNDREG(0x60) = 8;
+		SNDREG(0x62) = 0x80;
+		SNDREG(0x63) = 0xB0 | (eighths > 2 ? 6 : 3);	//a bell: loud at once, and it falls
+		SNDREG(0x64) = x;
+		SNDREG(0x65) = x >> 8 | 0x80;
+	}
+	else if (v == 1)
+	{
+		SNDREG(0x68) = 0x40;
+		SNDREG(0x69) = note ? 0x70 | (eighths > 2 ? 5 : 3) : 0;
+		SNDREG(0x6C) = x;
+		SNDREG(0x6D) = x >> 8 | 0x80;
+	}
+	else
+	{
+		SNDREG(0x73) = note ? 0x20 : 0;
+		SNDREG(0x74) = x;
+		SNDREG(0x75) = x >> 8 | 0x80;
+	}
+}
+static int greeting_run(u32 unused)
+{
+	static const u8 wave[16] __attribute__((aligned(4))) = { 0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF, 0xFE, 0xDC, 0xBA, 0x98, 0x76, 0x54, 0x32, 0x10 };
+	static const struct { u8 x, y; u16 size, cell; } part[] = {	//xmas.bin's sprites (size: bits 14, 15 of OAM's first halfword, >> 8, and of its second)
+		{ 8, 6, 0x40C0, 0 }, { 72, 6, 0x40C0, 32 }, { 136, 6, 0x40C0, 64 }, { 200, 6, 0x0080, 96 },
+		{ 8, 38, 0x4080, 112 }, { 40, 38, 0x4080, 120 }, { 72, 38, 0x4080, 128 }, { 104, 38, 0x4080, 136 }, { 136, 38, 0x4080, 144 },
+		{ 168, 38, 0x4080, 152 }, { 200, 38, 0x4080, 160 },
+		{ 88, 56, 0x00C0, 168 }, { 44, 88, 0x0080, 232 }, { 184, 104, 0x4080, 248 }, { 154, 104, 0x4080, 256 } };
+	const u16 *lights = (const u16*)xmaspal_bin + 16 + 10;
+	u8 saved[64], ours[64];
+	const u8 *at[3];
+	int left[3] = { 1, 1, 1 }, t, i;
+
+	icons_take();
+	memcpy32(ICON_VRAM, xmas_bin, 264 * 32);
+	memcpy32((u16*)0x05000200 + 14 * 16, xmaspal_bin, 64);
+	cls(1);
+	for (i = 0; i < 2; i++)
+	{
+		drawtextat(16 + i, (30 - strlen(L->greeting[i])) / 2, L->greeting[i], !i);
+	}
+	for (i = 0; i < ARRSIZE(part); i++)
+	{
+		u16 *o = AGB_OAM16 + (96 + i) * 4;
+		o[1] = part[i].x | (part[i].size & 0xFF) << 8;
+		o[2] = (ICON_CELL + part[i].cell) | (part[i].cell < 168 ? 14 : 15) << 12;
+		o[0] = part[i].y | 0x0400 | (part[i].size & 0xFF00);
+	}
+
+	REG_SGCNT0_L = ui_sound;	//(ui has the sound off: not into what is kept)
+	SaveSound(saved);
+	REG_SGCNT0_L = 0;
+	memset(ours, 0, 64);
+	ours[0x1A] = ours[0x26] = 0x80;
+	memcpy(ours + 0x30, wave, 16);
+	LoadSound(ours);
+	SNDREG(0x70) = 0;		//channel 3 plays the other bank of its wave (sound.s _FF1AW)
+	memcpy32((u32*)0x04000090, wave, 16);
+	SNDREG(0x70) = 0xC0;
+	SNDREG(0x80) = 0x66;
+	SNDREG(0x81) = 0xFF;
+	memcpy(at, jb_voice, sizeof(at));
+
+	oldkey = ~REG_P1;		//the keys that opened the menu do not count
+	for (t = 0; ; t++)
+	{
+		u32 before = oldkey;
+		int beat = t / (2 * JB_EIGHTH);
+		for (i = 0; i < 3; i++)
+		{
+			if (--left[i] == 0)
+			{
+				if (!at[i][1])
+				{
+					at[i] = jb_voice[i];
+				}
+				jingle_note(i, at[i][0], at[i][1]);
+				left[i] = at[i][1] * JB_EIGHTH;
+				at[i] += 2;
+			}
+		}
+		if (t % JB_EIGHTH == 0)		//sleigh bells, louder on the quarters
+		{
+			SNDREG(0x79) = t % (2 * JB_EIGHTH) ? 0x31 : 0x61;
+			SNDREG(0x7C) = 0x10;
+			SNDREG(0x7D) = 0x80;
+		}
+		for (i = 0; i < 4; i++)		//two colours of lights on, two dark, in turn
+		{
+			((u16*)0x05000200)[15 * 16 + 10 + i] = (i ^ beat) & 1 ? lights[i] >> 2 & 0x1CE7 : lights[i];
+		}
+		if (t == 150)
+		{
+			drawtextat(19, (30 - strlen(L->greeting[2])) / 2, L->greeting[2], 0);
+		}
+		snow_draw(t);
+		getmenuinput(0);
+		if (oldkey & ~before)
+		{
+			break;
+		}
+	}
+	REG_SGCNT0_L = 0;
+	LoadSound(saved);
+	REG_SGCNT0_L = 0;		//(until the menu closes)
+	icons_blank();
+	return 0;
+}
 //Tile sel is the selected one now. getmenuinput has waited for the vblank: this has to be done before the screen comes to
 //it. (All was cleared and drawn again here, too late for the header's time and, on a slow cart, the upper tiles.) Not in
 //ui(): below it the stack is deepest, a state saved from the menu
@@ -621,11 +777,12 @@ void ui()
 #endif
 	selected=0;
 	main_ui_selection = selected;
-	drawui1();
+	if (greeted) drawui1();
+	else cls(1);
 	if (usefade)
 	{
 		scrollr(1);
-		drawui1();			//(the selected name's highlight: only on the page on screen)
+		if (greeted) drawui1();		//(the selected name's highlight: only on the page on screen)
 		/*
 		for(i=0;i<8;i++)
 		{
@@ -652,6 +809,12 @@ void ui()
 #endif
 	
 
+	if (!greeted)
+	{
+		rtc |= 8;
+		menu_stack(greeting_run, 0);
+		drawui1();
+	}
 	oldkey=~REG_P1;			//reset key input
 	icons_show(selected);
 	do {

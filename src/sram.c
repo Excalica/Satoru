@@ -4984,7 +4984,8 @@ static int store_config(void)
 	cfg->display = (colorcorrect != 0) | QUICKKEY_ON(0) << 1 | (language << 2) | ((stretchmode != 0) << 5) | ((stretchmode == 2) << 6) | ((stretchmode == 3) << 7);	//store GBC colour, screen (bit 5 full, bit 6 4:3, bit 7 10:9; bit 1 was stretched) and menu language settings
 	cfg->sram_checksum=sram_owner;
 	cfg->live_sram=sram_live32;
-	cfg->reserved4[3] = autostate >> 1 & 1;		//(behind "CFG", 0 in older saves) no auto save (ui.h AUTOSAVE_OFF)
+	cfg->reserved4[3] = (autostate >> 1 & 1) | 2;	//(bit 1: the Xmas version has written it, readconfig)
+	//		//(behind "CFG", 0 in older saves) no auto save (ui.h AUTOSAVE_OFF)
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate | egg_seen << 6 | (joycfg & 0x800) >> 4;	//full screen frame rate (0 in older saves: auto); bit 6: the hidden picture was seen (ui.c egg_seen); bit 7: the menu opens with L+Select, not L+R (ui.c menukeyset)
 	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0xF8);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
@@ -5124,6 +5125,8 @@ void readconfig() {
 		fs_linepal_off = cfg->reserved4[5 + RTC_SLOTS_SIZE] & 1;
 		rtc = (rtc & 5) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 2);	//GBA clock switched off (rtc.c rtc_present)
 		g_satoru_border = (g_satoru_border & 2) | ((cfg->reserved4[5 + RTC_SLOTS_SIZE] >> 2) & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 0xF8) | (cfg->display & 2) << 1;	//(bit 7, and display bit 1: the quick load and quick save keys, ui.h QUICKKEY_ON)	//and the menu design (ui.c design_colours: one it does not have is 0)
+		if (!(cfg->reserved4[3] & 2))	//another version's settings: the Christmas design once more, the rest as it was
+			DESIGN_SET(DESIGN_XMAS);
 		sram_owner=cfg->sram_checksum;
 	}
 }
