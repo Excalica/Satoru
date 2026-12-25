@@ -9325,6 +9325,10 @@ FF4F_W_:
 	addne addy,addy,r0,lsl#13	
 	str_ addy,memmap_tbl+32	@8000
 	str_ addy,memmap_tbl+36	@9000
+	pcsite str addy,[globalptr,#code_tbl+32]
+	mov r0,r0
+	pcsite str addy,[globalptr,#code_tbl+36]
+	mov r0,r0
 	
 @	mov addy,#AGB_VRAM
 @	addne addy,addy,r0,lsl#13

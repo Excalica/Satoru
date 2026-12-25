@@ -183,6 +183,20 @@ RECENT_TILENUM_SIZE = 128
  PCM_STATE = Next - 32
  Next = PCM_STATE
 
+ @what lies in the fast RAM for this game, and where its translated code is (layout.c, which declares these). Above both
+ @canaries too: the program counter's banks go by it, also right behind a save
+ LAYOUT_STATE = Next - 48
+ layout_rec = LAYOUT_STATE
+ layout_key = LAYOUT_STATE + 4
+ layout_bild = LAYOUT_STATE + 8
+ layout_rom = LAYOUT_STATE + 12
+ pc_tbl = LAYOUT_STATE + 16
+ code_bank0 = LAYOUT_STATE + 32	@4 words, one for every 4 KB
+ layout_want = LAYOUT_STATE + 24
+ layout_now = LAYOUT_STATE + 25
+ layout_voll = LAYOUT_STATE + 26
+ Next = LAYOUT_STATE
+
  @the palettes copied at line 75 while those of the frame before wait for the vblank (lcd.s copy_gbc_palette_75)
  PAL_NEXT = Next - 128
  Next = PAL_NEXT
@@ -210,7 +224,8 @@ RECENT_TILENUM_SIZE = 128
  Next = vram_packets_dirty
 
  INSTANT_PAGES	= Next-1024
- Next = INSTANT_PAGES
+ CODE_PAGES	= INSTANT_PAGES-1024	@the same for code_tbl (map4567_ relies on the distance)
+ Next = CODE_PAGES
 
  ewram_canary_1 = Next - 4
  Next = ewram_canary_1
@@ -380,7 +395,8 @@ RECENT_TILENUM_SIZE = 128
 
 @everything in wram_globals* areas:
 
- start_map -19*4,globalptr	@gbz80.s
+ start_map -19*4-16*4,globalptr	@gbz80.s
+ _m_ code_tbl,16*4	@as memmap_tbl, but for the program counter, while translated code is there (gbz80mac.h pcsite, layout.c): a ROM bank can be a copy with marks
  _m_ speedhack_ram_address,4
  _m_ quickhackused,1
  _m_ quickhackcounter,1

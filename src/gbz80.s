@@ -40,6 +40,9 @@
 	.global cpustate
 	.global rommap
 	.global g_memmap_tbl
+	.global g_code_tbl
+	.global _lastbank
+	.global _lockup
 	.global frametotal
 	.global sleeptime
 	.global novblankwait
@@ -121,17 +124,23 @@ _lockup:	@D3 DB DD E3 E4 EB EC ED F4 FC FD are no instructions: real hardware ha
 	sub r1,r1,#1			@this opcode's GB address
 	cmp r1,#0x10000
 	bhs jr_wrapped
+	and r0,r1,#0xF000
+	adr_pcr
+	ldr r0,[r2,r0,lsr#10]
+	ldr_ r2,lastbank
+	cmp r0,r2			@this page runs from somewhere else: translated code is in place (layout.c), and
+	bne jr_wrapped			@the way led over the end of the pages in VRAM, where such opcodes stand, too
 	bic cycles,cycles,#CYC_IE
 	sub gb_pc,gb_pc,#1
 	and cycles,cycles,#CYC_MASK
 	fetch 4
-jr_wrapped:	@not in the 64K: a JR in $0000-$007D went back past $0000 (Polished Crystal's LCD vector:
+jr_wrapped:	@not in the 64K (or see above): a JR in $0000-$007D went back past $0000 (Polished Crystal's LCD vector:
 	@$0048 push af / $0049 jr -84 -> $FFF7 in HRAM) and met the sled, 128 bytes of $FD that the
 	@linker script puts at the end of .vram1, right in front of the bank 0 copy (cache.c bank_1).
 	@Its place in the 64K: r1's low 16 bits. The JR handlers do not look for this themselves
 	mov r1,r1,lsl#16
 	mov gb_pc,r1,lsr#16
-	encodePC
+	encodePC_rom
 	fetch 0
 	.popsection
 	.pushsection .vramsled, "a", %progbits
@@ -847,11 +856,13 @@ _50:@	LD D,B
 	orr gb_de,gb_de,r0
 	fetch 4
 @----------------------------------------------------------------------------
+	.pushsection .text	@rare: in the cartridge, so that translated code has room and the stack keeps its own (layout.c)
 _51:@	LD D,C
 @----------------------------------------------------------------------------
 	and gb_de,gb_de,#0x00FF0000
 	orr gb_de,gb_de,gb_bc,lsl#8
 	fetch 4
+	.popsection
 @----------------------------------------------------------------------------
 @_52;	LD D,D
 @----------------------------------------------------------------------------
@@ -903,11 +914,13 @@ _59:@	LD E,C
 	orr gb_de,gb_de,r0
 	fetch 4
 @----------------------------------------------------------------------------
+	.pushsection .text	@rare: in the cartridge, so that translated code has room and the stack keeps its own (layout.c)
 _5A:@	LD E,D
 @----------------------------------------------------------------------------
 	and gb_de,gb_de,#0xFF000000
 	orr gb_de,gb_de,gb_de,lsr#8
 	fetch 4
+	.popsection
 @----------------------------------------------------------------------------
 @_5B;	LD E,E
 @----------------------------------------------------------------------------
@@ -960,11 +973,13 @@ _62:@	LD H,D
 	orr gb_hl,gb_hl,r0
 	fetch 4
 @----------------------------------------------------------------------------
+	.pushsection .text	@rare: in the cartridge, so that translated code has room and the stack keeps its own (layout.c)
 _63:@	LD H,E
 @----------------------------------------------------------------------------
 	and gb_hl,gb_hl,#0x00FF0000
 	orr gb_hl,gb_hl,gb_de,lsl#8
 	fetch 4
+	.popsection
 @----------------------------------------------------------------------------
 @_64;	LD H,H
 @----------------------------------------------------------------------------
@@ -1304,9 +1319,11 @@ _A3:@	AND E
 @----------------------------------------------------------------------------
 	opANDL gb_de
 @----------------------------------------------------------------------------
+	.pushsection .text	@rare: in the cartridge, so that translated code has room and the stack keeps its own (layout.c)
 _A4:@	AND H
 @----------------------------------------------------------------------------
 	opANDH gb_hl
+	.popsection
 @----------------------------------------------------------------------------
 _A5:@	AND L
 @----------------------------------------------------------------------------
@@ -1337,9 +1354,11 @@ _AB:@	XOR E
 @----------------------------------------------------------------------------
 	opXORL gb_de
 @----------------------------------------------------------------------------
+	.pushsection .text	@rare: in the cartridge, so that translated code has room and the stack keeps its own (layout.c)
 _AC:@	XOR H
 @----------------------------------------------------------------------------
 	opXORH gb_hl
+	.popsection
 @----------------------------------------------------------------------------
 _AD:@	XOR L
 @----------------------------------------------------------------------------
@@ -1509,7 +1528,7 @@ _C9_:@
 @----------------------------------------------------------------------------
 _C9:@	RET
 @----------------------------------------------------------------------------
-	pop16 gb_pc
+	pop16_pc
 	encodePC_afterpush16
 	fetch 16
 @----------------------------------------------------------------------------
@@ -1675,7 +1694,7 @@ _E8_cycles:	@It takes 16 cycles, and Mickey's Speedway needs them (hack_ldhl wri
 _E9:@	JP HL
 @----------------------------------------------------------------------------
 	mov r1,gb_hl,lsr#28
-	adr_ r2,memmap_tbl
+	adr_pc
 	ldr r0,[r2,r1,lsl#2]
 	str_ r0,lastbank
 	add gb_pc,r0,gb_hl,lsr#16
@@ -1844,7 +1863,7 @@ _FA:@	LD A,(nnnn)	load A from (nnnn)
 @----------------------------------------------------------------------------
 _D9:@	RETI, return and enable interrupt
 @----------------------------------------------------------------------------
-	pop16 gb_pc
+	pop16_pc
 	encodePC_afterpush16
 	orr cycles,cycles,#CYC_IE		@unlike EI, takes effect immediately
 	subs cycles,cycles,#16*CYCLE
@@ -1880,7 +1899,7 @@ ei_ret:	@EI, an interrupt pending, then RET or RETI: hardware returns before it 
 	@17 of them while a level is built ran over the stack of a sleeping task, which then
 	@returned to $B40C)
 	pop16 gb_pc
-	encodePC
+	encodePC_rom
 	sub cycles,cycles,#16*CYCLE
 	ldrb_ r0,gb_ie
 	ldrb_ r1,gb_if
@@ -2762,7 +2781,7 @@ cpu_reset:
 
 	mov gb_pc,#0x100
 @	mov gb_pc,#0		;for BIOS
-	encodePC			@get RESET vector
+	encodePC_rom			@get RESET vector
 
 	adr_ r0,cpuregs
 	stmia r0,{gb_flg-gb_pc,gb_sp}
@@ -3014,6 +3033,8 @@ speedhack_jpc:
  .section .iwram.end.100, "ax", %progbits
 @----------------------------------------------------------------------------
 
+g_code_tbl:
+	.skip 16*4 @code_tbl
 _speedhack_ram_address:
 	.byte 0,0
 	.byte 0,0

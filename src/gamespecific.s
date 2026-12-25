@@ -211,7 +211,7 @@ _FC:@	Shantae Speed Hack (off-page call)
 	bl_long map4567_
 	@jump to hl
 	mov gb_pc,gb_hl,lsr#16
-	encodePC
+	encodePC_rom
 	fetch 224
 	
 	@.text

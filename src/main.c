@@ -424,6 +424,7 @@ void C_entry()
         rtc=1;
     #endif
 	rom_speed(1);
+	layout_start();
 	gbaversion=CheckGBAVersion();
 	request_gba_mode=gbaversion==1 || gbaversion==2;	//a GBA: GBC games are told so (GB mode menu), until switched off there
 	vblankfptr=&vbldummy;

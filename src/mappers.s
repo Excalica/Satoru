@@ -310,7 +310,9 @@ mbc30_map:	@MBC30 on its own (sram.c mbc30_raw): cart RAM bank 0-7 is GBA SRAM $
 	sub r1,r1,#0xA000
 	add r1,r1,r0,lsl#13
 	str_ r1,memmap_tbl+40
+	str_ r1,code_tbl+40
 	str_ r1,memmap_tbl+44
+	str_ r1,code_tbl+44
 	ldr pc,=flush
 3:	@not on its own (a compilation, 32KB of GBA SRAM, another game's saves there): Satoru keeps
 	@32KB of cart RAM, banks 0-3, where the game has its save and its boxes. Of banks 4 and 5
@@ -337,7 +339,9 @@ mbc30_map:	@MBC30 on its own (sram.c mbc30_raw): cart RAM bank 0-7 is GBA SRAM $
 	sub r1,r1,r0,lsl#13
 	add r1,r1,#0x6000
 	str_ r1,memmap_tbl+40
+	str_ r1,code_tbl+40
 	str_ r1,memmap_tbl+44
+	str_ r1,code_tbl+44
 	ldr r1,=mbc30_hi_W
 	str_ r1,writemem_tbl+40
 	str_ r1,writemem_tbl+44
@@ -536,9 +540,13 @@ map4567_any:	@map4567_ for any bank (also state load): INSTANT_PAGES has banks 0
 	sub r0,r0,#2
 	add r0,r1,r0,lsl#14
 	str_ r0,memmap_tbl+16
+	str_ r0,code_tbl+16
 	str_ r0,memmap_tbl+20
+	str_ r0,code_tbl+20
 	str_ r0,memmap_tbl+24
+	str_ r0,code_tbl+24
 	str_ r0,memmap_tbl+28
+	str_ r0,code_tbl+28
 	ldr pc,=flush
 	.ltorg
 	.popsection
@@ -971,6 +979,8 @@ mbc6_rom_:
 	add r1,globalptr,addy
 	str r0,[r1,#memmap_tbl+16]
 	str r0,[r1,#memmap_tbl+20]
+	str r0,[r1,#code_tbl+16]
+	str r0,[r1,#code_tbl+20]
 	b_long flush
 mbc6_hdma:	@an HBlank DMA from this window is pending: the game starts it in HBlank, where the
 	@first block moves at once, and maps the old bank back right after (the font in the minigame
@@ -1013,11 +1023,13 @@ mbc6_ram:	@cart RAM: enable (mapperdata+2), 4KB banks of $A000 and $B000 (mapper
 	and r0,r0,#7
 	add r0,r2,r0,lsl#12
 	str_ r0,memmap_tbl+40
+	str_ r0,code_tbl+40
 	ldrb_ r0,mapperdata+5
 	and r0,r0,#7
 	add r0,r2,r0,lsl#12
 	sub r0,r0,#0x1000
 	str_ r0,memmap_tbl+44
+	str_ r0,code_tbl+44
 	b_long flush
 @----------------------------------------------------------------------------
 mbc6_RB0:	@$B000-$BFFF read
@@ -1190,6 +1202,10 @@ sachen_map0_:
 	str_ r1,memmap_tbl+4
 	str_ r1,memmap_tbl+8
 	str_ r1,memmap_tbl+12
+	str_ r1,code_tbl
+	str_ r1,code_tbl+4
+	str_ r1,code_tbl+8
+	str_ r1,code_tbl+12
 	b_long flush
 sachen_restore:	@after a state load: the bank in the copy is unknown
 	ldr_ r0,bank0

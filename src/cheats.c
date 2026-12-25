@@ -39,7 +39,10 @@ extern const u8 *rom_page(const u8 *rom_base, int i);	//cache.c
 extern void ff41_cache_clear(void);
 extern u8 *sram_copy;				//sram.c
 #define LASTBANK cpustate[17]			//equates.h lastbank (cpustate is cpuregs, PC is [6])
-#define BANK0_COPY ((u8*)0x06010000 - 512)	//cache.c bank_1
+extern const u8 *layout_bild;			//layout.c
+extern u8 *layout_schreiben(void);
+extern u8 layout_want, layout_now;
+#define BANK0_COPY (layout_bild ? (u8*)layout_bild : (u8*)0x06010000 - 512)	//cache.c bank_1
 extern const u8 cheatdb_bin[];
 static const char cheats_magic[16] = "SATORU-CHEATS-3";
 
@@ -177,8 +180,21 @@ static const u8 *rom_bank(int bank)		//the cart's bank, not a copy of it
 }
 static void poke_vram(u8 *p, int v)		//(VRAM takes 16-bit writes)
 {
+	if ((u32)p >> 24 != 6) return;		//(bank 0 lies in the cartridge: layout.c)
 	u16 *w = (u16*)((u32)p & ~1);
 	*w = (u32)p & 1 ? (*w & 0x00FF) | v << 8 : (*w & 0xFF00) | v;
+}
+int cheat_bank0(void)			//is a Game Genie code for the first bank on? Then no translated code for it (layout.c)
+{
+	int k;
+	for (k = 0; k < CHEAT_STATE.count; k++)
+	{
+		if (is_gg(CHEAT_STATE.code[k]) && CHEAT_STATE.code[k][3] < 0x40)
+		{
+			return 1;
+		}
+	}
+	return 0;
 }
 static int gg_banked(const u8 *c)		//a Game Genie code for a switched bank
 {
@@ -202,6 +218,10 @@ static int gg_sync(int fix_pc)
 {
 	int k, i, slot, banks, mapped = -1, all = 1;
 	u32 covered = 0;
+	if (fix_pc && cheat_bank0())
+	{
+		layout_schreiben();	//(here, where the registers are in cpustate: cheat_apply runs in the middle of a frame)
+	}
 	for (i = 0; i < 256; i++)
 	{
 		if (INSTANT_PAGES[i] - 0x4000 == g_memmap_tbl[4])
@@ -280,16 +300,18 @@ static int gg_sync(int fix_pc)
 	if (mapped > 0 && g_memmap_tbl[4] != INSTANT_PAGES[mapped] - 0x4000)
 	{
 		u8 *m = INSTANT_PAGES[mapped] - 0x4000;
-		u32 pc = cpustate[6] - LASTBANK;
 		for (k = 4; k < 8; k++)
 		{
 			g_memmap_tbl[k] = m;
 		}
-		if (fix_pc && pc - 0x4000 < 0x4000)
-		{
-			LASTBANK = (u32)m;
-			cpustate[6] = (u32)m + pc;
-		}
+	}
+	if (fix_pc)
+	{
+		code_umzug();		//(layout.c: the program counter's banks, and a PC in them)
+	}
+	else
+	{
+		code_pages();
 	}
 	return all;
 }
@@ -319,6 +341,10 @@ static int bank0_byte(u32 a)			//the first bank's byte as the cart has it
 static int gg_changed(void)			//the codes changed: the bank copies, and what was seen in
 {						//them (a copy can be another bank now)
 	int all = gg_sync(1);
+	if (layout_now)
+	{
+		layout_want = layout_now;	//(the last code for the first bank may be gone: layout_tick looks again)
+	}
 	cheat_stale();				//(the menu's save code may run over the copies before it is left)
 	speedhack_reset();
 	ff41_cache_clear();
@@ -382,7 +408,7 @@ static void piece_off(int k)
 		u32 a = s[2] | s[3] << 8;
 		if (is_gg(s) && a < 0x4000 && BANK0_COPY[a] == s[1])	//the first bank's byte back (if another cheat
 		{							//has the code too, cheat_apply writes it again)
-			poke_vram(BANK0_COPY + a, bank0_byte(a));
+			poke_vram(layout_schreiben() + a, bank0_byte(a));
 		}
 	}
 	memmove(CHEAT_STATE.code[k], CHEAT_STATE.code[k + n], (CHEAT_STATE.count - k - n) * 4);
@@ -572,7 +598,14 @@ void cheat_apply(void)
 				int now = BANK0_COPY[a];
 				if (now != c[1] && (c[0] == 0x61 || (k + 1 < CHEAT_STATE.count && now == c[5])))
 				{
-					poke_vram(BANK0_COPY + a, c[1]);
+					if (layout_bild)
+					{
+						cheat_stale();	//(translated code for the first bank: out of the way at line 0)
+					}
+					else
+					{
+						poke_vram(BANK0_COPY + a, c[1]);
+					}
 				}
 			}
 			continue;

@@ -878,6 +878,14 @@ quickhack_frame:	@from line144, every 3rd or 4th frame: quickhackfinder (speedha
 @----------------------------------------------------------------------------
 line0_work:	@from line0, every frame. r0,r1 = ?
 @----------------------------------------------------------------------------
+	ldr r0,=layout_want		@another layout of the fast RAM (layout.c)? Only here: no code that
+	ldrb r0,[r0]			@moves is running
+	cmp r0,#0
+	beq 0f
+	stmfd sp!,{r3,r12,lr}
+	blx_long layout_tick		@(may move the GB's banks: gb_pc in cpuregs, where line0 has saved it)
+	ldmfd sp!,{r3,r12,lr}
+0:
 	ldrb_ r0,lcdctrl		@line 0 starts with the window on and WY 0: WY is met for this frame
 	ldrb_ r1,windowY		@(lcd.s entermode1_n). What newmode noted in VBlank does not count.
 	and r0,r0,#0x20
@@ -1091,7 +1099,7 @@ ie_push:	@in: gb_pc=vector, gb_sp=new SP, addy=memmap base for $Fxxx, r0=PC high
 	mov r1,#1
 	bic r2,r2,r1,lsl r0		@acknowledge the new choice
 1:	strb_ r2,gb_if
-2:	adr_ r2,memmap_tbl
+2:	adr_pcr
 	ldr pc,=doIRQ_pushed
 	.ltorg
 .popsection

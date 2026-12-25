@@ -1105,6 +1105,33 @@ static void swap_slots(quickhack_t *q)
 //  only for a loop that stands nearby a second time (copies) or was met at another place (same
 //  sig, another address).
 static int finder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2);
+
+//The program counter's banks move (layout.c): the places of the loops go with them. f gives an address its new form.
+//Called twice, before the move and behind it (again: the hacks are put there anew). Without this they stood at the
+//old places until the finder met the loops again: Happy Hippo-Insel ran at 75 % for its first second in full screen
+void speedhack_umzug(u32 (*f)(u32), int again)
+{
+	quickhack_t *q = &QUICKHACK_STATE;
+	int k, i;
+	if (q->slot[0].start == NULL && q->slot[1].start == NULL) return;
+	for (k = 0; k < 2; k++)
+	{
+		q->slot[k].start = (const u8*)f((u32)q->slot[k].start);
+		for (i = 0; i < 2; i++)
+		{
+			const u8 *x = q->slot[k].hack[i];	//(the PC behind the branch: it can be the next page's first)
+			if (x != NULL) q->slot[k].hack[i] = (const u8*)f((u32)x - 1) + 1;
+		}
+	}
+	if (again)
+	{
+		u32 ime = REG_IME;
+		REG_IME = 0;		//(an interrupt in there would go too deep for the stack)
+		put_slots(q);
+		REG_IME = ime;
+	}
+}
+
 int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 {
 	quickhack_t *q = &QUICKHACK_STATE;
@@ -1275,10 +1302,10 @@ static int finder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 	{
 		for (k = 0; k < 16; k++)
 		{
-			u32 a = (u32)(irqpc - g_memmap_tbl[k]);
+			u32 a = (u32)(irqpc - pc_tbl[k]);
 			if (a - (u32)k * 0x1000 < 0x1000)
 			{
-				have[0] = find_loop(irqpc, g_memmap_tbl[k], 0, &l[0]);
+				have[0] = find_loop(irqpc, pc_tbl[k], 0, &l[0]);
 				break;
 			}
 		}
@@ -1287,9 +1314,13 @@ static int finder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
 			//not in what is mapped now: a ROM bank the interrupt handler has switched away
 			//(Wings of Fury waits there). Banks follow each other in the ROM
 			u32 b = (u32)(irqpc - (INSTANT_PAGES[1] - 0x4000)) >> 14;
-			if (b >= 1 && b < 256 && (u32)(irqpc - INSTANT_PAGES[b]) < 0x4000)
+			if (!(b >= 1 && b < 256 && (u32)(irqpc - INSTANT_PAGES[b]) < 0x4000))
 			{
-				have[0] = find_loop(irqpc, INSTANT_PAGES[b] - 0x4000, 0, &l[0]);
+				for (b = 1; b < 256 && (u32)(irqpc - CODE_PAGES[b]) >= 0x4000; b++);	//(a copy of it: layout.c)
+			}
+			if (b < 256 && (u32)(irqpc - CODE_PAGES[b]) < 0x4000)
+			{
+				have[0] = find_loop(irqpc, CODE_PAGES[b] - 0x4000, 0, &l[0]);
 			}
 		}
 	}

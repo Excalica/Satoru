@@ -3552,6 +3552,8 @@ fps_sprites:	@from showfps_ (lcd.s), r0-r3 free: in full screen the 8 characters
 
 full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	stmfd sp!,{r4,lr}
+	mov r0,#2
+	blx_long layout_mode		@(the tables as linked until the next line 0: layout.c)
 	ldr r0,=loadfont		@the font to 0x06004000 (a game's tiles may be there), for the
 	mov lr,pc
 	bx r0
@@ -4180,6 +4182,10 @@ fs_unrecord:	@fs_line0: per-line palettes recorded as in the normal picture afte
 	ldmfd sp!,{r1,pc}
 
 fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
+	stmfd sp!,{r3,r12,lr}
+	mov r0,#1
+	blx_long layout_mode
+	ldmfd sp!,{r3,r12,lr}
 	ldr r1,=cgbp_newline
 	ldr r0,=ff69_new
 	str r1,[r0]

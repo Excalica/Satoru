@@ -41,6 +41,7 @@
 	.global END_OF_EXRAM
 	
 	.global INSTANT_PAGES
+	.global CODE_PAGES
 	.if MOVIEPLAYER
 	.global SramName
 	.global fatBuffer
@@ -155,7 +156,8 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	mov r1,#0
 0:
 	stmfd sp!,{r0,r1}		@r0: the ROM number (findrom2)
-	mov r0,r1			@2: the dry run got its border (main.c autoborder_end)
+	blx_long layout_load		@the fast RAM and bank 0 as linked, while the game is set up (layout.c)
+	ldr r0,[sp,#4]			@2: the dry run got its border (main.c autoborder_end)
 	blx_long autoborder_end
 	ldmfd sp!,{r0,r1}
 	strb_ r1,autoborderstate
@@ -485,26 +487,38 @@ dont_use_true_sram:
 	ldr_ r1,xgb_vram
 	sub r1,r1,#0x8000
 	str_ r1,memmap_tbl+32
+	str_ r1,code_tbl+32
 	str_ r1,memmap_tbl+36
+	str_ r1,code_tbl+36
 	
 	ldr_ r1,xgb_sram
 	sub r1,r1,#0xA000
 	str_ r1,memmap_tbl+40
+	str_ r1,code_tbl+40
 	str_ r1,memmap_tbl+44
+	str_ r1,code_tbl+44
  .else
 	ldr r1,=XGB_VRAM-0x8000
 	str_ r1,memmap_tbl+32
+	str_ r1,code_tbl+32
 	str_ r1,memmap_tbl+36
+	str_ r1,code_tbl+36
 	ldr r1,=XGB_SRAM-0xA000
 	str_ r1,memmap_tbl+40
+	str_ r1,code_tbl+40
 	str_ r1,memmap_tbl+44
+	str_ r1,code_tbl+44
  .endif
 	ldr r1,=XGB_RAM-0xC000
 	str_ r1,memmap_tbl+48
+	str_ r1,code_tbl+48
 	str_ r1,memmap_tbl+52
+	str_ r1,code_tbl+52
 	ldr r1,=XGB_HRAM-0xFF80
 	str_ r1,memmap_tbl+56
+	str_ r1,code_tbl+56
 	str_ r1,memmap_tbl+60
+	str_ r1,code_tbl+60
 
 	mov gb_pc,#0		@(eliminates any encodePC errors during mapper*init)
 	str_ gb_pc,lastbank
@@ -571,6 +585,8 @@ lc1:				@call mapper*init
 	ldr r0,=get_saved_sram
 	mov lr,pc
 	bx r0
+	ldr_ r0,rombase
+	blx_long layout_game		@what this game gets in the fast RAM (from its first line 0 on)
 	
 	ldmfd sp!,{r4-r11,lr}
 	bx lr
@@ -619,7 +635,9 @@ LSDJ_MAP2:
 	and r0,r2,r0,lsl#13
 	add r0,r1,r0
 	str_ r0,memmap_tbl+40
+	str_ r0,code_tbl+40
 	str_ r0,memmap_tbl+44
+	str_ r0,code_tbl+44
 	b flush
 
 little_sound_dj_init:
@@ -808,7 +826,9 @@ mapBIOS_:
 @----------------------------------------------------------------------------
 	ldr_ r0,biosbase
 	str_ r0,memmap_tbl
+	str_ r0,code_tbl
 	str_ r0,memmap_tbl+4
+	str_ r0,code_tbl+4
 	b_long flush
 @----------------------------------------------------------------------------
 map0123_:
@@ -817,7 +837,7 @@ map0123_:
 	and r0,r0,r1,lsr#14
 	str_ r0,bank0
 	ldr r1,=INSTANT_PAGES
-	ldr r0,[r1,r0,lsl#2]
+	ldr r0,[r1,r0,lsl#2]!
 	subs r0,r0,#0x0000
 	.if MOVIEPLAYER
 	bmi need_to_use_cache
@@ -826,6 +846,18 @@ map0123_:
 	str_ r0,memmap_tbl+4
 	str_ r0,memmap_tbl+8
 	str_ r0,memmap_tbl+12
+	ldr_ r2,bank0
+	cmp r2,#0
+	ldrne r0,[r1,#CODE_PAGES-INSTANT_PAGES]
+	ldreq r2,=code_bank0		@(layout.c: every 4 KB may lie somewhere else)
+	ldreq r0,[r2],#4
+	str_ r0,code_tbl
+	ldreq r0,[r2],#4
+	str_ r0,code_tbl+4
+	ldreq r0,[r2],#4
+	str_ r0,code_tbl+8
+	ldreq r0,[r2]
+	str_ r0,code_tbl+12
 @	ldr r1,rombase
 @	ldr r2,rommask
 @	and r0,r2,r0,lsl#14
@@ -866,7 +898,7 @@ map4567_:
 	and r0,r0,r1,lsr#14
 	str_ r0,bank1
 	ldr r1,=INSTANT_PAGES
-	ldr r0,[r1,r0,lsl#2]
+	ldr r0,[r1,r0,lsl#2]!
 	subs r0,r0,#0x4000
 	.if MOVIEPLAYER
 	bmi need_to_use_cache
@@ -875,6 +907,13 @@ map4567_:
 	str_ r0,memmap_tbl+20
 	str_ r0,memmap_tbl+24
 	str_ r0,memmap_tbl+28
+	pcsite ldr r0,[r1,#CODE_PAGES-INSTANT_PAGES]
+	b flush
+	sub r0,r0,#0x4000
+	str_ r0,code_tbl+16
+	str_ r0,code_tbl+20
+	str_ r0,code_tbl+24
+	str_ r0,code_tbl+28
 @	
 @	
 @	ldr r1,rombase
@@ -955,6 +994,9 @@ mapAB_:
 	add r0,r1,r0
 	str_ r0,memmap_tbl+40
 	str_ r0,memmap_tbl+44
+	pcsite str r0,[globalptr,#code_tbl+40]
+	b flush
+	str_ r0,code_tbl+44
 	b flush
 @----------------------------------------------------------------------------
  .section .iwram.end.102, "ax", %progbits

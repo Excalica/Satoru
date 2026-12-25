@@ -71,6 +71,8 @@ extern u32 _lastbank;
 
 extern u8 *rommap[16];
 extern u8 *g_memmap_tbl[16];
+extern u8 *g_code_tbl[16];	//the same for the program counter, while translated code is there (layout.c)
+extern u8 **pc_tbl;		//which of the two the program counter goes by
 
 extern void* g_readmem_tbl[8];
 extern void* g_writemem_tbl[8];
@@ -122,6 +124,10 @@ extern u8 fontpal_bin[];				//from boot.s
 //cart.s
 
 extern u8* INSTANT_PAGES[256];
+extern u8* CODE_PAGES[256];	//the same for g_code_tbl: layout.c code_pages
+void code_pages(void);
+void code_umzug(void);
+void layout_start(void);
 
 extern u32 g_rammask;
 extern u32 g_banks[2];

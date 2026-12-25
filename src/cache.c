@@ -73,13 +73,19 @@ u8 *make_instant_pages(u8* rom_base)
 	{
 		//copy bank 0 to VRAM
 //		memcpy(bank_1,page0_rom,16384);
+		extern const u8 *layout_bild;	//(layout.c: translated code lies there)
+		if (layout_bild) INSTANT_PAGES[0]=(u8*)layout_bild;
+		else
+		{
 		memcpy(bank_1,page0_rom,16384+CRAP_AMOUNT);
 		INSTANT_PAGES[0]=bank_1;
+		}
 	}
 	{
 		extern void cheat_stale(void);
 		cheat_stale();		//(a game started again with Game Genie codes on: cheats.c)
 	}
+	code_pages();		//(layout.c)
 	return page0_rom;
 }
 
