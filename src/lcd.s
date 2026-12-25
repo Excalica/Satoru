@@ -6125,6 +6125,22 @@ ff44_cp_hl:
 	cmp r2,#0x38  @jr c: waits for LY <= A
 	ldreq r1,=ff44_want_le_a_handler
 	b ff44_install_handler
+ff44_want_ge_e_handler:
+	mov r1,gb_de,lsr#16
+	and r1,r1,#0xFF
+	b_long ff44_want_ge
+ff44_want_ge_d_handler:
+	mov r1,gb_de,lsr#24
+	b_long ff44_want_ge
+ff44_after_0:	@ff44_want_eq, LY is 0 and the line ends now. r0 = the next line's LY: 1, but 0 again in
+	@line 153, where LY is 0 already but for its first cycles. A loop that waits for line 1 was
+	@left a line early (Mickey's Speedway: the title's colours, each line's, were the next one's)
+	ldr r1,=lcdstat
+	ldrb r1,[r1]
+	and r1,r1,#3
+	cmp r1,#1			@VBlank: line 153
+	movne r0,#1
+	bx lr
 ff44_want_gt_a_handler:	@lines before A end at once; line A runs normally (as ff44_want_ge)
 	mov r1,gb_a,lsr#24
 	cmp r0,r1
@@ -6178,8 +6194,11 @@ ff44_want_eq_x_handler:
 ff44_want_eq:
 @mov r11,r11
 	cmp r0,r1
-	andne cycles,cycles,#CYC_MASK
-	addne r0,r0,#1
+	bxeq lr
+	and cycles,cycles,#CYC_MASK
+	cmp r0,#0
+	ldreq pc,=ff44_after_0
+	add r0,r0,#1
 	bx lr
 
 ff44_want_eq_a_handler:
@@ -6193,15 +6212,6 @@ ff44_want_ge_c_handler:
 	
 ff44_want_ge_b_handler:
 	mov r1,gb_bc,lsr#24
-	b ff44_want_ge
-
-ff44_want_ge_e_handler:
-	mov r1,gb_de,lsr#16
-	and r1,r1,#0xFF
-	b ff44_want_ge
-	
-ff44_want_ge_d_handler:
-	mov r1,gb_de,lsr#24
 	b ff44_want_ge
 
 ff44_want_eq_c_handler:
