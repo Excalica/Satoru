@@ -11,7 +11,7 @@
   <a href="https://satoru-emu.org/fr/">Site web</a> ·
   <a href="https://satoru-emu.org/fr/games/">Liste des jeux</a> ·
   <a href="RELEASE_NOTES.md#français">Notes de version</a> ·
-  <a href="https://www.youtube.com/watch?v=k4SwP5ISySQ">Toutes les fonctions de la v1.20 (YouTube, 5 min)</a>
+  <a href="https://www.youtube.com/watch?v=dOjiHWQjnL0">Vidéo de la XMas Edition (YouTube, 13 min)</a>
 </p>
 <p align="center">
   <a href="README.md">English</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <b>Français</b> · <a href="README.it.md">Italiano</a>
@@ -38,7 +38,7 @@ Un rendu parfait au pixel près n'est pas un objectif. Satoru repose sur Goomba,
 **Sommaire :** [Démarrage rapide](#démarrage-rapide) · [Points forts](#points-forts) · [Commandes et menu](#commandes-et-menu) · [Fonctions](#fonctions-en-détail) · [Compatibilité](#compatibilité) · [Compilation](#compilation) · [Crédits et licence](#crédits-et-licence)
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=k4SwP5ISySQ"><img src="docs/satoru_trailer.jpg" alt="Toutes les fonctions de Satoru v1.20 (5 minutes) : à voir sur YouTube" width="480"></a>
+  <a href="https://www.youtube.com/watch?v=dOjiHWQjnL0"><img src="docs/satoru_xmas_video.jpg" alt="La vidéo de Satoru XMas Edition (13 minutes) : à voir sur YouTube" width="480"></a>
 </p>
 
 ## Démarrage rapide

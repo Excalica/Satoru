@@ -11,7 +11,7 @@
   <a href="https://satoru-emu.org/">Website</a> ·
   <a href="https://satoru-emu.org/games/">Game list</a> ·
   <a href="RELEASE_NOTES.md">Release notes</a> ·
-  <a href="https://www.youtube.com/watch?v=k4SwP5ISySQ">v1.20 feature tour (YouTube, 5 min)</a>
+  <a href="https://www.youtube.com/watch?v=dOjiHWQjnL0">XMas Edition video (YouTube, 13 min)</a>
 </p>
 <p align="center">
   <b>English</b> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a>
@@ -38,7 +38,7 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 **Contents:** [Quick start](#quick-start) · [Highlights](#highlights) · [Controls and menu](#controls-and-menu) · [Features](#features-in-detail) · [Compatibility](#compatibility) · [Building](#building) · [Credits and license](#credits-and-license)
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=k4SwP5ISySQ"><img src="docs/satoru_trailer.jpg" alt="Satoru v1.20 feature tour (5 minutes): watch on YouTube" width="480"></a>
+  <a href="https://www.youtube.com/watch?v=dOjiHWQjnL0"><img src="docs/satoru_xmas_video.jpg" alt="Satoru XMas Edition, the video (13 minutes): watch on YouTube" width="480"></a>
 </p>
 
 ## Quick start

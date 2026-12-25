@@ -12,6 +12,8 @@ Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes f
 
 The Christmas release: a translator that makes 445 games faster, built-in cheats, safer saving, and many picture and sound fixes. The first time you open the menu after switching on, it greets you with a tree, snow and Jingle Bells. The menu shows only "Xmas" as the version.
 
+▶ **Video:** [Satoru v1.26 XMas Edition on YouTube](https://www.youtube.com/watch?v=dOjiHWQjnL0) (13 minutes)
+
 > [!CAUTION]
 > **Satoru-Multi-Patcher 1.61 works only with Satoru v1.26 XMas or newer.** Do not use it with older versions: for v1.20 and older keep Multi-Patcher 1.51. The translator accepts only the emulator files of this release.
 >
@@ -812,6 +814,8 @@ Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von d
 ### Satoru v1.26 XMas Edition (25.12.2026)
 
 Die Weihnachtsfassung: ein Translator, der 445 Spiele schneller macht, eingebaute Cheats, sichereres Speichern und viele Korrekturen an Bild und Ton. Beim ersten Öffnen des Menüs nach dem Einschalten begrüßt es dich mit Baum, Schnee und Jingle Bells. Als Version steht im Menü nur „Xmas“.
+
+▶ **Video:** [Satoru v1.26 XMas Edition auf YouTube](https://www.youtube.com/watch?v=dOjiHWQjnL0) (13 Minuten, englisch)
 
 > [!CAUTION]
 > **Der Satoru-Multi-Patcher 1.61 passt nur zu Satoru v1.26 XMas und neuer.** Nicht mit älteren Fassungen verwenden: Für v1.20 und älter den Multi-Patcher 1.51 behalten. Der Translator nimmt nur die Emulatordateien dieses Releases an.
@@ -1614,6 +1618,8 @@ Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene 
 
 La edición navideña: un traductor que hace más rápidos 445 juegos, trucos integrados, guardado más seguro y muchas correcciones de imagen y sonido. La primera vez que abres el menú después de encender, te saluda con un árbol, nieve y Jingle Bells. Como versión, el menú muestra solo «Xmas».
 
+▶ **Vídeo:** [Satoru v1.26 XMas Edition en YouTube](https://www.youtube.com/watch?v=dOjiHWQjnL0) (13 minutos, en inglés)
+
 > [!CAUTION]
 > **Satoru-Multi-Patcher 1.61 solo es compatible con Satoru v1.26 XMas o posterior.** No lo uses con versiones anteriores: para v1.20 y anteriores conserva Multi-Patcher 1.51. El traductor solo acepta los archivos del emulador de esta versión.
 >
@@ -2415,6 +2421,8 @@ Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en
 
 L'édition de Noël : un traducteur qui accélère 445 jeux, des codes de triche intégrés, des sauvegardes plus sûres et de nombreuses corrections d'image et de son. La première fois que vous ouvrez le menu après l'allumage, il vous accueille avec un sapin, de la neige et Jingle Bells. Comme version, le menu n'affiche que « Xmas ».
 
+▶ **Vidéo :** [Satoru v1.26 XMas Edition sur YouTube](https://www.youtube.com/watch?v=dOjiHWQjnL0) (13 minutes, en anglais)
+
 > [!CAUTION]
 > **Satoru-Multi-Patcher 1.61 n'est compatible qu'avec Satoru v1.26 XMas ou plus récent.** Ne l'utilisez pas avec des versions plus anciennes : pour v1.20 et avant, gardez Multi-Patcher 1.51. Le traducteur n'accepte que les fichiers de l'émulateur de cette version.
 >
@@ -3215,6 +3223,8 @@ Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che vien
 ### Satoru v1.26 XMas Edition (25/12/2026)
 
 L'edizione di Natale: un traduttore che rende più veloci 445 giochi, trucchi integrati, salvataggi più sicuri e molte correzioni a immagine e suono. La prima volta che apri il menu dopo l'accensione ti saluta con un albero, la neve e Jingle Bells. Come versione il menu mostra solo «Xmas».
+
+▶ **Video:** [Satoru v1.26 XMas Edition su YouTube](https://www.youtube.com/watch?v=dOjiHWQjnL0) (13 minuti, in inglese)
 
 > [!CAUTION]
 > **Satoru-Multi-Patcher 1.61 è compatibile solo con Satoru v1.26 XMas o successivo.** Non usarlo con versioni precedenti: per v1.20 e precedenti conserva Multi-Patcher 1.51. Il traduttore accetta solo i file dell'emulatore di questa versione.
