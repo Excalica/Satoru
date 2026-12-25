@@ -504,14 +504,40 @@ serial_internal:	@from checkTimerIRQ: a transfer on the internal clock is runnin
 FF41_R_split:	@STAT before HBlank on a split line: mode 2, then mode 3 (never mode 0)
 	ldr r1,=lcdstat
 	ldrb r0,[r1]
+	ldr r2,split_mode3
 	orr r0,r0,#0x03
-	ldr_ r1,cyclesperscanline
-	cmp r1,#SINGLE_SPEED
-	moveq r2,#(456-80-204)*CYCLE
-	movne r2,#(456-80-204)*CYCLE*2
 	cmp cycles,r2			@mode 2 (OAM search) the first 80 dots
 	bicge r0,r0,#0x01
+	cmp cycles,#72*CYCLE		@time for two passes of a polling loop, or more?
+	bxlt lr
+	ldr pc,=FF41_split_poll
+split_mode3:	.word (456-80-204)*CYCLE	@(updatespeed)
+	.popsection
+
+	.pushsection .text
+FF41_split_poll:	@from FF41_R_split, r0 = STAT. A loop that waits for mode 0 or 3 skips whole passes, as on other
+	@lines (lcd.s FF41_R_look_at_top_3): with T added cycles is what the handlers expect. What else a
+	@handler does (a wait for VBlank skips to the line's end) would pass the interrupt: taken back. Test
+	@Drive Le Mans waits so for the HBlank some 60 times a frame, 5 passes each, Chiki Chiki Machine Mou Race too
+	ldr_ r1,FF41_PC			@(a loop of no known form: nothing to skip)
+	cmp gb_pc,r1
+	ldreq_ r1,FF41_handler
+	ldreq r2,=FF41_null_handler
+	cmpeq r1,r2
+	bxeq lr
+	ldr r1,=mode0_start
+	ldr r1,[r1]			@T
+	stmfd sp!,{cycles,lr}
+	add cycles,cycles,r1
+	mov lr,pc
+	ldr pc,=FF41_R_look_at_top_3
+	ldr r1,=mode0_start
+	ldr r1,[r1]
+	ldmfd sp!,{r2,lr}
+	subs cycles,cycles,r1
+	movmi cycles,r2
 	bx lr
+	.ltorg
 	.popsection
 
 	.pushsection .iwram.3, "ax", %progbits

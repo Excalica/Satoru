@@ -2544,6 +2544,9 @@ updatespeed:
 	mov r0,r0,ror r12
 	ldr r12,=mode0_start
 	str r0,[r12]
+	ldr r12,=split_mode3		@(and for STAT reads on a split line)
+	mov r0,#(456-80-204)*CYCLE
+	str r0,[r12]
 	ldr r12,=FF41_modify2
 	ldr r0,FF41_modifydata+4
 	str r0,[r12]
@@ -2593,6 +2596,9 @@ updatespeed:
 	mov r12,r12,lsr#7
 	mov r0,r0,ror r12
 	ldr r12,=mode0_start
+	str r0,[r12]
+	ldr r12,=split_mode3		@(and for STAT reads on a split line)
+	mov r0,#(456-80-204)*CYCLE*2
 	str r0,[r12]
 	ldr r12,=FF41_modify2
 	ldr r0,FF41_modifydata+12
