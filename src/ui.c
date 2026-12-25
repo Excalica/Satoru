@@ -1245,11 +1245,13 @@ void sleepset()
 	sleepapply();
 }
 
+void speedhack_tempo(void);		//speedhack.c
 void vblset()
 {
 	novblankwait++;
 	if(novblankwait>=3)
 		novblankwait=0;
+	speedhack_tempo();
 }
 
 void fpsset()
