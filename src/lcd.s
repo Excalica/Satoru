@@ -5953,11 +5953,12 @@ ff44_ld_a_hl:
 	ldrb r2,[gb_pc,#2]
 	cmp r1,#0xFE
 	bne ff44_not_supported
-	and r1,r2,#0xE7			@jr cc,-5: as ld a,(LY) \ cp xx \ jr cc,-6
+	and r1,r2,#0xE7			@jr cc,-5: 7 M-cycles a pass
 	cmp r1,#0x20
 	ldreqb r1,[gb_pc,#3]
 	cmpeq r1,#0xFB
-	beq .L_cp_x_jr_cc
+	adreq r1,ff44_ex7
+	beq ff44_ex_install
 	stmfd sp!,{r3}
 	ldrb r1,[gb_pc,#3]
 	ldrb r3,[gb_pc,#4]
@@ -6023,10 +6024,20 @@ ff44_ld_a:
 	cmp r1,#0xB7
 	cmpne r1,#0xA7
 	beq .L_or_a
-	@cp xx  FE xx; sub xx  D6 xx: the same, A is read again (NASCAR 2000: sub $38 \ jr c,-6)
+	@cp xx  FE xx
 	cmp r1,#0xFE
-	cmpne r1,#0xD6
 	beq .L_cp_x
+	@sub xx \ jr cc,-6  D6 xx (NASCAR 2000: sub $38 \ jr c,-6), 8 M-cycles a pass
+	cmp r1,#0xD6
+	bne 1f
+	and r1,r2,#0xE7
+	cmp r1,#0x20
+	ldreqb r1,[gb_pc,#3]
+	cmpeq r1,#0xFA
+	adreq r1,ff44_ex8
+	beq ff44_ex_install
+	b ff44_not_supported
+1:
 	@add a,a  87
 	cmp r1,#0x87
 	beq .L_add_a
@@ -6063,7 +6074,6 @@ ff44_ld_a:
 	@branch value of -6 (FA)
 	cmp r1,#0xFA
 	bne ff44_not_supported
-.L_cp_x_jr_cc:
 	ldr r1,=ff44_null_handler
 	cmp r2,#0x20  @jr nz
 	ldreq r1,=ff44_want_eq_x_handler
@@ -6093,18 +6103,80 @@ ff44_ld_a:
 	bne ff44_not_supported
 	ldrb r1,[gb_pc,#1]
 	cmp r1,#0x30
-	ldreq r1,=ff44_want_ge_128_handler
+	adreq r1,ff44_ex7_ge_128
 	beq ff44_install_handler
 	cmp r1,#0x38
-	ldreq r1,=ff44_want_lt_128_handler
+	adreq r1,ff44_ex7_lt_128
 	beq ff44_install_handler
 	b ff44_not_supported
-ff44_want_ge_128_handler:
+
+ff44_ex_install:	@r1 = the handlers of this pass length, r2 = jr nz, z, nc or c
+	and r2,r2,#0x18
+	ldr r1,[r1,r2,lsr#1]
+	b ff44_install_handler
+ff44_ex8:	.word ff44_ex8_eq,ff44_null_handler,ff44_ex8_lt,ff44_ex8_ge
+ff44_ex7:	.word ff44_ex7_eq,ff44_null_handler,ff44_ex7_lt,ff44_ex7_ge
+@These skip whole passes, as the STAT handlers do: every read left out would have been in this line, and the game goes on
+@as it would without them, to the cycle. (Batman Forever's scrolling text: sub $90 \ jr c, then a column of the map.
+@A line ended right after a read moved the end of the loop by some cycles, from behind the VBlank interrupt to before it)
+ff44_ex7_ge_128:
 	mov r1,#128
-	b_long ff44_want_ge
-ff44_want_lt_128_handler:
+	b 1f
+ff44_ex7_ge:	@(jr c: waits for line xx or later)
+	ldrb r1,[gb_pc,#1]
+1:	ldr r2,=0x00072493
+	b ff44_ex_ge
+ff44_ex8_ge:
+	ldrb r1,[gb_pc,#1]
+	ldr r2,=0x00082000
+ff44_ex_ge:	@r1 = the line it waits for, r2 = the pass: M-cycles << 16 | 65536 / M-cycles
+	cmp r0,r1
+	bxhs lr
+	sub r1,r1,#1
+	cmp r0,r1
+	cmpne r0,#0
+	cmpne r0,#143
+	beq ff44_ex_line		@the line before it (or VBlank, or line 153, which reads 0): up to its end
+	tst cycles,#CYC_IE
+	ldrneb_ r1,gb_ie
+	bicnes r1,r1,#1			@an interrupt can come with the next line (not VBlank): the same
+	bne ff44_ex_line
+	bic r1,r2,#0x00FF0000		@else the pass into the next line goes too, with its read
+	mov r12,cycles,asr#(2+CYC_SHIFT)
+	mul r1,r12,r1
+	mov r1,r1,lsr#16
+	add r1,r1,#1
+	mov r2,r2,lsr#16
+	mul r12,r1,r2
+	sub cycles,cycles,r12,lsl#(2+CYC_SHIFT)
+	add r0,r0,#1
+	bx lr
+ff44_ex7_eq:	@(jr nz: waits for line xx)
+	ldr r2,=0x00072493
+	b 1f
+ff44_ex8_eq:
+	ldr r2,=0x00082000
+1:	ldrb r1,[gb_pc,#1]
+	cmp r0,r1
+	blo ff44_ex_ge
+	bxeq lr
+ff44_ex_line:	@r2 = the pass: those that are over in this line
+	mov r1,r2
+	b_long stealcycles
+ff44_ex7_lt_128:
 	mov r1,#128
-	b_long ff44_want_lt
+	b 1f
+ff44_ex7_lt:	@(jr nc: waits for a line before xx)
+	ldrb r1,[gb_pc,#1]
+1:	ldr r2,=0x00072493
+	b 2f
+ff44_ex8_lt:
+	ldrb r1,[gb_pc,#1]
+	ldr r2,=0x00082000
+2:	cmp r0,r1
+	bhs ff44_ex_line
+	bx lr
+	.ltorg
 ff44_want_eq_0_handler:
 	mov r1,#0
 	b_long ff44_want_eq
