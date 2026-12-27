@@ -583,6 +583,8 @@ lc1:				@call mapper*init
 	cmp r0,#1
 	ldreq_ r0,rombase
 	blxeq_long sachen_boot_logo	@scrambled Sachen cart: the logo the boot ROM leaves in VRAM
+	ldr_ r0,rombase
+	blx_long wisdom_boot_logo	@(and Wisdom Tree carts)
 	ldr r0,=get_saved_sram
 	mov lr,pc
 	bx r0
