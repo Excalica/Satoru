@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -180,6 +182,30 @@ func TestBiggerThanHeader(t *testing.T) {
 	for name, d := range map[string][]byte{"repeat": r, "filler": f, "MBC1": m} {
 		if img, err := gameImage(d); err != nil || len(img) != 0x10000 || img[0x148] != 1 {
 			t.Fatalf("%s: %v, %d bytes", name, err, len(img))
+		}
+	}
+}
+
+func TestSatoruVersion(t *testing.T) {
+	for in, want := range map[string]string{
+		"SATORU\x00Satoru border: \x00Satoru v2.0a\x00CMASTER": "v2.0a", "cartridge.\x00 Satoru v2.0\x00CMASTER": "v2.0",
+		"Satoru v1.20\x00": "v1.20", "Satoru Xmas\x00CMASTER": "v1.26 XMas", "Satoru border: \x00": "", "Satoru v2.0": "", "": "",
+	} {
+		if got := satoruVersion([]byte(in)); got != want {
+			t.Errorf("%q: %q, not %q", in, got, want)
+		}
+	}
+	for _, l := range []*texts{&en, &de} {
+		if s := emuText(l, []byte("Satoru v1.20\x00")); !strings.Contains(s, "v1.20") || !strings.Contains(s, emulator) {
+			t.Errorf("another version's file: %q", s)
+		}
+		if s := emuText(l, []byte("Satoru "+emulator+"a\x00")); s != fmt.Sprintf(l.emuOK, emulator+"a", sizeText(len(emulator)+9)) {
+			t.Errorf("a correction of this version: %q", s)
+		}
+	}
+	for v, want := range map[string]bool{"v2.0": true, "v2.0a": true, "v2.0b": true, "v2.1": false, "v2.0.1": false, "v1.26 XMas": false, "v1.20": false, "": false} {
+		if belongs(v) != want {
+			t.Errorf("%q belongs to %s: %v", v, emulator, !want)
 		}
 	}
 }

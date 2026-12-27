@@ -15,8 +15,9 @@ cd "$(dirname "$0")"
 ver=$(sed -n 's/^var version = "\(.*\)"$/\1/p' main.go)
 [ -n "$ver" ] || { echo "no version in main.go" >&2; exit 1; }
 
-# The four numbers Windows keeps beside the text: 1.0 -> 1,0,0,0, 1.2.3 -> 1,2,3,0; anything else -> 0,0,0,0.
-num=$(printf '%s' "$ver" | sed -n 's/^\([0-9]\{1,\}\)\.\([0-9]\{1,\}\)$/\1,\2,0,0/p; s/^\([0-9]\{1,\}\)\.\([0-9]\{1,\}\)\.\([0-9]\{1,\}\)$/\1,\2,\3,0/p')
+# The four numbers Windows keeps beside the text: 1.0 -> 1,0,0,0, 1.2.3 -> 1,2,3,0, 2.0a -> 2,0,1,0; anything else -> 0,0,0,0.
+letter=$(printf '%s' "$ver" | sed -n 's/^[0-9]\{1,\}\.[0-9]\{1,\}\([a-z]\)$/\1/p')
+num=$(printf '%s' "${ver%[a-z]}${letter:+.$(($(printf '%d' "'$letter") - 96))}" | sed -n 's/^\([0-9]\{1,\}\)\.\([0-9]\{1,\}\)$/\1,\2,0,0/p; s/^\([0-9]\{1,\}\)\.\([0-9]\{1,\}\)\.\([0-9]\{1,\}\)$/\1,\2,\3,0/p')
 num=${num:-0,0,0,0}
 
 go vet ./...

@@ -21,20 +21,44 @@ import (
 	"os"
 )
 
-// version is the program's own version, not the emulator's: build.sh reads it from this line for the
-// file names and the details Windows shows.
-var version = "1.61"
+// version is the program's version, the same number as Satoru's. A letter behind it is a correction (2.0a) of this program or of
+// Satoru: the two belong together all the same (belongs). build.sh reads it from this line for the file names and the details
+// Windows shows.
+var version = "2.0"
 
 // The release of Satoru this program belongs to, and the beginning of its files' names. The window's title and the
 // texts say it: the translator takes the files of that release only (tr_data.bin).
 const (
-	emulator      = "v1.26 XMas"
-	emulatorFiles = "satoru_v1.26XMas"
+	emulator      = "v2.0"
+	emulatorFiles = "satoru_v2.0"
 )
 
 // programName is the window's title, and what the program says of itself on a command line.
 func programName(t *texts) string {
-	return t.title + " " + version + " (Satoru " + emulator + ")"
+	return t.title + " v" + version + " (Satoru " + emulator + ")"
+}
+
+// emuText is what the program says of the Satoru file d: its version, and if it is not of the release this program
+// belongs to, that it is not.
+func emuText(t *texts, d []byte) string {
+	v := satoruVersion(d)
+	if belongs(v) {
+		return fmt.Sprintf(t.emuOK, v, sizeText(len(d)))
+	}
+	if v == "" {
+		v = "?"
+	}
+	return fmt.Sprintf(t.emuOther, v)
+}
+
+// belongs: is Satoru version v of this program's release? A letter behind the number does not count.
+func belongs(v string) bool { return withoutLetter(v) == withoutLetter(emulator) }
+
+func withoutLetter(v string) string {
+	if n := len(v) - 1; n > 0 && 'a' <= v[n] && v[n] <= 'z' && '0' <= v[n-1] && v[n-1] <= '9' {
+		return v[:n]
+	}
+	return v
 }
 
 type texts struct {
@@ -45,7 +69,7 @@ type texts struct {
 	outIsIn, badArg                                                   string
 	badExt                                                            string
 	// the window
-	intro, h1, hint1, choose, emuOK, emuNone                   string
+	intro, h1, hint1, choose, emuOK, emuNone, emuOther         string
 	h2, hint2, add, remove, up, down, gamesNone, gamesN, total string
 	h3, hint3, saveAs, create, ready, notReady, created        string
 	padded, cut, copier, whole                                 string
@@ -84,8 +108,9 @@ var en = texts{
 	h1:        "1.  Satoru (the emulator)",
 	hint1:     "The Satoru file for your flash cart, e.g. " + emulatorFiles + ".gba",
 	choose:    "Choose...",
-	emuOK:     "Satoru build recognised (%s).",
-	emuNone:   "No file chosen yet.",
+	emuOK:     "Satoru %s recognised (%s).",
+	emuNone:   "No file chosen yet. For Satoru " + emulator + ".",
+	emuOther:  "This is Satoru %s. Multi-Patcher v" + version + " belongs to Satoru " + emulator + ".",
 	h2:        "2.  Your game",
 	hint2:     "A Game Boy ROM (.gb or .gbc). With several games Satoru shows a selection menu.",
 	add:       "Add...",
@@ -157,8 +182,9 @@ var de = texts{
 	h1:        "1.  Satoru (der Emulator)",
 	hint1:     "Die Satoru-Datei für dein Flashmodul, z.B. " + emulatorFiles + ".gba",
 	choose:    "Auswählen...",
-	emuOK:     "Satoru-Build erkannt (%s).",
-	emuNone:   "Noch keine Datei gewählt.",
+	emuOK:     "Satoru %s erkannt (%s).",
+	emuNone:   "Noch keine Datei gewählt. Für Satoru " + emulator + ".",
+	emuOther:  "Das ist Satoru %s. Multi-Patcher v" + version + " gehört zu Satoru " + emulator + ".",
 	h2:        "2.  Dein Spiel",
 	hint2:     "Eine Game-Boy-ROM (.gb oder .gbc). Bei mehreren Spielen zeigt Satoru ein Auswahlmenü.",
 	add:       "Hinzufügen...",
@@ -326,6 +352,9 @@ func run(args []string) int {
 	if in := overwrites(out, append([]string{emuPath}, gamePaths...)); in != "" {
 		fail(fmt.Sprintf(t.outIsIn, in))
 		return 1
+	}
+	if !belongs(satoruVersion(emu)) { // (it may do all the same: said, not refused)
+		fmt.Fprintln(os.Stderr, emuText(t, emu))
 	}
 	for i, g := range games { // a cart whose header has no title to show: its file's name
 		if n := fileTitle(gamePaths[i], g); n != "" && (i >= len(names) || names[i] == "") {

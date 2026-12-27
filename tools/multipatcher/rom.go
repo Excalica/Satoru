@@ -34,6 +34,27 @@ func headerSum(d []byte, at int) bool {
 // isSatoru: a Satoru build has SATORU as the title in its GBA header.
 func isSatoru(d []byte) bool { return len(d) >= 0xC0 && string(d[0xA0:0xA6]) == "SATORU" }
 
+// satoruVersion is the version a Satoru build shows in its menu: "v2.0", "v1.26 XMas" (whose menu says "Xmas"). Empty:
+// it is not to be found.
+func satoruVersion(d []byte) string {
+	for {
+		i := bytes.Index(d, []byte("Satoru "))
+		if i < 0 {
+			return ""
+		}
+		d = d[i+7:]
+		n := bytes.IndexByte(d, 0)
+		if n < 0 {
+			return ""
+		}
+		if s := string(d[:min(n, 12)]); s == "Xmas" {
+			return "v1.26 XMas"
+		} else if n < 12 && len(s) > 3 && s[0] == 'v' && s[1] >= '0' && s[1] <= '9' {
+			return s
+		}
+	}
+}
+
 // isGame: a Game Boy ROM, with or without a copier's 512-byte header in front.
 func isGame(d []byte) bool { return hasLogo(d, 0x104) || hasLogo(d, 0x304) || otherHeader(d) }
 

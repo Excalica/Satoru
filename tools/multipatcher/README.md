@@ -1,10 +1,12 @@
 # Satoru-Multi-Patcher
 
-The program that was called ROM builder, with its own version number (1.61 now).
+The program that was called ROM builder. Its version number is Satoru's (2.0 now); a letter behind it is a correction (2.0a), of
+this program or of Satoru, and the two belong together all the same. Only the translations are made for the very files of one build:
+a corrected Satoru needs the Multi-Patcher with the same letter for them.
 
 > [!CAUTION]
-> **Multi-Patcher 1.61 works only with Satoru v1.26 XMas or newer.** Do not use it with older versions of Satoru: for v1.20
-> and older keep Multi-Patcher 1.51. The translator accepts only the emulator files of the v1.26 XMas release.
+> **Multi-Patcher v2.0 belongs to Satoru v2.0** and names the Satoru version it works with. For v1.26 XMas keep
+> Multi-Patcher 1.61, for v1.20 and older 1.51. The translator accepts only the emulator files of the v2.0 release.
 
 Makes a playable GBA ROM: a Satoru build followed by one or more Game Boy ROMs, each padded or cut to
 the size its header declares, as `make game.gbc` does (see "Making a playable ROM" in the main README).

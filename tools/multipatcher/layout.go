@@ -168,7 +168,7 @@ func pageSpecs(rows, level int) [4][]el {
 	p[0] = append(intro("intro", t.intro),
 		card, head("h1", t.h1), hint("hint1", t.hint1),
 		field("emuEdit", btn{"emuBtn", t.choose, idChoose}),
-		note("emuNote", t.emuNone, sample(t.emuOK, sampleSize)), end,
+		note("emuNote", t.emuNone, sample(t.emuOK, emulator, sampleSize), sample(t.emuOther, "v1.26 XMas")), end,
 		card, head("h2", t.h2), hint("hint2", t.hint2),
 		el{kind: elList, key: "list", rows: rows, btns: []btn{{"addBtn", t.add, idAdd}, {"removeBtn", t.remove, idRemove},
 			{"upBtn", t.up, idUp}, {"downBtn", t.down, idDown}}},

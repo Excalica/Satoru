@@ -833,7 +833,7 @@ func refresh(sel int) {
 		setText(emuNote, t.emuNone)
 	} else {
 		setText(emuEdit, emuPath)
-		setText(emuNote, fmt.Sprintf(t.emuOK, sizeText(len(emuData))))
+		setText(emuNote, emuText(t, emuData))
 	}
 	sendMessage.Call(list, lbResetContent, 0, 0)
 	var paths []string
