@@ -75,7 +75,8 @@
 				@looks at the maps before each (set at line 0 and by itself)
  FS_VBL		= 76		@GBA vblanks (full_vblank)
  FS_BASE	= 80		@GBA vblanks - GB frames when the game last kept up
- FS_SKIPS	= 84		@frames not drawn in a row
+ FS_SKIPS	= 84		@frames not drawn in a row. FS_SKIP2, + 1: the next two, the next one are not either, then one is
+ FS_SKIP2	= 12		@Bit 31: the LCD was off or the screen frozen, the next frame is drawn in any case
  FS_FINE	= 88		@fs_call_tiles: first byte of the first tile (fine scroll, 0-7)
  FS_FORCE	= 92		@nonzero: draw every frame (tests: tools/gbtest)
  FS_DFRAME	= 96		@GB frame the decision was made for (line 0 can come twice)
@@ -488,16 +489,22 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 4:
 	ldrb_ r2,lcdctrl0frame		@the game's LCD is off: nothing to draw, the screen is white
 	tst r2,#0x80			@(full_vblank). What changes meanwhile is drawn with the first
-	moveq r0,#0x10			@frame of the LCD on, whole (FS_VCHG), whatever the rate: Slam Dunk 2 has it on for
-	streq r0,[r12,#FS_SKIPS]	@three frames, freezes the black screen and turns it off again. White it stayed if
-	moveq r0,#1			@none of them was drawn
-	beq 8f
-	ldrb_ r2,sgb_mask		@SGB screen freeze (MASK_EN 1): the picture stays as it is,
-	cmp r2,#1			@as in the normal screen (consume_dirty_tiles, display_bg).
-	moveq r0,#0x10			@Madden '95 changes tiles and maps under it and sends the new
-	streq r0,[r12,#FS_SKIPS]	@palettes and attributes last: old colours, half-drawn screens. The first frame
-	moveq r0,#1			@after it is drawn, whatever the rate: Pac-In-Time shows 2 or 3 between two freezes
-	beq 8f				@for each step of a fade, and none of those drawn was whole (fs_line144)
+	beq 41f				@frame of the LCD on, whole (FS_VCHG), whatever the rate: Slam Dunk 2 has it on for
+					@three frames, freezes the black screen and turns it off again. White it stayed if
+					@none of them was drawn
+	@SGB screen freeze (MASK_EN 1): the picture stays as it is, as in the normal screen (consume_dirty_tiles, display_bg). Madden '95
+	@changes tiles and maps under it and sends the new palettes and attributes last: old colours, half-drawn screens. The first frame
+	@after it is drawn, whatever the rate: Pac-In-Time shows 2 or 3 between two freezes for each step of a fade, and none of those
+	@drawn was whole (fs_line144)
+	ldrb_ r2,sgb_mask
+	cmp r2,#1
+	bne 42f
+41:	ldr r0,[r12,#FS_SKIPS]		@(either: the next frame that can be drawn is)
+	orr r0,r0,#0x80000000
+	str r0,[r12,#FS_SKIPS]
+	mov r0,#1
+	b 8f
+42:
 	ldr r2,[r12,#FS_READY]		@(FS_SYNC) the last frame drawn is not on screen yet: not
 	cmp r2,#0			@this one, but for when it is by line 144
 	blne fs_maywait
@@ -530,6 +537,10 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	cmp r2,#0
 	movne r3,#0
 	ldr r2,[r12,#FS_SKIPS]
+	bic r2,r2,#0x80000000
+	sub r0,r2,#FS_SKIP2
+	cmp r0,#1
+	bls 52f
 	cmp r2,#0x10
 	bhs 51f
 	cmp r2,r3
@@ -557,8 +568,12 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 51:	mov r2,#0			@draw
 	mov r0,#0
 	b 53f
-52:	add r2,r2,#1			@skip
-	mov r0,#1
+52:	ldr r0,[r12,#FS_SKIPS]		@skip. But not the first one after the LCD was off: that is one more (its turn it is not), two are not
+	add r2,r2,#1			@drawn after it, and the frames drawn stay the even ones, or the odd. A game's own counter stood
+	cmp r0,#0			@while there was no VBlank: Obelix was torn, and Honmei Boy's bar missing
+	movge r0,#1
+	movlt r2,#FS_SKIP2
+	movlt r0,#0
 53:	str r2,[r12,#FS_SKIPS]
 8:	str r0,[r12,#FS_SKIP]
 	ldmfd sp!,{r3}
@@ -6222,8 +6237,14 @@ fs_firstlines:	@fs_line144: this frame has palettes of its own for some lines (F
 	bne 2f
 	subs r3,r3,#1
 	bne 0f
-	mov r2,#8
-	str r2,[r12,#FS_SKIPS]
+	ldr r2,=fs_rate			@(not the very next one, unless all are drawn: the frames drawn stay the even ones, or the odd.
+	ldrb r2,[r2]			@Honmei Boy has the bar of its menu in the even ones only)
+	cmp r2,#1
+	movne r2,#FS_SKIP2+1
+	moveq r2,#8
+	ldr r1,[r12,#FS_SKIPS]
+	cmp r1,#FS_SKIP2		@(this frame was one more: the next two, already)
+	strne r2,[r12,#FS_SKIPS]
 	mov r2,#0x3E
 	ldr r1,=FS_ONCE
 	str r2,[r1]
