@@ -560,7 +560,7 @@ RECENT_TILENUM_SIZE = 128
  _m_ sound_shadow,9
  _m_ phase_pass1,1	@gamespecific.s phase_apply1, phase_apply2: M-cycles of a pass of the hacks' wait loops (hack_phase),
  _m_ phase_pass2,1	@0: a delay loop
- _m_ hdma_kind,1	@bits 0-1: io.s start_hdma: 2 as dmamode 2, 1 hack_snaphdma, else 0. Bit 2: hack_winlook. Bit 3: hack_novocps
+ _m_ hdma_kind,1	@bits 0-1: io.s start_hdma: 2 as dmamode 2, 1 hack_snaphdma, else 0. Bit 2: hack_winlook. Bit 3: hack_novocps. Bit 4: hack_above
  _m_ map_off,1		@display_bg's map rows: 0 dirty_map_words, 64 dirty_map_pending (lcd.s dirty_map_latch)
  _m_ bg_cache_updateok,1
 	_m_ lcdhack,1

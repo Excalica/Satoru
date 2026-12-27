@@ -961,6 +961,7 @@ hack_table:
 	.word hack_winlook		@ms. pac-man - special colour edition (e)
 	.word hack_winlook		@croc (ue), croc - 25th anniversary edition
 	.word hack_novocps		@road rash (ue, gbc)
+	.word hack_above		@the wild thornberrys - rambler (u)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1042,6 +1043,7 @@ hack_game_names:
 	.asciz "MS PAC-MAN"
 	.asciz "CROC"
 	.asciz "ROAD RASH"
+	.asciz "THORNBERRYS"
 	.byte 0
 	.align 2
 	
@@ -1242,6 +1244,9 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 	bic r0,r0,r1,lsr#3
 	bx lr
 
+hack_above:	@The Wild Thornberrys - Rambler: lcd.s ob_above. Others gained nothing by it, and Halloween Racer was 1 % slower
+	mov r0,#0x10
+	b 0f
 hack_novocps:	@Road Rash: lcd.s opl_vocps_fs
 	mov r0,#8
 	b 0f

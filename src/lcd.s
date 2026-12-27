@@ -9006,6 +9006,9 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	mov r3,#AGB_OAM			@40 sprites: hide those within lines SFIRST to SLAST-1 (the
 	mov r4,#40			@bands show what was there)
 	ldr r5,=0x2a0
+	ldrb_ r0,hdma_kind		@(The Wild Thornberrys: ob_above)
+	tst r0,#0x10
+	bne ob_show_above
 0:	ldrh r0,[r3]
 	tst r0,#0x200
 	bne 1f				@hidden
@@ -9019,19 +9022,12 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	addne r6,r6,#16
 	cmp r6,r2
 	strle r5,[r3]
-	bgt 5f
 1:	add r3,r3,#8
 	subs r4,r4,#1
 	bne 0b
-	b 2f
-5:	tst r0,#0x8000
-	moveq r0,#8
-	movne r0,#16
-	sub r7,r6,r2			@its lines from the last band's first line on
-	cmp r7,r0
-	bllo ob_above			@it begins above that
-	b 1b
-2:	cmp r8,#0
+2:
+ob_show_bands:
+	cmp r8,#0
 	beq 3f
 	add addy,r9,#OB_SENT		@the bands' sprites: GBA OAM 40 on
 	add r9,addy,r8,lsl#2
@@ -9079,6 +9075,29 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	blo 4b
 	ldmfd sp!,{pc}
 
+ob_show_above:	@ob_show's loop for a game that needs ob_above (gamespecific.s hack_above)
+0:	ldrh r0,[r3]
+	tst r0,#0x200
+	bne 1f
+	add r6,r0,#16-SCREEN_Y_START
+	and r6,r6,#0xFF
+	sub r6,r6,#16
+	cmp r6,r1
+	blt 1f
+	tst r0,#0x8000
+	moveq r0,#8
+	movne r0,#16
+	add r6,r6,r0
+	cmp r6,r2
+	strle r5,[r3]
+	ble 1f
+	sub r7,r6,r2			@its lines from the last band's first line on
+	cmp r7,r0
+	bllo ob_above			@it begins above that
+1:	add r3,r3,#8
+	subs r4,r4,#1
+	bne 0b
+	b ob_show_bands
 ob_above:	@ob_show: the sprite at r3 (the GB's 40 - r4, height r0) shows in its last r7 lines only, but the GBA has the ones
 	@above, too. If there is nothing in those of them that are in its upper half (8x16), its lower half alone is shown,
 	@and nothing of it if that is empty (r5). The Wild Thornberrys - Rambler: one sprite has a heart at its top, above
