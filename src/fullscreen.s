@@ -6372,6 +6372,10 @@ fs_ontjudge:	@fs_burst_timed: this frame, drawn straight to the screen, would it
 	ldrb r1,[r1]
 	cmp r1,#0
 	ldmnefd sp!,{r0,r1,r3-r11,pc}
+	ldr r1,=game_flags		@(hack_tornok)
+	ldrb r1,[r1]
+	tst r1,#0x20
+	ldmnefd sp!,{r0,r1,r3-r11,pc}
 	ldr r12,=FS_STATE
 	ldr r1,[r12,#FS_STAMP]
 	mov r1,r1,lsr#12		@this frame
