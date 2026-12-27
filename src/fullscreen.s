@@ -4277,7 +4277,30 @@ fs_w4bt:
 	str lr,[sp,#-4]!
 	bl fs_wy
 	ldr lr,[sp],#4
-	ldr pc,=FF4B_W_
+	ldrb_ r1,lcdctrl		@It counts for this line, as LCDC (fs_w40win), if neither the window's first pixel with the old
+	tst r1,#0x20			@one nor with the new one has come. PGA Tour '96 hides its bar at the right (WX 168) down to
+	ldrneb_ r2,hdma_kind		@LY 104, by LYC interrupt: it was a line too low
+	eorne r2,r2,#0x40
+	tstne r2,#0x40
+	beq fs_w4bold
+	ldrb_ r2,windowX
+	cmp r2,r0
+	movhi r2,r0
+	subs r2,r2,#7
+	movmi r2,#0
+	rsb r2,r2,#456-84
+	mov r2,r2,lsl#4			@CYCLE
+	ldr_ r12,scanline_oam_position
+	tst r12,#0x1000			@(double speed)
+	movne r2,r2,lsl#1
+	cmp r12,#0
+	cmpne cycles,r2
+	ble fs_w4bold
+	ldr r12,=FS_STATE
+	adr r1,fs_w4bold
+	mov r2,#0x118			@(WX is the first word's top byte)
+	b fs_scroll_now
+fs_w4bold:	ldr pc,=FF4B_W_
 fs_wy:	@Before LCDC, WX or WY changes: did a line since the last such write meet WY with the window on (wy_met,
 	@full_line_hook)? In the normal picture tobuffer sees to it, and fills the lines' registers for the GBA's
 	@tiles. Nobody reads those in full screen (full_leave makes them new), they took up to 20,000 cycles a
