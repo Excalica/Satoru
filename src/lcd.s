@@ -4266,7 +4266,16 @@ ob_collect:	@ob_dma, objl_band: the sprites of the OAM the game sees that are on
 
 upload_sprites_early:
 	@donkey kong land, beavis and butthead, etc upload sprites early (before vblank time)
-	mov r0,#3
+	ldrb_ r0,gboamdirty
+	tst r0,#0x80			@the OAM the game has is the one on screen, the writing buffer is an older one: that
+	beq 1f				@came on screen for this frame, and had no sprites (Street Fighter II)
+	stmfd sp!,{r1,r3,addy,lr}
+	ldr_ r0,gb_oam_buffer_writing
+	ldr_ r1,gb_oam_buffer_screen
+	mov r2,#160
+	bl_long memcpy32
+	ldmfd sp!,{r1,r3,addy,lr}
+1:	mov r0,#3
 	strb_ r0,gboamdirty
 	@swap oam_buffer_alt and oam_buffer_writing and
 	@write new OAM data to oam_buffer_writing
