@@ -3291,7 +3291,8 @@ hdma_early:	.skip 1		@io.s FF55_R: line+1 whose HDMA block moved in its HBlank (
 				@then skips it), 0: none
 oph_any:	.skip 1		@lcd.s oph_frame: not 0: a game writes OCPS in the lines, or did in the last 20 frames
 	.align
-CANARY1:	.skip 4
+	.global win_early
+win_early:	.skip 4		@WININ and WINOUT for the picture from line 0 on, as winin_set had it last (lcd.s do_gba_hdma)
 gbc_palette:	.skip 128	@CGB $FF68-$FF6D???
 gbc_palette2:	.skip 128
 CHR_DECODE: .skip 0x400

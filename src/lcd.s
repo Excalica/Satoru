@@ -3882,23 +3882,18 @@ win_look:	@newframeinit: the last frame had a window from the middle of a line. 
 9:	ldmfd sp!,{r1,r3-r9,lr}
 	ldr pc,=nfi_0
 	.ltorg
-winin_set:	@WININ and WINOUT for the frame on screen. r2 = REG_BASE. r0,r1 = ?
+winin_set:	@WININ and WINOUT for the frame on screen, and for do_gba_hdma (win_early). r2 = REG_BASE. r0,r1 = ?
 	ldrb_ r0,gbcmode		@BG2 is only the window's (as win_own)? It shows there only (window 0)
 	cmp r0,#0
 	beq 2f
 	ldr r1,=wp_show			@(or in front of the sprites in some lines of the buffer on screen: win_prio)
 	ldrb r0,[r1]
-	cmp r0,#0
-	beq 3f
-	str r3,[sp,#-4]!
-	ldr_ r3,bigbufferbase2
-	ldr r1,=BG0CNT_SCROLL_BUFF
-	cmp r3,r1
-	moveq r0,r0,lsl#31
-	movne r0,r0,lsl#30
-	mov r0,r0,lsr#31
-	ldr r3,[sp],#4
-3:	ldr r1,=WIN_STATE
+	ldr_ r1,bigbufferbase2		@bit 0 is BG0CNT_SCROLL_BUFF's, bit 1 the other one's, which ends where that begins. (The base
+	add r1,r1,#0x0202C000-BG0CNT_SCROLL_BUFF	@can be some lines on: vbl_display, a page that took too long)
+	tst r1,#0x4000
+	moveq r0,r0,lsr#1
+	and r0,r0,#1
+	ldr r1,=WIN_STATE
 	ldrb r1,[r1,#1]
 	orr r0,r0,r1
 	cmp r0,#1			@(ne: not in a GBC game, as a rule)
@@ -3915,6 +3910,8 @@ winin_set:	@WININ and WINOUT for the frame on screen. r2 = REG_BASE. r0,r1 = ?
 	cmp r0,#0
 	orrne r1,r1,#0x00100000
 	str r1,[r2,#REG_WININ]
+	ldr r0,=win_early
+	str r1,[r0]
 	bx lr
 2:	ldr r1,=0xFFE0FBFC
 	ldrb_ r0,sgbmode		@the cells' colour 0 is in the border's map (sb_cells): BG1 off
@@ -3927,6 +3924,7 @@ winin_set:	@WININ and WINOUT for the frame on screen. r2 = REG_BASE. r0,r1 = ?
 	bicne r1,r1,#0x0200
 	b 1b
 	.ltorg
+	.space 12			@(so what follows stays where it is)
 _add_ui_border_2:
 	beq 0f
 	tst r2,#0x80	@if set the MSBit, brightness up instead of down, all layers + obj + backdrop
@@ -5846,10 +5844,10 @@ do_gba_hdma:
 	strh r1,[r1,#REG_DM0CNT_H]	@starts below always latch the new sources
 	strh r1,[r1,#REG_DM1CNT_H]
 	strh r1,[r1,#REG_DM2CNT_H]
-	ldr r0,=REG_BASE+REG_DM0SAD
+	add r0,r1,#REG_DM0SAD
+	add r2,r1,#REG_BG0CNT
 	ldr_ r1,bigbufferbase2
 @	add r1,r1,#24  ;because first scanline was already displayed
-	ldr r2,=REG_BASE+REG_BG0CNT
 	ldr r3,=0xA6600006
 	stmia r0!,{r1-r3}
 	ldr_ r1,dispcntbase2
@@ -5860,8 +5858,7 @@ do_gba_hdma:
 @	ldr_ r1,dispcntbase2
 	add r1,r1,#288
 @	add r1,r1,#2   ;because first scanline was already displayed
-	ldr r2,=REG_BASE+REG_WIN0H
-	ldr r3,=0xA2600001
+	add r2,r2,#REG_WIN0H-REG_DISPCNT
 	stmia r0!,{r1-r3}
 
 	ldr r0,=end_gba_hdma
@@ -5871,6 +5868,9 @@ do_gba_hdma:
 	mov r2,#REG_BASE
 	ldr r0,=0x38 + 256*(SCREEN_Y_START+144-1) @scanline 144+8-1, enable vblank+vcount (+hblank request) interrupts
 	strh r0,[r2,#REG_DISPSTAT]
+	ldr r1,=win_early		@First of all, and not only by opl_line7: with slow ROM (EverDrive) that comes when line 8 is being
+	ldr r1,[r1]			@drawn already, and BG3 still showed beside its left part. (Line 7 has nothing else: the text on
+	str r1,[r2,#REG_WININ]		@top, "FPS: 060", ends with line 6, and a border is the same with both values)
 
 	str lr,[sp,#-4]!
 	ldr r0,=bgp_state		@per-line BG palettes for this frame (or the last one)?
@@ -5882,10 +5882,10 @@ do_gba_hdma:
 	ldr r1,[r0,#CP_DISPLAY]
 	ldr r0,[r0,#CP_SHOW]
 	orrs r0,r0,r1
-	blne_long cgbp_line7
-	mov r2,#REG_BASE
+	blne_long cgbp_line7		@(r2 = REG_BASE after both)
 	bl_long opl_line7		@(winin_set)
 	ldr lr,[sp],#4
+	mov r0,r0			@(so what follows stays where it is)
 
 
 
