@@ -999,6 +999,12 @@ hack_table:
 	.word hack_rugrats		@les razmoket - voyages dans le temps (f)
 	.word hack_rugrats		@rugrats - time travelers (ue)
 	.word hack_pushram		@wizardry gaiden 3 (j)
+	.word hack_noblink		@little nicky (u)
+	.word hack_noblink		@nba hoopz (u)
+	.word hack_noblink		@zelda - oracle of seasons (e), (u), fushigi no kinomi - daichi no shou (j)
+	.word hack_noblink		@zelda - oracle of ages (e)
+	.word hack_noblink		@zelda - oracle of ages (u)
+	.word hack_noblink		@zelda no densetsu - fushigi no kinomi - jikuu no shou (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1106,6 +1112,12 @@ hack_game_names:
 	.asciz "LESRAZMOKETBRTF"	@fullscreen.s fs_w463
 	.asciz "RUGRATS TWOAVME"
 	.asciz "WIZARDRY SOD"		@clears its cartridge RAM with push hl (hack_pushram)
+	.asciz "LITTLENICKYBLNE"	@to the last but four: no blinking sprite is added (hack_noblink)
+	.asciz "NBA HOOPZ"
+	.asciz "ZELDA DIN"		@fsblink.c fs_blinkcovered
+	.asciz "ZELDA NAYRUAZ8P"
+	.asciz "ZELDA NAYRUAZ8E"
+	.asciz "ZELDA NAYRUAZ8J"
 	.byte 0
 	.align 2
 	
@@ -1290,6 +1302,11 @@ hack_noopl:	@no rows per OBJ palette and line (lcd.s opl_ocps): the game selects
 	strb r0,[r1]
 	b hack_done
 
+hack_noblink:	@fullscreen.s fs_enterx, by the first letter: Zelda - Oracle of Seasons and Ages, or fsblink.c adds no sprites: Little Nicky
+	mov r0,#0xC0	@loads other tiles for them before the next picture is drawn, NBA Hoopz had some of its players added in parts
+	b 1f
+
+	.pushsection .text,1	@(to hack_nobehind60, only run when a game is loaded: behind all the rest, which stays where it was)
 hack_nogba:	@a GBC game that shows "only for Game Boy Color" on a GBA (as on the hardware; the GB mode
 	@menu's "Sign in as GBA" is Yes on a GBA): it is not told so (gbamode_now)
 	ldr r1,=oaml0_on
@@ -1331,6 +1348,8 @@ hack_nobehind60:	@Tintin in Tibet, Pocket Smash Out & Race Time: at a fixed rate
 1:	ldr r1,=game_flags
 	strb r0,[r1]
 	b hack_countwait		@(as a game that is not in the list)
+	.ltorg
+	.popsection
 
 hack_pushram:	@Wizardry Gaiden 3: gbz80.s _F9ram
 	ldr r1,=_F9ram

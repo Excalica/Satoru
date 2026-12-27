@@ -5845,7 +5845,7 @@ fs_no55:
 	ldr r1,=game_flags		@(gamespecific.s hack_rugrats)
 	ldrb r2,[r1]
 	tst r2,#0x40
-	blne fs_enter3
+	blne fs_enterx
 	ldr r1,=FS_STATE
 	mov r0,#0
 	str r0,[r1,#FS_STALE]
@@ -7928,6 +7928,45 @@ fs_enter3:	@full_enter, Rugrats - Time Travelers only (gamespecific.s hack_rugra
 	ldreq r1,=fs_w4b3
 	streq r1,[r0,#0x4B*4]
 	bx lr
+	.pushsection .text,1	@(behind all the rest, which stays where it was)
+fs_enterx:	@full_enter, the games with bit 6 of game_flags. Rugrats - Time Travelers: above. With bit 7 (gamespecific.s hack_noblink) their
+	@FF46 handler. r0 = io_write_tbl, r1 = game_flags, r2 = them: r1,r2 = ?
+	tst r2,#0x80
+	beq fs_enter3
+	ldr_ r1,memmap_tbl+0
+	ldrb r2,[r1,#0x134]
+	cmp r2,#'Z'
+	ldreq r1,=fs_w46z
+	ldrne r1,=fs_w46n
+	str r1,[r0,#0x46*4]
+	bx lr
+fs_w46n:	@FF46 written (r0): the search for sprites that blink (fsblink.c) is off. r1,r2,r12 = ?
+	ldr r1,=BL_F
+	mov r2,#0
+	str r2,[r1,#BL_EACH]
+	ldr pc,=fs_w46
+fs_w46z:	@FF46 written (r0) in Zelda - Oracle of Seasons and Oracle of Ages: fsblink.c fs_blinkcovered, one time in 16. r1,r2,r12 = ?
+	ldr_ r2,frame
+	and r1,r2,#15
+	cmp r1,#8
+	ldrne pc,=fs_w46
+	stmfd sp!,{r0,r3,lr}
+	and r1,r0,#0xF0			@what it copies (as FF46_W)
+	adr_ r12,memmap_tbl
+	ldr r1,[r12,r1,lsr#2]
+	add r0,r1,r0,lsl#8
+	ldrb_ r1,gboamdirty		@and what is there (as fs_blinkkeep)
+	tst r1,#0x80
+	ldreq_ r1,gb_oam_buffer_writing
+	ldrne_ r1,gb_oam_buffer_screen
+	ldr r3,=BL_F+BL_NEW
+	ldr r12,=fs_blinkcovered
+	mov lr,pc
+	bx r12
+	ldmfd sp!,{r0,r3,lr}
+	ldr pc,=fs_w46
+	.ltorg
+	.popsection
 fs_ontime3:	@the same: all of it aside, and to the screen at the next vblank (not white, in fast mode, or when it is over and nobody has said so). It
 	@has six or seven lines to draw in most frames, that costs little
 	ldr r0,[r12,#FS_STALE]

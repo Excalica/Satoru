@@ -1058,6 +1058,45 @@ void fs_blinkhalf(u32 frame, u32 *f)
 	}
 }
 
+//Zelda - Oracle of Seasons, Oracle of Ages (fullscreen.s fs_w46z), one sprite DMA in 16: now is what it copies, before what is there. Has one frame more
+//sprites than the other, and is one that both have behind one of those? Link in the ball, in the introduction: if only these frames are drawn, he is never
+//seen, though nothing is missing. In the others he is in front, and what they do not have is added to them. So the other half is drawn from now on, but not
+//if something is added now
+static __attribute__((noinline)) bool covered(const u32 *now, const u32 *before, struct group *g)
+{
+	const u32 *const end = used(before), *b = before;
+	const int work = g->work;
+	bool found = false;
+	if (used(now) - now >= end - before + 2)
+	{
+		g->work = 400;
+		for (; b != end && !found; b++)
+		{
+			const u32 v = *b;
+			const u32 *k = now, *at;
+			if (!on(v) || !(at = near3(now, v, TILE)))
+			{
+				continue;
+			}
+			while (!found && (k = look_for(g, k, at - 1, v - 0x0707, 0xF0F0)))
+			{
+				found = !near15(before, before + 40, k[-1], TILE) && g->work > 0;
+			}
+		}
+		g->work = work;
+	}
+	return found;
+}
+
+void fs_blinkcovered(const u32 *now, const u32 *before, u32 frame, u32 *f)
+{
+	struct group *g = (struct group*)(f + 11);
+	if (BL_TILL - frame > 64 && (covered(now, before, g) || covered(before, now, g)))
+	{
+		other_half(frame, 40);
+	}
+}
+
 //now: this frame's list, before: the one left out, last: the one of two frames before, f: BL_NEW. Returns the one to draw (it is where last was), or 0:
 //nothing to add
 const u32 *fs_blinkfind(const u32 *now, const u32 *before, u32 *last, u32 *f)
