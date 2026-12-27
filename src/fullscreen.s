@@ -5671,6 +5671,10 @@ fs_no55:
 	str r1,[r0,#0x4A*4]
 	ldr r1,=fs_w4b
 	str r1,[r0,#0x4B*4]
+	ldr r1,=game_flags		@(gamespecific.s hack_rugrats)
+	ldrb r2,[r1]
+	tst r2,#0x40
+	blne fs_enter3
 	ldr r1,=FS_STATE
 	mov r0,#0
 	str r0,[r1,#FS_STALE]
@@ -7419,8 +7423,9 @@ fs_ontime:	@fs_burst, begun now: does every picture of the display show the line
 	str r0,[r1]
 	ldr r1,=FS_ONTR			@Only where frames are torn (fs_ontjudge): it takes them for longer than they are, to be safe, and a game
 	ldr r1,[r1]			@that is just in time showed its frames less evenly (a third of the sports games: 2851 Tennis)
-	tst r1,#1
+	movs r0,r1,lsl#30
 	beq 8f
+	bmi fs_ontime3			@(bit 1: fs_w463)
 	ldr r0,[r12,#FS_STAMP]
 	mov r0,r0,lsr#12
 	sub r0,r0,r1,lsr#12
@@ -7618,6 +7623,170 @@ fs_ontime_nein:
 9:	ldmfd sp!,{r9,r11,lr}
 	movs r0,#1
 	bx lr
+	.ltorg
+fs_enter3:	@full_enter, Rugrats - Time Travelers only (gamespecific.s hack_rugrats): its FF46 and FF4B handlers, at the automatic rate. r0 =
+	@io_write_tbl, r1,r2 = ?
+	mov r2,#0x40
+	strb r2,[r1]
+	ldr r1,=FS_ONTR
+	ldr r2,[r1]
+	cmp r2,#2
+	moveq r2,#0
+	streq r2,[r1]
+	ldr r1,=fs_rate
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldreq r1,=fs_w463
+	streq r1,[r0,#0x46*4]
+	ldreq r1,=fs_w4b3
+	streq r1,[r0,#0x4B*4]
+	bx lr
+fs_ontime3:	@the same: all of it aside, and to the screen at the next vblank (not white, in fast mode, or when it is over and nobody has said so). It
+	@has six or seven lines to draw in most frames, that costs little
+	ldr r0,[r12,#FS_STALE]
+	cmp r0,#0
+	bne 1f
+	ldr r0,=novblankwait
+	ldrb r0,[r0]
+	cmp r0,#1
+	beq 1f
+	ldr r2,=cgbp_state
+	ldrh r2,[r2,#CP_THIRD]
+	ldr r0,[r12,#FS_STAMP]
+	rsb r2,r2,r0,lsr#12
+	mov r2,r2,lsl#16
+	cmp r2,#12<<16
+	bhs 1f
+	mov r0,#0
+	ldr r2,=FS_PAGEW+4
+	str r0,[r2]
+	ldr r2,[r12,#FS_VBL]
+	add r2,r2,#1
+	ldr r3,=FS_ONTV
+	str r2,[r3]
+	movs r0,#1
+	bx lr
+1:	cmp r0,r0
+	bx lr
+fs_w4b3:	@FF4B written (r0) in Rugrats - Time Travelers, instead of fs_w4b, once in every VBlank before the sprite DMA: while only every 3rd
+	@frame has a new picture (fs_w463) none is due but by that. r1,r2,r12 = ?
+	ldr r1,=FS_ONTR
+	ldr r1,[r1]
+	cmp r1,#2
+	ldrne pc,=fs_w4b
+	ldrb_ r1,scanline
+	cmp r1,#144
+	ldrlo pc,=fs_w4b
+	ldr_ r1,frame
+	ldr r2,=cgbp_state
+	ldrh r2,[r2,#CP_THIRD]
+	sub r1,r1,r2
+	movs r1,r1,lsl#16
+	ldreq pc,=fs_w4b		@(the DMA has been in this VBlank already)
+	cmp r1,#5<<16
+	bhs 1f
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_SKIPS]
+	cmp r1,#FS_SKIP2		@(the LCD was off: fs_line0)
+	cmpne r1,#FS_SKIP2+1
+	cmpne r1,#0
+	movgt r1,#0
+	strgt r1,[r12,#FS_SKIPS]
+	ldr pc,=fs_w4b
+1:	mov r1,#0			@no DMA for so long: over, as other games
+	ldr r2,=FS_ONTR
+	str r1,[r2]
+	ldr r2,=game_flags
+	mov r1,#0x40
+	strb r1,[r2]
+	ldr pc,=fs_w4b
+fs_w463:	@FF46 written (r0) in Rugrats - Time Travelers, instead of fs_w46. In play that is once in 3 frames, in the VBlank before the game's next
+	@picture (in a pause in every one), and it writes the tiles of the one after that while the 2nd of them is drawn. Every 4th frame drawn,
+	@as other games that are behind, hit that one time in three: thrown away and the next one drawn with all its lines, or its lines
+	@drawn as they start for 8 frames drawn, at ten times the time. The frame behind the DMA is whole and new, no other is drawn: 5 %
+	@faster, with more of its pictures. Behind real time every 3rd picture is left out. r1,r2,r12 = ?
+	ldrb_ r1,scanline
+	cmp r1,#144
+	ldrlo pc,=fs_w46
+	stmfd sp!,{r0,r3}
+	ldr_ r2,frame
+	ldr r12,=cgbp_state
+	ldrh r1,[r12,#CP_THIRD]
+	strh r2,[r12,#CP_THIRD]
+	sub r1,r2,r1
+	movs r1,r1,lsl#16
+	beq 9f				@(a second one in this VBlank)
+	ldrb r0,[r12,#CP_THIRD-1]	@bits 0-2: so often it was 3 frames, up to 4: known. 7: below
+	cmp r1,#3<<16
+	bne 3f
+	tst r0,#4
+	bne 1f
+	add r0,r0,#1
+	strb r0,[r12,#CP_THIRD-1]
+	tst r0,#4
+	beq 9f
+1:	ldr r1,=novblankwait		@(not in fast mode)
+	ldrb r1,[r1]
+	cmp r1,#1
+	beq 4f
+	ldr r1,=FS_ONTR			@always aside (fs_ontime3), which fs_ontjudge need not find out
+	mov r3,#2
+	str r3,[r1]
+	ldr r1,=game_flags
+	mov r3,#0x60
+	strb r3,[r1]
+2:	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_SKIPS]
+	cmp r0,#0
+	blt 9f
+	cmp r0,#FS_SKIP2
+	cmpne r0,#FS_SKIP2+1
+	beq 9f				@(the LCD was off)
+	add r2,r2,#1			@(the frame that begins now)
+	ldr r1,[r12,#FS_STAMP]
+	sub r1,r2,r1,lsr#12		@so long since the last one drawn
+	cmp r1,#2
+	blo 9f
+	ldr r3,[r12,#FS_VBL]		@does it keep up (as fs_line0)?
+	add r3,r3,#1
+	sub r3,r3,r2
+	ldr r0,[r12,#FS_BASE]
+	sub r3,r3,r0
+	ldr r2,=cgbp_state
+	ldrb r0,[r2,#CP_THIRD-1]
+	cmp r1,#5
+	orrhs r0,r0,#0x80		@(the picture before was left out: this one and the next are not)
+	bhs 7f
+	cmp r3,#1
+	ble 6f
+	tst r0,#0x80
+	beq 9f
+	bic r0,r0,#0x80
+7:	strb r0,[r2,#CP_THIRD-1]
+6:	mov r0,#0x10			@due
+	str r0,[r12,#FS_SKIPS]
+9:	ldmfd sp!,{r0,r3}
+	ldr pc,=fs_w46
+3:	tst r0,#4			@not 3 frames
+	moveq r0,#0
+	streqb r0,[r12,#CP_THIRD-1]
+	cmp r1,#1<<16			@1: a pause, as other games. 2 or 4: it was late, or caught up
+	ldr r1,=FS_ONTR
+	beq 4f
+	ldr r0,[r1]
+	cmp r0,#2
+	beq 2b
+	b 9b
+4:	ldr r1,=FS_ONTR
+	ldr r0,[r1]
+	cmp r0,#2
+	bne 9b
+	mov r0,#0
+	str r0,[r1]
+	ldr r1,=game_flags
+	mov r0,#0x40
+	strb r0,[r1]
+	b 9b
 	.ltorg
 fs_backbeam:	@fs_beam2, line r1 is to be drawn, up to r5 at the most, and it goes to the back buffer: until the display, in the picture after
 	@vblank FS_ONTV, is past it. Then all of those there go to the screen, and the rest is drawn straight into it

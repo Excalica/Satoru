@@ -848,6 +848,8 @@ game_specific_hacks_reset:
 	strb_ r0,hdma_kind
 	ldr r1,=game_flags
 	strb r0,[r1]
+	ldr r1,=ONT_STATE		@(fullscreen.s fs_w463)
+	str r0,[r1]
 	ldr r1,=WIN_STATE		@(lcd.s win_look, bd_look)
 	str r0,[r1]
 	str r0,[r1,#4]
@@ -991,6 +993,8 @@ hack_table:
 	.word hack_torn4		@dance dance revolution gb 3 (j)
 	.word hack_tornok		@roger clemens' mvp baseball
 	.word hack_grinch		@the grinch
+	.word hack_rugrats		@les razmoket - voyages dans le temps (f)
+	.word hack_rugrats		@rugrats - time travelers (ue)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1094,6 +1098,8 @@ hack_game_names:
 	.asciz "DDR GB3"		@fullscreen.s fs_ontime: less time to wait for the display
 	.asciz "CLEMENS BASEBAL"	@fullscreen.s fs_ontjudge: drawn as they come
 	.asciz "THE GRINCH"		@tiles in front of its sprites, and a window on the right of every line (hack_grinch)
+	.asciz "LESRAZMOKETBRTF"	@fullscreen.s fs_w463
+	.asciz "RUGRATS TWOAVME"
 	.byte 0
 	.align 2
 	
@@ -1308,6 +1314,9 @@ hack_balloon:	@Balloon Fight GB: as the next ones, and no loop hacks
 	ldr r1,=game_flags
 	strb r0,[r1]
 	b hack_done
+hack_rugrats:	@Rugrats - Time Travelers, Les Razmoket - Voyages dans le Temps: fullscreen.s fs_w463
+	mov r0,#0x40
+	b 1f
 hack_grinch:	@lcd.s wp_obj: sprites on tiles with priority go behind the BG
 	mov r0,#0x10
 	b 1f

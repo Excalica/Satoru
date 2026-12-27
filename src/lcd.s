@@ -9201,6 +9201,7 @@ FF47_W_:
  CP_DISPLAY	= 8		@buffer for the next frame shown, 0 = one palette set
 				@13, 16: free (the HBlank handler's pointers were here: hbl_state)
  CP_INDEX	= 12		@BCPS as of line 75 (copy_gbc_palette_t)
+ CP_THIRD	= 18		@(halfword, and the byte before it) fullscreen.s fs_w463: the last frame with a sprite DMA in its VBlank
  CP_SKIP	= 20		@this frame reuses the last recorded table
  CP_L0		= 21		@LCDC bits $58 at the start of the last frame recorded (FF40_W_rare)
  CP_BUSY	= 23		@so many frames with the same table are recorded all the same, after a new one
