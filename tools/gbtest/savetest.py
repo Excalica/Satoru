@@ -1372,7 +1372,7 @@ def run_saved_in_time(emu, elf, logo, out):
 
 
 def run_auto_save_off(emu, elf, logo, out):
-    """32KB games on 32KB of GBA SRAM with the auto save switched off in the menu (Options, fifth line), then the
+    """32KB games on 32KB of GBA SRAM with the auto save switched off in the menu (Options, sixth line), then the
     GBA switched off. "game": what it saves is not packed while it runs, the menu packs it, and the setting is there at
     the next start; switched on again, it is packed within 9 seconds. "asleep": before the GBA goes to sleep by
     itself. "asleep, full": there is no room for it, and that is asked when the GBA is awake again, the next time too if
@@ -1397,7 +1397,7 @@ def run_auto_save_off(emu, elf, logo, out):
         s.h.frames(60); s.h.cmd("keys %x" % KEY_L); s.h.frames(4)
         s.press(KEY_MENU, after=90)
         s.press(DOWN); s.press(RIGHT); s.press(KEY_A, after=40)
-        for _ in range(4):
+        for _ in range(5):
             s.press(DOWN, after=12)
         s.press(KEY_A); s.press(KEY_B, after=40); s.press(KEY_B, after=90)
         return s.h.read(s.elf_symbols["autostate"], 1)[0]
