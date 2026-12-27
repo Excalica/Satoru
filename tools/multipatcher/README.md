@@ -32,7 +32,8 @@ dialogs; files can also be dropped on the window or on the .exe, and are told ap
 The dialogs offer only the file types the step takes (a game: .gb, .gbc, .sgb, .cgb, .gbx), and a
 dropped file of another type is refused.
 
-The row of colours under the title picks one of ten of Satoru's menu designs, the chips beside it the
+The row of colours under the title picks one of Satoru's eleven menu designs (its landscape is the
+window's background, and the tiles are the menu's own; `look/`, made by `make_look.py`), the chips beside it the
 language (English, German, Spanish, French, Italian, as in Satoru's own menu; at first the system's);
 both choices are kept in `Satoru-Multi-Patcher/design.txt` and `language.txt` in the user's settings
 folder (`%APPDATA%`). The texts differ in length from language to language, so nothing in the window
@@ -78,7 +79,7 @@ Without a window: `--name "Name"` behind a game.
   <img src="../../docs/multipatcher_saves.png" alt="Saves" width="260">
 </p>
 <p align="center">
-  <img src="../../docs/multipatcher_designs.png" alt="The window in Satoru's ten designs" width="800">
+  <img src="../../docs/multipatcher_designs.png" alt="The window in Satoru's eleven designs" width="800">
 </p>
 
     satoru-multi-patcher.exe [satoru.gba] [game.gbc ...]            the window, with these filled in
@@ -206,7 +207,7 @@ compares every import and export byte for byte with `tools/satorusave.py`, which
 with Satoru (`tools/gbtest/satorusave_test.py`); reading a Goomba save rests on the layout being
 the same and has not been tried with a real one. The window and the dialogs are plain Win32 calls (ui_windows.go); they compile, and
 the structures passed have the sizes the API wants. The three pages of version 1.3 have been run
-under Wine 9.0 in English and German, in all ten designs (the pictures above). Of build.sh:
+under Wine 9.0 in English and German, in all eleven designs (the pictures above). Of build.sh:
 the icon and the version details are in the .exe's resource directory, and the Linux program runs.
 The workflow job and the macOS programs have not run anywhere yet.
 

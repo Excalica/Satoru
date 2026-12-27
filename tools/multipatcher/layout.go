@@ -97,8 +97,8 @@ const (
 	itemH        = 24 // a line of the list
 	checkH       = 22
 	headerHeight = 104 // logo, title, designs, languages and tiles; the pages start under it
-	tileSize     = 46
-	tileTop      = 10
+	tileSize     = 48  // as the menu's own
+	tileTop      = 8
 	swatchSize   = 14
 	swatchStep   = swatchSize + 5
 	swatchY      = 46
@@ -411,7 +411,7 @@ search:
 		l.titleFont = fontBold
 	}
 	// the language chips: beside the designs where the tiles leave room, else under them
-	x, y := titleX+len(designNames)*swatchStep+9, swatchY+swatchSize/2-chipH/2
+	x, y := titleX+swatches*swatchStep+9, swatchY+swatchSize/2-chipH/2
 	if x+len(langs)*chipStep-4 > tilesLeft-12 {
 		x, y = titleX, swatchY+swatchSize+8
 	}
@@ -423,4 +423,7 @@ search:
 
 // designNames: the designs' names, in Satoru's order (the window has their colours:
 // designs_windows.go).
-var designNames = []string{"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic"}
+var designNames = []string{"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic", "Christmas"}
+
+// swatches: how many of the designs the header shows.
+var swatches = len(designNames)

@@ -525,6 +525,7 @@ func checked(hwnd uintptr) bool { return checks[hwnd] }
 // show: the controls of page n, and no others.
 func show(n int) {
 	shown = n
+	basePic = nil
 	for i, p := range pages {
 		var cmd uintptr // SW_HIDE
 		if i == n {
@@ -666,6 +667,7 @@ func makePages() {
 		}
 	}
 	building = -1
+	basePic = nil // (what of it was painted while the controls were being made)
 
 	emuEdit, emuNote, list, gamesNote = ctl["emuEdit"], ctl["emuNote"], ctl["list"], ctl["gamesNote"]
 	outEdit, createBtn, status = ctl["outEdit"], ctl["createBtn"], ctl["status"]
@@ -1046,6 +1048,9 @@ func command(id int) {
 }
 
 func dropped(hDrop uintptr) {
+	if titleOn {
+		titleClose()
+	}
 	n, _, _ := dragQueryFile.Call(hDrop, 0xFFFFFFFF, 0, 0)
 	buf := make([]uint16, 32768)
 	for i := uintptr(0); i < n; i++ {
@@ -1089,6 +1094,19 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 		return 1 // (paint draws all of it)
 	case wmLButtonDown:
 		click(lParam)
+		return 0
+	case wmRButtonDown:
+		if titleOn {
+			titleClose()
+		} else if onLogo(lParam) {
+			step(true)
+		}
+		return 0
+	case wmMouseMove:
+		mouse(under(int(int16(lParam)), int(int16(lParam>>16))))
+		return 0
+	case wmMouseLeave:
+		mouse(-1)
 		return 0
 	case wmDrawItem:
 		drawItem(lParam)
@@ -1183,6 +1201,9 @@ func window(args []string) int {
 		r, _, _ := getMessage.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
 		if int32(r) <= 0 {
 			break
+		}
+		if msg.message == wmKeyDown && key(msg.hwnd, msg.wParam) {
+			continue
 		}
 		if d, _, _ := isDialogMsg.Call(mainWnd, uintptr(unsafe.Pointer(&msg))); d == 0 { // Tab between the controls
 			translateMsg.Call(uintptr(unsafe.Pointer(&msg)))

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"image"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,13 +11,13 @@ import (
 	"unsafe"
 )
 
-// The window in the style of Satoru's own menu: dark, the logo and three coloured tiles at the top
-// (instead of tabs), the steps on cards, and the colours of one of Satoru's menu designs, chosen
-// with the swatches under the title and kept for the next start; beside the swatches the
-// languages, a chip each. Everything is drawn here with
-// GDI: the window paints its background, header, tiles and cards (WM_PAINT); labels, fields and
-// the list get their colours from the WM_CTLCOLOR* messages; buttons, check boxes and the list's
-// lines are owner-drawn (WM_DRAWITEM).
+// The window in the style of Satoru's own menu: the landscape of one of its eleven designs behind
+// everything, the menu's tiles at the top (instead of tabs), the steps on dark glass cards. The
+// design is chosen with the swatches under the title and kept for the next start; beside the
+// swatches the languages, a chip each. All of it is drawn here: base() paints the window into a
+// picture (draw.go), WM_PAINT shows it with the texts of the header; labels have that picture as
+// their background brush and fields and the list their colours from the WM_CTLCOLOR* messages;
+// buttons, check boxes and the list's lines are owner-drawn (WM_DRAWITEM).
 
 var (
 	uxtheme = syscall.NewLazyDLL("uxtheme.dll")
@@ -33,17 +34,18 @@ var (
 	isWindowVisible = user32.NewProc("IsWindowVisible")
 	isWindowEnabled = user32.NewProc("IsWindowEnabled")
 	createSolid     = gdi32.NewProc("CreateSolidBrush")
-	createPen       = gdi32.NewProc("CreatePen")
-	extCreatePen    = gdi32.NewProc("ExtCreatePen")
 	deleteObject    = gdi32.NewProc("DeleteObject")
 	selectObject    = gdi32.NewProc("SelectObject")
-	roundRectProc   = gdi32.NewProc("RoundRect")
-	polylineProc    = gdi32.NewProc("Polyline")
 	setTextColor    = gdi32.NewProc("SetTextColor")
 	setBkMode       = gdi32.NewProc("SetBkMode")
 	setBkColor      = gdi32.NewProc("SetBkColor")
 	createCompDC    = gdi32.NewProc("CreateCompatibleDC")
 	createCompBmp   = gdi32.NewProc("CreateCompatibleBitmap")
+	createPattern   = gdi32.NewProc("CreatePatternBrush")
+	setBrushOrg     = gdi32.NewProc("SetBrushOrgEx")
+	setDIBits       = gdi32.NewProc("SetDIBitsToDevice")
+	trackMouse      = user32.NewProc("TrackMouseEvent")
+	redrawWindow    = user32.NewProc("RedrawWindow")
 	bitBlt          = gdi32.NewProc("BitBlt")
 	deleteDC        = gdi32.NewProc("DeleteDC")
 	setWindowTheme  = uxtheme.NewProc("SetWindowTheme")
@@ -52,6 +54,8 @@ var (
 
 const (
 	wmPaint, wmEraseBkgnd, wmLButtonDown  = 0x000F, 0x0014, 0x0201
+	wmMouseMove, wmMouseLeave             = 0x0200, 0x02A3
+	wmRButtonDown, wmKeyDown              = 0x0204, 0x0100
 	wmDrawItem, wmMeasureItem             = 0x002B, 0x002C
 	wmCtlColorEdit, wmCtlColorListBox     = 0x0133, 0x0134
 	wmCtlColorBtn, wmCtlColorStatic       = 0x0135, 0x0138
@@ -82,37 +86,49 @@ var (
 	titleFont uintptr
 	smallBold uintptr
 	advanced  bool // the tile "Limits" is there
+
+	basePic   *pic    // the window without its texts, as it is now (nil: to be painted anew)
+	baseBmp   uintptr // the same as a bitmap,
+	baseBrush uintptr // and as the brush of the labels
+	hot       = -1    // what of the header the mouse is on: a tile, from 100 a swatch, from 200 a chip
 )
 
 // --- colours
 
-func rgb(r, g, b uint32) uint32 { return r | g<<8 | b<<16 }
-
-func mix(a, b uint32, f float64) uint32 {
-	c := func(s uint) uint32 {
-		x, y := float64(a>>s&255), float64(b>>s&255)
-		return uint32(x+(y-x)*f+0.5) << s
+func accent() uint32 { return designs[design].accent }
+func bright() uint32 { return designs[design].light }
+func colBg() uint32  { return designs[design].bg }
+func paper() bool    { return designs[design].paper }
+func colField() uint32 {
+	if paper() {
+		return mix(colBg(), rgb(255, 255, 255), 0.7)
 	}
-	return c(0) | c(8) | c(16)
+	return mix(colBg(), 0, 0.45)
+}
+func colText() uint32 {
+	if paper() {
+		return rgb(0x3a, 0x28, 0x06)
+	}
+	return rgb(0xf4, 0xf6, 0xfc)
 }
 
-func accent() uint32 { return designs[design].save[0] }
-func colBg() uint32  { return mix(rgb(0x13, 0x14, 0x1b), accent(), 0.05) }
-func colCard() uint32 {
-	return mix(rgb(0x1c, 0x1f, 0x2b), accent(), 0.07)
+// ring: the frame of what is chosen or under the mouse.
+func ring() uint32 {
+	if paper() {
+		return bright()
+	}
+	return rgb(255, 255, 255)
 }
-func colField() uint32  { return rgb(0x10, 0x12, 0x19) }
-func colBorder() uint32 { return mix(rgb(0x2c, 0x31, 0x45), accent(), 0.12) }
-func colText() uint32   { return rgb(0xee, 0xf1, 0xfa) }
-func colHint() uint32   { return rgb(0x8a, 0x92, 0xae) }
-func colNote() uint32   { return rgb(0xa8, 0xb0, 0xc8) }
-func colOK() uint32     { return rgb(0x5e, 0xd6, 0x92) }
-func colButton() uint32 { return mix(rgb(0x2a, 0x30, 0x47), accent(), 0.15) }
+func colHint() uint32   { return mix(colText(), colBg(), 0.30) }
+func colNote() uint32   { return mix(colText(), colBg(), 0.16) }
+func colButton() uint32 { return mix(colBg(), accent(), 0.42) }
 
-// pageColour: the tile colour of a page (its big button, its check boxes).
-func pageColour(page int) [2]uint32 {
-	d := designs[design]
-	return [][2]uint32{d.build, d.patch, d.save, d.misc}[page]
+// onAccent: black or white, whichever reads better on the accent.
+func onAccent() uint32 {
+	if luma(accent()) > 150 {
+		return mix(colBg(), 0, 0.5)
+	}
+	return rgb(255, 255, 255)
 }
 
 func brush(c uint32) uintptr {
@@ -157,6 +173,10 @@ func loadDesign() {
 			design = i
 		}
 	}
+	extra = designs[design].paper || loadSetting("more.txt") != ""
+	if extra {
+		swatches = len(designs)
+	}
 }
 
 func setDesign(i int) {
@@ -168,11 +188,13 @@ func setDesign(i int) {
 		deleteObject.Call(b)
 		delete(brushes, c)
 	}
+	basePic = nil
 	saveSetting("design.txt", designs[i].name)
 	redrawAll()
 }
 
 func redrawAll() {
+	basePic = nil
 	invalidateRect.Call(mainWnd, 0, 1)
 	for h := range ctls {
 		invalidateRect.Call(h, 0, 1)
@@ -214,58 +236,49 @@ func clientRectOf(hwnd uintptr) rect {
 	return r
 }
 
-// onCard: whether a control lies on one of its page's cards (its background is then the card's).
-func onCard(hwnd uintptr) bool {
-	c := ctls[hwnd]
-	if c == nil || c.page < 0 {
-		return false
-	}
-	r := clientRectOf(hwnd)
-	for _, k := range lay.pages[c.page].cards {
-		if int(r.top) >= k[0]+headerHeight && int(r.bottom) <= k[1]+headerHeight {
-			return true
-		}
-	}
-	return false
-}
-
-// ctlColor: the colours of a label, field or list (WM_CTLCOLOR*).
+// ctlColor: the colours of a label, field or list (WM_CTLCOLOR*). A label shows the window's
+// picture behind its text: the picture is its brush, moved to where the label is.
 func ctlColor(dc, hwnd uintptr) uintptr {
 	c := ctls[hwnd]
-	bg := colBg()
-	if onCard(hwnd) {
-		bg = colCard()
-	}
 	fg := colHint()
 	if c != nil {
 		switch c.role {
 		case roleHeading:
-			fg = colText()
-		case roleNote:
-			fg = colNote()
-		case roleStatus:
+			fg = bright()
+		case roleNote, roleStatus:
 			fg = colNote()
 		case roleField:
-			fg, bg = colText(), colField()
-		case roleCheck, roleRadio:
-			fg = colText()
+			setTextColor.Call(dc, uintptr(colText()))
+			setBkColor.Call(dc, uintptr(colField()))
+			return brush(colField())
 		}
 	}
 	setTextColor.Call(dc, uintptr(fg))
-	setBkColor.Call(dc, uintptr(bg))
-	return brush(bg)
+	base()
+	r := clientRectOf(hwnd)
+	setBkMode.Call(dc, 1) // TRANSPARENT
+	setBrushOrg.Call(dc, uintptr(-r.left), uintptr(-r.top), 0)
+	return baseBrush
 }
 
 // --- drawing helpers
 
-func roundRect(dc uintptr, r rect, radius int, fill, border uint32) {
-	pen, _, _ := createPen.Call(0, 1, uintptr(border))
-	op, _, _ := selectObject.Call(dc, pen)
-	ob, _, _ := selectObject.Call(dc, brush(fill))
-	roundRectProc.Call(dc, uintptr(r.left), uintptr(r.top), uintptr(r.right), uintptr(r.bottom), uintptr(radius), uintptr(radius))
-	selectObject.Call(dc, ob)
-	selectObject.Call(dc, op)
-	deleteObject.Call(pen)
+func area(r rect) image.Rectangle {
+	return image.Rect(int(r.left), int(r.top), int(r.right), int(r.bottom))
+}
+
+// show the picture p at (x, y) of a device context.
+func blit(dc uintptr, p *pic, x, y int32) {
+	bi := struct {
+		size                   uint32
+		w, h                   int32
+		planes, bits           uint16
+		compression, sizeImage uint32
+		xppm, yppm             int32
+		used, important        uint32
+	}{size: 40, w: int32(p.w), h: -int32(p.h), planes: 1, bits: 32} // BITMAPINFOHEADER, the top line first
+	setDIBits.Call(dc, uintptr(x), uintptr(y), uintptr(p.w), uintptr(p.h), 0, 0, 0, uintptr(p.h),
+		uintptr(unsafe.Pointer(&p.p[0])), uintptr(unsafe.Pointer(&bi)), 0)
 }
 
 func fill(dc uintptr, r rect, c uint32) {
@@ -279,22 +292,6 @@ func text(dc uintptr, s string, r rect, f uintptr, c uint32, flags uintptr) {
 	u, _ := syscall.UTF16FromString(s)
 	drawText.Call(dc, uintptr(unsafe.Pointer(&u[0])), uintptr(len(u)-1), uintptr(unsafe.Pointer(&r)), flags|dtNoPrefix)
 	selectObject.Call(dc, of)
-}
-
-type point struct{ x, y int32 }
-
-// lines: a thick white line through the points, with round ends (the tiles' pictures).
-func lines(dc uintptr, w int, c uint32, pts ...point) {
-	lb := struct {
-		style uint32
-		color uint32
-		hatch uintptr
-	}{0, c, 0}
-	pen, _, _ := extCreatePen.Call(0x00010000|0x0000|0x0000, uintptr(w), uintptr(unsafe.Pointer(&lb)), 0, 0) // PS_GEOMETRIC, round caps and joins
-	op, _, _ := selectObject.Call(dc, pen)
-	polylineProc.Call(dc, uintptr(unsafe.Pointer(&pts[0])), uintptr(len(pts)))
-	selectObject.Call(dc, op)
-	deleteObject.Call(pen)
 }
 
 // --- the window's own painting: background, header, tiles, cards, the fields' frames
@@ -314,6 +311,9 @@ func tileRect(i, cw int) rect {
 
 func swatchRect(i int) rect {
 	x := titleX + i*swatchStep
+	if i >= whiteDesign && !extra {
+		x -= swatchStep
+	}
 	return rect{int32(x), swatchY, int32(x + swatchSize), swatchY + swatchSize}
 }
 
@@ -322,85 +322,181 @@ func chipRect(i int) rect {
 	return rect{int32(c.x), int32(c.y), int32(c.x + c.w), int32(c.y + c.h)}
 }
 
-func paint(hwnd uintptr) {
-	var ps [72]byte // PAINTSTRUCT
-	dc0, _, _ := beginPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps[0])))
+// base: the window without its texts: the landscape, the header's things, the cards of the page
+// shown and the frames of its fields. Kept until something of it changes.
+func base() {
+	if basePic != nil {
+		return
+	}
 	var cr rect
-	getClientRect.Call(hwnd, uintptr(unsafe.Pointer(&cr)))
-	cw, ch := int(cr.right), int(cr.bottom)
-	dc, _, _ := createCompDC.Call(dc0)
-	bmp, _, _ := createCompBmp.Call(dc0, uintptr(cw), uintptr(ch))
-	ob, _, _ := selectObject.Call(dc, bmp)
-
-	fill(dc, cr, colBg())
+	getClientRect.Call(mainWnd, uintptr(unsafe.Pointer(&cr)))
+	cw, ch := pageW, max(int(cr.bottom), headerHeight)
+	p := landscape(0, ch)
 	d := designs[design]
+	white := rgb(255, 255, 255)
 
-	// the logo: the S of the menu, 3x5 blocks in the design's two logo colours
+	// the logo: the S of the menu, 3x5 blocks in the design's two logo colours, each with the
+	// menu's light upper edge
 	shape := []int{1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 2, 2, 2, 2}
 	for i, s := range shape {
 		if s != 0 {
-			x, y := 18+(i%3)*10, 14+(i/3)*10
-			fill(dc, rect{int32(x), int32(y), int32(x + 8), int32(y + 8)}, d.logo[s-1])
+			x, y := 16+(i%3)*11, 14+(i/3)*11
+			p.fill(image.Rect(x, y, x+10, y+10), 0, d.logo[s-1], 1)
+			p.fill(image.Rect(x, y, x+10, y+2), 0, white, 0.35)
 		}
 	}
-	text(dc, t.title, rect{titleX, 10, tileRect(0, cw).left - 6, 40}, fontOf(lay.titleFont), colText(), dtLeft|dtSingle|dtVCenter|dtEndEllipsis)
-	// the designs: a swatch each (its logo colours), the chosen one framed
+	// the designs: a swatch each (its logo colours), the chosen one framed; the languages: a chip
+	// each, the one in use in the accent
 	for i, x := range designs {
-		r := swatchRect(i)
+		if x.paper && !extra {
+			continue
+		}
+		r := area(swatchRect(i))
 		if i == design {
-			roundRect(dc, rect{r.left - 3, r.top - 3, r.right + 3, r.bottom + 3}, 6, colBg(), colText())
+			p.fill(r.Inset(-3), 6, colBg(), 0.9)
+			p.edge(r.Inset(-3), 6, 1.5, ring(), 1)
+		} else if hot == 100+i {
+			p.edge(r.Inset(-2), 5, 1, ring(), 0.8)
 		}
-		fill(dc, rect{r.left, r.top, r.right, r.top + swatchSize/2}, x.logo[0])
-		fill(dc, rect{r.left, r.top + swatchSize/2, r.right, r.bottom}, x.logo[1])
+		p.fill(r, 3, x.logo[1], 1)
+		for y := r.Min.Y; y < r.Min.Y+swatchSize/2; y++ {
+			for q := r.Min.X; q < r.Max.X; q++ {
+				p.dot(q, y, x.logo[0], round(q, y, r, 3))
+			}
+		}
 	}
-	// the languages: a chip each, the one in use framed like the chosen design
-	for i, l := range langs {
-		r := chipRect(i)
-		fc, bc, tc := colField(), colBorder(), colHint()
+	for i := range langs {
+		r := area(chipRect(i))
 		if i == langNow {
-			fc, bc, tc = mix(colBg(), accent(), 0.35), colText(), colText()
+			p.fill(r, 5, accent(), 1)
+		} else {
+			p.fill(r, 5, colBg(), 0.72)
+			a := 0.35
+			if hot == 200+i {
+				a = 0.9
+			}
+			p.edge(r, 5, 1, bright(), a)
 		}
-		roundRect(dc, r, 8, fc, bc)
-		text(dc, l.code, r, smallBold, tc, dtCenter|dtSingle|dtVCenter)
 	}
-
-	// the tiles: a rounded square with its lower edge darker, a picture, the name under it
+	// the tiles, the menu's own: the chosen page's as the menu shows a chosen one
 	for i := 0; i < tileCount(); i++ {
 		tr := tileRect(i, cw)
-		c := pageColour(i)
-		top, bot := c[0], c[1]
-		if i != shown {
-			top, bot = mix(top, colBg(), 0.45), mix(bot, colBg(), 0.45)
-		}
-		x := (tr.left + tr.right - tileSize) / 2
-		r := rect{x, tileTop, x + tileSize, tileTop + tileSize}
-		roundRect(dc, r, 14, bot, bot)
-		roundRect(dc, rect{r.left, r.top, r.right, r.bottom - 4}, 14, top, top)
-		icon(dc, i, int(x)+tileSize/2, tileTop+tileSize/2-2)
-		nc := colHint()
+		x := int(tr.left+tr.right-tileSize) / 2
 		if i == shown {
-			nc = colText()
+			p.fill(image.Rect(int(tr.left)+3, 2, int(tr.right)-3, headerHeight-6), 9, colBg(), 0.45)
+			p.fill(image.Rect(int(tr.left)+12, headerHeight-10, int(tr.right)-12, headerHeight-6), 2, bright(), 1)
+		} else {
+			// the name stands on the landscape: a dark ground under it
+			p.fill(image.Rect(int(tr.left)+3, tileTop+tileSize+7, int(tr.right)-3, tileTop+tileSize+26), 6, colBg(), 0.62)
+			if hot == i {
+				p.edge(image.Rect(int(tr.left)+3, 2, int(tr.right)-3, headerHeight-9), 9, 1.5, bright(), 0.8)
+			}
 		}
-		text(dc, tileNames()[i], rect{tr.left, tileTop + tileSize + 4, tr.right, tileTop + tileSize + 24}, smallBold, nc, dtCenter|dtSingle|dtVCenter)
-		if i == shown {
-			fill(dc, rect{tr.left + 8, headerHeight - 9, tr.right - 8, headerHeight - 6}, accent())
+		tilePic(p, i, i == shown, x, tileTop)
+	}
+	p.fill(image.Rect(0, headerHeight-6, cw, headerHeight-5), 0, bright(), 0.28)
+	p.shade(image.Rect(0, headerHeight-5, cw, headerHeight+7), 0, 0, 0, 0.18)
+
+	// the cards, and a darker ground under what stands above and below them
+	pl := lay.pages[shown]
+	glass := func(y0, y1 int, a, e float64) {
+		r := image.Rect(cardX, y0+headerHeight, cw-cardX, y1+headerHeight)
+		p.fill(r, 10, colBg(), a)
+		if e > 0 {
+			p.edge(r, 10, 1, bright(), e)
+			p.fill(image.Rect(r.Min.X+10, r.Min.Y+1, r.Max.X-10, r.Min.Y+2), 0, white, 0.10)
 		}
 	}
-	fill(dc, rect{16, headerHeight - 6, int32(cw - 16), headerHeight - 5}, colBorder())
-
-	// the cards of the page shown, and the frames of its fields and list
-	for _, k := range lay.pages[shown].cards {
-		roundRect(dc, rect{cardX, int32(k[0] + headerHeight), int32(cw - cardX), int32(k[1] + headerHeight)}, 14, colCard(), colBorder())
+	first, last := pl.h, 0
+	for _, k := range pl.cards {
+		first, last = min(first, k[0]), max(last, k[1])
+	}
+	top, bottom, end := pl.h, 0, 0
+	for _, b := range pl.boxes {
+		if len(pl.cards) == 0 || b.y+b.h <= first {
+			top, bottom = min(top, b.y), max(bottom, b.y+b.h)
+		} else if b.y >= last {
+			end = max(end, b.y+b.h)
+		}
+	}
+	if len(pl.cards) == 0 {
+		glass(top-6, bottom+6, 0.80, 0.30)
+	} else {
+		if bottom > 0 {
+			glass(top-5, min(bottom+3, first-3), 0.62, 0)
+		}
+		if end > 0 {
+			glass(last+5, end+4, 0.62, 0)
+		}
+	}
+	for _, k := range pl.cards {
+		glass(k[0], k[1], 0.80, 0.30)
 	}
 	for h, c := range ctls {
 		if c.page != shown || c.role != roleField {
 			continue
 		}
-		if v, _, _ := isWindowVisible.Call(h); v == 0 {
-			continue
-		}
 		r := clientRectOf(h)
-		roundRect(dc, rect{r.left - 4, r.top - 3 - c.padTop, r.right + 4, r.bottom + 3 + c.padBottom}, 10, colField(), colBorder())
+		f := area(rect{r.left - 4, r.top - 3 - c.padTop, r.right + 4, r.bottom + 3 + c.padBottom})
+		p.fill(f, 6, colField(), 1)
+		p.edge(f, 6, 1, bright(), 0.34)
+	}
+
+	basePic = p
+	if baseBrush != 0 {
+		deleteObject.Call(baseBrush)
+		deleteObject.Call(baseBmp)
+	}
+	dc, _, _ := getDC.Call(mainWnd)
+	mem, _, _ := createCompDC.Call(dc)
+	baseBmp, _, _ = createCompBmp.Call(dc, uintptr(p.w), uintptr(p.h))
+	ob, _, _ := selectObject.Call(mem, baseBmp)
+	blit(mem, p, 0, 0)
+	selectObject.Call(mem, ob)
+	deleteDC.Call(mem)
+	releaseDC.Call(mainWnd, dc)
+	baseBrush, _, _ = createPattern.Call(baseBmp)
+}
+
+func paint(hwnd uintptr) {
+	var ps [72]byte // PAINTSTRUCT
+	dc0, _, _ := beginPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps[0])))
+	if titleOn {
+		blit(dc0, titlePage(), 0, 0)
+		endPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps[0])))
+		return
+	}
+	base()
+	cw, ch := basePic.w, basePic.h
+	dc, _, _ := createCompDC.Call(dc0)
+	bmp, _, _ := createCompBmp.Call(dc0, uintptr(cw), uintptr(ch))
+	ob, _, _ := selectObject.Call(dc, bmp)
+	blit(dc, basePic, 0, 0)
+
+	// the header's texts, each with a shadow: they stand on the landscape
+	shadow := func(s string, r rect, f uintptr, c uint32, flags uintptr) {
+		under := mix(colBg(), 0, 0.5)
+		if paper() {
+			under = rgb(255, 255, 255)
+		}
+		text(dc, s, rect{r.left + 1, r.top + 1, r.right + 1, r.bottom + 1}, f, under, flags)
+		text(dc, s, r, f, c, flags)
+	}
+	shadow(t.title, rect{titleX, 10, tileRect(0, cw).left - 6, 40}, fontOf(lay.titleFont), colText(), dtLeft|dtSingle|dtVCenter|dtEndEllipsis)
+	for i, l := range langs {
+		c := colNote()
+		if i == langNow {
+			c = onAccent()
+		}
+		text(dc, l.code, chipRect(i), smallBold, c, dtCenter|dtSingle|dtVCenter)
+	}
+	for i := 0; i < tileCount(); i++ {
+		tr := tileRect(i, cw)
+		c := colNote()
+		if i == shown {
+			c = colText()
+		}
+		shadow(tileNames()[i], rect{tr.left, tileTop + tileSize + 5, tr.right, tileTop + tileSize + 27}, smallBold, c, dtCenter|dtSingle|dtVCenter)
 	}
 
 	bitBlt.Call(dc0, 0, 0, uintptr(cw), uintptr(ch), dc, 0, 0, 0x00CC0020) // SRCCOPY
@@ -410,61 +506,146 @@ func paint(hwnd uintptr) {
 	endPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps[0])))
 }
 
-// icon: the picture on tile i, centred on (x, y): a ROM with an arrow into it, a plaster, two
-// arrows (a save goes both ways), sliders (the limits).
-func icon(dc uintptr, i, x, y int) {
-	p := func(dx, dy int) point { return point{int32(x + dx), int32(y + dy)} }
-	w := rgb(255, 255, 255)
-	switch i {
-	case 0:
-		lines(dc, 3, w, p(-7, -10), p(7, -10), p(7, 10), p(-7, 10), p(-7, -10))
-		lines(dc, 3, w, p(0, -5), p(0, 4))
-		lines(dc, 3, w, p(-4, 1), p(0, 5), p(4, 1))
-	case 1:
-		lines(dc, 3, w, p(-9, 4), p(4, -9), p(9, -4), p(-4, 9), p(-9, 4))
-		lines(dc, 2, w, p(-1, -1), p(1, 1))
-	case 2:
-		lines(dc, 3, w, p(-8, -4), p(8, -4))
-		lines(dc, 3, w, p(4, -8), p(8, -4), p(4, 0))
-		lines(dc, 3, w, p(8, 5), p(-8, 5))
-		lines(dc, 3, w, p(-4, 1), p(-8, 5), p(-4, 9))
-	case 3:
-		for k, at := range []int{-3, 4, -1} {
-			yy := -7 + k*7
-			lines(dc, 2, w, p(-9, yy), p(9, yy))
-			lines(dc, 5, w, p(at, yy), p(at, yy))
-		}
-	}
-}
-
-// click: a click on the window itself: a tile shows its page, a swatch takes its design.
-func click(lParam uintptr) {
-	x, y := int(int16(lParam)), int(int16(lParam>>16))
-	var cr rect
-	getClientRect.Call(mainWnd, uintptr(unsafe.Pointer(&cr)))
+// under: what of the header lies at (x, y): a tile's number, 100 and a swatch's, 200 and a chip's,
+// -1 nothing.
+func under(x, y int) int {
+	in := func(r rect, by int) bool { return image.Pt(x, y).In(area(r).Inset(-by)) }
 	for i := 0; i < tileCount(); i++ {
-		r := tileRect(i, int(cr.right))
-		if x >= int(r.left) && x < int(r.right) && y >= int(r.top) && y < int(r.bottom) {
-			if i != shown {
-				show(i)
-			}
-			return
+		if in(tileRect(i, pageW), 0) {
+			return i
 		}
 	}
 	for i := range designs {
-		r := swatchRect(i)
-		if x >= int(r.left)-2 && x < int(r.right)+2 && y >= int(r.top)-2 && y < int(r.bottom)+2 {
-			setDesign(i)
-			return
+		if (extra || !designs[i].paper) && in(swatchRect(i), 2) {
+			return 100 + i
 		}
 	}
 	for i := range langs {
-		r := chipRect(i)
-		if x >= int(r.left)-1 && x < int(r.right)+1 && y >= int(r.top)-1 && y < int(r.bottom)+1 {
-			setLanguage(i)
-			return
+		if in(chipRect(i), 1) {
+			return 200 + i
 		}
 	}
+	return -1
+}
+
+// mouse: the mouse moved over the header (or left the window, n -1): what lies under it lights up.
+func mouse(n int) {
+	if n == hot || titleOn {
+		return
+	}
+	if hot < 0 { // Windows says when it leaves only if asked
+		e := struct {
+			size, flags uint32
+			hwnd        uintptr
+			time        uint32
+		}{flags: 2, hwnd: mainWnd} // TRACKMOUSEEVENT, TME_LEAVE
+		e.size = uint32(unsafe.Sizeof(e))
+		trackMouse.Call(uintptr(unsafe.Pointer(&e)))
+	}
+	hot, basePic = n, nil
+	r := rect{0, 0, pageW, headerHeight}
+	invalidateRect.Call(mainWnd, uintptr(unsafe.Pointer(&r)), 0)
+}
+
+// click: a click on the window itself: a tile shows its page, a swatch takes its design, a chip
+// its language.
+func click(lParam uintptr) {
+	if titleOn {
+		titleClose()
+		return
+	}
+	if onLogo(lParam) {
+		step(false)
+		return
+	}
+	switch n := under(int(int16(lParam)), int(int16(lParam>>16))); {
+	case n >= 200:
+		setLanguage(n - 200)
+	case n >= 100:
+		setDesign(n - 100)
+	case n >= 0 && n != shown:
+		show(n)
+	}
+}
+
+// --- the design's title picture
+
+var (
+	titleOn bool // it fills the window
+	steps   int
+)
+
+func onLogo(lParam uintptr) bool {
+	return image.Pt(int(int16(lParam)), int(int16(lParam>>16))).In(image.Rect(12, 10, 52, 72))
+}
+
+// step: right and left by turns, as in Satoru's menu.
+func step(right bool) {
+	switch {
+	case right == (steps&1 == 0):
+		steps++
+	case right:
+		steps = 1
+	default:
+		steps = 0
+	}
+	if steps == 8 {
+		steps = 0
+		titleOpen()
+	}
+}
+
+func titlePage() *pic {
+	var cr rect
+	getClientRect.Call(mainWnd, uintptr(unsafe.Pointer(&cr)))
+	p := landscape(headerHeight, max(int(cr.bottom), headerHeight))
+	p.fill(image.Rect(0, 0, p.w, p.h), 0, colBg(), 0.45)
+	m := lookPicture("t_" + strings.ToLower(designs[design].name) + ".jpg")
+	b := m.Bounds()
+	y := (p.h - b.Dy()) * 2 / 5
+	p.shade(image.Rect(0, y-22, p.w, y), 0, colBg(), 0, 0.35)
+	p.put(m, b, 0, y, 1)
+	p.fill(image.Rect(0, y-3, p.w, y), 0, bright(), 1)
+	p.fill(image.Rect(0, y+b.Dy(), p.w, y+b.Dy()+3), 0, bright(), 1)
+	return p
+}
+
+func titleOpen() {
+	titleOn, hot = true, -1
+	for h := range ctls {
+		showWindow.Call(h, 0) // SW_HIDE
+	}
+	invalidateRect.Call(mainWnd, 0, 1)
+}
+
+func titleClose() {
+	titleOn = false
+	if !extra {
+		extra, swatches = true, len(designs)
+		saveSetting("more.txt", "1")
+	}
+	sendMessage.Call(mainWnd, 0x000B, 0, 0) // WM_SETREDRAW: not while the controls are made
+	makePages()
+	sendMessage.Call(mainWnd, 0x000B, 1, 0)
+	basePic = nil
+	redrawWindow.Call(mainWnd, 0, 0, 0x0181) // RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW
+}
+
+// key: a key pressed in the window; true: it is dealt with.
+func key(hwnd, k uintptr) bool {
+	if titleOn {
+		titleClose()
+		return true
+	}
+	if c := ctls[hwnd]; c == nil || c.role != roleField || hwnd == list {
+		switch k {
+		case 'R', 'L':
+			step(k == 'R')
+		default:
+			steps = 0
+		}
+	}
+	return false
 }
 
 // --- owner-drawn buttons, check boxes, radio buttons and the list's lines
@@ -496,30 +677,32 @@ func drawItem(lParam uintptr) {
 		return
 	}
 	dc, r := di.hDC, di.rc
-	bg := colBg()
-	if onCard(di.hwndItem) {
-		bg = colCard()
-	}
 	disabled := di.itemState&odsDisabled != 0
-	switch c.role {
-	case roleField: // a line of the games list: a chip like Satoru's game list, the text
-		fill(dc, r, colField())
-		if int32(di.itemID) < 0 {
-			return
-		}
-		if int(di.itemID) >= len(games) {
+	white := rgb(255, 255, 255)
+	if c.role == roleField { // a line of the games list: a chip like Satoru's game list, the text
+		p := newPic(int(r.right-r.left), int(r.bottom-r.top))
+		all := image.Rect(0, 0, p.w, p.h)
+		p.fill(all, 0, colField(), 1)
+		if int32(di.itemID) < 0 || int(di.itemID) >= len(games) {
+			blit(dc, p, r.left, r.top)
 			return
 		}
 		g := games[di.itemID]
 		fg, fg2 := colText(), colHint()
 		if di.itemState&odsSelected != 0 {
-			roundRect(dc, rect{r.left + 2, r.top + 1, r.right - 2, r.bottom - 1}, 8, mix(colField(), accent(), 0.45), mix(colField(), accent(), 0.45))
-			fg, fg2 = rgb(255, 255, 255), mix(colNote(), rgb(255, 255, 255), 0.4)
+			p.fill(image.Rect(2, 1, p.w-2, p.h-1), 5, mix(colBg(), accent(), 0.75), 1)
+			fg, fg2 = white, mix(accent(), white, 0.78)
+			if onAccent() != white || paper() {
+				p.fill(image.Rect(2, 1, p.w-2, p.h-1), 5, accent(), 1)
+				fg, fg2 = onAccent(), mix(onAccent(), accent(), 0.22)
+			}
 		}
 		d := designs[design]
-		cy := (r.top + r.bottom) / 2
-		fill(dc, rect{r.left + 8, cy - 4, r.left + 16, cy + 1}, d.logo[0])
-		fill(dc, rect{r.left + 8, cy + 1, r.left + 16, cy + 4}, d.logo[1])
+		cy := p.h / 2
+		p.fill(image.Rect(8, cy-4, 16, cy+1), 0, d.logo[0], 1)
+		p.fill(image.Rect(8, cy+1, 16, cy+4), 0, d.logo[1], 1)
+		p.edge(image.Rect(7, cy-5, 17, cy+5), 0, 1, colBg(), 0.7)
+		blit(dc, p, r.left, r.top)
 		// the name as Satoru's list will show it, then the file and its size
 		name := g.shown()
 		text(dc, name, rect{r.left + 24, r.top, r.right - 6, r.bottom}, font, fg, dtLeft|dtSingle|dtVCenter|dtEndEllipsis)
@@ -527,75 +710,86 @@ func drawItem(lParam uintptr) {
 		if x < r.right-40 {
 			text(dc, describe(g), rect{x, r.top, r.right - 6, r.bottom}, font, fg2, dtLeft|dtSingle|dtVCenter|dtEndEllipsis)
 		}
+		return
+	}
+
+	// the others stand on the window's picture
+	base()
+	at := clientRectOf(di.hwndItem)
+	p := basePic.cut(area(at))
+	switch c.role {
 	case roleCheck, roleRadio:
-		fill(dc, r, bg)
 		on := checks[di.hwndItem]
-		cy := (r.top + r.bottom) / 2
+		cy := p.h / 2
 		flags := uintptr(dtLeft | dtSingle | dtVCenter | dtEndEllipsis)
-		if r.bottom-r.top > checkH+4 { // a text of two lines: the box beside the first
-			cy = r.top + checkH/2
+		if p.h > checkH+4 { // a text of two lines: the box beside the first
+			cy = checkH / 2
 			flags = dtLeft | dtWordBreak
 		}
-		box := rect{r.left, cy - 8, r.left + 16, cy + 8}
-		col := pageColour(c.page)[0]
+		box, rad := image.Rect(0, cy-8, 16, cy+8), 4.0
+		if c.role == roleRadio {
+			rad = 8
+		}
 		if on {
-			roundRect(dc, box, 6, col, col)
+			p.fill(box, rad, accent(), 1)
 			if c.role == roleCheck {
-				lines(dc, 2, rgb(255, 255, 255), point{box.left + 4, cy}, point{box.left + 7, cy + 3}, point{box.left + 12, cy - 3})
+				y := float64(cy)
+				p.line(4, y, 7, y+3, 2, onAccent())
+				p.line(7, y+3, 12, y-3, 2, onAccent())
 			} else {
-				roundRect(dc, rect{box.left + 5, cy - 3, box.left + 11, cy + 3}, 6, rgb(255, 255, 255), rgb(255, 255, 255))
+				p.fill(image.Rect(5, cy-3, 11, cy+3), 3, onAccent(), 1)
 			}
 		} else {
-			radius := 6
-			if c.role == roleRadio {
-				radius = 16
-			}
-			roundRect(dc, box, radius, colField(), colBorder())
+			p.fill(box, rad, colField(), 1)
+			p.edge(box, rad, 1, bright(), 0.6)
 		}
+		if di.itemState&odsFocus != 0 { // keyboard focus: a line under the text
+			p.fill(image.Rect(24, p.h-2, p.w-4, p.h-1), 0, bright(), 0.9)
+		}
+		blit(dc, p, r.left, r.top)
 		fg := colText()
 		if disabled {
 			fg = colHint()
 		}
-		text(dc, windowText(di.hwndItem), rect{box.right + 8, r.top, r.right, r.bottom}, font, fg, flags)
-		if di.itemState&odsFocus != 0 { // keyboard focus: a line under the text
-			fill(dc, rect{box.right + 8, r.bottom - 2, r.right - 4, r.bottom - 1}, col)
-		}
-	default: // a button: rounded, in the page's colour for the big ones
-		fill(dc, r, bg)
-		f := font
-		fc, bc := colButton(), mix(colButton(), colText(), 0.12)
+		text(dc, windowText(di.hwndItem), rect{r.left + 24, r.top, r.right, r.bottom}, font, fg, flags)
+	default: // a button: rounded, in the accent for the big ones, with a lower edge like the tiles
+		all := image.Rect(0, 0, p.w, p.h)
+		pressed := di.itemState&odsSelected != 0
+		f, fg, ty := font, colText(), int32(0)
 		if c.role == rolePrimary {
-			pc := pageColour(c.page)
-			fc, bc = pc[0], pc[1]
-			f = bold
-		}
-		if disabled {
-			fc, bc = mix(fc, bg, 0.6), mix(bc, bg, 0.6)
-		}
-		if di.itemState&odsSelected != 0 {
-			fc = mix(fc, rgb(0, 0, 0), 0.2)
-		}
-		if c.role == rolePrimary {
-			roundRect(dc, r, 18, bc, bc)
-			roundRect(dc, rect{r.left, r.top, r.right, r.bottom - 4}, 18, fc, fc)
+			f, fg = bold, onAccent()
+			face := all
+			face.Max.Y -= 4
+			a := 1.0
+			if disabled {
+				a, fg = 0.30, mix(colText(), colBg(), 0.45)
+			}
+			p.fill(all, 9, mix(accent(), 0, 0.45), a)
+			if pressed {
+				face = face.Add(image.Pt(0, 2))
+			}
+			p.shade(face, 9, mix(accent(), white, 0.16), mix(accent(), 0, 0.06), a)
+			if !disabled {
+				p.fill(image.Rect(9, face.Min.Y+1, p.w-9, face.Min.Y+2), 0, white, 0.35)
+			}
+			ty = int32(face.Min.Y+face.Max.Y-p.h) / 2
 		} else {
-			roundRect(dc, r, 12, fc, bc)
+			a, e := 0.92, 0.45
+			if disabled {
+				a, e, fg = 0.35, 0.16, mix(colText(), colBg(), 0.5)
+			}
+			top, low := mix(colButton(), white, 0.07), mix(colButton(), 0, 0.10)
+			if pressed {
+				top, low = low, colButton()
+			}
+			p.shade(all, 7, top, low, a)
+			p.edge(all, 7, 1, bright(), e)
 		}
 		if di.itemState&odsFocus != 0 && !disabled {
-			roundRect(dc, rect{r.left + 3, r.top + 3, r.right - 3, r.bottom - 3}, 10, fc, mix(fc, colText(), 0.5))
+			p.edge(all.Inset(3), 5, 1, fg, 0.6)
 		}
-		fg := colText()
-		if c.role == rolePrimary {
-			fg = rgb(255, 255, 255)
-		}
-		if disabled {
-			fg = mix(fg, bg, 0.5)
-		}
-		tr := r
-		if c.role == rolePrimary {
-			tr.bottom -= 4
-		}
-		text(dc, windowText(di.hwndItem), tr, f, fg, dtCenter|dtSingle|dtVCenter)
+		blit(dc, p, r.left, r.top)
+		text(dc, windowText(di.hwndItem), rect{r.left, r.top + ty, r.right, r.bottom + ty}, f, fg, dtCenter|dtSingle|dtVCenter)
 	}
 }
 
