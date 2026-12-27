@@ -17,6 +17,7 @@ EWRAM_BSS u32 sgb_attr_key;	//view the maps were last set for; ~0: the attribute
 EWRAM_BSS u8 sgb_attr_used;	//some cell uses a palette other than 0 (read by sgb_attr_sprites)
 EWRAM_BSS u8 sgb_attr_applied;	//the maps may hold palettes other than 0
 EWRAM_BSS u8 stime;			//ui.c: the autosleep time. Here, where a byte is free: .sbss must not grow
+EWRAM_BSS u8 game_flags;	//gamespecific.s: bits 0, 1: fullscreen.s fs_behind does not wait, at a fixed rate of 60, else. (As stime)
 
 #define CELL(x, y) attr[(y) * 20 + (x)]
 #define ATTR_MAPS (XGB_VRAM + 0x2000 + 0x1800)	//attribute bytes of the two maps

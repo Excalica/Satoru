@@ -846,6 +846,8 @@ game_specific_hacks_reset:
 	ldr r1,=_dmamode
 	strb r0,[r1]
 	strb_ r0,hdma_kind
+	ldr r1,=game_flags
+	strb r0,[r1]
 	ldr r1,=WIN_STATE		@(lcd.s win_look, bd_look)
 	str r0,[r1]
 	str r0,[r1,#4]
@@ -975,6 +977,9 @@ hack_table:
 	.word hack_bandline		@gute zeiten schlechte zeiten quiz (g)
 	.word hack_nowait		@nba jam 2001 (ue)
 	.word hack_spriteline		@wedding peach - jamapii panic (j)
+	.word hack_nobehind		@scooby-doo - classic creep capers
+	.word hack_nobehind60		@tintin in tibet
+	.word hack_nobehind60		@pocket smash out & race time (e), race time (e)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1069,6 +1074,9 @@ hack_game_names:
 	.asciz "GZSZQUIZ"
 	.asciz "NBAJAM2001"		@fullscreen.s fs_lateask, fs_w40win
 	.asciz "WPGB"			@lcd.s FF40_W_rare
+	.asciz "SCOOBY DOO"		@fullscreen.s fs_behind, and the next two
+	.asciz "TINTIN IN TBT6P"
+	.asciz "04"
 	.byte 0
 	.align 2
 	
@@ -1268,6 +1276,15 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 	and r1,r1,#8
 	bic r0,r0,r1,lsr#3
 	bx lr
+
+hack_nobehind:	@Scooby-Doo, The Flintstones (hack_flint): slower in full screen with the wait of fs_behind, and no better to look at
+	mov r0,#3
+	b 1f
+hack_nobehind60:	@Tintin in Tibet, Pocket Smash Out & Race Time: at a fixed rate of 60 only
+	mov r0,#1
+1:	ldr r1,=game_flags
+	strb r0,[r1]
+	b hack_countwait		@(as a game that is not in the list)
 
 hack_above:	@The Wild Thornberrys - Rambler: lcd.s ob_above. Others gained nothing by it, and Halloween Racer was 1 % slower
 	mov r0,#0x10
@@ -1599,6 +1616,9 @@ hack_flint:	@The Flintstones - Burgertime in Bedrock (E, U): 2359: call 022D / l
 	@jp c,2359 waits for its VBlank handler to count $C1AA, stirring its random number on every
 	@pass (022D: x = x*17 + $5C93, low byte at $DFFF, high at $C0A2): half of the game's time
 	@(76 % of full speed). The call becomes $EB (_EB_flint)
+	ldr r1,=game_flags		@(hack_nobehind)
+	mov r0,#3
+	strb r0,[r1]
 	ldr_ r2,memmap_tbl+0
 	ldr r1,=0x2359
 	add r2,r2,r1

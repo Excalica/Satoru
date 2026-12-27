@@ -5987,6 +5987,17 @@ fs_behind_wait:
 	ldrb r0,[r0]
 	tst r0,#0x10
 	bne 9f
+	ldr r0,=game_flags		@nor for some others (hack_nobehind), or for them at a fixed rate of 60 only
+	ldrb r0,[r0]
+	cmp r0,#0
+	beq 5f
+	ldr r1,=fs_rate
+	ldrb r1,[r1]
+	cmp r1,#1
+	movne r0,r0,lsr#1
+	tst r0,#1
+	bne 9f
+5:
 	ldr r0,[r12,#FS_STAMP]
 	ldr r2,=FS_LNEW+4
 	mov r1,#0
