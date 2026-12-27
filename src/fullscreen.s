@@ -4291,6 +4291,14 @@ fs_asdrawn:	@A status bar's first line, whose registers the game changes after i
 	@notes it in every frame, as it began. r3 = its registers now, r1 = its entry of FS_LNEW: is it, looked at
 	@as full_line_hook does, as it was drawn? Then it is not to draw, and with no other line noted (fs_anylook,
 	@line 144) a picture that stands still costs nothing. (Army Men 2, 9 % faster at a fixed rate of 60)
+	ldrb_ r4,hdma_kind		@(not Mortal Kombat 3 and Battle Crusher at a fixed rate of 60, hack_noasdrawn: slower, and more
+	tst r4,#8			@frames half drawn. At the automatic one they gain by it as the others)
+	beq 1f
+	ldr r4,=fs_rate
+	ldrb r4,[r4]
+	cmp r4,#1
+	beq 9b
+1:
 	ldr r4,=FS_LREG-FS_LNEW
 	add r4,r4,r1
 	ldmia r4,{r4,r5}
