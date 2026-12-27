@@ -979,7 +979,19 @@ frame_work_save:
 	ldrb_ r0,autosave_wait
 	cmp r0,#0
 	beq autosave_look
-	ldrb_ r2,sram_dirty
+	ldr r1,=autosave_early		@(a hack of Pokemon: does it say that the game is saved?)
+	ldrb r1,[r1]
+	cmp r1,#1
+	bne 3f
+	ldr r1,=autosave_said
+	mov lr,pc
+	bx r1
+	movs r1,r0
+	mov r0,#0
+	strneb_ r0,autosave_wait
+	bne 1f
+	ldrb_ r0,autosave_wait
+3:	ldrb_ r2,sram_dirty
 	cmp r2,#1
 	moveq r2,#2
 	streqb_ r2,sram_dirty

@@ -93,7 +93,7 @@ EWRAM_BSS stateheader *current_save_file = NULL;
 //EWRAM_BSS u8 *buffer3;
 
 EWRAM_BSS IN_ORDER u8 doNotLoadSram;	//(a byte: rom_preview shares its word)
-EWRAM_BSS IN_ORDER u8 autosave_early;	//(and these) timeout.s: autosave_count ends at that,
+EWRAM_BSS IN_ORDER u8 autosave_early;	//(and these) timeout.s: autosave_count ends at that (1: autosave_said),
 EWRAM_BSS IN_ORDER u8 autosave_writes;	//and in so many frames the game wrote while it ran
 
 /*
@@ -981,7 +981,8 @@ typedef struct
 	u8 calm;			//waiting, and it was calm before
 	u8 wait;			//bit 3 of sram_unpacked: so many rounds after the last question; 0: AUTOSAVE_MORE;
 					//AUTOSAVE_RETRY: only tried again, 8 seconds after the last time
-	u8 broken, same, spare[2];	//AUTOSAVE_BROKEN; ui_wait_through: looks in a row in which only blocks that had changed before changed
+	u8 broken, same;		//AUTOSAVE_BROKEN; ui_wait_through: looks in a row in which only blocks that had changed before changed
+	u16 unsaid;			//autosave_said: the last frame (its low half) without "sa"
 	u32 rest[2];			//autosave_rest as it was packed, and as it was in the last round
 } autosave_t;
 extern autosave_t AUTOSAVE_STATE;	//equates.h: borrowed EWRAM
@@ -1113,8 +1114,71 @@ void autosave_work(u32 *work, int set)
 static int autosave_pokemon(void)
 {
 	const char *title = (const char*)romstart + 0x134;
-	return !strncmp(title, "PM_", 3) || !strncmp(title, "PKP", 3) || (!strncmp(title, "POKE", 4) && strncmp(title, "POKEPON", 7)
+	return !strncmp(title, "PM_", 3) || !strncmp(title, "PKP", 3) || !strncmp(title, "PKMN", 4) || (!strncmp(title, "POKE", 4) && strncmp(title, "POKEPON", 7)
 		&& strncmp(title, "POKEMONPC", 9) && strncmp(title, "POKEBOM", 7));
+}
+
+//Hacks of them say that the game is saved as soon as 3 frames after the last write (Crystal Maeson, Orange), or they write something
+//else in every frame, and the count never ends (Red++). So for any but the released games: when "sa" comes up in the text box ("saved
+//the game", or as much in another language) while the count runs, the cart RAM is packed at once, before that is on the screen
+static int autosave_is_hack(void)
+{
+	static const u16 released[] = { 0x047C, 0x064B, 0x0DAE, 0x129F, 0x14D7, 0x18D2, 0x1D34, 0x2EBC, 0x384A, 0x42F4, 0x4982, 0x4E8F,
+		0x5637, 0x56A4, 0x5CDC, 0x5E9C, 0x66FB, 0x682D, 0x6FC6, 0x7350, 0x7691, 0x778A, 0x7AFC, 0x8460, 0x8858, 0x89D2, 0x8A70, 0x91E6,
+		0x9353, 0x985B, 0x9A40, 0x9C29, 0x9D0A, 0xA2C1, 0xAF7C, 0xB7C1, 0xB866, 0xCD6E, 0xCE0C, 0xD984, 0xDBBA, 0xDC36, 0xDC97, 0xDDD5,
+		0xEDD9, 0xF2E2, 0xF547, 0xFB8C };	//(their checksums in the ROM header: Red to Crystal, all languages)
+	int i, sum = romstart[0x14E] << 8 | romstart[0x14F];
+	for (i = 0; i < sizeof(released) / 2; i++)
+	{
+		if (released[i] == sum)
+		{
+			return 0;
+		}
+	}
+	return autosave_pokemon();
+}
+
+static int autosave_is_said(const u8 *c)	//(the letters are 0xA0 to 0xB9, a space is 0x7F, in the first five of them)
+{
+	if (c[0] == 0xB2)
+	{
+		return c[1] == 0xA0 ? !(c[-2] == 0xB6 && c[-1] == 0x7F) && !(c[2] == 0xB5 && c[3] == 0xA8)	//"sa", but not that of "Now
+			: (c[1] == 0xA8 && c[2] == 0xA2) || (c[1] == 0xAF && c[2] == 0xA4);	//saving...": it may be about to write, and
+	}		//half of that would be packed. "sic", "spe": gesichert (Prism in German: 3 frames after the last write), gespeichert
+	return c[0] == 0xA6 && c[1] == 0xB4 && c[2] == 0xA0 && c[3] == 0xB1 && c[4] == 0xA3 && c[5] != 0x7F	//"guard", guardado, but
+		&& !(c[5] == 0xA0 && (c[6] == 0xAD || c[6] == 0x7F));						//not guardando
+}
+
+int autosave_said(void)	//timeout.s frame_work, every frame while the count runs, if autosave_early is 1: now?
+{
+	static const u16 lines[] = { 0x19C0, 0x1A00, 0x1DC0, 0x1E00 };	//of the text box, in both maps
+	autosave_t *a = &AUTOSAVE_STATE;
+	u16 frame = frametotal;
+	u32 work[2];
+	int i, j;
+	for (i = 0; i < 4; i++)
+	{
+		const u32 *p = (const u32*)(XGB_VRAM + lines[i]);
+		for (j = 0; j < 5; j++)
+		{
+			u32 x = p[j] ^ 0xB2B2B2B2, y = p[j] ^ 0xA6A6A6A6;	//an "s" or a "g" among these four?
+			if ((((x - 0x01010101) & ~x) | ((y - 0x01010101) & ~y)) & 0x80808080)
+			{
+				const u8 *c = (const u8*)&p[j];
+				if (autosave_is_said(c) || autosave_is_said(c + 1) || autosave_is_said(c + 2) || autosave_is_said(c + 3))
+				{
+					if ((u16)(frame - a->unsaid) != 1)	//(it stood there before, "save the game?")
+					{
+						return 0;
+					}
+					autosave_work(work, 0);		//not for what changes in every round and nothing else
+					return !a->known || !autosave_same(a->packed, work[0] & work[1]);
+				}
+			}
+		}
+	}
+	a->unsaid = frame;
+	return 0;
 }
 
 static int autosave_off(void)
@@ -4825,7 +4889,7 @@ int get_saved_sram(void)
 	lzo_uint statesize;
 
 	sram_unpacked &= 1;
-	autosave_early = autosave_is_early() ? 18 : 0;
+	autosave_early = autosave_is_early() ? 18 : autosave_is_hack();
 	if(!using_flashcart())
 	{
 		return 0;
