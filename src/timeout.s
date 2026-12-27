@@ -954,7 +954,11 @@ frame_work_save:
 	ldr_ r0,frame
 	ldr_ r1,auto_border_reboot_frame
 	cmp r0,r1
-	blge_long loadcart_after_sgb_border
+	blt 0f
+	bl_long loadcart_after_sgb_border
+#if CARTSRAM
+	blx_long autoload_after_border	@(sram.c)
+#endif
 0:	@Auto save: pack the cart RAM once the game has kept it disabled for autosave_wait frames
 	@(RamEnable starts the count), not at every disable: games that switch cart RAM on and
 	@off for every few bytes (Polished Crystal's new game) would otherwise pack it thousands

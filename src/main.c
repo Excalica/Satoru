@@ -834,7 +834,8 @@ void rommenu(void)
 	}
 #if CARTSRAM
 	cheat_restore();	//the cheats switched on in this game the last time (cheats.c)
-	if(autostate&1)quickload();
+	if ((autostate & 1) && _autoborderstate != 1)	//not into the SGB border's dry run: the game starts again after it
+		quickload();				//(sram.c autoload_after_border)
 #endif
 	setdarkness(0);
 	loadfont();	//the glyphs the ROM menu's logo took

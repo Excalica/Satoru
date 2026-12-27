@@ -4081,6 +4081,17 @@ void quickload_key(void)
 	}
 }
 
+//The SGB border is there and the game has started again (timeout.s frame_work): the state that main.c rommenu loads at a
+//start waited for that. Not behind the ROM list: rommenu comes to it when the game is chosen
+void autoborder_end(int reboot);	//main.c
+void autoload_after_border(void)
+{
+	if ((autostate & 1) && dontstop)
+	{
+		quickload();
+	}
+}
+
 void quickload() {
 	stateheader *sh;
 	int i;
@@ -4093,9 +4104,10 @@ void quickload() {
 	i=findgame(STATESAVE,&sh);
 	if(i>=0)
 	{
+		autoborder_end(1);	//the SGB border's dry run ends with it, and its loading screen goes. First of all: it lets the full screen start
 		ui_border_visible |= 1;	//as the menu does (ui): no full screen set up meanwhile (vbl_display), and
-		full_leave();		//back to the tile display first: the state load works in the EWRAM the
-		loadstate2(romnum,sh);	//full screen uses
+		full_leave();		//back to the tile display first: the state load works in the EWRAM the full screen uses
+		loadstate2(romnum,sh);
 		sgb_attr_now();
 		make_ui_invisible();	//the full screen starts again from here
 	}
@@ -5550,7 +5562,8 @@ static int loadstate2_run(u32 args)
 {
 	int romNumber = ((const u32*)args)[0];
 	stateheader *sh = (stateheader*)((const u32*)args)[1];	//sh will be of inside sram_copy
-	int packed, other = romNumber != romnum;
+	int packed, other = romNumber != romnum || _autoborderstate == 1;	//(the SGB border's dry run ends here, or the game would
+										//start again a moment later)
 	u32 bytesDecompressed;
 	
 	if (sram_copy == NULL)
