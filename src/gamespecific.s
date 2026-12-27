@@ -966,7 +966,7 @@ hack_table:
 	.word hack_bandline		@godzilla - the series - monster wars (e)
 	.word hack_bandline		@godzilla - the series (u)
 	.word hack_bandline		@godzilla - the series (e)
-	.word hack_slugfest		@ken griffey jr.'s slugfest (u)
+	.word hack_bandline		@ken griffey jr.'s slugfest (u)
 	.word hack_bandline		@aladdin
 	.word hack_bandline		@test drive cycles (u)
 	.word hack_bandline		@nascar racers (u)
@@ -1268,9 +1268,6 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 
 hack_above:	@The Wild Thornberrys - Rambler: lcd.s ob_above. Others gained nothing by it, and Halloween Racer was 1 % slower
 	mov r0,#0x10
-	b 0f
-hack_slugfest:	@Ken Griffey Jr.'s Slugfest: hack_bandline and hack_nowait
-	mov r0,#0x60
 	b 0f
 hack_spriteline:	@Wedding Peach: lcd.s FF40_W_rare, fullscreen.s fs_w40t
 	mov r0,#0x80
