@@ -4378,22 +4378,9 @@ void autoload(void)	//"Autoload state", at the start of a game
 	}
 }
 
-//A 32KB game's cart RAM is live, and the new state (current_save_file) is to go into the list below it: does the cart RAM, packed,
-//go there as well, with room to grow (as take_live32)? It has to when Satoru is switched on, and when the state is loaded
-static __attribute__((noinline)) int live32_fits(void)
-{
-	stateheader *old;
-	int size = current_save_file->size + state_cart_grows(current_save_file);
-	if (findgame(STATESAVE, &old) >= 0)	//(quicksave replaces it)
-	{
-		size -= old->size;
-	}
-	return totalstatesize + size + 8 + LIVE32_MARGIN <= LIVE32_START;
-}
-
 void quicksave() {
 	stateheader *sh;
-	int i, released = 0;
+	int i;
 	
 	SAVE_FORBIDDEN;
 
@@ -4444,14 +4431,8 @@ void quicksave() {
 	}
 
 
-	if (sram_live32 && sram_owner == checksum_this() && !autosave_off() && !live32_fits())
-	{
-		//The cart RAM is packed first, as when the menu opens, and the list has the whole GBA SRAM. (The state was made
-		//where this works: once more.) Not with the auto save switched off: what the game saves next would only be packed
-		//in the menu. The state goes in then if the cart RAM still does (list_update)
-		released = backup_gb_sram(2);
-		savestate_fit();
-	}
+	//(A 32KB game's cart RAM that is live stays live: what the game saves next is on the cart when it says so. If the state does
+	//not go into the list below it with the save that is in it, it is not stored: list_update. In the menu it can be)
 	//compressstate(i,STATESAVE,buffer2,buffer1);
 	i=findgame(STATESAVE,&sh);
 	if(i<0) i=65536;	//make new save if one doesn't exist
@@ -4465,10 +4446,6 @@ void quicksave() {
 		batteryless_save(0, -1);	//"Saving..." is on screen already
 	}
 #endif
-	if (released && !take_live32())
-	{
-		auto_save_writer();	//(as state_sram)
-	}
 	current_save_file = NULL;	//(rom_keys)
 	scrollr(2);
 	cls(3);
