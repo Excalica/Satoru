@@ -1110,7 +1110,8 @@ void autosave_work(u32 *work, int set)
 //GBA goes to sleep by itself. If the menu opens in the middle of a save, the game finishes it after the menu: that one is
 //packed too. auto_save_check goes on looking, for the menu has to know what is only work data (ui_wait)
 //Not for Pokemon, the card games and hacks of them too: when they say that the game is saved it has to be. (But for the
-//windows of Gold and Silver: autosave_scratch.) The puzzle games and Pocket Bomberman write on and on, and say nothing
+//windows of Gold and Silver: autosave_scratch.) The puzzle games and Pocket Bomberman write on and on, and say nothing (but for
+//autosave_broken_off)
 static int autosave_pokemon(void)
 {
 	const char *title = (const char*)romstart + 0x134;
@@ -1308,6 +1309,14 @@ static int autosave_too_soon(void)
 
 enum { CHECK_HOOK = 1, CHECK_DUE = 2, CHECK_PACK = 4, CHECK_QUIET = 8 };	//what auto_save_check does then; << 8: the wait after it
 
+//The Pokemon puzzle games write to their cart RAM when they like, and say nothing. But if the player breaks a game off they tell him to
+//switch off: within 12 frames it is in the blocks 2-4 and 8-17, and $AB36 of bank 1 is 2, until he goes on with it or gives it up (0)
+static int autosave_broken_off(void)
+{
+	const char *title = (const char*)romstart + 0x134;
+	return XGB_SRAM[0x2B36] == 2 && (!strncmp(title, "POKEPON", 7) || !strncmp(title, "POKEMONPC", 9));
+}
+
 static __attribute__((noinline)) u32 autosave_look_at(int part, int off, int count)
 {
 	autosave_t *a = &AUTOSAVE_STATE;
@@ -1331,6 +1340,20 @@ static __attribute__((noinline)) u32 autosave_look_at(int part, int off, int cou
 		|| a->menu || autosave_too_soon())	//(ui_wait looks itself)
 	{
 		return 0;
+	}
+	if (autosave_broken_off())
+	{
+		//It has to be on the cart as it is: if not it is packed, also if that is switched off in the menu, as soon as nothing at all was
+		//written between two looks, 16 frames (a write makes the flag 1). If there is no room the player is asked, each time. But for
+		//that all goes on as without this
+		if (sram_dirty_flag < 3)
+		{
+			sram_dirty_flag = 4;	//(not 3: that is for a whole round)
+		}
+		else if (!a->known || !autosave_same(a->packed, ~0x3FF1C))
+		{
+			return CHECK_PACK;
+		}
 	}
 	if (part == 0)
 	{
@@ -4414,7 +4437,7 @@ void quicksave() {
 		return;
 	}
 	
-	if (g_sramsize == 3 && !sram_live32 && (g_cartflags & MBC_SAV) && sram_dirty_flag > 1 && !autosave_count)
+	if (g_sramsize == 3 && !sram_live32 && (g_cartflags & MBC_SAV) && (sram_dirty_flag == 2 || sram_dirty_flag == 3) && !autosave_count)
 	{
 		autosave_pack(1);	//32KB of cart RAM that is not live in GBA SRAM: on the cart first, as the state has it. (Not in the
 	}				//middle of a save: half a one would replace the last. The auto save comes for that)
