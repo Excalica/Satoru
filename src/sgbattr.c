@@ -471,7 +471,7 @@ const u32 *sgb_attr_rows(u32 scroll, u32 win, const u8 *attr, const u32 *lines)	
 		if (y < 18)
 		{
 			row = MAP_ROW(c, y);
-			if (done[c >> 10 & 1] >> row & 1)
+			if (FULL(lines) && (done[c >> 10 & 1] >> row & 1))
 			{
 				//on the screen further up, too: it has the colours there. Asteroids & Missile Command rolls its title up and
 				//down, SCY by the line: with those of the last place the title had them for a frame when it was there again
