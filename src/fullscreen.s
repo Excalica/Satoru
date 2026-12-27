@@ -498,8 +498,17 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	ldr r0,[r12,#FS_SYNC]		@(counted as left out, or the next one is, too: Beach Volleyball showed every 4th one, for a frame's
 	cmp r0,#0			@new colours wait for the vblank)
 	ldr r2,[r12,#FS_SKIPS]
-	addeq r2,r2,#1
-	mov r0,#1
+	bne 55f
+	ldr r0,=FS_ONTR			@(but only while frames are torn, fs_ontjudge: a game without that showed its frames less evenly, for
+	ldr r0,[r0]			@the next one was not a frame later. 3147 Tennis: 214 of them for a single picture of the display)
+	tst r0,#1
+	beq 55f
+	ldr_ r1,frame
+	sub r1,r1,r0,lsr#12
+	mov r1,r1,lsl#12
+	cmp r1,#FS_ONTRUHE<<12
+	addlo r2,r2,#1
+55:	mov r0,#1
 	b 53f
 54:
 	ldr r2,=fs_rate
