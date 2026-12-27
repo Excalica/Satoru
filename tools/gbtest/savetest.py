@@ -1674,7 +1674,8 @@ def run_quick_live(emu, elf, logo, out):
     """32KB game that never disables its cart RAM, on 64KB of GBA SRAM: its cart RAM is live, and what it saves is on the cart at
     once. A quick save leaves that so, whether there is room for the state or not (in Power Pro GB it took 4 to 7 seconds then, for
     the live copy had given its room to the state): switched off 2 frames after the game has saved, its counter is there. The
-    more of the cart RAM does not pack, the less room is left. "states": of the sizes with room; each loads after switching off."""
+    more of the cart RAM does not pack, the less room is left. "states": of the sizes with room; each loads after switching off.
+    Where there is none for the state, the player is told so, and only there."""
     os.makedirs(out, exist_ok=True)
     rom, gba, sav = (os.path.join(out, "q." + e) for e in ("gb", "gba", "sav"))
     build_rom(rom, logo, "mbc5_32k")
@@ -1687,14 +1688,14 @@ def run_quick_live(emu, elf, logo, out):
         at, noise = s.elf_symbols["XGB_SRAM"], random.Random(size).randbytes(size)
         for i in range(0, size, 256):
             s.h.write(at + i, noise[i:i + 256]); s.h.write(0xE008000 + i, noise[i:i + 256])
-        s.hotkey(KEY_SELECT); s.h.frames(100)
+        s.hotkey(KEY_SELECT); said = on_screen(s) == "said"; s.h.frames(100)
         live = s.h.read(s.elf_symbols["sram_live32"], 1)[0]
         saved = s.press_a(); s.h.frames(2); s.close()
         stored = any(e.type == satorusave.STATESAVE for e in satorusave.SatoruSave(open(sav, "rb").read()).entries)
         try:
             s = Session(gba, elf, sav, 64)
         except RuntimeError:                               # the game does not start: Satoru asks for room
-            res[size] = (live == 1, "asks", False, stored)
+            res[size] = (live == 1, "asks", False, said != stored, stored)
             continue
         there = s.report(); loads = True
         if stored:
@@ -1703,8 +1704,8 @@ def run_quick_live(emu, elf, logo, out):
             now = s.press_a()
             loads = now == saved                           # the state is from before that press: the same number comes again
         s.close()
-        res[size] = (live == 1, there == saved, loads, stored)
-    return dict(sizes=res, states=states, ok=0 < states < len(res) and all(all(v[:3]) for v in res.values()))
+        res[size] = (live == 1, there == saved, loads, said != stored, stored)
+    return dict(sizes=res, states=states, ok=0 < states < len(res) and all(all(v[:4]) for v in res.values()))
 
 
 def run_load_dry_run(emu, elf, logo, out):
