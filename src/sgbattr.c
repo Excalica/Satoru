@@ -409,7 +409,7 @@ static __attribute__((noinline)) void unseen_row(u32 *done, u32 c, int y, const 
 
 static __attribute__((noinline)) void unseen_rows(u32 *done, u32 scroll, const u8 *attr, const u32 *lines)
 {
-	int y, wline = 0;
+	int y, wline = 0, from = 0;	//(the part's first cell row. A part of one row only is a line effect: none next to it)
 	u32 last = 0;
 	for (y = 0; y <= 18; y++)
 	{
@@ -421,16 +421,17 @@ static __attribute__((noinline)) void unseen_rows(u32 *done, u32 scroll, const u
 		}
 		if (!y || (c ^ last) & 0x7E0)
 		{
-			if (y)
+			if (y - from > 1)
 			{
 				unseen_row(done, last, y, &CELL(0, y - 1));
 				unseen_row(done, last, y + 1, &CELL(0, y - 1));
 			}
-			if (y < 18)
-			{
-				unseen_row(done, c, y - 1, &CELL(0, y));
-				unseen_row(done, c, y - 2, &CELL(0, y));
-			}
+			from = y;
+		}
+		else if (y - from == 1)
+		{
+			unseen_row(done, c, from - 1, &CELL(0, from));
+			unseen_row(done, c, from - 2, &CELL(0, from));
 		}
 		last = c;
 	}
@@ -470,8 +471,12 @@ const u32 *sgb_attr_rows(u32 scroll, u32 win, const u8 *attr, const u32 *lines)	
 		if (y < 18)
 		{
 			row = MAP_ROW(c, y);
-			done[c >> 10 & 1] |= 1u << row;
-			if (!lines && y && (c & BELOW) && window_shows(scroll, win) && (win & 0xFF) < 8 && y == (int)((win >> 8 & 0xFF) + 3) >> 3)
+			if (done[c >> 10 & 1] >> row & 1)
+			{
+				//on the screen further up, too: it has the colours there. Asteroids & Missile Command rolls its title up and
+				//down, SCY by the line: with those of the last place the title had them for a frame when it was there again
+			}
+			else if (!lines && y && (c & BELOW) && window_shows(scroll, win) && (win & 0xFF) < 8 && y == (int)((win >> 8 & 0xFF) + 3) >> 3)
 			{
 				put_row(ATTR_MAPS, (c & 0x400) + row * 32, c & 31, &CELL(0, y - 1), 20);	//first cell row under a window as wide as the screen
 			}
@@ -479,6 +484,7 @@ const u32 *sgb_attr_rows(u32 scroll, u32 win, const u8 *attr, const u32 *lines)	
 			{
 				put_row(ATTR_MAPS, (c & 0x400) + row * 32, c & 31, &CELL(0, y), 20);
 			}
+			done[c >> 10 & 1] |= 1u << row;
 			if (FULL(lines))
 			{
 				u32 w = split_cell(y, scroll, win, lines, wline);	//(the window's: sgb_attr_window)
