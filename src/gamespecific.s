@@ -987,6 +987,7 @@ hack_table:
 	.word hack_nobehind		@scooby-doo - classic creep capers
 	.word hack_nobehind60		@tintin in tibet
 	.word hack_nobehind60		@pocket smash out & race time (e), race time (e)
+	.word hack_mode3_bands		@fifa 2000
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1086,6 +1087,7 @@ hack_game_names:
 	.asciz "SCOOBY DOO"		@fullscreen.s fs_behind, and the next two
 	.asciz "TINTIN IN TBT6P"
 	.asciz "04"
+	.asciz "FIFA 2000"		@2EFE: waits for mode 0 between two looks at STAT, 15 cycles a pass, and it came 150 after the start of every line
 	.byte 0
 	.align 2
 	
