@@ -5578,8 +5578,15 @@ static int parts_of_state(const stateheader *sh, state_parts *p)	//0: sizes that
 	return 1;
 }
 
-//The state's first part goes to uncompressed_save, and with load its cart RAM into the game's. Returns its size with the SGB
-//sections, 0: one of the two is damaged
+//Up to v1.26 a state had only the first 8KB of the cart RAM of a game with 128KB in its header (Chou Gals!, Mobile Golf): with
+//the rest of another save that is none. The state goes without them, and the save on the cart stays. (For the running game)
+static int half_cart_ram(const state_parts *p)
+{
+	return g_sramsize == 3 && p->sram_size && p->sram_size < 0x8000;
+}
+
+//The state's first part goes to uncompressed_save, and with load its cart RAM into the game's (2: loadcart has just loaded the
+//game, without its save). Returns its size with the SGB sections, 0: one of the two is damaged
 static __attribute__((noinline)) u32 state_unpack(const stateheader *sh, int load)
 {
 	state_parts p;
@@ -5595,9 +5602,17 @@ static __attribute__((noinline)) u32 state_unpack(const stateheader *sh, int loa
 	{
 		return 0;
 	}
-	if (load && p.sram_size)
+	if (load && !half_cart_ram(&p) && p.sram_size)
 	{
 		unpack(p.sram, p.sram_packed, XGB_SRAM, 0x8000);
+	}
+	else if (load == 2 && p.sram_size)
+	{
+		stateheader *entry;
+		if (findgame(SRAMSAVE, &entry) >= 0)
+		{
+			unpack((const u8*)(entry + 1), entry->size - sizeof(stateheader), XGB_SRAM, 0x8000);
+		}
 	}
 	return size;
 }
@@ -5766,7 +5781,7 @@ static int loadstate2_run(u32 args)
 		doNotLoadSram = false;
 	}
 	
-	if (!state_fits_cart(sh) || !(bytesDecompressed = state_unpack(sh, 1)))
+	if (!state_fits_cart(sh) || !(bytesDecompressed = state_unpack(sh, 1 + other)))
 	{
 		uncompressed_save = NULL;
 		cleanup_ewram();
@@ -5848,7 +5863,7 @@ static int save_differs(u32 args)
 	stateheader *entry;
 	state_parts p;
 	u32 size;
-	if (!parts_of_state((const stateheader*)w[1], &p) || !p.sram_size || (w[0] == romnum && !(g_cartflags & MBC_SAV)))
+	if (!parts_of_state((const stateheader*)w[1], &p) || !p.sram_size || (w[0] == romnum && (!(g_cartflags & MBC_SAV) || half_cart_ram(&p))))
 	{
 		return 0;
 	}
@@ -5861,7 +5876,7 @@ static int save_differs(u32 args)
 	{
 		return 0;
 	}
-	return cart_ram_used(b, size) && unpack(p.sram, p.sram_packed, a, 0x8000) >= p.sram_size
+	return size <= p.sram_size && cart_ram_used(b, size) && unpack(p.sram, p.sram_packed, a, 0x8000) >= p.sram_size	//(<: half_cart_ram)
 		&& (size != p.sram_size || !cart_ram_same(findrom(w[0]), a, b, size));
 }
 
