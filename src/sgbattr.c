@@ -309,8 +309,10 @@ void sgb_linecells(const u8 *attr, const u32 *lines)
 {
 	u8 *const cells = (u8*)ATTR_MAPS;
 	u16 *const runs = (u16*)(cells + 19 * 32);
-	u32 *const edges = (u32*)(runs + 32);	//bit x: cells x and x + 1 of the row have different palettes
+	u32 *const edges = (u32*)(runs + 32);	//where cells side by side have different palettes: edge_list
+	u32 *const sprites = (u32*)(cells + 0x390);	//what fs_sprsel has found for them (fullscreen.s fs_sgbdls)
 	int x, y, from = 0;
+	for (x = 0; x < 40; x++) sprites[x * 5] = 0;
 	for (y = 0; y < 18; y++)
 	{
 		u8 *to = cells + y * 32;

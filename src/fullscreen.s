@@ -3322,7 +3322,7 @@ fs_selmax:	cmp r4,#10			@(FS_SELMAX in a frame with sprites from the one before 
 2:	str r0,[r2]
 	b 0b
 3:	str r4,[r12,#FS_SELN]
-	ldr r1,=opl_state		@r7 bit 7: a palette has other colours on some lines. Looked at once, not for each sprite
+fs_dls:	ldr r1,=opl_state		@(SGB: fs_sgbdls is copied over it, up to fs_dlsend) r7 bit 7: a palette has other colours on some lines. Looked at once, not for each sprite
 	ldrb r1,[r1,#OPL_MASK]
 	cmp r1,#0
 	orrne r7,r7,#0x80
@@ -3401,7 +3401,8 @@ fs_selmax:	cmp r4,#10			@(FS_SELMAX in a frame with sprites from the one before 
 	mvn r8,#0
 	stmia r12!,{r0,r1,r2,r5,r8}
 	b 1b
-9:	str r12,fs_dl+12
+9:
+fs_dlsend:	str r12,fs_dl+12
 	ldr r12,=FS_STATE
 	ldr r0,[r12,#FS_SELN]
 	ldmfd sp!,{pc}
@@ -5584,6 +5585,13 @@ fs_sgbon:	@full_enter, a Super Game Boy game: fs_call_tiles gets the palettes fr
 	str r1,[r0]
 	ldr r0,=fs_sgbb
 	str r2,[r0]
+	ldr r0,=fs_dls			@(its sprites' palettes are kept: fs_sgbdls)
+	ldr r1,=fs_sgbdls
+	mov r2,#fs_sgbdlse-fs_sgbdls
+0:	ldr r12,[r1],#4
+	str r12,[r0],#4
+	subs r2,r2,#4
+	bne 0b
 	ldr r0,=sgb_attr_key
 	mvn r1,#0
 	str r1,[r0]
@@ -6507,6 +6515,79 @@ fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
 	streq r1,[r0,#0x55*4]
 	bx lr
 
+fs_sgbdls:	@fs_dls in a Super Game Boy game (fs_sgbon copies it there): the line's sprites in FS_SEL (r3, r4 of them), the lowest priority first, to FS_DLS: 5 words each, as fs_sprsel
+	@has them. For each entry of the OAM (r6) they are kept in SGB_SPRS, behind a word that says for what: the entry, with the sprites' height in bit 24 and bit 25 set (a GB sprite
+	@has nothing in bits 0-3 of its attributes). r9 = LCDC. r0-r2,r4,r5,r7,r8,r11,lr = ?, r12 = the end
+	ldr r12,3f
+	ldr lr,4f
+	and r7,r9,#4
+	mov r7,r7,lsl#22
+	orr r7,r7,#0x02000000
+	mvn r8,#0
+fs_sgbdl1:	subs r4,r4,#1
+	.word 0x4A000000 + (((fs_dlsend - fs_dls - (. - fs_sgbdls) - 8) >> 2) & 0xFFFFFF)	@bmi fs_dlsend, there
+	ldrb r11,[r3,r4,lsl#2]		@(its place * 4; X can be above it)
+	ldr r0,[r6,r11]			@Y, X, tile, attributes
+	add r11,r11,r11,lsl#2
+	add r11,r11,lr
+	ldr r1,[r11],#4
+	bic r5,r0,#0x0F000000
+	orr r5,r5,r7
+	cmp r1,r5
+	ldmeqia r11,{r0,r1,r2,r5}
+	stmeqia r12!,{r0,r1,r2,r5,r8}
+	beq fs_sgbdl1
+	ldr pc,5f
+3:	.word FS_DLS
+4:	.word SGB_SPRS
+5:	.word fs_sgbmiss
+fs_sgbdlse:
+fs_sgbmiss:	@fs_sgbdls: entry r0 is not there. r5 = its word, r11 = behind where that goes. As fs_sprsel
+	mov r1,r0,lsl#16
+	mov r1,r1,lsr#24
+	sub r2,r1,#1
+	cmp r2,#167			@(X 0 or 168+: not on the screen)
+	ldrhs pc,=fs_dls+(fs_sgbdl1-fs_sgbdls)
+	str r5,[r11,#-4]
+	stmfd sp!,{r11,lr}
+	mov r8,r0,lsr#24
+	and r2,r1,#3
+	bic r1,r1,#3
+	orr r1,r1,r2,lsl#11
+	tst r8,#0x20
+	orrne r1,r1,#0x80000000
+	tst r8,#0x80
+	orrne r1,r1,#0x10000
+	mov r2,r8,lsr#4
+	and r2,r2,#1			@OBP0/OBP1
+	bl fs_sgbcell
+	orr r1,r1,r2,lsl#24
+	add r2,r2,#0x30
+	mov r2,r2,lsl#2
+	orr r2,r2,r2,lsl#8
+	orr r2,r2,r2,lsl#16
+	mov r11,r0,lsl#8
+	mov r11,r11,lsr#24		@tile
+	and r0,r0,#0xFF
+	sub r0,r0,#16			@its top line
+	tst r9,#4
+	bicne r11,r11,#1
+	mov r11,r11,lsl#4
+	tst r8,#0x40
+	subeq r0,r11,r0,lsl#1
+	addne r0,r11,r0,lsl#1
+	beq 7f
+	tst r9,#4
+	addeq r0,r0,#2*7+1
+	addne r0,r0,#2*15+1
+7:	ldr r11,=XGB_VRAM
+	add r0,r0,r11
+	ldmfd sp!,{r11,lr}
+	mvn r8,#0
+	stmia r11,{r0,r1,r2,r5}
+	stmia r12!,{r0,r1,r2,r5,r8}
+	ldr pc,=fs_dls+(fs_sgbdl1-fs_sgbdls)
+	.ltorg
 fs_sgbcell:	@fs_sprsel, SGB: r2 = OBP0/OBP1 -> palette 2n/2n+1 of the cells the sprite is on (as lcd.s
 	@sgb_attr_sprites), r5 = 0. If they have different ones r2 as it is and r5 = SGB_ATTRIBUTES: fs_sgbdraw.
 	@r0 = the OAM entry, r9 = LCDC, r3 = FS_SEL, r4 = its place there. r11 = ?

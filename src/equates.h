@@ -152,6 +152,7 @@ RECENT_TILENUM_SIZE = 128
  SGB_RUNS	= SGB_CELLS+19*32	@and which rows are alike
  SGB_EDGES	= SGB_RUNS+64		@and where cells side by side differ
  SGB_SPRC	= SGB_EDGES+18*4	@and what fs_sgbcell found for each of the 40 sprites
+ SGB_SPRS	= SGB_CELLS+0x390	@and fs_sprsel's sprites, 40 of them (there is room for 56) of 5 words (fs_sgbdls; sgb_linecells clears it)
 
  Next	= SGB_ATTRIBUTES
 	.endif
