@@ -972,6 +972,7 @@ hack_table:
 	.word hack_bandline		@nascar racers (u)
 	.word hack_bandline		@gute zeiten schlechte zeiten quiz (g)
 	.word hack_nowait		@nba jam 2001 (ue)
+	.word hack_spriteline		@wedding peach - jamapii panic (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1064,6 +1065,7 @@ hack_game_names:
 	.asciz "NASCAR RACEBNRE"
 	.asciz "GZSZQUIZ"
 	.asciz "NBAJAM2001"		@fullscreen.s fs_behind_wait
+	.asciz "WPGB"			@lcd.s FF40_W_rare
 	.byte 0
 	.align 2
 	
@@ -1269,6 +1271,9 @@ hack_above:	@The Wild Thornberrys - Rambler: lcd.s ob_above. Others gained nothi
 	b 0f
 hack_slugfest:	@Ken Griffey Jr.'s Slugfest: hack_bandline and hack_nowait
 	mov r0,#0x60
+	b 0f
+hack_spriteline:	@Wedding Peach: lcd.s FF40_W_rare, fullscreen.s fs_w40t
+	mov r0,#0x80
 	b 0f
 hack_nowait:	@NBA Jam 2001: fullscreen.s fs_behind_wait
 	mov r0,#0x40

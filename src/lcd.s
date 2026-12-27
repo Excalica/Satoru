@@ -5578,8 +5578,11 @@ FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
 	cmp r2,#0x02			@The sprites alone, while the last quarter of the line is drawn: from the next
 	bne 4f				@line on (tobuffer: as in the HBlank), they are on this one as they were.
 	ldr_ r12,scanline_oam_position	@Pac-Panic switches them on by LYC interrupt around the HBlank of line 23, a few
-	sub r1,cycles,r12		@cycles before it or behind it: that line flickered
-	cmp r1,r12,lsr#2
+	ldrb_ r1,hdma_kind		@cycles before it or behind it: that line flickered. (Wedding Peach, hack_spriteline:
+	tst r1,#0x80			@wherever in the line)
+	sub r1,cycles,r12
+	moveq r12,r12,lsr#2
+	cmp r1,r12
 	ldrhs pc,=FF40_W_onoff_done
 	bic r1,r1,#CYC_MASK
 	add r1,r1,#CYCLE

@@ -4039,11 +4039,16 @@ fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map (bits 4, 3), before
 1:	eor r2,r1,r0
 	tst r2,#0x18
 	ldr_ r2,scanline_oam_position
-	addeq r2,r2,r2,lsr#2		@(the sprites alone: lcd.s FF40_W_rare)
-	addne r12,r2,r2,lsr#1
-	subne r12,r12,r2,lsr#4		@(as fs_w42t)
-	moveq r12,r2
-	cmp cycles,r2
+	bne 71f
+	ldrb_ r12,hdma_kind		@(the sprites alone: lcd.s FF40_W_rare)
+	tst r12,#0x80
+	addeq r2,r2,r2,lsr#2
+	addne r2,r2,r2
+	mov r12,r2
+	b 72f
+71:	add r12,r2,r2,lsr#1
+	sub r12,r12,r2,lsr#4		@(as fs_w42t)
+72:	cmp cycles,r2
 	ldrmi pc,=FF40W_entry
 	cmp cycles,r12
 	ldr r12,=FS_STATE
