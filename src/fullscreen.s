@@ -5654,10 +5654,7 @@ fs_oneset:	@fs_line144: r3 not 0: this frame is to be shown. It has one set of p
 	bxls lr
 	ldr r2,[r12,#FS_NREC]
 	cmp r2,#1
-	bxhi lr
-	ldr r2,[r12,#FS_SNAPL]
-	cmn r2,#1
-	orrne r3,r3,#1
+	orrls r3,r3,#1
 	bx lr
 fs_firstlines:	@fs_line144: this frame has palettes of its own for some lines (FS_NREC), and the one on
 	@screen has not, it is of one colour. It may be the one frame a game changed all its colours in, late, with the lines
