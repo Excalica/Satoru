@@ -2992,6 +2992,23 @@ static int state_room(int size, int room)
 	}
 }
 
+//Loading a state puts the cart RAM in it into the game's packed save first (state_sram): so much more room than now that wants
+//in the list. A state for which it is not there could not be loaded: Data-Navi Pro Yakyuu had 23KB of state beside the 192
+//bytes of its first save, and wanted 9KB by then
+static __attribute__((noinline)) int state_cart_grows(const stateheader *state)
+{
+	const u32 *w = (const u32*)(state + 1);
+	u32 at = sizeof(stateheader) + 8 + w[1];	//(state_parts: behind the first part)
+	stateheader *old;
+	int size;
+	if (!(g_cartflags & MBC_SAV) || at + 8 > state->size)
+	{
+		return 0;
+	}
+	size = sizeof(stateheader) + ((const u32*)((const u8*)state + at))[1] + RTC_REC;
+	return findstate(state->checksum, SRAMSAVE, &old) >= 0 ? size - old->size : size;
+}
+
 #define LIST_AGAIN 0x10001	//index: new, but it was there: erased for this
 #define LIST_ARG(index, erase, type) ((index) | !!(erase) << 17 | (u32)(type) << 18)
 //updatestates (on_stack: all this would be too deep for the one in IWRAM). -1: a state, without room beside the old one
@@ -3015,8 +3032,8 @@ static int list_update(u32 arg)
 	//Its cart RAM is live: that is the save until this is written, and then it is packed anew
 	live = type == SRAMSAVE && newSize && (cfg = cfg_find(MEM_SRAM, save_start)) && get32le(cfg + 8) == newdata->checksum;
 	//out of memory?
-	if (room < (newSize > oldSize ? reserve : 0) || (type == STATESAVE && newSize && !oldSize && index != LIST_AGAIN
-		&& state_room(newSize, room + newSize - reserve) < newSize))
+	if (room < (newSize > oldSize ? reserve : 0) || (type == STATESAVE && newSize && (room - reserve < state_cart_grows(newdata)
+		|| (!oldSize && index != LIST_AGAIN && state_room(newSize, room + newSize - reserve) < newSize))))
 	{
 		if (type == SRAMSAVE && oldSize && there && !live)
 		{
@@ -3796,9 +3813,9 @@ static int not_saved_run(u32 lines)	//(bit 0: deleting helps)
 			key = 0;
 			selected = 0;
 		}
-	} while (!(key & A_BTN));
+	} while (!(key & (items == 1 ? A_BTN | B_BTN : A_BTN)));	//(only one line: there is nothing B could do by mistake)
 	back = items == 2 && selected == 0;
-	while (!(REG_P1 & A_BTN))	//(the key is not for the game)
+	while ((REG_P1 & (A_BTN | B_BTN)) != (A_BTN | B_BTN))	//(the key is not for the game)
 	{
 		waitframe();
 	}
@@ -4281,9 +4298,22 @@ void autoload(void)	//"Autoload state", at the start of a game
 	}
 }
 
+//A 32KB game's cart RAM is live, and the new state (current_save_file) is to go into the list below it: does the cart RAM, packed,
+//go there as well, with room to grow (as take_live32)? It has to when Satoru is switched on, and when the state is loaded
+static __attribute__((noinline)) int live32_fits(void)
+{
+	stateheader *old;
+	int size = current_save_file->size + state_cart_grows(current_save_file);
+	if (findgame(STATESAVE, &old) >= 0)	//(quicksave replaces it)
+	{
+		size -= old->size;
+	}
+	return totalstatesize + size + 8 + LIVE32_MARGIN <= LIVE32_START;
+}
+
 void quicksave() {
 	stateheader *sh;
-	int i;
+	int i, released = 0;
 	
 	SAVE_FORBIDDEN;
 
@@ -4334,6 +4364,14 @@ void quicksave() {
 	}
 
 
+	if (sram_live32 && sram_owner == checksum_this() && !autosave_off() && !live32_fits())
+	{
+		//The cart RAM is packed first, as when the menu opens, and the list has the whole GBA SRAM. (The state was made
+		//where this works: once more.) Not with the auto save switched off: what the game saves next would only be packed
+		//in the menu. The state goes in then if the cart RAM still does (list_update)
+		released = backup_gb_sram(2);
+		savestate_fit();
+	}
 	//compressstate(i,STATESAVE,buffer2,buffer1);
 	i=findgame(STATESAVE,&sh);
 	if(i<0) i=65536;	//make new save if one doesn't exist
@@ -4347,6 +4385,10 @@ void quicksave() {
 		batteryless_save(0, -1);	//"Saving..." is on screen already
 	}
 #endif
+	if (released && !take_live32())
+	{
+		auto_save_writer();	//(as state_sram)
+	}
 	current_save_file = NULL;	//(rom_keys)
 	scrollr(2);
 	cls(3);
