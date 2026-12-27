@@ -10551,8 +10551,11 @@ opl_ocps:	@FF6A_W at lines 0-143: r0 = OCPS (kept), r1,r2,addy = ?. Games give a
 	stmia r4,{r1,r3}
 	add r2,r2,#1
 	strb r2,[r12,#OPL_N]
+	ldrb_ r3,hdma_kind
 	ldr r1,=io_write_tbl
 	ldr r2,=opl_vocps
+	tst r3,#8
+	ldrne r2,=opl_vocps_fs
 	str r2,[r1,#0x6A*4]
 8:	ldmfd sp!,{r3,r4}
 9:	strb_ r0,OCPS_index
@@ -10561,6 +10564,20 @@ opl_ocps:	@FF6A_W at lines 0-143: r0 = OCPS (kept), r1,r2,addy = ?. Games give a
 	ldr r2,=FF6A_W_plain		@(gamespecific.s hack_noopl): FF6A_W leaves this out from now on
 	str r2,[r1,#0x6A*4]
 	b 9b
+
+opl_vocps_fs:	@Road Rash (gamespecific.s hack_novocps): opl_vocps only in full screen. In the normal picture it took 2 % of
+	@the game's speed, for 196 of the 23,040 pixels, in its mirrors
+	ldr_ r1,scanlinehook
+	ldr r2,=full_line_hook
+	cmp r1,r2
+	ldrne r2,=fs_idle_hook
+	cmpne r1,r2
+	beq opl_vocps
+	ldrb_ r1,scanline
+	cmp r1,#144
+	blo opl_ocps
+	strb_ r0,OCPS_index
+	bx lr
 
 opl_vocps:	@FF6A_W once a game has given an OBJ palette other colours during the lines. Its first write in the
 	@VBlank: the palettes with an entry from the lines above it get one more (key 69, line 144), with the colours

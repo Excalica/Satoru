@@ -960,6 +960,7 @@ hack_table:
 	.word hack_winlook		@ms. pac-man - special color edition (u)
 	.word hack_winlook		@ms. pac-man - special colour edition (e)
 	.word hack_winlook		@croc (ue), croc - 25th anniversary edition
+	.word hack_novocps		@road rash (ue, gbc)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1040,6 +1041,7 @@ hack_game_names:
 	.asciz "MSPACMANSCEAQCE"
 	.asciz "MS PAC-MAN"
 	.asciz "CROC"
+	.asciz "ROAD RASH"
 	.byte 0
 	.align 2
 	
@@ -1189,6 +1191,9 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 	bic r0,r0,r1,lsr#3
 	bx lr
 
+hack_novocps:	@Road Rash: lcd.s opl_vocps_fs
+	mov r0,#8
+	b 0f
 hack_winlook:	@lcd.s win_look: BG2 is only the window's
 	mov r0,#4
 	b 0f
