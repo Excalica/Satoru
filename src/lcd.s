@@ -6614,7 +6614,17 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	ldreq r2,=FF41_R
 	ldrne r2,=FF41_R_hack
 	b 2f
-1:	ldr r2,=cgbp_state		@off with a table of line palettes on screen: white with the
+1:	str r1,[sp,#-4]!		@Off within a picture that is being drawn in full screen: it never gets to line 144, where it goes to
+	ldr_ r2,scanlinehook		@the screen. The next one draws all of its lines (Qix Adventure turns it on, and off again in line 0:
+	ldr r1,=full_line_hook		@that line was done, and stayed the old one for as long as nothing changed in it)
+	cmp r2,r1
+	ldrb_ r2,scanline
+	bne 3f
+	cmp r2,#144
+	ldrlo r1,=FS_VCHG_ADDR
+	strlo r1,[r1]
+3:	ldr r1,[sp],#4
+	ldr r2,=cgbp_state		@off with a table of line palettes on screen: white with the
 	ldr r2,[r2,#CP_DISPLAY]		@next GBA frame, not a frame later. The game replaces the tiles
 	cmp r2,#0			@at once, and they showed with the old picture's lines
 	strneb_ r0,lcdctrl0frame
