@@ -362,7 +362,16 @@ def run_questions(emu, elf, logo, out):
     s.h.write(sy["autostate"], bytes([s.h.read(sy["autostate"], 1)[0] | 1])); s.menu(); s.close()     # "Autoload state"
     s = Session(gbas[0], elf, sav, 64); s.h.answers = False; s.h.frames(200); res["autoload, asked"] = s.h.question()
     s.press(KEY_B, after=200); res["autoload, no"] = s.press_a() == made + 3; s.menu(); s.close()
-    s = Session(gbas[0], elf, sav, 64); s.h.frames(300); res["autoload, yes"] = s.press_a() == made + 2; s.close()
+    s = Session(gbas[0], elf, sav, 64); s.h.frames(300); res["autoload, yes"] = s.press_a() == made + 2
+    if "loadaskset" in sy:                              # the option "Ask before loading" off (ui.h LOAD_UNASKED): only for
+        s.h.write(sy["autostate"], bytes([s.h.read(sy["autostate"], 1)[0] | 8])); s.menu(); s.close()      # the player's own loading
+        s = Session(gbas[0], elf, sav, 64); s.h.answers = False; s.h.frames(200); res["off: autoload, asked"] = s.h.question()
+        s.press(KEY_B, after=200); res["off: autoload, no"] = s.press_a() == made + 3
+        s.hotkey(KEY_START); res["off: R+Start"] = not s.h.question() and s.press_a() == made + 2
+        menu(s, KEY_A); s.press(KEY_A, after=60); res["off: replace, asked"] = s.h.question()
+        s.press(KEY_B, after=60); s.press(KEY_SELECT, after=60); res["off: delete, asked"] = s.h.question()
+        s.press(KEY_B, after=60); s.press(KEY_B, after=60); s.press(KEY_B, after=60)
+    s.close()
     res["ok"] = all(res.values())
     return res
 
