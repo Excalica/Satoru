@@ -962,6 +962,15 @@ hack_table:
 	.word hack_winlook		@croc (ue), croc - 25th anniversary edition
 	.word hack_novocps		@road rash (ue, gbc)
 	.word hack_above		@the wild thornberrys - rambler (u)
+	.word hack_bandline		@godzilla - the series - monster wars (u)
+	.word hack_bandline		@godzilla - the series - monster wars (e)
+	.word hack_bandline		@godzilla - the series (u)
+	.word hack_bandline		@godzilla - the series (e)
+	.word hack_bandline		@ken griffey jr.'s slugfest (u)
+	.word hack_bandline		@aladdin
+	.word hack_bandline		@test drive cycles (u)
+	.word hack_bandline		@nascar racers (u)
+	.word hack_bandline		@gute zeiten schlechte zeiten quiz (g)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1044,6 +1053,15 @@ hack_game_names:
 	.asciz "CROC"
 	.asciz "ROAD RASH"
 	.asciz "THORNBERRYS"
+	.asciz "GODZILLA-TSBGDE"		@moves sprites down the screen while it is drawn (fullscreen.s fs_bandline)
+	.asciz "GODZILLA-TSBGDP"
+	.asciz "GODZILLA:TSAZIE"
+	.asciz "GODZILLA:TSAZIP"
+	.asciz "CGBSLUGFESTAYAE"		@Ken Griffey Jr.'s Slugfest: its title
+	.asciz "ALADDIN"
+	.asciz "TD CYCLES"
+	.asciz "NASCAR RACEBNRE"
+	.asciz "GZSZQUIZ"
 	.byte 0
 	.align 2
 	
@@ -1246,6 +1264,9 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 
 hack_above:	@The Wild Thornberrys - Rambler: lcd.s ob_above. Others gained nothing by it, and Halloween Racer was 1 % slower
 	mov r0,#0x10
+	b 0f
+hack_bandline:	@Godzilla and others: fullscreen.s fs_bandline. It is no use to the others, and NBA Jam 2001 lost sprites by it
+	mov r0,#0x20
 	b 0f
 hack_novocps:	@Road Rash: lcd.s opl_vocps_fs
 	mov r0,#8

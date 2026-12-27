@@ -1224,7 +1224,9 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r0,[r12,#FS_DMAL]
 	cmp r0,r1
 	beq 0f
-	bl fs_bandline
+	ldrb_ r0,hdma_kind		@(gamespecific.s hack_bandline)
+	tst r0,#0x20
+	blne fs_bandline
 	mov r6,r1
 	mov r2,r1
 	bl_long fs_oamsnap_r2
