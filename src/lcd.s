@@ -6422,8 +6422,16 @@ FF41_want_not_mode1:
 	cmp r0,#0xA0
 	cmpeq r1,#0x20
 	cmpeq r2,#0xFB
-	ldreq r12,=FF41_want_modeB_7
-	beq add_handler
+	bne 45f
+	cmp r12,#0x2A			@ld a,(hl+) \ ld (de),a \ ld a,(hl+) behind it: Pokemon Yellow, no other game
+	ldreqb r12,[gb_pc,#4]
+	cmpeq r12,#0x12
+	ldreqb r12,[gb_pc,#5]
+	cmpeq r12,#0x2A
+	ldreq r12,=FF41_want_modeB_copy
+	ldrne r12,=FF41_want_modeB_7
+	b add_handler
+45:
 
 	@'ld e,a' \ ld a,n \ and e: compiled C
 	cmp r0,#0x5F
@@ -6496,6 +6504,23 @@ FF41_want_not_mode1:
 	ldreq r12,=FF41_want_mode01_14
 	beq add_handler
 	b ff41_notsupported
+FF41_want_modeB_copy:	@ROM: Pokemon Yellow (Europe) waits so before every two bytes of a copy, with the HBlank STAT interrupt on
+	@in its intro. The read takes 3 M-cycles, STAT is read in the last: if mode 0 starts meanwhile it sees mode 0, and
+	@the interrupt comes after it. On a split line (hblank_split) the last read always saw mode 2 or 3, only the VBlank
+	@let the copy go on: Start while Pikachu surfs left the screen white for 15 seconds
+	str lr,[sp,#-4]!
+	mov lr,pc
+	ldr pc,=FF41_want_modeB_7
+	ldr lr,[sp],#4
+	ldr_ r1,scanline_oam_position
+	cmp r1,#0			@a split line?
+	bxne lr
+	ldr r1,=mode0_start
+	ldr r1,[r1]			@T, FF41_split_poll has added it
+	sub r1,cycles,r1
+	cmp r1,#12*CYCLE
+	biclo r0,r0,#0x03
+	bx lr
 FF41_want_modeB_7:	@ROM: ld a,(ff00+41) \ and b \ jr nz,-5 (7 M-cycles a pass): as FF41_want_modeC
 	ldr r1,=0x00072493
 	and r2,gb_bc,#0xFF000000
