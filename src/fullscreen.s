@@ -326,6 +326,7 @@
  FS_SMASK	= FS_CWIN + 264	@sprites on each line (fs_render, line 0): 144 x 2 words
  FS_OAMS	= FS_SMASK + 1152	@the OAM after the frame's first sprite DMA (160 bytes)
  FS_PALS	= FS_OAMS + 160	@the palettes fs_present showed last (gbc_palette2, 128 bytes)
+ FS_PALNONE	= 0x80008000	@all of it: the screen is of one colour, and not of the game's (fs_blanked)
  FS_PKTB	= FS_PALS + 128	@sprites to draw again in the next frame drawn (as FS_OAMCHG): they
 				@show tiles of packets changed since the last one (fs_pkttiles)
  FS_BSUM	= FS_PKTB + 4	@fs_oamperm: per 8 lines, a sum of FS_OAMC's sprites there (18 words; bits
@@ -3466,9 +3467,12 @@ fs_basecheck:	@line 0 of a frame to draw (fs_line0): what is new since the last 
 	bne 1b
 	ldr r1,=gbc_palette2		@and the copy transfer_palette_ shows (copy_gbc_palette, line
 	ldr r2,=FS_PALS			@75) against the one shown last: a frame put on screen in
-	mov r3,#8			@the vblank (FS_READY) shows a newer copy than line 0 saw.
-1:	ldmia r1!,{r0,r4-r6}		@Beetlejuice fades by swapping two BGPs frame by frame, ended
-	ldmia r2!,{r8,r9,r12,lr}	@on the one line 0 had seen last and kept the other on screen
+	ldrb_ r3,sgb_mask		@the vblank (FS_READY) shows a newer copy than line 0 saw.
+	cmp r3,#2			@Beetlejuice fades by swapping two BGPs frame by frame, ended
+	beq 2f				@on the one line 0 had seen last and kept the other on screen.
+	mov r3,#8			@(Masked: black, whatever they are, fs_blanked)
+1:	ldmia r1!,{r0,r4-r6}
+	ldmia r2!,{r8,r9,r12,lr}
 	cmp r0,r8
 	cmpeq r4,r9
 	cmpeq r5,r12
@@ -3476,7 +3480,7 @@ fs_basecheck:	@line 0 of a frame to draw (fs_line0): what is new since the last 
 	movne r11,#1
 	subs r3,r3,#1
 	bne 1b
-	ldr r12,=FS_STATE
+2:	ldr r12,=FS_STATE
 	str r11,[r12,#FS_PALCHG]
 	orr r7,r7,r11
 	mov r0,#0
@@ -5796,6 +5800,7 @@ fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses 
 	ldmia r0!,{r2-r9}
 	stmia r1!,{r2-r9}
 	.endr
+	bl fs_blanked
 	ldr r12,=opl_state		@OBJ palettes with other sets on some lines (fs_opl)
 	ldrb r3,[r12,#OPL_MASK]
 	cmp r3,#0
@@ -5848,6 +5853,29 @@ fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses 
 	bl fs_palset
 4:	bl fs_lparm
 	ldmfd sp!,{pc}
+
+fs_blanked:	@fs_present: r1 = the end of FS_PALS. A picture that the Super Game Boy masks, or that of an LCD turned off, is all of
+	@one colour (transfer_palette_), and not of the game's: FS_PALS gets one that no game has. With the same palettes as before
+	@the next frame was taken for one without new colours. If it was drawn aside (fs_samecol) the screen stayed black until
+	@something changed: Pac-Attack and Pac-Panic, as a game begins. r2-r9 = ?
+	ldrb_ r2,lcdctrl0frame
+	ldrb_ r3,sgb_mask
+	tst r2,#0x80
+	moveq r3,#2
+	cmp r3,#2
+	bxlo lr
+	ldr r2,=FS_PALNONE
+	mov r3,r2
+	mov r4,r2
+	mov r5,r2
+	mov r6,r2
+	mov r7,r2
+	mov r8,r2
+	mov r9,r2
+	.rept 4
+	stmdb r1!,{r2-r9}
+	.endr
+	bx lr
 
 fs_objlate:	@fs_present: a scene's first frame can be there before the game has loaded its OBJ palettes, in the
 	@VBlank after it (MTV Sports - T.J. Lavin's Ultimate BMX: the rider's face black). The frame has waited for the
@@ -6721,6 +6749,16 @@ fs_samecol:	@a frame was drawn aside: Z set if its colours are those on screen. 
 	ldr r0,[r12,#FS_PALCHG]
 	cmp r0,#0
 	bxne lr
+	ldr r0,=FS_ONECOL		@(Never if the BG's first palette is one colour on screen, and several here: whatever FS_PALS says, the
+	ldr r0,[r0]			@screen can not stay black)
+	cmp r0,#0
+	beq 3f
+	ldr r0,=gbc_palette2
+	ldmia r0,{r1,r2}
+	cmp r1,r2
+	cmpeq r1,r1,ror#16
+	bxne lr
+3:
 	ldr r0,[r12,#FS_NREC]		@(by the line)
 	cmp r0,#1
 	ldrls r0,[r12,#FS_NSHOW]
