@@ -846,8 +846,9 @@ game_specific_hacks_reset:
 	ldr r1,=_dmamode
 	strb r0,[r1]
 	strb_ r0,hdma_kind
-	ldr r1,=WIN_STATE		@(lcd.s win_look)
+	ldr r1,=WIN_STATE		@(lcd.s win_look, bd_look)
 	str r0,[r1]
+	str r0,[r1,#4]
 
 	@ld a,(nnnn) and cp (hl) without the RAM wait check (hack_rampoll, hack_cphlpoll)
 	ldr r1,=_FA

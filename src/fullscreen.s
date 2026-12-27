@@ -5471,6 +5471,9 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	bl_long render_dirty_tiles	@these destroy r10
 	mov r4,#0			@(the rows in dirty_map_words)
 	bl_long render_dirty_bg
+	ldr r1,=bd_state		@(rows changed that bd_look has not seen)
+	mov r0,#0
+	str r0,[r1]
 	ldr r0,=loadfont		@0x06004000-0x06004FFF, under the bitmap too: the menu font and
 	mov lr,pc			@the menu's text map (pocketnes_text.h). A game drawn with
 	bx r0				@tiles from 0x06000000 (LCDC bit 4) shows cells 512 on from

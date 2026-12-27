@@ -125,6 +125,8 @@ void satoru_border_colours(void)
 	g_update_border_palette = 1;
 }
 
+extern u32 bd_state;	//lcd.s bd_look: 0: the colours of a window that were in the map are gone
+
 //into the SGB border's own tiles, map and palette (VRAM: 16/32-bit writes only)
 void satoru_border_load(void)
 {
@@ -134,6 +136,7 @@ void satoru_border_load(void)
 	volatile u16 *p = (u16 *)BORDER_PALETTE;
 	for (i = 0; i < (int)(sizeof(satoru_border_tiles) / 4); i++) t[i] = satoru_border_tiles[i];
 	for (i = 0; i < 32 * 28; i++) m[i] = satoru_border_map[i];
+	bd_state = 0;
 	for (i = 0; i < 16; i++) p[i] = satoru_border_pal[i];
 	satoru_border_colours();
 	ui_border_visible |= 2;
@@ -149,6 +152,7 @@ void satoru_border_clear(void)
 	int i;
 	volatile u16 *m = (u16 *)AGB_SGB_MAP;
 	for (i = 0; i < 32 * 28; i++) m[i] = satoru_border_map[i] ? 0x1010 : 0;
+	bd_state = 0;
 	((volatile u16 *)BORDER_PALETTE)[1] = 0;
 	g_update_border_palette = 1;
 }

@@ -1988,7 +1988,7 @@ newframeinit:
 	ldrb r0,[r1]
 	cmp r0,#1
 	ldreq pc,=win_look		@(back at nfi_0)
-	str r0,[r1]			@0: no such window in the last frame, BG2 is not the window's
+	stmia r1,{r0,r1}		@0: no such window in the last frame, BG2 is not the window's. (r1: even, bd_look)
 nfi_0:	mov r0,#0
 	str_ r0,buffer_lastscanline	@and wy_met
 
@@ -2701,248 +2701,196 @@ _add_ui_border_3:
 win_begins:	@entermode2_: the frame's first line with a window from its middle. r3 = WIN_STATE. r0 = ?
 	mov r0,#1
 	strb r0,[r3]
-	ldrb_ r0,lcdctrl		@(bd_colour)
-	strb r0,[r3,#3]
-	ldrb_ r0,windowX
-	strb r0,[r3,#5]
 	bx lr
 bd_transfer:	@transfer_palette_: a border is on screen
 	bl bd_colour
 	ldr pc,=transfer_palette_bd
-bd_colour:	@r3 = the backdrop with a border on screen: colour 0 of the first palette, an SGB border shows it. The Satoru border
-	@has no such pixels, but BG3 is the border's: the window's colour 0 has no layer if it begins in the middle of a line
-	@(mode 2), the backdrop shows there. A GBC game's window has a palette of its own, often: Tom and Jerry's time was
-	@black on black. So then colour 0 of the palette that most of the window's cells have, of 15 looked at, every 8th
-	@frame: of those in which colour 0 can be seen (Dance Dance Revolution GB 2). If there are none, 15 others in the next
-	@frame, until all have been looked at (Pac-Man Special Color Edition: only the lives left, 2 of 108 cells, show it),
-	@and then of the 15 as they are. Uses r0-r9
+bd_colour:	@r3 = the backdrop with a border on screen: colour 0 of the first palette, an SGB border shows it. (The Satoru border
+	@has no such pixels)
 	ldr r1,=PALETTE_BASE+0x100
 	ldrh r3,[r1]
-	ldrb_ r0,gbcmode
+	bx lr
+
+	.global bd_state
+ bd_state	= WIN_STATE + 4
+bd_frame:	@display_frame, a border is on screen: display_bg, and a window's colour 0 (bd_cells) in step with it
+	ldr r0,=WIN_STATE		@most often there is no such window, or it is not a GBC game
+	ldrb r1,[r0]
+	ldrb r0,[r0,#2]
+	orr r0,r0,r1
+	ldrb_ r1,gbcmode
+	tst r0,r1
+	bne 1f
+	bl_long display_bg
+	ldmfd sp!,{globalptr,pc}
+1:	ldrb_ r4,map_off
+	ldrb_ r0,bg_cache_updateok	@(as display_bg: it leaves the rows)
+	ldrb_ r1,sgb_mask
+	eor r1,r1,#1
+	tst r0,r1
+	mvneq r4,#0
+	bl bd_look
+	str r8,[sp,#-4]!
+	bl_long display_bg
+	ldr r8,[sp],#4
+	bl bd_cells
+	ldmfd sp!,{globalptr,pc}
+bd_look:	@Is there something for bd_cells to do? In: r4 = the rows of the maps that are about to be converted are at
+	@dirty_map_words - r4, -1: none. Out: r8 = a bit for each 4 rows of the window's map, 0: nothing. r0-r7=?
+	mov r8,#0
+	ldrb_ r0,gbcmode		@(else one colour 0 for all, the backdrop is that)
 	cmp r0,#1
 	bxne lr
-	ldrb_ r0,satoru_border
-	tst r0,#2
-	bxeq lr
 	ldr r7,=WIN_STATE
-	ldrb r0,[r7]			@(this frame's or the last one's: the one coming on screen)
+	ldrb_ r0,_ui_border_screen	@the menu: BG2 is its layer. All of it again afterwards
+	tst r0,#1
+	movne r0,#0
+	strne r0,[r7,#4]
+	bxne lr
+	ldrb r0,[r7]			@a window that begins within the line, in this frame or the last one (the one on screen)
 	cmp r0,#1
 	ldrneb r0,[r7,#2]
 	cmpne r0,#1
-	movne r0,#255
-	strneb r0,[r7,#4]
 	bxne lr
-	ldrb r8,[r7,#4]
-	cmp r8,#8
-	movhs r0,#0
-	strhsb r0,[r7,#7]
-	bhs 1f				@(not known)
-	ldrb r0,[r7,#7]
-	tst r0,#0x80
-	beq 1f				@(looking for one)
-	ldr_ r0,frame
-	tst r0,#7
-	bne 9f
-1:	ldrb r0,[r7,#3]
-	.if RESIZABLE
-	ldr r2,=XGB_vram_1800
-	ldr r2,[r2]
-	add r2,r2,#0x2000
-	.else
-	ldr r2,=XGB_VRAM+0x3800
+	ldr_ r0,bigbufferbase2		@Which frame is on screen? If it is the one of the last VBlank, the window is where it was
+	ldr_ r2,frame
+	ldr r1,=BG0CNT_SCROLL_BUFF
+	cmp r0,r1
+	mov r2,r2,lsl#3
+	and r2,r2,#0x3F8
+	orr r2,r2,#1
+	orreq r2,r2,#4
+	ldr r6,[r7,#4]			@bit 0: known, 1: its map, 2: the frame's buffer, 3-9: its number, the others: a sum
+	eor r1,r6,r2
+	ldr r3,=0x3FD
+	tst r1,r3
+	mov r5,r6,lsl#7
+	beq 2f
+	mov r6,#0			@what the lines in the middle of the 18 cell rows and the last line show of it
+	mov r5,#0
+	.set bdi,4
+	.rept 19
+	ldr r3,[r0,#bdi*24+8]
+	ldr r1,[r0,#bdi*24+16]
+	subs r3,r1,r3			@BG2 is the window's, with an offset of its own, or the BG's
+	ldrne r5,[r0,#bdi*24+4]		@BG2CNT: its map
+	addne r3,r5,r1
+	add r6,r3,r6,ror#25
+	.set bdi,bdi+8
+	.if bdi > 143
+	.set bdi,143
 	.endif
-	tst r0,#0x40
-	addne r2,r2,#0x400
-	ldr_ r1,dispcntbase		@its rows on screen: window 0 is on in its lines, in this frame's table or the last one's
-	ldr_ r6,dispcntbase2
-	mov r4,#0
-	mov r3,#18
-5:	ldrh r5,[r1,#8]
-	ldrh r8,[r6,#8]
-	orr r5,r5,r8
-	tst r5,#0x2000
-	beq 6f
-	cmp r4,#0
-	moveq r9,r3
-	add r4,r4,#1
-6:	add r1,r1,#16
-	add r6,r6,#16
-	subs r3,r3,#1
-	bne 5b
-	cmp r4,#0
-	moveq r4,#1
-	moveq r9,#18
-	rsb r9,r9,#18
-	add r9,r4,r9,lsl#1
-	mov r9,r9,lsl#2
-	strb r9,[r7,#6]			@the line in their middle
-	ldrb r5,[r7,#5]
-	rsb r5,r5,#167+7
-	movs r5,r5,asr#3		@and columns
-	movle r5,#1
-	ldrb r3,[r7,#3]
-	stmfd sp!,{r10-r12,lr}
-	bic r11,r2,#0x1F00
-	bic r11,r11,#0x2000		@the tiles: bank 0
-	tst r3,#0x10
-	addeq r11,r11,#0x1000
-	addeq r11,r11,#1		@(bit 0: from -128 on)
-	ldrb r0,[r7,#7]
-	and r0,r0,#0x1F
-	rsb r0,r0,r0,lsl#4		@row by row downwards, 5 columns on in each, 1 more in each round
-	mov r7,#0
-7:	cmp r0,r4
-	subhs r0,r0,r4
-	addhs r7,r7,#1
-	bhs 7b
-	add r8,r0,r0,lsl#2
-	add r8,r8,r7
-7:	cmp r8,r5
-	subhs r8,r8,r5
-	bhs 7b
-	mov r12,#0			@4 bits for each palette: all cells
-	mov r6,#0			@and those that show colour 0
-	mov r9,#15
-2:	add r3,r8,r0,lsl#5
-	add r3,r3,r2
-	ldrb r10,[r3]
-	sub r3,r3,#0x2000
-	ldrb r3,[r3]
-	tst r11,#1
-	eorne r3,r3,#0x80
-	subne r3,r3,#0x80
-	add r3,r11,r3,lsl#4
-	bic r3,r3,#1
-	tst r10,#8
-	addne r3,r3,#0x2000
-	and r10,r10,#7
-	mov r10,r10,lsl#2
-	mov r1,#1
-	add r12,r12,r1,lsl r10
-	ldr lr,[r3,#8]			@lines 4 and 5
-	ldr r3,[r3]			@0 and 1
-	ldr r1,=0x00FF00FF
-	orr r3,r3,r3,lsr#8
-	orr lr,lr,lr,lsr#8
-	and r3,r3,r1
-	and lr,lr,r1
-	orr r3,r3,lr,lsl#8
-	mvn r3,r3			@a bit for each pixel of colour 0: 8 or more of the 32?
-	ldr r1,=0x55555555
-	and lr,r1,r3,lsr#1
-	sub r3,r3,lr
-	ldr r1,=0x33333333
-	and lr,r1,r3,lsr#2
-	and r3,r3,r1
-	add r3,r3,lr
-	add r3,r3,r3,lsr#4
-	ldr r1,=0x0F0F0F0F
-	and r3,r3,r1
-	add r3,r3,r3,lsr#8
-	add r3,r3,r3,lsr#16
-	and r3,r3,#0x3F
-	cmp r3,#8
-	movhs r1,#1
-	addhs r6,r6,r1,lsl r10
-	add r0,r0,#1
-	add r8,r8,#5
-	cmp r0,r4
-	movhs r0,#0
-	addhs r7,r7,#1
-	movhs r8,r7
-3:	cmp r8,r5
-	subhs r8,r8,r5
-	bhs 3b
-	subs r9,r9,#1
-	bne 2b
-	ldr r7,=WIN_STATE
-	ldrb r8,[r7,#4]
-	ldrb r0,[r7,#7]
-	cmp r6,#0
-	orrne r0,r0,#0xC0
-	bne 11f
-	tst r0,#0x40			@none here, but there were some: now all the others
-	movne r0,#0
-	bne 11f
-	ands r3,r0,#0x1F
-	bne 10f
-	tst r0,#0x80			@none anywhere, or the window is new: these as they are
-	movne r6,r12
-	cmp r8,#8
-	movhs r6,r12
-10:	add r3,r3,#1
-	rsb r1,r3,r3,lsl#4
-	mul lr,r4,r5
-	cmp r1,lr
-	and r0,r0,#0x80
-	movhs r3,#0
-	movhs r0,#0x80
-	orr r0,r0,r3
-11:	strb r0,[r7,#7]
-	ldmfd sp!,{r10-r12,lr}
-	ldr r1,=PALETTE_BASE+0x100
-	cmp r6,#0
-	beq 9f				@(as it was)
-	mov r0,#0			@The one with the most cells, those of all palettes with the same colour 0 together (Medarot 5)
-	mov r8,#0
-4:	mov r2,r0,lsl#2
-	mov r3,r6,lsr r2
-	tst r3,#15
-	beq 6f
-	add r3,r1,r0,lsl#5
-	ldrh r3,[r3]
-	mov r2,#0
-	mov r4,#0
-5:	add r5,r1,r4,lsl#5
-	ldrh r5,[r5]
-	cmp r5,r3
-	moveq r5,r4,lsl#2
-	moveq r5,r6,lsr r5
-	andeq r5,r5,#15
-	addeq r2,r2,r5
-	add r4,r4,#1
-	cmp r4,#8
-	blo 5b
-	cmp r2,r9
-	movhi r9,r2
-	movhi r8,r0
-6:	add r0,r0,#1
-	cmp r0,#8
-	blo 4b
-	strb r8,[r7,#4]
-9:	mov r0,r8,lsl#5
-	ldrh r3,[r1,r0]
-	ldr r0,=OPL_STATE		@Palettes by the line (as cgbp_line7 will take them)? The ones in the middle of its lines:
-	ldr r0,[r0]			@Razor Freestyle Scooter has its white there only
-	ldr r2,=OPL_MAGIC
-	cmp r0,r2
+	.endr
+	eor r6,r6,r6,lsl#10
+	bic r6,r6,#0x3FC
+	bic r6,r6,#3
+	orr r6,r6,r2
+	tst r5,#0x0100			@(the map at 9C00: 13, else 10)
+	orrne r6,r6,#2
+	ldr r3,[r7,#4]
+	str r6,[r7,#4]
+	eor r3,r3,r6
+	ldr r1,=0xFFFFFC03
+	tst r3,r1
+	mvnne r8,#0
 	bxne lr
-	ldr r4,=cgbp_state
-	ldr r5,[r4,#CP_DISPLAY]
-	cmp r5,#0
-	ldreqb r0,[r4,#CP_LATE]
-	cmpeq r0,#0
+2:	cmn r4,#1
 	bxeq lr
-	cmp r5,#0
-	ldreq r5,[r4,#CP_SHOW]
-	cmp r5,#0
+	ldr r0,=dirty_map_words
+	sub r0,r0,r4
+	tst r5,#0x0100
+	addne r0,r0,#32
+	.set bdi,0
+	.rept 8
+	ldr r1,[r0],#4
+	cmp r1,#0
+	orrne r8,r8,#1<<bdi
+	.set bdi,bdi+1
+	.endr
+	bx lr
+bd_cells:	@BG3 is the border's, so the colour 0 of a window that begins within the line (mode 2) has no layer of its
+	@own, and a GBC game's window has a palette for each cell: Tom and Jerry's time was black on black, half of the picture of
+	@Wacky Races in one colour. But the border's map has nothing where the game's picture is (an SGB border neither,
+	@sgb.s). There go the entries that BG3
+	@has without a border (display_bg makes them all the same), cell by cell, in step with the window's if it begins at a
+	@multiple of 8, else the nearest. Its tiles are the same ones, counted from the border's.
+	@r8 = the rows of the window's map to do, in fours (bd_look). r0-r9,r11,r12 = ?
+	cmp r8,#0
 	bxeq lr
-	ldrb r6,[r7,#6]
-	mov r2,r5
-	add r9,r5,#143
-8:	ldrb r0,[r2,#1]!		@(entry 0 starts at line 0, $FF behind the last one)
-	cmp r0,r6
-	cmpls r2,r9
-	bls 8b
-	sub r2,r2,r5
-	sub r2,r2,#1
-	add r2,r5,r2,lsl#6
-	add r2,r2,#CP_PALS & 0xFF00
-	add r2,r2,#CP_PALS & 0xFF
-	mov r0,r8,lsl#3
-	ldrh r3,[r2,r0]
+	str r10,[sp,#-4]!
+	ldr globalptr,=GLOBAL_PTR_BASE
+	ldr_ r0,bigbufferbase2
+	add r0,r0,#4*24+4
+	ldr r9,=AGB_SGB_MAP+(5*32+6)*2
+	ldr r12,=0x02000200
+	mov r11,#0
+1:	add r10,r11,#4+SCREEN_Y_START	@the line in the middle of the cell row
+	mov r7,r0
+	ldr r3,[r7,#4]
+	ldr r4,[r7,#12]
+	cmp r3,r4
+	bne 2f
+	add r10,r11,#7+SCREEN_Y_START	@the window only below that?
+	add r7,r0,#3*24
+	ldr r3,[r7,#4]
+	ldr r4,[r7,#12]
+	cmp r3,r4
+	bne 2f
+	add r10,r11,#SCREEN_Y_START	@or above?
+	sub r7,r0,#4*24
+	ldr r3,[r7,#4]
+	ldr r4,[r7,#12]
+	cmp r3,r4
+	beq 4f
+2:	add r1,r10,r4,asr#16		@the window's line there, the row of its map
+	mov r1,r1,lsl#24
+	mov r1,r1,lsr#27
+	mov r3,r1,lsr#2
+	mov r3,r8,lsr r3
+	tst r3,#1
+	beq 4f
+	ldrh r5,[r7]
+	and r5,r5,#0x1F00
+	mov r5,r5,lsl#3			@* 2048
+	add r5,r5,r1,lsl#6
+	add r5,r5,#VRAM_BASE
+	add r5,r5,#0x800
+	mov r4,r4,lsl#16		@WX - 7
+	rsb r4,r4,#0
+	mov r4,r4,lsr#16
+	sub r4,r4,#SCREEN_X_START
+	cmp r4,#160			@(BG2 was not the window's in that frame, but had the text "Saving...")
+	bhs 4f
+	mov r1,r4,lsr#3
+	add r2,r9,r1,lsl#1
+	rsb r1,r1,#20
+	and r4,r4,#7
+	cmp r4,#4
+	ldrhih r3,[r5]			@less than half of the first cell is the window's
+	bichi r3,r3,#0x200
+	strhih r3,[r2],#2
+	subhi r1,r1,#1
+	tst r2,#2
+	ldrneh r3,[r5],#2
+	bicne r3,r3,#0x200
+	strneh r3,[r2],#2
+	subne r1,r1,#1
+3:	subs r1,r1,#2
+	ldrplh r3,[r5],#2
+	ldrplh r4,[r5],#2
+	orrpl r3,r3,r4,lsl#16
+	bicpl r3,r3,r12
+	strpl r3,[r2],#4
+	bhi 3b
+4:	add r0,r0,#8*24
+	add r9,r9,#64
+	add r11,r11,#8
+	cmp r11,#144
+	blo 1b
+	ldr r10,[sp],#4
 	bx lr
 	.ltorg
+
 win_own:	@out: Z clear: BG2 is only the window's (mode 2). Else it has the tiles with priority over the sprites, too, in
 	@the lines without a window: a GBC game's (win_look). r0,r3 = ?
 	ldrb_ r0,gbcmode
@@ -2959,7 +2907,7 @@ win_look:	@newframeinit: the last frame had a window from the middle of a line. 
 	@other map. r1 = WIN_STATE. r0-r2,r12 = ?
 	mov r0,#0
 	strh r0,[r1]
-	mov r0,#1			@(bd_colour)
+	mov r0,#1			@(bd_look)
 	strb r0,[r1,#2]
 	ldrb_ r0,hdma_kind
 	ldrb_ r2,gbcmode
@@ -3119,7 +3067,7 @@ update_ui_border_masks_2:
 2: @Border visible
 	ldr r0,=0xFFFF0000
 	str_ r0,ui_border_cnt_bic
-	ldr r0,= BORDER_TILEMAP*0x1000000 + BORDER_CHARBASE*0x40000
+	ldr r0,= BORDER_TILEMAP*0x1000000 + BORDER_CHARBASE*0x40000 + 0x00030000	@(behind a window's tiles: bd_cells)
 	str_ r0,ui_border_cnt_orr
 @snes_screen_y = (224-144)/2 = 40
 @gba_screen_y = (160-144)/2 = 8
@@ -3132,7 +3080,7 @@ update_ui_border_masks_2:
 	mvn r0,#0
 	str_ r0,ui_border_cnt_bic
 	@ldr r0,=0x00004000 + BORDER_TILEMAP*0x1000000 + BORDER_CHARBASE*0x40000 + UI_TILEMAP*0x100 + UI_CHARBASE*0x04
-	ldr r0,=0x00000000 + BORDER_TILEMAP*0x1000000 + BORDER_CHARBASE*0x40000 + UI_TILEMAP*0x100 + UI_CHARBASE*0x04
+	ldr r0,=0x00030000 + BORDER_TILEMAP*0x1000000 + BORDER_CHARBASE*0x40000 + UI_TILEMAP*0x100 + UI_CHARBASE*0x04
 	str_ r0,ui_border_cnt_orr
 	ldr r0,= (40-SCREEN_Y_START)*65536 + (48-SCREEN_X_START)
 	str_ r0,ui_border_scroll3
@@ -3391,6 +3339,9 @@ display_frame:	@called at vblank
 	ldrneb_ r0,update_border_palette	@clears this in sgb_reset, and the border stayed black (Dragon Quest
 	cmpne r0,#0			@Monsters). But not before the first frame since the reset is done (Rock'n
 	blne_long _update_the_border_palette	@Monster!!: a black frame after the border)
+	ldrb_ r0,_ui_border_screen
+	tst r0,#2
+	bne bd_frame
 	bl_long display_bg
 	
 	ldmfd sp!,{globalptr,pc}
@@ -4048,7 +3999,14 @@ nfs_0:	bl_long transfer_palette_
 	cmp r0,#0
 	bleq_long display_sprites_lines
 nfs_1:	mov r4,#dirty_map_words-dirty_map_pending
+	ldrb_ r0,_ui_border_screen
+	ands r8,r0,#2
+	blne bd_look
+	str r8,[sp,#-4]!
+	mov r4,#dirty_map_words-dirty_map_pending
 	bl_long render_dirty_bg
+	ldr r8,[sp],#4
+	bl bd_cells
 	ldr globalptr,=GLOBAL_PTR_BASE
 nfs_2:	ldrb_ r0,dmamode
 	cmp r0,#2

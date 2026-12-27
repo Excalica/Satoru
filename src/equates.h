@@ -185,9 +185,7 @@ RECENT_TILENUM_SIZE = 128
  SQ_STATE = Next - 8		@sound.s _FF14W_again: when channels 1 and 2 were started last ((frame << 8 | line) << 2, + how often). Anything may be there
  Next = SQ_STATE
  WIN_STATE = Next - 8		@lcd.s win_look: byte 0: a window from the middle of a line in this frame, byte 1: 1: BG2 is only the window's. Byte 2: 1: the last frame had one,
-				@byte 3: LCDC as it began, byte 4: the palette it has most (lcd.s bd_colour), 255: not known, byte 5: its WX, byte 6: the
-				@middle one of its lines, byte 7: which cells
-				@are looked at (bits 0-4), bit 6: some of them show colour 0, bit 7: only every 8th frame
+				@word 1: where the window was on the screen (lcd.s bd_look), even: not known
  Next = WIN_STATE
 
  @what lies in the fast RAM for this game, and where its translated code is (layout.c, which declares these). Above both

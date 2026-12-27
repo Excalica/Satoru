@@ -459,6 +459,9 @@ AfterLoadState:
 	bl_long render_dirty_tiles
 	mov r4,#0			@(the rows in dirty_map_words)
 	bl_long render_dirty_bg
+	ldr r1,=bd_state		@(rows changed that bd_look has not seen, lcd.s)
+	mov r0,#0
+	str r0,[r1]
 	
 	ldmfd sp!,{r3-r11,lr}
 	bx lr
