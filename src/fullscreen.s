@@ -259,6 +259,8 @@
  FS_XNP		= 2		@how many there were in the last one noted,
  FS_XBL		= 3		@fs_smask: the line it was called for last,
  FS_XL		= 4		@the lines they start at,
+ FS_HDF		= 14		@fs_hnote: the last frame with FF55 written during its lines (its low 8 bits),
+ FS_HDR		= 15		@and how many frames in a row before that one had one
  FS_XOAM	= 16		@and the OAMs
  FS_HS		= SGB_PALS		@fs_hsave (CGB games only: they have no use for this): how many DMAs, bytes of
 				@tiles, the frame (FS_STAMP), the frame before which it does nothing, for
@@ -5108,8 +5110,14 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	ldr r1,[r0,#0x55*4]		@and HDMAs
 	ldr r2,=FF55_W
 	cmp r1,r2
+	bne fs_no55
+	ldr r1,=game_flags		@(gamespecific.s hack_slugfest: fs_hnew)
+	ldrb r1,[r1]
+	tst r1,#4
 	ldreq r1,=fs_w55
-	streq r1,[r0,#0x55*4]
+	ldrne r1,=fs_hmark
+	str r1,[r0,#0x55*4]
+fs_no55:
 	ldr r1,=fs_w40			@register writes noted (FS_REGW)
 	str r1,[r0,#0x40*4]
 	ldr r1,=fs_w42
@@ -5743,6 +5751,8 @@ fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
 	ldr r1,[r0,#0x55*4]
 	ldr r2,=fs_w55
 	cmp r1,r2
+	ldrne r2,=fs_hmark
+	cmpne r1,r2
 	ldreq r1,=FF55_W
 	streq r1,[r0,#0x55*4]
 	bx lr
@@ -6090,13 +6100,64 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	.popsection
 
 	.pushsection .text
+fs_hmark:	@FF55 written (r0), hack_slugfest only (full_enter): fs_w55, and noted. r1,r2 = ?
+	stmfd sp!,{r3,r4,lr}
+	bl fs_hnote
+	ldmfd sp!,{r3,r4,lr}
+	ldr pc,=fs_w55
+fs_hnote:	@hack_slugfest: FF55 is written (an HDMA is started or stopped, or an ordinary DMA). During the lines: note the frame
+	@(FS_HDF), and how many in a row before it had one (FS_HDR). r1-r4 = ?
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bxhs lr
+	ldr r2,=FS_XSTATE
+	ldrb_ r1,frame
+	ldrb r3,[r2,#FS_HDF]
+	ldrb r4,[r2,#FS_HDR]
+	subs r3,r1,r3
+	bxeq lr
+	and r3,r3,#0xFF
+	cmp r3,#1
+	addeq r4,r4,#1
+	movne r4,#0
+	cmp r4,#255
+	movhi r4,#255
+	strb r1,[r2,#FS_HDF]
+	strb r4,[r2,#FS_HDR]
+	bx lr
+fs_hnew:	@fs_oneset, hack_slugfest: automatic rate, about to draw at line 144, FF55 was written during the lines, and not in
+	@each of the last frames too. The game is changing a screen over two or three frames, and this one is half done. Behind
+	@real time it stayed for the four frames until the next one drawn: the boxes of its menus. So the next frame is drawn
+	@in its place, or the one after that. r2 = ?, r4-r9 are fs_line144's
+	cmp r1,#0
+	ldreq r2,=fs_rate
+	ldreqb r2,[r2]
+	cmpeq r2,#0
+	bne 1f
+	ldr r2,=FS_XSTATE
+	ldrb r4,[r2,#FS_HDF]
+	ldrb r5,[r2,#FS_HDR]
+	ldrb_ r6,frame
+	cmp r4,r6
+	bne 1f
+	cmp r5,#2
+	bhs 1f
+	str r12,[r12,#FS_VCHG]		@(it draws all its lines)
+	mov r3,#0x10			@(fs_line0: due)
+	str r3,[r12,#FS_SKIPS]
+	mov r3,#0
+	bx lr
 fs_oneset:	@fs_line144: r3 not 0: this frame is to be shown. It has one set of palettes, and the one on screen has them by the line:
 	@after a frame put off (FS_NSHOW below 0: Roswell Conspiracies runs colours through its logo, writing in every 4th
 	@frame: the old ones stayed for the three in between), or it wrote some, but the same as at line 0, or in the VBlank
 	@only: the last step of a fade. Navy Seals fades its text in below its picture: it stayed grey for two seconds.
 	@Operation C opens its title from the middle, and lacked its last lines. Not without any write (a game that is late:
 	@Alone in the Dark, above). r2 = ?
-	ldr r2,[r12,#FS_NSHOW]
+	ldr r2,=game_flags
+	ldrb r2,[r2]
+	tst r2,#4			@(gamespecific.s hack_slugfest)
+	bne fs_hnew
+1:	ldr r2,[r12,#FS_NSHOW]
 	cmp r2,#0
 	orrlt r3,r3,#1
 	bxlt lr
