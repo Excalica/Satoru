@@ -59,7 +59,7 @@ Satoru's menu opens, or before the GBA goes to sleep by itself.
 
 usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR      (exit status 1 on a failure)
 """
-import argparse, itertools, os, random, struct, sys
+import argparse, itertools, os, random, shutil, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -2742,11 +2742,34 @@ def run_sgb_state(emu, elf, logo, out):
         return [len(e.raw) for e in entries()]
     s = Session(gba, elf, sav, 64); s.report(); put(s); s.hotkey(KEY_SELECT); s.close()
     size = entries()[0].uncompressed if entries() else 0
+
+    def middle(path):                                  # the map in each state: cells filled under the game's screen, others that
+        found = []                                     # are not as they were. (0, 0): older versions show the game there, too
+        for e in satorusave.SatoruSave(open(path, "rb").read()).entries:
+            if e.type == satorusave.STATESAVE:
+                raw = bytes(e.raw)
+                core, packed = struct.unpack_from("<II", raw, 48)
+                data = satorusave.lzo_decompress(raw[56:56 + packed])
+                at = data.find(struct.pack("<32H", *cells[:32]), core)
+                m = struct.unpack_from("<896H", data, at) if at >= 0 else (1,) * 896
+                under = [5 <= k // 32 < 23 and 6 <= k % 32 < 26 for k in range(896)]
+                found.append((sum(1 for k in range(896) if under[k] and m[k]),
+                              sum(1 for k in range(896) if not under[k] and m[k] != cells[k])))
+        return found
+    clean = middle(sav)
+    again = os.path.join(out, "sgb_again.sav")         # loaded, 2 seconds on, and saved again
+    shutil.copy(sav, again)
+    s = Session(gba, elf, again, 64); s.report(); s.h.frames(60); s.hotkey(KEY_START); s.h.frames(120); s.hotkey(KEY_SELECT); s.close()
+    clean += middle(again)
     s = Session(gba, elf, sav, 64); s.report(); s.h.frames(60)
     s.h.write(s.elf_symbols["g_sgb_mask"], b"\2")      # as while the game blanks the screen
     s.hotkey(KEY_START)
-    back = [b"".join(s.h.read(at + i, min(2048, len(data) - i)) for i in range(0, len(data), 2048)) == data
-            for at, data in memory(s)] + [s.h.read(s.elf_symbols["ui_border_visible"], 1) == b"\2"]
+    def border_only(at, data):                         # its map: not the cells under the game's screen, Satoru has
+        if at != 0x600E800:                            # their colour 0 there (lcd.s sb_cells)
+            return data
+        return b"".join(data[i:i + 2] if not (5 <= i // 64 < 23 and 6 <= i // 2 % 32 < 26) else b"" for i in range(0, len(data), 2))
+    back = [border_only(at, b"".join(s.h.read(at + i, min(2048, len(data) - i)) for i in range(0, len(data), 2048)))
+            == border_only(at, data) for at, data in memory(s)] + [s.h.read(s.elf_symbols["ui_border_visible"], 1) == b"\2"]
     bg = s.h.read(s.elf_symbols["gbc_palette"], 32)    # BGP $FC after the boot ROM: colours 0, 3, 3, 3
     shown = [struct.unpack_from("<4H", bg, 8 * n) == (lambda c: (c[0], c[3], c[3], c[3]))(struct.unpack_from("<4H", pal, 8 * n))
              for n in range(4)]
@@ -2792,7 +2815,8 @@ def run_sgb_state(emu, elf, logo, out):
         sizes.append(states())
     last = sizes[-1]
     return dict(restored=back, palettes=shown, attributes=cells, header=size, own_border=own, no_room=last, old_unmasked=unmasked,
-                ok=unmasked and all(back) and all(shown) and cells and 0 < size < 0x7000 and len(own) == 1 and 8192 < own[0] < 10000
+                map_under_screen=clean,
+                ok=len(clean) == 2 and not any(map(any, clean)) and unmasked and all(back) and all(shown) and cells and 0 < size < 0x7000 and len(own) == 1 and 8192 < own[0] < 10000
                 and len(last) > 2 and last[0] > 16384 and last[-1] < 1000 and last == sorted(last, reverse=True))
 
 
