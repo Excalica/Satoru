@@ -276,6 +276,10 @@ int main(int argc, char** argv) {
 	}
 	struct GBA* gba = core->board;
 	audioCore = core;
+	if (argc > 3 && atoi(argv[3]) != 32 && atoi(argv[3]) != 64) {
+		fprintf(stderr, "SRAM size %s: only 32 and 64 (KB)\n", argv[3]);
+		return 1;
+	}
 	if (argc > 3 && atoi(argv[3]) == 64) {
 		GBASavedataForceType(&gba->memory.savedata, SAVEDATA_SRAM512);
 	}
