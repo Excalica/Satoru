@@ -57,6 +57,7 @@ the speed of every game is [Translator_Games.txt](../../docs/Translator_Games.tx
   EZ-Flash Omega, EZ-Flash Omega DE and SuperChis. Compilations and other builds run as before.
 - Translated games have no cheats. Their saves and save states work with and without the translation.
 - 10 games are translated for the normal screen only, 7 for full screen only.
+- Behind a translated game the file has 64 KB or more of empty room, up to a multiple of 128 KB.
 
 `tr_data.bin` holds what the translator knows about each game (places in the ROM, checksums, measured speeds); the emulator's
 side of it is `src/layout.c`.

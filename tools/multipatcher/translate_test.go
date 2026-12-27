@@ -56,6 +56,18 @@ func TestTranslation(t0 *testing.T) {
 	}
 }
 
+// TestRoom: behind a translated ROM there is empty room, and the ROM itself stays as it is.
+func TestRoom(t0 *testing.T) {
+	for _, n := range []int{1, 0x10000, 0x10001, 0x1FFFF, 0x20000, 0x2E3EC4} {
+		rom := bytes.Repeat([]byte{0xA5}, n)
+		out := trRoom(append([]byte(nil), rom...))
+		if len(out)%0x20000 != 0 || len(out)-n < 0x10000 || len(out)-n >= 0x30000 || !bytes.Equal(out[:n], rom) ||
+			len(bytes.Trim(out[n:], "\x00")) != 0 {
+			t0.Errorf("%#x bytes: %#x", n, len(out))
+		}
+	}
+}
+
 // TestLookup: a translation counts for the game as it is in the finished ROM, not for a file that is changed on its way there.
 func TestLookup(t0 *testing.T) {
 	defer func() { trFind = trLookup }()

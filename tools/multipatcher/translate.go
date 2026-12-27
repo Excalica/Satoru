@@ -108,10 +108,10 @@ func makeROM(emu []byte, games [][]byte, names []string, wanted bool) (rom []byt
 		if info, _ := translation(emu, games); info != nil {
 			game, _, _ := lookup(emu, games[0])
 			rom, err := trTranslate(emu, game, nil)
-			switch {
-			case err != nil:
+			if err != nil {
 				return nil, false, errTranslate
-			case len(rom) > maxSize:
+			}
+			if rom = trRoom(rom); len(rom) > maxSize {
 				return nil, false, errTooBig
 			}
 			return rom, true, nil
@@ -119,6 +119,14 @@ func makeROM(emu []byte, games [][]byte, names []string, wanted bool) (rom []byt
 	}
 	rom, err = buildNamed(emu, games, names)
 	return rom, false, err
+}
+
+// trRoom puts empty room behind a translated ROM: 64 KB or more, up to a multiple of 128 KB. An ordinary ROM ends with the last bytes
+// of a game, this one with code that may be needed at once. A flash card that loads whole blocks only, or puts code of its own at a
+// ROM's end, must not take it away: without the last piece 5 of 54 games do not start (blocks of 512 bytes) up to 48 (64 KB).
+func trRoom(rom []byte) []byte {
+	const room, block = 64 << 10, 128 << 10
+	return append(rom, make([]byte, room+(-(len(rom)+room))&(block-1))...)
 }
 
 var (
