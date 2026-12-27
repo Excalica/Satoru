@@ -4371,7 +4371,7 @@ fs_w43t:	@SCX changed (fs_w43)
 	adr r1,fs_e43
 	mov r2,#8
 	blt fs_scroll_half
-fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to draw, before the line's HBlank (as
+fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 0-143 of a frame to draw, before the line's HBlank (as
 	@tobuffer counts it): the line is drawn with the new value, as in the normal picture.
 	@full_line_hook noted the line's registers as it started (or kept the line as drawn).
 	@Super Mario Land writes SCX=0 for its status bar at LY 1 in the frames that write a map
@@ -4386,8 +4386,7 @@ fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to 
 	tst cycles,#CYC_LCD_ENABLED
 	beq 9f
 	ldrb_ r3,scanline
-	sub r4,r3,#1
-	cmp r4,#143
+	cmp r3,#144
 	bhs 9f
 	ldr r4,[r12,#FS_SYNC]
 	cmp r4,#0
