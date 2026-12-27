@@ -1738,7 +1738,19 @@ fs_burst:	@the palettes of the frame noted, then its lines into the bitmap, top 
 	ldr r0,=FS_ONECOL		@Not after a flash (Bad Badtz-Maru Robo Battle: two frames white, two of the picture)
 	ldr r0,[r0]
 	cmp r0,#3
-	blo 3f
+	bhs 9f
+	cmp r0,#1			@but for a page begun in the middle of the display's picture that is overtaken in the next one
+	blo 3f				@for sure: The Jungle Book's menu, after two black frames
+	mov r1,#REG_BASE
+	ldrh r1,[r1,#REG_VCOUNT]
+	subs r1,r1,#160
+	bhs 3f
+	ldr r0,=FS_PAGET
+	ldr r0,[r0]
+	add r0,r0,r1
+	cmp r0,#FS_PAGEOVER
+	bls 3f
+9:
 	ldrb_ r3,gbcmode
 	cmp r3,#0
 	movne r3,#16
