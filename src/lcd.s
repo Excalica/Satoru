@@ -10813,10 +10813,12 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	b 0f				@Hazzard's map, its first step has the colours of the last one's last step)
 1:	add r0,r0,r8			@the same entries and current colours as the rows were made
 	ldr r5,=gbc_palette+64		@from (a checksum): nothing to do
-	mov r4,#16
-1:	ldr r1,[r5],#4
-	eor r0,r0,r1
-	mov r0,r0,ror#3
+	mov r4,#4
+1:	ldmia r5!,{r1,r2,r6,r7}
+	eor r0,r1,r0,ror#3
+	eor r0,r2,r0,ror#3
+	eor r0,r6,r0,ror#3
+	eor r0,r7,r0,ror#3
 	subs r4,r4,#1
 	bne 1b
 	ldrb r2,[r12,#OPL_SN]
@@ -11139,7 +11141,7 @@ opl_sprites:	@OAMfinish, behind dm_conv, OPL_MASK not 0: each sprite of a palett
 	mov r1,#0
 opl_sprites_n:	@ob_show: r9 = GB OAM entries, r2 = their GBA ones, r3 = how many (not 0), r1 = 4
 	@(their list; the OAM's: 0)
-	str lr,[sp,#-4]!
+	stmfd sp!,{r8,lr}
 	ldr r12,=opl_state
 	add r6,r12,#OPL_CF
 	add r6,r6,r1			@the list's frame, and its palettes
@@ -11154,56 +11156,86 @@ opl_sprites_n:	@ob_show: r9 = GB OAM entries, r2 = their GBA ones, r3 = how many
 	cmp r0,r1
 	beq 5f				@the same GB frame as last time: its palettes again
 	str r1,[r6]
-	ldrb r5,[r12,#OPL_MASK]
-	add r6,r12,#OPL_ROWS
+	mov r0,#0			@(all 40: none)
+	mov r1,#0
+	mov r5,#0
+	mov r6,#0
+	mov lr,#0
+	stmia r7!,{r0,r1,r5,r6,lr}
+	stmia r7!,{r0,r1,r5,r6,lr}
+	sub r7,r7,#40+1
+	ldrb r5,[r12,#OPL_MASK]		@four times, bit 31 palette 0's: turned by a sprite's attributes (bits 0-4: palette, bank,
+	orr r5,r5,r5,lsl#8		@the DMG palette) it is that of its palette
+	orr r5,r5,r5,lsl#16
+	mov r5,r5,ror#1
 	ldrb_ r0,lcdctrl0frame
 	tst r0,#4
-	moveq r0,#12			@Y - 16 + half the height
-	movne r0,#8
-	str r0,[sp,#-4]!
-1:	ldr r0,[r9],#4
-	mov r1,r0,lsr#24
-	and r1,r1,#7
-	mov lr,r5,lsr r1
-	tst lr,#1
-	moveq r0,#0
-	beq 2f
-	ands r0,r0,#0xFF
-	beq 2f				@(hidden)
-	ldr lr,[sp]
-	subs r0,r0,lr
-	movmi r0,#0
-	cmp r0,#143
-	movhi r0,#143
-	add r1,r1,r1,lsl#3
-	add r1,r6,r1,lsl#4
-	ldrb r1,[r1,r0]
-	movs r0,r1
-	beq 2f
-	add lr,r12,#OPL_SLOT
-	ldrb r0,[lr,r1]
-	cmp r0,#0
-	bleq opl_assign
-	cmp r0,#0
-	ldrneh r1,[r2,#4]
-	bicne r1,r1,#0xF000
-	orrne r1,r1,r0,lsl#12
-	strneh r1,[r2,#4]
-2:	strb r0,[r7],#1
-	add r2,r2,#8
-	subs r3,r3,#1
-	bne 1b
-	add sp,sp,#4
+	moveq r8,#12			@Y - 16 + half the height
+	movne r8,#8
+	sub r7,r7,r9,lsr#2		@From r9, which is 3 past the next entry (such a word comes turned: attributes, Y, X,
+	sub r2,r2,r9,lsl#1		@tile): the one before in OPL_CACHE is r7 + r9/4, its GBA one r2 + 2*r9 - 14
+	rsb r0,r3,#0
+	and r0,r0,#3
+	add r3,r9,r3,lsl#2		@the end
+	add r9,r9,#3
+	add pc,pc,r0,lsl#4		@(so many of the first four are none)
+	mov r0,r0
+1:	.rept 4
+	ldr r0,[r9],#4
+	tst r0,#0xFF00			@(hidden)
+	movnes r1,r5,ror r0
+	blmi 2f
+	.endr
+	cmp r9,r3
+	blo 1b
 	b 6f
-5:	ldrb r0,[r7],#1
+2:	mov r1,r0,lsr#8			@one of a palette with a row
+	and r1,r1,#0xFF
+	subs r1,r1,r8
+	movmi r1,#0
+	cmp r1,#143
+	movhi r1,#143
+	and r0,r0,#7
+	add r0,r0,r0,lsl#3
+	add r6,r12,#OPL_ROWS
+	add r6,r6,r0,lsl#4
+	ldrb r1,[r6,r1]
+	cmp r1,#0
+	bxeq lr				@(the current colours)
+	add r0,r12,#OPL_SLOT
+	ldrb r0,[r0,r1]
 	cmp r0,#0
-	ldrneh r1,[r2,#4]
-	bicne r1,r1,#0xF000
-	orrne r1,r1,r0,lsl#12
-	strneh r1,[r2,#4]
+	bne 3f
+	mov r6,lr
+	bl opl_assign
+	mov lr,r6
+	cmp r0,#0
+	bxeq lr
+3:	strb r0,[r7,r9,lsr#2]
+	add r1,r2,r9,lsl#1
+	ldrh r6,[r1,#4-14]
+	bic r6,r6,#0xF000
+	orr r6,r6,r0,lsl#12
+	strh r6,[r1,#4-14]
+	bx lr
+5:	ldr r0,[r7],#4			@(four at a time)
+	cmp r0,#0
+	addeq r2,r2,#4*8
+	bne 7f
+8:	subs r3,r3,#4
+	bhi 5b
+	b 6f
+7:	mov r5,#4
+9:	ands r1,r0,#0xFF
+	ldrneh r6,[r2,#4]
+	bicne r6,r6,#0xF000
+	orrne r6,r6,r1,lsl#12
+	strneh r6,[r2,#4]
 	add r2,r2,#8
-	subs r3,r3,#1
-	bne 5b
+	mov r0,r0,lsr#8
+	subs r5,r5,#1
+	bne 9b
+	b 8b
 6:	ldrb r5,[r12,#OPL_NEXT]
 	and r5,r5,#0x0F
 	ldr r2,=PALETTE_BASE+0x200+8*32
@@ -11213,7 +11245,7 @@ opl_sprites_n:	@ob_show: r9 = GB OAM entries, r2 = their GBA ones, r3 = how many
 	stmplia r2,{r0,r1}
 	addpl r2,r2,#32
 	bpl 3b
-	ldr pc,[sp],#4
+	ldmfd sp!,{r8,pc}
 	.ltorg
 	.popsection
 @FF6B_W	;OCPD - OBJ Color Palette Data
