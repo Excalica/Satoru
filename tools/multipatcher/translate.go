@@ -31,18 +31,31 @@ var trFind = trLookup // (the test puts its own in)
 // holdsTranslation: a finished ROM with a translated game, not the emulator alone. Satoru has a place for it (all.s
 // layout_blob: "SLAY", the number of translations, their address). It starts that game, whatever is put behind it.
 func holdsTranslation(emu []byte) bool {
+	return translationPlace(emu, func(at int) bool { return binary.LittleEndian.Uint32(emu[at+4:]) != 0 }) >= 0
+}
+
+// translationNote: where a Satoru file notes its translations: their number and address, 8 bytes. -1: nowhere (an old one).
+func translationNote(emu []byte) int {
+	if at := translationPlace(emu, func(int) bool { return true }); at >= 0 {
+		return at + 4
+	}
+	return -1
+}
+
+// translationPlace: the first such place that is
+func translationPlace(emu []byte, is func(at int) bool) int {
 	for at := 0; at < len(emu); at += 16 {
 		i := bytes.Index(emu[at:], []byte("SLAY"))
 		if i < 0 {
-			return false
+			return -1
 		}
 		at += i
-		if at%16 == 0 && at+12 <= len(emu) && binary.LittleEndian.Uint32(emu[at+4:]) != 0 {
-			return true
+		if at%16 == 0 && at+12 <= len(emu) && is(at) {
+			return at
 		}
 		at &^= 15
 	}
-	return false
+	return -1
 }
 
 // translation: what the translator has for these files, and the line that says so. nil: nothing, why says it.
@@ -125,9 +138,11 @@ func makeROM(emu []byte, games [][]byte, names []string, wanted bool) (rom []byt
 // of a game, this one with code that may be needed at once. A flash card that loads whole blocks only, or puts code of its own at a
 // ROM's end, must not take it away: without the last piece 5 of 54 games do not start (blocks of 512 bytes) up to 48 (64 KB).
 func trRoom(rom []byte) []byte {
-	const room, block = 64 << 10, 128 << 10
-	return append(rom, make([]byte, room+(-(len(rom)+room))&(block-1))...)
+	const room = 64 << 10
+	return append(rom, make([]byte, room+(-(len(rom)+room))&(trBlock-1))...)
 }
+
+const trBlock = 128 << 10
 
 var (
 	errTranslate  = errors.New("the translation did not pass its check")

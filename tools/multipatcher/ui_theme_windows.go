@@ -382,7 +382,7 @@ func base() {
 	for i := 0; i < tileCount(); i++ {
 		tr := tileRect(i, cw)
 		x := int(tr.left+tr.right-tileSize) / 2
-		if i == shown {
+		if i == tileOf(shown) {
 			p.fill(image.Rect(int(tr.left)+3, 2, int(tr.right)-3, headerHeight-6), 9, colBg(), 0.45)
 			p.fill(image.Rect(int(tr.left)+12, headerHeight-10, int(tr.right)-12, headerHeight-6), 2, bright(), 1)
 		} else {
@@ -392,7 +392,7 @@ func base() {
 				p.edge(image.Rect(int(tr.left)+3, 2, int(tr.right)-3, headerHeight-9), 9, 1.5, bright(), 0.8)
 			}
 		}
-		tilePic(p, i, i == shown, x, tileTop)
+		tilePic(p, i, i == tileOf(shown), x, tileTop)
 	}
 	p.fill(image.Rect(0, headerHeight-6, cw, headerHeight-5), 0, bright(), 0.28)
 	p.shade(image.Rect(0, headerHeight-5, cw, headerHeight+7), 0, 0, 0, 0.18)
@@ -493,7 +493,7 @@ func paint(hwnd uintptr) {
 	for i := 0; i < tileCount(); i++ {
 		tr := tileRect(i, cw)
 		c := colNote()
-		if i == shown {
+		if i == tileOf(shown) {
 			c = colText()
 		}
 		shadow(tileNames()[i], rect{tr.left, tileTop + tileSize + 5, tr.right, tileTop + tileSize + 27}, smallBold, c, dtCenter|dtSingle|dtVCenter)
@@ -559,10 +559,13 @@ func click(lParam uintptr) {
 		return
 	}
 	switch n := under(int(int16(lParam)), int(int16(lParam>>16))); {
+	case n >= 100 && n < 200:
+		setDesign(n - 100)
+	case making(): // (the ROMs of a whole folder: only the colours may change)
 	case n >= 200:
 		setLanguage(n - 200)
-	case n >= 100:
-		setDesign(n - 100)
+	case n == pageBuild && folderOn:
+		show(pageFolder)
 	case n >= 0 && n != shown:
 		show(n)
 	}
@@ -718,6 +721,15 @@ func drawItem(lParam uintptr) {
 	at := clientRectOf(di.hwndItem)
 	p := basePic.cut(area(at))
 	switch c.role {
+	case roleBar: // nothing while nothing is done
+		if part, on := folderPart(); on {
+			p.fill(image.Rect(0, 0, p.w, p.h), 5, colField(), 1)
+			p.edge(image.Rect(0, 0, p.w, p.h), 5, 1, bright(), 0.34)
+			if x := int(float64(p.w-4) * part); x > 5 {
+				p.fill(image.Rect(2, 2, 2+x, p.h-2), 3, accent(), 1)
+			}
+		}
+		blit(dc, p, r.left, r.top)
 	case roleCheck, roleRadio:
 		on := checks[di.hwndItem]
 		cy := p.h / 2

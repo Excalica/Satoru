@@ -30,7 +30,8 @@ selection menu; the list can be reordered), and where the finished ROM is saved 
 the game, under its name). The "Create ROM" button writes it. The buttons open the usual file
 dialogs; files can also be dropped on the window or on the .exe, and are told apart by their headers.
 The dialogs offer only the file types the step takes (a game: .gb, .gbc, .sgb, .cgb, .gbx), and a
-dropped file of another type is refused.
+dropped file of another type is refused. "Whole folder" at the top of the page makes many ROMs at
+once ([below](#a-whole-folder)).
 
 The row of colours under the title picks one of Satoru's eleven menu designs (its landscape is the
 window's background, and the tiles are the menu's own; `look/`, made by `make_look.py`), the chips beside it the
@@ -41,6 +42,31 @@ has a fixed place: every page is laid out for the language in use, with the line
 (`layout.go`; `layout_test.go` lays out every page in every language), and the window is as tall as
 its tallest page. On a low screen the games list gets fewer lines, then the pages lose their
 introductions.
+
+### A whole folder
+
+"Whole folder: a ROM for each game" makes a ROM of its own from every game in a folder and in all folders below it, with its
+translation if there is one. Choose the Satoru file and the folder, or drop the folder on the window or the .exe.
+
+- The ROMs go into folders of the same names. Without another choice they are in `FOLDER (Satoru)`, beside the one with the games.
+  Games of the same name in one folder keep their file types in it: `Game (GB).gba` and `Game (GBC).gba`.
+- Before it begins, the window says how many ROMs that will be, how many of them translated, and how much room they need.
+- Files that are there already are left alone. So it can be stopped, or the window closed, and it goes on another time where it
+  was. "Replace finished ROMs" replaces those that were made with this program, never another file.
+- ROMs that are there but would be others now, as they were made with another Satoru file, from another game or before there was a
+  translation, are out of date: the window says how many before it begins, and the list names them.
+- A file that is no game, or cannot be read, does not stop the others. `Satoru-Multi-Patcher.txt`, beside the ROMs, lists what
+  became of each game.
+- ZIP files have to be unpacked first.
+
+<p align="center">
+  <img src="../../docs/multipatcher_folder.png" alt="A whole folder" width="260">
+</p>
+
+It is the same ROM as a single game gives, with one difference: games that gain less than one percentage point are translated,
+too. Without the window:
+
+    satoru-multi-patcher bulk satoru.gba FOLDER [-o FOLDER2] [--no-translator | --only-translated] [--overwrite]
 
 ### Translator
 
@@ -83,7 +109,7 @@ Without a window: `--name "Name"` behind a game.
   <img src="../../docs/multipatcher_designs.png" alt="The window in Satoru's eleven designs" width="800">
 </p>
 
-    satoru-multi-patcher.exe [satoru.gba] [game.gbc ...]            the window, with these filled in
+    satoru-multi-patcher.exe [satoru.gba] [game.gbc ...]            the window, with these filled in (or a folder)
     satoru-multi-patcher.exe satoru.gba game.gbc [--name "Name"] [more.gb ...] -o out.gba      no window
 
 It refuses a file that is not a Satoru build (no SATORU in the GBA header) or not a Game Boy ROM

@@ -34,7 +34,21 @@ const (
 	rolePrimary
 	roleCheck
 	roleRadio
+	roleBar
 )
+
+// The pages. The last one shares its tile with the first: tileOf.
+const (
+	pageBuild, pagePatch, pageSave, pageLimits, pageFolder = 0, 1, 2, 3, 4
+	pageCount                                              = 5
+)
+
+func tileOf(page int) int {
+	if page == pageFolder {
+		return pageBuild
+	}
+	return page
+}
 
 // The controls' numbers (WM_COMMAND).
 const (
@@ -47,6 +61,8 @@ const (
 	idSaveIn, idSaveOut, idSaveROM, idSaveSav, idSaveOther, idSaveGo = 301, 302, 303, 304, 305, 306
 	// the limits tab (advanced mode)
 	idLimitsApply, idLimitsReset = 401, 402
+	// one ROM or a whole folder
+	idModeOne, idModeFolder, idFolderIn, idFolderOut, idFolderOnly, idFolderOver, idFolderGo = 501, 502, 503, 504, 505, 506, 507
 )
 
 // What a page holds.
@@ -61,6 +77,7 @@ const (
 	elCardEnd
 	elLimit   // a format's limit: its name, a field, the standard value
 	elButtons // buttons side by side, the first the main one
+	elBar     // how far something is
 )
 
 type btn struct {
@@ -121,9 +138,9 @@ type layout struct {
 	h         int // of the pages: the tallest
 	bw        int // width of the buttons at the right
 	rows      int // lines of the games list
-	level     int // 0: everything; 1: without the pages' introductions; 2: nor the hints under the headings
-	specs     [4][]el
-	pages     [4]pageLayout
+	level     int // 0: everything; 1: without the pages' introductions; 2: nor the hints under the headings; 3: and closer
+	specs     [pageCount][]el
+	pages     [pageCount]pageLayout
 	slot      int   // width of a tile with its name
 	titleFont int   // the title's: smaller if the tiles need the room
 	chips     []box // the language chips, in the window
@@ -139,9 +156,9 @@ const (
 	sampleSize = "16.19 MB"
 )
 
-// pageSpecs: the four pages in the language in use. rows: the lines of the games list; level: what
+// pageSpecs: the pages in the language in use. rows: the lines of the games list; level: what
 // a low screen does without (layout.level).
-func pageSpecs(rows, level int) [4][]el {
+func pageSpecs(rows, level int) [pageCount][]el {
 	text := func(key, s string) el { return el{kind: elText, key: key, text: s} }
 	hint := func(key, s string) el { return el{kind: elText, key: key, text: s, extra: true} }
 	head := func(key, s string) el { return el{kind: elText, key: key, text: s, font: fontBold, role: roleHeading} }
@@ -161,11 +178,17 @@ func pageSpecs(rows, level int) [4][]el {
 		}
 		return []el{text(key, s)}
 	}
-	var p [4][]el
+	var p [pageCount][]el
+	// both ways to make ROMs begin with the choice between them
+	b, f := bulkT(), folderT()
+	mode := func(one, all string) el {
+		return el{kind: elRadios, btns: []btn{{one, f.one, idModeOne}, {all, f.all, idModeFolder}}}
+	}
 
 	nameField := field("nameEdit", btn{"nameReset", t.nameReset, idNameReset})
 	nameField.edit = true
-	p[0] = append(intro("intro", t.intro),
+	p[pageBuild] = append(intro("intro", t.intro),
+		mode("oneOne", "oneAll"),
 		card, head("h1", t.h1), hint("hint1", t.hint1),
 		field("emuEdit", btn{"emuBtn", t.choose, idChoose}),
 		note("emuNote", t.emuNone, sample(t.emuOK, emulator, sampleSize), sample(t.emuOther, "v1.26 XMas")), end,
@@ -182,7 +205,22 @@ func pageSpecs(rows, level int) [4][]el {
 		big("createBtn", t.create, idCreate),
 		status("status", t.notReady, t.tooBig, sample(t.ready, sampleSize)+" "+t.namesOld, sample(t.created, samplePath, sampleSize)))
 
-	p[1] = append(intro("pIntro", tt.pIntro),
+	p[pageFolder] = append(intro("fIntro", b.hint),
+		mode("fOne", "fAll"),
+		card, head("fH1", t.h1), hint("fHint1", t.hint1),
+		field("fEmuEdit", btn{"fEmuBtn", t.choose, idChoose}),
+		note("fEmuNote", t.emuNone, sample(t.emuOK, emulator, sampleSize), sample(t.emuOther, "v1.26 XMas"), f.pickAgain), end,
+		card, head("fH2", f.h2),
+		field("fInEdit", btn{"fInBtn", t.choose, idFolderIn}),
+		note("fInNote", f.noFolder, f.search, sample(b.found, 3347, 288)), end,
+		card, head("fH3", f.h3), hint("fHint3", f.hint3),
+		field("fOutEdit", btn{"fOutBtn", t.choose, idFolderOut}), end,
+		check("fOnly", b.only, idFolderOnly, false), check("fOver", b.overwrite, idFolderOver, false),
+		big("fGo", sample(b.create, 3347), idFolderGo),
+		el{kind: elBar, key: "fBar"},
+		status("fStatus", f.notReady, f.stopping, b.noBuild, sample(f.reading, 3347, 3347), sampleReady(), sampleProgress()))
+
+	p[pagePatch] = append(intro("pIntro", tt.pIntro),
 		card, head("pH1", tt.pH1), text("pHintROM", tt.pHintROM),
 		field("pROMEdit", btn{"pROMBtn", t.choose, idPatchROM}),
 		text("pHintPatch", tt.pHintPatch),
@@ -197,7 +235,7 @@ func pageSpecs(rows, level int) [4][]el {
 			oneLine(sample(tt.pDone, samplePath, sampleSize, "xdelta")+tt.pCopier+tt.pFixed)),
 		check("advBox", tt.advanced, idAdvanced, false))
 
-	p[2] = append(intro("sIntro", tt.sIntro),
+	p[pageSave] = append(intro("sIntro", tt.sIntro),
 		el{kind: elRadios, btns: []btn{{"sInBtn", tt.sIn, idSaveIn}, {"sOutBtn", tt.sOut, idSaveOut}}},
 		card, head("sH1", tt.sH1), hint("sHint1", tt.sHint1),
 		field("sROMEdit", btn{"sROMBtn", t.choose, idSaveROM}),
@@ -210,22 +248,22 @@ func pageSpecs(rows, level int) [4][]el {
 		check("sClockBox", tt.sClock, 0, true), check("sStatesBox", tt.sStates, 0, false),
 		big("sGoBtn", tt.sGo, idSaveGo),
 		status("sStatus", tt.sNotReady, tt.sReadyIn, tt.sReadyOut))
-	for i := range p[2] { // the hints of the saves change with the direction
-		switch p[2][i].key {
+	for i := range p[pageSave] { // the hints of the saves change with the direction
+		switch p[pageSave][i].key {
 		case "sSavHint":
-			p[2][i].alt = []string{tt.sHint2Out}
+			p[pageSave][i].alt = []string{tt.sHint2Out}
 		case "sOtherHint":
-			p[2][i].alt = []string{tt.sHint3Out}
+			p[pageSave][i].alt = []string{tt.sHint3Out}
 		}
 	}
 
-	p[3] = []el{text("lIntro", sample(tt.lIntro, maxPatched/mb))}
+	p[pageLimits] = []el{text("lIntro", sample(tt.lIntro, maxPatched/mb))}
 	for i, f := range formats {
-		p[3] = append(p[3], el{kind: elLimit, key: fmt.Sprint("limit", i), text: f.label, text2: sample(tt.lStandard, limitMB(f.limit))})
+		p[pageLimits] = append(p[pageLimits], el{kind: elLimit, key: fmt.Sprint("limit", i), text: f.label, text2: sample(tt.lStandard, limitMB(f.limit))})
 	}
 	last := status("lStatus", tt.lResetDone, sample(tt.lDone, "IPS, EBP 32 MB, BPS 1024 MB, xdelta (VCDIFF) 2048 MB"))
 	last.lines = 3
-	p[3] = append(p[3], el{kind: elButtons, btns: []btn{{"lApply", tt.lApply, idLimitsApply}, {"lReset", tt.lReset, idLimitsReset}}}, last)
+	p[pageLimits] = append(p[pageLimits], el{kind: elButtons, btns: []btn{{"lApply", tt.lApply, idLimitsApply}, {"lReset", tt.lReset, idLimitsReset}}}, last)
 	if level >= 2 {
 		for i, page := range p {
 			var keep []el
@@ -240,9 +278,21 @@ func pageSpecs(rows, level int) [4][]el {
 	return p
 }
 
+// The longest the folder page's last lines get: with all it can say, and with a game deep down in the folders.
+const pathMax = 84
+
+func sampleReady() string {
+	f := folderT()
+	return sample(f.ready, 3347, 443, 1288, "12.5 GB") + " " + sample(f.free, "988 MB") + " " + sample(f.old, 1288, bulkT().overwrite)
+}
+
+func sampleProgress() string {
+	return sample(bulkT().progress, 3347, 3347, shortPath(samplePath+samplePath, pathMax))
+}
+
 // buttonWidth: the width of the buttons at the right of the fields: room for every text on them,
 // and for two side by side where a field has two.
-func buttonWidth(m metrics, specs [4][]el) int {
+func buttonWidth(m metrics, specs [pageCount][]el) int {
 	const pad = 28
 	bw := 150
 	for _, page := range specs {
@@ -283,16 +333,11 @@ func sideBySide(m metrics, btns []btn, x, y, w int, boxes map[string]box) {
 	boxes[btns[0].key] = box{x, y, rest, btnH}
 }
 
-// layoutPage: the places of a page's things, from the top. tight: with smaller gaps between them
-// (a low screen).
-func layoutPage(m metrics, els []el, bw int, tight bool) pageLayout {
+// layoutPage: the places of a page's things, from the top. level: with smaller gaps between them
+// from 2 on (a low screen).
+func layoutPage(m metrics, els []el, bw, level int) pageLayout {
 	p := pageLayout{boxes: map[string]box{}}
-	gap := func(n int) int {
-		if tight {
-			return n * 5 / 8
-		}
-		return n
-	}
+	gap := func(n int) int { return n * []int{8, 8, 5, 3}[level] / 8 }
 	w := pageW - 2*marginX
 	fw := w - 12 - bw // the fields, with their frames
 	bx := marginX + fw + 12
@@ -339,11 +384,14 @@ func layoutPage(m metrics, els []el, bw int, tight bool) pageLayout {
 				p.boxes[b.key] = box{x, y, rw, checkH}
 				x += rw + 24
 			}
-			y += checkH + 8
+			y += checkH + gap(8)
 		case elBig:
 			y += 4
 			p.boxes[e.key] = box{marginX, y, w, bigH}
 			y += bigH + 8
+		case elBar:
+			p.boxes[e.key] = box{marginX, y, w, 10}
+			y += 10 + 6
 		case elCardStart:
 			cardTop = y
 			y += gap(8)
@@ -382,16 +430,16 @@ func tileNames() []string {
 
 // makeLayout: the layout in the language in use. avail: the most the pages may be high (0: as
 // much as they like): the games list gets fewer lines for it, then the pages lose their
-// introductions, and at last the hints under the headings. tiles: 3 or 4.
+// introductions, then the hints under the headings, and at last some of their gaps. tiles: 3 or 4.
 func makeLayout(m metrics, avail, tiles int) layout {
 	var l layout
 search:
-	for level := 0; level <= 2; level++ {
+	for level := 0; level <= 3; level++ {
 		for rows := listRowsMax; rows >= listRowsMin; rows-- {
 			l = layout{rows: rows, level: level, specs: pageSpecs(rows, level)}
 			l.bw = buttonWidth(m, l.specs)
 			for i := range l.specs {
-				l.pages[i] = layoutPage(m, l.specs[i], l.bw, level >= 2)
+				l.pages[i] = layoutPage(m, l.specs[i], l.bw, level)
 				l.h = max(l.h, l.pages[i].h)
 			}
 			if avail == 0 || l.h <= avail {

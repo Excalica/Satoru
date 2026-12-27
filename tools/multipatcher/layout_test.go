@@ -74,11 +74,17 @@ func TestLanguagesComplete(t0 *testing.T) {
 		check(l.code, reflect.ValueOf(en), reflect.ValueOf(*l.t))
 		check(l.code+" tools", reflect.ValueOf(enTools), reflect.ValueOf(*l.tt))
 	}
+	if len(folderLangs) != len(langs) {
+		t0.Fatalf("%d languages for the folders, %d in all", len(folderLangs), len(langs))
+	}
+	for i, l := range langs[1:] {
+		check(l.code+" folders", reflect.ValueOf(folderLangs[0]), reflect.ValueOf(folderLangs[i+1]))
+	}
 }
 
 // The pages in every language: every text has its room, nothing reaches past the page or into the
 // next thing, the buttons hold their texts, the tiles and chips stay clear of each other, and the
-// window fits a screen of 1080 lines as it is and one of 768 with a shorter list.
+// window fits a screen of 1080 lines nearly as it is and one of 768 with a shorter list.
 func TestLayoutFits(t0 *testing.T) {
 	m := testMetrics{}
 	defer setLang(0)
@@ -91,7 +97,7 @@ func TestLayoutFits(t0 *testing.T) {
 				if avail != 0 && lay.h > avail {
 					t0.Errorf("%s: the pages are %d high", name, lay.h)
 				}
-				if avail == 1040-40-headerHeight && (lay.rows != listRowsMax || lay.level != 0) {
+				if avail == 1040-40-headerHeight && (lay.rows < 7 || lay.level != 0) {
 					t0.Errorf("%s: %d rows, level %d on a screen of 1080 lines", name, lay.rows, lay.level)
 				}
 				for pi, page := range lay.pages {

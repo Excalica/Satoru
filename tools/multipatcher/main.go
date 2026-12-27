@@ -6,6 +6,10 @@
 //	satoru-multi-patcher.exe [satoru.gba] [game.gbc ...]          the window (Windows)
 //	satoru-multi-patcher satoru.gba game.gbc [--name "Name"] [more.gb ...] [--translator | --no-translator] -o out.gba
 //
+// "bulk" makes a ROM of every game in a folder and the folders in it (bulk.go):
+//
+//	satoru-multi-patcher bulk satoru.gba FOLDER [-o FOLDER2]
+//
 // The window's other two tabs patch a ROM (IPS, BPS, UPS; patch.go) and convert battery saves
 // (save.go); without a window they are the arguments "patch" and "save" (tools.go):
 //
@@ -268,6 +272,9 @@ func run(args []string) int {
 	if len(args) > 0 && args[0] == "save" {
 		return runSave(args[1:])
 	}
+	if len(args) > 0 && args[0] == "bulk" {
+		return runBulk(args[1:])
+	}
 	var emuPath, out string
 	var gamePaths, names []string
 	var emu []byte
@@ -278,7 +285,7 @@ func run(args []string) int {
 		hasOut = hasOut || a == "-o"
 		if a == "-h" || a == "--help" {
 			fmt.Println(programName(t))
-			fmt.Print(t.usage, tt.pUsage, tt.sUsage)
+			fmt.Print(t.usage, bulkT().usage, tt.pUsage, tt.sUsage)
 			return 0
 		}
 	}
@@ -287,7 +294,7 @@ func run(args []string) int {
 	}
 	if len(args) == 0 {
 		fmt.Fprintln(os.Stderr, programName(t))
-		fmt.Fprint(os.Stderr, t.usage, tt.pUsage, tt.sUsage)
+		fmt.Fprint(os.Stderr, t.usage, bulkT().usage, tt.pUsage, tt.sUsage)
 		return 2
 	}
 	{

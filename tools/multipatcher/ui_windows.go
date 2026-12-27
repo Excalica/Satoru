@@ -285,7 +285,7 @@ const (
 	wsMain                                   = 0x00CA0000 // caption, system menu, minimise box: not sizable
 	wsExClientEdge, wsExAcceptFiles          = 0x00000200, 0x00000010
 	esAutoHScroll, esReadOnly                = 0x0080, 0x0800
-	ssNoPrefix                               = 0x0080 // a text shows its "&" (file names)
+	ssNoPrefix, ssOwnerDraw                  = 0x0080, 0x000D // a text shows its "&" (file names)
 	lbsNotify, lbsNoIntegralHeight           = 0x0001, 0x0100
 	bsDefPushButton                          = 0x0001
 
@@ -387,7 +387,7 @@ var (
 	// The pages: tiles at the top choose one; each page's controls are shown while it is chosen.
 	building = -1 // the page whose controls are being made (-1: belongs to none)
 	shown    int
-	pages    [4][]uintptr
+	pages    [pageCount][]uintptr
 	lay      layout                 // where everything is, in the language in use (layout.go)
 	ctl      = map[string]uintptr{} // the controls by their names in the layout
 )
@@ -593,7 +593,7 @@ func makePages() {
 		destroyWindow.Call(h)
 	}
 	ctls, checks, ctl = map[uintptr]*ctlInfo{}, map[uintptr]bool{}, map[string]uintptr{}
-	pages, lEdits = [4][]uintptr{}, nil
+	pages, lEdits = [pageCount][]uintptr{}, nil
 
 	relayout()
 	w, h, _ := windowSize()
@@ -663,6 +663,9 @@ func makePages() {
 					}
 					ctl[b.key] = control("BUTTON", b.text, wsTabStop, 0, at[b.key], uintptr(b.id), f)
 				}
+			case elBar:
+				ctl[e.key] = control("STATIC", "", ssOwnerDraw, 0, at[e.key], 0, font)
+				setRole(ctl[e.key], roleBar)
 			}
 		}
 	}
@@ -686,6 +689,7 @@ func makePages() {
 	setCheck(sInBtn, sIn)
 	setCheck(sOutBtn, !sIn)
 	setCheck(advBox, advanced)
+	folderModes()
 
 	limitsFill()
 	refresh(sel)
@@ -884,6 +888,7 @@ func refresh(sel int) {
 		setCheck(trBox, trFound != nil && trFound.worth())
 	}
 	refreshStatus()
+	folderRefresh()
 }
 
 // take: a file the user chose or dropped: the emulator or a game, by its header. asEmu/asGame say
@@ -905,6 +910,8 @@ func take(path string, asEmu, asGame bool) {
 		fail(fmt.Sprintf(t.readErr, path, err))
 	case asEmu && isSatoru(d) && holdsTranslation(d):
 		fail(fmt.Sprintf(t.trHolds, path))
+	case asEmu && isSatoru(d) && holdsGame(d) && shown == pageFolder:
+		fail(bulkT().emu)
 	case asEmu && isSatoru(d):
 		if !holdsGame(d) || ask(fmt.Sprintf(t.holds, path)) {
 			emuPath, emuData = path, d
@@ -986,6 +993,13 @@ func create() {
 }
 
 func command(id int) {
+	if id >= idModeOne && id <= idFolderGo {
+		folderCommand(id)
+		return
+	}
+	if making() {
+		return
+	}
 	if id == idLimitsApply || id == idLimitsReset {
 		limitsCommand(id)
 		return
@@ -1048,6 +1062,10 @@ func command(id int) {
 }
 
 func dropped(hDrop uintptr) {
+	if making() {
+		dragFinish.Call(hDrop)
+		return
+	}
 	if titleOn {
 		titleClose()
 	}
@@ -1055,12 +1073,20 @@ func dropped(hDrop uintptr) {
 	buf := make([]uint16, 32768)
 	for i := uintptr(0); i < n; i++ {
 		dragQueryFile.Call(hDrop, i, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-		switch path := syscall.UTF16ToString(buf); shown {
-		case 1:
+		path := syscall.UTF16ToString(buf)
+		if tileOf(shown) == pageBuild && isFolder(path) {
+			showBuild(true)
+			folderTake(path)
+			continue
+		}
+		switch shown {
+		case pagePatch:
 			patchTake(path)
-		case 2:
+		case pageSave:
 			saveTake(path)
-		case 3: // the limits take no files
+		case pageLimits: // the limits take no files
+		case pageFolder:
+			take(path, true, false)
 		default:
 			take(path, true, true)
 		}
@@ -1119,6 +1145,13 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 	case wmDropFiles:
 		dropped(wParam)
 		return 0
+	case wmFolder:
+		folderTold()
+		return 0
+	case wmClose:
+		if folderClose() {
+			return 0
+		}
 	case wmDestroy:
 		postQuit.Call(0)
 		return 0
@@ -1174,20 +1207,26 @@ func window(args []string) int {
 	darkTitle(mainWnd)
 	// The pages are chosen with the tiles at the top (ui_theme_windows.go: paint, click).
 
-	// Files given: a patch among them means patching (the ROM with it is the one to patch).
-	first := 0
+	// Files given: a patch among them means patching (the ROM with it is the one to patch), a
+	// folder all the games in it.
+	first := pageBuild
 	for _, a := range args {
 		if d, err := os.ReadFile(a); err == nil && patchKind(d) != "" {
-			first = 1
+			first = pagePatch
+		} else if isFolder(a) {
+			first, folderOn = pageFolder, true
 		}
 	}
 	shown = first
 	makePages()
 	for _, a := range args {
-		if first == 1 {
+		switch {
+		case first == pagePatch:
 			patchTake(a)
-		} else {
-			take(a, true, true)
+		case isFolder(a):
+			folderTake(a)
+		default:
+			take(a, true, first != pageFolder)
 		}
 	}
 	refresh(len(games) - 1)
@@ -1550,8 +1589,8 @@ func setAdvanced(on bool) {
 	} else {
 		resetLimits()
 		advanced = false
-		if shown == 3 {
-			show(1)
+		if shown == pageLimits {
+			show(pagePatch)
 		}
 	}
 	h := makeLayout(gdiMetrics{}, 0, tileCount())
