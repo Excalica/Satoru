@@ -74,7 +74,9 @@ SaveIo:
 	mov r1,#0
 	bl memset32_
 	
-	mov r4,#0
+	ldrb_ r0,joy0serial		@FF00: joy0_R would look at the game's next instructions, for more reads of it
+	strb r0,[r3]
+	mov r4,#1
 0:
 	mov r0,#0
 	mov r2,r4

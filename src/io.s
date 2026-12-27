@@ -1087,7 +1087,7 @@ joy0_R_runs:	@in: r1 = next opcode, $F0 or $F2
 	ldreqb r1,[gb_pc,#1]
 	cmpeq r1,#0x00
 	ldreqb r1,[gb_pc,#2]!
-	cmp r1,#0xF0
+	cmpeq r1,#0xF0			@(only behind a $00: ldh a,($F0) is F0 F0, and this went on for ever)
 	beq 0b
 	subs r2,r9,r2
 	@r2 = number of bytes advanced, add half to get number of instructions * 3
