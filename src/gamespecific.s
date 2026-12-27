@@ -1012,6 +1012,7 @@ hack_table:	@halfwords: how far each one is from here
 	.hword hack_nodelay2-hack_table		@airaki
 	.hword hack_dmaread-hack_table		@super connard
 	.hword hack_over4000-hack_table		@grub glide
+	.hword hack_prism_far-hack_table	@pokemon prism (prism.s)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1128,6 +1129,7 @@ hack_game_names:
 	.asciz "AIRAKI1     "	@adds up its own ROM at the start: nothing is replaced in bank 0 (hack_nodelay2)
 	.asciz "SUPERCONNARD"		@the same (hack_dmaread)
 	.asciz "MAIN"			@Grub Glide (hack_over4000)
+	.asciz "PM_PRISM"
 	.byte 0
 	.align 2
 hack_dmaread:	@Super Connard: while its sprite DMA runs it reads work RAM (0402 ld a,($DF00) / cp $A0 / jr nz), which
@@ -1159,6 +1161,7 @@ hack_over4000:	@Grub Glide runs on from $3FFF into the second bank, for 700 byte
 	streqh r0,[r1,#2]
 	b hack_countwait
 0:	.word 0x96111280
+hack_prism_far:	b hack_prism
 hack_balloon_far:	b hack_balloon
 hack_nogba_far:	b hack_nogba
 hack_nobehind_far:	b hack_nobehind
