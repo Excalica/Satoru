@@ -4,7 +4,7 @@
     python3 tools/menuicons/make_xmas.py FONT.ttf [--preview out.png]
 
 FONT.ttf: Mountains of Christmas, bold (Tart Workshop, Apache License 2.0; npm @fontsource/mountains-of-christmas).
-Written to src/, 4bpp, 1D mapping, colour 0 transparent, colour 1 white in both palettes (the snow flakes' colour):
+Written to src/, 4bpp, 1D mapping, colour 0 transparent, colour 1 white in both palettes (the snow flakes' colour), packed (LZ77):
   xmas.bin      the lettering, 224x48: 3 x 64x32, 32x32, 7 x 32x16; the tree 64x64; the snowman 32x32; presents 2 x 32x16
   xmaspal.bin   two palettes: the lettering's, and the tree's with the lights in 10-13 (ui.c lets them blink)
 Needs Pillow and numpy."""
@@ -161,7 +161,9 @@ def main():
     data += cells(ti, 0, 0, 64, 64) + cells(si, 0, 0, 32, 32) + cells(pi, 0, 0, 32, 16) + cells(pi, 32, 0, 32, 16)
     c15 = lambda c: (c[0] >> 3) | (c[1] >> 3) << 5 | (c[2] >> 3) << 10
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src")
-    open(os.path.join(src, "xmas.bin"), "wb").write(data)
+    pack = {}
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "titles", "tpack.py")).read().split("BLOCKS=")[0], pack)
+    open(os.path.join(src, "xmas.bin"), "wb").write(pack["lz77"](bytes(data)))
     open(os.path.join(src, "xmaspal.bin"), "wb").write(b"".join(struct.pack("<H", c15(c)) for c in pal1 + pal2))
     print("xmas.bin", len(data), "Bytes,", len(data) // 32, "cells; colours", len(pal1), len(pal2))
     if "--preview" in sys.argv:

@@ -762,7 +762,7 @@ static int greeting_run(u32 unused)
 	int left[3] = { 1, 1, 1 }, t, i;
 
 	icons_take();
-	memcpy32(ICON_VRAM, xmas_bin, 264 * 32);
+	LZ77UnCompVram(xmas_bin, (u16*)ICON_VRAM);	//(264 tiles)
 	memcpy32((u16*)0x05000200 + 14 * 16, xmaspal_bin, 64);
 	cls(1);
 	for (i = 0; i < 2; i++)
