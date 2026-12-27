@@ -7802,10 +7802,24 @@ fs_ontime:	@fs_burst, begun now: does every picture of the display show the line
 	blo 2f
 	mul r7,r4,r9			@Begun behind it, but faster (it takes 160 lines for a picture): then it does wait, fs_hold
 	cmp r7,#170*1024
-	movhs r6,#0
-	bhs 1f
+	bhs 10f
 	mov r11,#1
 	b 2f
+10:	rsb r7,r0,#68			@Slower: ahead of it on the first few lines only, and then overtaken. It waits these up to 18 lines (a quarter
+	mov r2,#REG_BASE		@of the tears were at the top of the picture: International Superstar Soccer), as in fs_burst: counted as the
+11:	ldrh r0,[r2,#REG_VCOUNT]	@game's own time, and what the page takes from here on
+	cmp r0,#160
+	bhs 11b
+	ldr r2,=FS_PAGE
+	ldr r6,[r12,#FS_VBL]
+	orr r0,r0,r6,lsl#8
+	str r0,[r2,#FS_PAGEAT-FS_PAGE]
+	ldr r0,[r2,#FS_PAGEW-FS_PAGE+4]
+	add r0,r0,r7
+	str r0,[r2,#FS_PAGEW-FS_PAGE+4]
+	mov r0,#68
+	mov r6,#0
+	add r3,r5,#68*1024
 1:	cmp r3,#(228+32)*1024
 	bls 7f				@and done before it comes again (or some of the last lines too late: that costs the most, and is seen the least)
 	mov r2,r6,lsl#1			@No: they are to be seen one picture later. r8: so many vblanks from now
