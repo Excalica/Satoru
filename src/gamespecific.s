@@ -859,6 +859,8 @@ game_specific_hacks_reset:
 	str r1,[r10,#0xFA*4]
 	ldr r1,=_BE
 	str r1,[r10,#0xBE*4]
+	ldr r1,=_F9			@ld sp,hl (hack_pushram)
+	str r1,[r10,#0xF9*4]
 
 	@clear wayforward hacks
 	ldr r12,=wayforward_hack_bytes
@@ -995,6 +997,7 @@ hack_table:
 	.word hack_grinch		@the grinch
 	.word hack_rugrats		@les razmoket - voyages dans le temps (f)
 	.word hack_rugrats		@rugrats - time travelers (ue)
+	.word hack_pushram		@wizardry gaiden 3 (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1100,6 +1103,7 @@ hack_game_names:
 	.asciz "THE GRINCH"		@tiles in front of its sprites, and a window on the right of every line (hack_grinch)
 	.asciz "LESRAZMOKETBRTF"	@fullscreen.s fs_w463
 	.asciz "RUGRATS TWOAVME"
+	.asciz "WIZARDRY SOD"		@clears its cartridge RAM with push hl (hack_pushram)
 	.byte 0
 	.align 2
 	
@@ -1324,6 +1328,11 @@ hack_nobehind60:	@Tintin in Tibet, Pocket Smash Out & Race Time: at a fixed rate
 	mov r0,#1
 1:	ldr r1,=game_flags
 	strb r0,[r1]
+	b hack_countwait		@(as a game that is not in the list)
+
+hack_pushram:	@Wizardry Gaiden 3: gbz80.s _F9ram
+	ldr r1,=_F9ram
+	str r1,[r10,#0xF9*4]
 	b hack_countwait		@(as a game that is not in the list)
 
 hack_above:	@The Wild Thornberrys - Rambler: lcd.s ob_above. Others gained nothing by it, and Halloween Racer was 1 % slower

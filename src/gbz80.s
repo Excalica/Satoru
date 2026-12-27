@@ -1841,6 +1841,38 @@ push_io:	@r0 = the 16-bit value
 	str r1,[gb_optbl,#0xF5*4]
 	push16
 	fetch 16
+@----------------------------------------------------------------------------
+@SP in the cartridge RAM. Wizardry Gaiden 3 clears its 24 KB with PUSH HL the first time it is switched on. push16
+@went past sram_W3: the live copy in the GBA's SRAM kept its $FF, and the game read them back the next time. Here
+@LD SP,HL is _F9ram (gamespecific.s hack_pushram, no other game does this), and PUSH HL goes through writemem until
+@SP is elsewhere again.
+@----------------------------------------------------------------------------
+	.global _F9ram
+_F9ram:
+	mov gb_sp,gb_hl
+	sub r1,gb_sp,#0x00010000	@SP-1 in $A000-$BFFF?
+	sub r1,r1,#0xA0000000
+	cmp r1,#0x20000000
+	ldrlo r0,=_E5ram
+	strlo r0,[gb_optbl,#0xE5*4]
+	fetch 8
+_E5ram:
+	sub r1,gb_sp,#0x00010000
+	sub r1,r1,#0xA0000000
+	cmp r1,#0x20000000
+	ldrhs r1,=_E5
+	strhs r1,[gb_optbl,#0xE5*4]
+	bxhs r1
+	sub gb_sp,gb_sp,#0x00010000	@high byte to SP-1, low byte to SP-2, as the CPU
+	mov addy,gb_sp,lsr#16
+	mov r0,gb_hl,lsr#24
+	writemem
+	sub gb_sp,gb_sp,#0x00010000
+	mov addy,gb_sp,lsr#16
+	mov r0,gb_hl,lsr#16
+	and r0,r0,#0xFF
+	writemem
+	fetch 16
 	.ltorg
 	.popsection
 @----------------------------------------------------------------------------
