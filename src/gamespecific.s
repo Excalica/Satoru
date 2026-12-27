@@ -880,6 +880,11 @@ game_specific_hacks_reset:
 	ldr r1,=_E8_cycles		@ADD SP,e (hack_ldhl)
 	ldr r0,.L_add_sp_12
 	str r0,[r1]
+	ldr r0,.L_add_sp_16		@LD DE,nn and LD HL,nn (hack_ldnn)
+	ldr r1,=_11_cycles
+	str r0,[r1]
+	ldr r1,=_21_cycles
+	str r0,[r1]
 	
 	bl hack_get_game_number
 	ldrpl pc,[pc,r0,lsl#2]
@@ -950,6 +955,8 @@ hack_table:
 	.word hack_oamperm		@konami gb collection vol.4 (e)
 	.word hack_pcm			@3d pocket pool (e)
 	.word hack_ldhl			@mickey's speedway
+	.word hack_ldnn			@star wars (e, u)
+	.word hack_ldnn			@star wars (ue)
 	.word hack_toshinden		@battle arena toshinden (e, u)
 	.word hack_toshinden		@nettou toushinden (j)
 	.word hack_mode3_bands		@puzzle bobble millennium (j)
@@ -1047,6 +1054,8 @@ hack_game_names:
 	.asciz "GB PACK 4"		@Konami GB Collection Vol.4 (E): Belmont's Revenge is in it
 	.asciz "3DPOCKTPOOLBVPP"	@3C9D: refills channel 3's wave RAM for its samples 480 times a second (hack_pcm)
 	.asciz "MIKSPEEDWAYBSNE"	@its logos write 40 palette bytes for every line in a loop timed to the cycle (hack_ldhl)
+	.asciz "STAR WARS"		@(the one of 1992, no other has just that) waits for line 0 (hack_ldnn)
+	.asciz "STAR WARS-NOA"
 	.asciz "BA.TOSHINDEN"		@asks for four SGB pads twice in some frames, with interrupts off (hack_toshinden)
 	.asciz "NETTOU TOSHINDE"
 	.asciz "PUZ BUB MILBP5J"	@its title writes 32 palette bytes a line, and has 8 sprites on a few lines (hack_mode3_bands)
@@ -1340,6 +1349,14 @@ hack_ldhl:	@Mickey's Speedway: ld rr,nn is charged 16 cycles, 4 too many. Its lo
 	ldr r0,.L_add_sp_16
 	str r0,[r1]
 	b hack_done
+hack_ldnn:	@Star Wars: ld de,nn and ld hl,nn at their 12 cycles, not 16. Its VBlank interrupt was a line too long with
+	@16 (lcd.s ff44_want_eq_0_or_1_handler)
+	ldr r0,.L_add_sp_12
+	ldr r1,=_11_cycles
+	str r0,[r1]
+	ldr r1,=_21_cycles
+	str r0,[r1]
+	b hack_countwait		@(as a game that is not in the list)
 .L_add_sp_12:
 	subs cycles,cycles,#12*CYCLE
 .L_add_sp_16:
