@@ -1920,12 +1920,37 @@ _FB:@	EI, enable interrupt
 	ldrb r2,[gb_pc]
 	cmp r2,#0xF3
 	beq _GO
-	cmp r2,#0xC9
-	cmpne r2,#0xD9
-	bne irqGBZ80
-	b_long ei_ret		@EI;RET: the RET first (Sachen 4B-008 Captain Knick-Knack)
+	b_long ei_next
+	.word 0,0,0		@(what is behind it stays where it was)
 	.ltorg
 	.pushsection .text
+ei_next:	@EI, an interrupt pending: r0 = which, r1 = gb_if, r2 = the next opcode. Those it matters for come first
+	cmp r2,#0xC9		@EI;RET (Sachen 4B-008 Captain Knick-Knack)
+	cmpne r2,#0xD9
+	beq ei_ret
+	cmp r2,#0xE0
+	beq 2f
+	cmp r2,#0xEA
+	ldrne pc,=irqGBZ80
+	ldrb addy,[gb_pc,#1]	@LD (nn),A: Vegas Stakes switches the bank, EI, and then notes which one it is. The interrupt switches back to
+	ldrb r0,[gb_pc,#2]	@the one noted: it went on in the old bank
+	add gb_pc,gb_pc,#3
+	orr addy,addy,r0,lsl#8
+	mov r0,gb_a,lsr#24
+	writemem
+	sub cycles,cycles,#16*CYCLE
+	b 3f
+2:	ldrb addy,[gb_pc,#1]	@LDH (n),A
+	add gb_pc,gb_pc,#2
+	orr addy,addy,#0xFF00
+	mov r0,gb_a,lsr#24
+	writemem
+	sub cycles,cycles,#12*CYCLE
+3:	ldrb_ r0,gb_ie		@(it can have written IE or IF)
+	ldrb_ r1,gb_if
+	ands r0,r0,r1
+	ldrne pc,=irqGBZ80
+	b_long _GO
 ei_ret:	@EI, an interrupt pending, then RET or RETI: hardware returns before it takes the interrupt.
 	@A game that returns from another ROM bank (and whose handler switches banks) needs that,
 	@and one whose handler ends in EI / RETI and can take longer than a frame: taken in front
