@@ -2208,6 +2208,21 @@ static void error_text(const char *text, const char *more)	//more: another line,
 	menu_stack(error_text_run, (u32)lines);
 }
 
+//MBC30 on its own: the game's cart RAM is all of GBA SRAM, there is no room for a list. The Save, Load and saves menus say so
+static void no_states(void)
+{
+	int i;
+	cls_secondary();
+	drawtext_secondary(9,LANG->nostates[0],0);
+	drawtext_secondary(10,LANG->nostates[1],0);
+	scrolll(0);
+	for (i = 150; i; --i)
+	{
+		waitframe();
+	}
+	scrollr(0);
+}
+
 void writeerror() {
 	error_text(LANG->writeerr, 0);
 }
@@ -3665,6 +3680,7 @@ static __attribute__((noinline)) int ask_entry(int index, int type, int replace)
 void managesram() {
 	if (mbc30_raw)
 	{
+		no_states();
 		return;	//no Satoru saves next to MBC30 cart RAM
 	}
 //need to check this
@@ -3972,6 +3988,7 @@ static int savemenu_cursor(void)
 void savestatemenu() {
 	if (mbc30_raw)
 	{
+		no_states();
 		return;	//no Satoru saves next to MBC30 cart RAM
 	}
 //need to check this
@@ -4248,7 +4265,7 @@ void quicksave() {
 	
 	SAVE_FORBIDDEN;
 
-	if(!using_flashcart())
+	if(!using_flashcart() && !mbc30_raw)
 		return;
 
 	ui_border_visible |= 1;	//as the menu does (ui): no full screen set up meanwhile (vbl_display), and back
@@ -4260,8 +4277,23 @@ void quicksave() {
 	make_ui_visible();
 	move_ui();
 	//setdarkness(7);	//darken
-	drawtext_secondary(9,LANG->saving,0);
+	drawtext_secondary(9,mbc30_raw ? LANG->nostates[0] : LANG->saving,0);
+	if (mbc30_raw)
+	{
+		drawtext_secondary(10,LANG->nostates[1],0);
+	}
 	scrolll(1);
+	if (mbc30_raw)
+	{
+		for (i = 150; i; --i)
+		{
+			waitframe();
+		}
+		scrollr(2);
+		cls(3);
+		make_ui_invisible();
+		return;
+	}
 	
 	if (g_sramsize == 3 && !sram_live32 && (g_cartflags & MBC_SAV) && sram_dirty_flag > 1 && !autosave_count)
 	{
@@ -5031,6 +5063,7 @@ void loadstatemenu() {
 	stateheader *sh;
 	if (mbc30_raw)
 	{
+		no_states();
 		return;
 	}
 	u32 key;
