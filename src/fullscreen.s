@@ -6875,6 +6875,9 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	mov r2,#REG_BASE		@per-line palettes stopped: no DMA, no HBlank or VCOUNT
 	ldrb r4,[r2,#REG_IME]
 	strb r2,[r2,#REG_IME]
+	ldr r1,=WIN_STATE		@(no window seen: a vblank before the maps are converted made cells of the border's map (lcd.s bd_cells) from
+	strb r2,[r1]			@the picture that is still in them, and they stayed if the game had no window then: Pop'n Music GB)
+	strb r2,[r1,#2]
 	strh r2,[r2,#REG_DM1CNT_H]	@interrupt until the normal display sets them up again
 	strh r2,[r2,#REG_DM2CNT_H]
 	ldrb r1,[r2,#REG_IE]
