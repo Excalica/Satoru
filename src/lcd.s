@@ -8747,9 +8747,26 @@ ff44_ld_a_c:
 	cmpeq r2,#0x20
 	ldreqb r1,[gb_pc,#5]
 	cmpeq r1,#0xF9
-	bne ff44_not_supported
+	bne ff44_ld_a_c_jr
 	ldr r1,=ff44_want_ge_x_handler
 	b ff44_install_handler
+	.pushsection .late,"ax",%progbits
+ff44_ld_a_c_jr:	@ld a,(c) \ cp xx \ jr c,-5: waits for line xx or later, 7 M-cycles a pass, as ld a,(hl). Pokemon Prism, while a battle
+	@slides in ($13:$5859, line 96: half of its time); so far for that game only
+	ldrb r1,[gb_pc]
+	ldrb r2,[gb_pc,#2]
+	cmp r1,#0xFE
+	cmpeq r2,#0x38
+	ldreqb r1,[gb_pc,#3]
+	cmpeq r1,#0xFB
+	ldreq r1,[r10,#0xD3*4]
+	ldreq r12,=_D3_prism
+	cmpeq r1,r12
+	ldreq r1,=ff44_ex7
+	beq ff44_ex_install
+	b ff44_not_supported
+	.ltorg
+	.popsection
 ff44_ld_a:
 	ldrb r1,[gb_pc,#0]
 	ldrb r2,[gb_pc,#2]
