@@ -253,7 +253,15 @@
 	.endif
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
  FS_READY_ADDR	= FS_STATE + FS_READY
+	.global fs_lnew, fs_lreg, fs_stamp, fs_winrec	@sgbattr.c
+ fs_lnew	= FS_LNEW
+ fs_lreg	= 0x06008800		@(FS_LREG, below)
+ fs_stamp	= FS_STATE + FS_STAMP
+ fs_winrec	= FS_STATE + FS_WINREC
  FS_X		= 0x06008800	@more state in page 0's lines 144-159 (never shown): per line the
+	.if FS_X != fs_lreg
+	.error "fs_lreg"
+	.endif
  FS_LREG	= FS_X		@registers it was drawn with (2 words: fs_bg; bits 10-11 of the 2nd: 0 no
 				@sprites on it, 1 sprites and a copy of the line without them in the
 				@back buffer, 2 sprites and no copy), the OAM and the palettes

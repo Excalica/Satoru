@@ -4947,6 +4947,36 @@ sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and win
 	ldrb_ r0,sgbmode
 	movs r0,r0
 	ldmeqfd sp!,{pc}
+	ldr_ r3,bigbufferbase		@the frame's lines (6 words each); in full screen their records
+	ldr_ r12,scanlinehook
+	ldr lr,=full_line_hook
+	cmp r12,lr
+	ldreq r3,=FS_LNEW
+	beq 2f
+	ldr lr,=fs_idle_hook		@(a frame that is not drawn: none, and only for new attributes)
+	cmp r12,lr
+	bne 2f
+	ldr r3,=sgb_attr_key
+	ldr r3,[r3]
+	adds r3,r3,#1			@(~0)
+	ldmnefd sp!,{pc}
+2:	ldmfd sp!,{lr}
+sgb_attr_frame:	@sgbattr.c: is there something to do, then the BG, then the window. r3 = the lines
+	stmfd sp!,{r3,lr}
+	bl sgb_attr_args
+	blx_long sgb_attr_changed
+	cmp r0,#0
+	ldmfd sp!,{r3,lr}
+	bxeq lr
+	str lr,[sp,#-4]!
+	bl sgb_attr_args
+	blx_long sgb_attr_rows
+	mov r3,r0
+	bl sgb_attr_args
+	ldr lr,[sp],#4
+	ldr r12,=sgb_attr_window
+	bx r12
+sgb_attr_args:	@what these functions take in r0-r2. r3 kept
 	ldrb_ r0,scrollX
 	ldrb_ r1,scrollY
 	orr r0,r0,r1,lsl#8
@@ -4960,22 +4990,7 @@ sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and win
 	.else
 	ldr r2,=SGB_ATTRIBUTES
 	.endif
-	ldr_ r3,bigbufferbase		@the frame's lines (6 words each), none in full screen
-	ldr_ r12,scanlinehook
-	ldr lr,=full_line_hook
-	cmp r12,lr
-	ldrne lr,=fs_idle_hook
-	cmpne r12,lr
-	moveq r3,#0
-	ldmfd sp!,{lr}
-sgb_attr_frame:	@sgbattr.c, r0-r3 = both functions' arguments
-	stmfd sp!,{r0-r3,lr}
-	blx_long sgb_attr_changed
-	cmp r0,#0
-	ldmfd sp!,{r0-r3,lr}
-	bxeq lr
-	ldr r12,=sgb_attr_rows
-	bx r12
+	bx lr
 @----------------------------------------------------------------------------
 	.global sgb_after_load
 sgb_after_load:	@AfterLoadState: the palettes of the state (savestate.c) to the display, and its attributes at the
@@ -4999,19 +5014,6 @@ sgb_attr_now:	@From C, a state loaded: its attributes to the maps now, not a fra
 	ldrb_ r0,sgbmode
 	movs r0,r0
 	beq 1f
-	ldrb_ r0,scrollX
-	ldrb_ r1,scrollY
-	orr r0,r0,r1,lsl#8
-	ldrb_ r1,lcdctrl
-	orr r0,r0,r1,lsl#16
-	ldrb_ r1,windowX
-	ldrb_ r2,windowY
-	orr r1,r1,r2,lsl#8
-	.if RESIZABLE
-	ldr_ r2,sgb_attributes
-	.else
-	ldr r2,=SGB_ATTRIBUTES
-	.endif
 	mov r3,#0			@(no lines yet: again with them at the next VBlank)
 	bl sgb_attr_frame
 	ldr r1,=sgb_attr_key
