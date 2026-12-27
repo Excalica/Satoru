@@ -966,11 +966,12 @@ hack_table:
 	.word hack_bandline		@godzilla - the series - monster wars (e)
 	.word hack_bandline		@godzilla - the series (u)
 	.word hack_bandline		@godzilla - the series (e)
-	.word hack_bandline		@ken griffey jr.'s slugfest (u)
+	.word hack_slugfest		@ken griffey jr.'s slugfest (u)
 	.word hack_bandline		@aladdin
 	.word hack_bandline		@test drive cycles (u)
 	.word hack_bandline		@nascar racers (u)
 	.word hack_bandline		@gute zeiten schlechte zeiten quiz (g)
+	.word hack_nowait		@nba jam 2001 (ue)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1062,6 +1063,7 @@ hack_game_names:
 	.asciz "TD CYCLES"
 	.asciz "NASCAR RACEBNRE"
 	.asciz "GZSZQUIZ"
+	.asciz "NBAJAM2001"		@fullscreen.s fs_behind_wait
 	.byte 0
 	.align 2
 	
@@ -1264,6 +1266,12 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 
 hack_above:	@The Wild Thornberrys - Rambler: lcd.s ob_above. Others gained nothing by it, and Halloween Racer was 1 % slower
 	mov r0,#0x10
+	b 0f
+hack_slugfest:	@Ken Griffey Jr.'s Slugfest: hack_bandline and hack_nowait
+	mov r0,#0x60
+	b 0f
+hack_nowait:	@NBA Jam 2001: fullscreen.s fs_behind_wait
+	mov r0,#0x40
 	b 0f
 hack_bandline:	@Godzilla and others: fullscreen.s fs_bandline. It is no use to the others, and NBA Jam 2001 lost sprites by it
 	mov r0,#0x20

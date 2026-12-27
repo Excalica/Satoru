@@ -5895,6 +5895,8 @@ fs_behind_wait:
 	ldr r0,=oaml0_on		@not for Obi-Wan's Adventures (hack_obiwan): 5 % slower for nothing
 	ldrb r0,[r0]
 	tst r0,#0x10
+	ldreqb_ r0,hdma_kind		@nor for NBA Jam 2001 and Ken Griffey Jr.'s Slugfest (hack_nowait): more frames half drawn
+	tsteq r0,#0x40
 	bne 9f
 	ldr r0,[r12,#FS_STAMP]
 	ldr r2,=FS_LNEW+4
