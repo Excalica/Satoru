@@ -3621,6 +3621,39 @@ static int ask_run(u32 arg)
 	return i;
 }
 
+//Before an entry (index, type: as updatestates) is deleted, or replaced by a new state. 1: yes, or there is none
+enum { DELETE_IT, REPLACE_IT };
+static int ask_entry_run(u32 arg)
+{
+	const char *const *text = LANG->sure;
+	int replace = arg >> 24, i;
+	char line[32], time[48];
+	question q = { { text[replace], NULL, line }, text[2], text[3 + replace], 0 };
+	stateheader *sh;
+	if (!FindStateByIndex(arg & 0xFFFF, (s8)(arg >> 16), &sh))
+	{
+		return 1;
+	}
+	entry_line(sh, DELETEMENU, romnames ? rom_keys() : 0, romstart ? checksum_this() : sram_owner, romstart ? checksum_this_old() : 0);
+	strcpy(line, str);
+	if (sh->type == STATESAVE)	//a game can have several: the time played, below its name
+	{
+		for (i = 0; i < 7; i++)
+		{
+			time[i] = ' ';
+		}
+		getstatetimeandsize(time + 7, sh->framecount, 0, 0);
+		time[7 + 8] = 0;
+		q.text[3] = time;
+	}
+	return ask_run((u32)&q);
+}
+
+static __attribute__((noinline)) int ask_entry(int index, int type, int replace)
+{
+	return menu_stack(ask_entry_run, index | (type & 0xFF) << 16 | replace << 24);
+}
+
 void managesram() {
 	if (mbc30_raw)
 	{
@@ -3641,7 +3674,7 @@ void managesram() {
 	scrolll(0);
 	do {
 		i=getmenuinput(menuitems);
-		if(i&SELECT) {
+		if(i&SELECT && ask_entry(selected, SRAMSAVE, DELETE_IT)) {
 			updatestates(selected,1,SRAMSAVE);
 			if(selected==menuitems-1) selected--;	//deleted last entry.. move up one
 		}
@@ -3791,7 +3824,7 @@ static int deletemenu_run(u32 statesize)
 			//backup_gb_sram finds it again after this menu
 			stateheader *sh;
 			//(at the start no game runs: the last one's, which has the live cart RAM)
-			if (FindStateByIndex(selected, -1, &sh) && !wants_room(sh))
+			if (FindStateByIndex(selected, -1, &sh) && !wants_room(sh) && ask_entry(selected, -1, DELETE_IT))
 			{
 				updatestates(selected,1,-1);
 				if (selected==menuitems-1) selected--;
@@ -3968,10 +4001,12 @@ void savestatemenu() {
 			}
 		} else {
 			if(i&(A_BTN)) {
-				if(!store_state(selected))
+				if(!ask_entry(selected, STATESAVE, REPLACE_IT))
+					i=(i&~A_BTN)|SELECT;	//(back in the list: drawn again below)
+				else if(!store_state(selected))
 					state_error();
 			}
-			if(i&SELECT)
+			else if(i&SELECT && ask_entry(selected, STATESAVE, DELETE_IT))
 				updatestates(selected,1,STATESAVE);
 		}
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
@@ -5032,7 +5067,7 @@ void loadstatemenu() {
 				for(i=0;i<60;i++)	//(1 second wait)
 					waitframe();
 			}
-		} else if(key&SELECT) {
+		} else if(key&SELECT && ask_entry(selected, STATESAVE, DELETE_IT)) {
 			updatestates(selected,1,STATESAVE);	//(the cursor stays: on the next entry, or the quick load line)
 		}
 		if(key&(SELECT+UP+DOWN+LEFT+RIGHT))
