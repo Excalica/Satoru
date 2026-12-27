@@ -2808,6 +2808,7 @@ fs_burst_pal:	mov r2,#REG_BASE	@the palettes now, in the GBA's vblank. If the ga
 	bl fs_noted
 	cmp r4,#FS_LATELINES
 	bhs_long fs_behind
+fs_burst_pal9:
 9:	mov r0,#0			@(the vblank and HBlank interrupts use the per-line
 	strb r0,[r2,#REG_IME]		@palettes fs_present swaps)
 	strh r0,[r2,#REG_DM1CNT_H]	@The rows of the frame before end here (fs_lparm starts the new ones): after fs_noted
@@ -7706,7 +7707,8 @@ fs_ontime:	@fs_burst, begun now: does every picture of the display show the line
 	cmp r0,#FS_ONTRUHE<<12
 	bhs fs_ontprism
 fs_ontime_on:
-	ldr r0,[r12,#FS_STALE]		@(white: the game's LCD was off)
+	b fs_ontdark			@(ldr r0,[r12,#FS_STALE])
+fs_ontime_on2:				@(white: the game's LCD was off)
 	cmp r0,#0
 	bne 8f
 	ldr r0,=novblankwait		@(nor in fast mode)
@@ -7930,6 +7932,42 @@ fs_ontprism:	@None torn lately: it is looked at all the same, its tears are sing
 	cmp r0,r1
 	beq fs_ontime_on
 	b fs_ontime_ja2
+fs_ontdark:	@A battle begins: all BG colours are black by now, and this frame's lines are of an empty map. Drawn aside, they came to the
+	@screen before the colours: the empty map in its old colours for a frame. r0-r4 = ?
+	mov r4,lr
+	bl fs_dark
+	mov lr,r4
+	beq fs_ontime_ja2
+	ldr r0,[r12,#FS_STALE]
+	b fs_ontime_on2
+fs_onedark:	@The same, drawn to the screen at once: the colours now, not at the next vblank. r0,r1,r3 = ?
+	bl fs_dark
+	ldreq pc,=fs_burst_pal9
+	mov r1,#0
+	b fs_behind_disp2
+fs_dark:	@eq: Prism, lines to draw, and all new BG colours the same (not by the line). r0,r1,r3 = ?
+	ldr r0,[globalptr,#0xD3*4]
+	ldr r1,=_D3_prism
+	cmp r0,r1
+	bxne lr
+	ldr r1,=FS_STATE
+	ldr r0,[r1,#FS_NREC]
+	ldr r3,[r1,#FS_ANY]
+	cmp r3,#0
+	moveq r0,#2			@(nothing to draw, a fade: as always)
+	bics r0,r0,#1
+	bxne lr
+	ldr r1,=gbc_palette2
+	ldr r0,[r1]
+	cmp r0,r0,ror#16
+	bxne lr
+1:	ldr r3,[r1,#4]!
+	cmp r3,r0
+	bxne lr
+	ldr r3,=gbc_palette2+60
+	cmp r1,r3
+	bne 1b
+	bx lr
 	.ltorg
 	.popsection
 fs_enter3:	@full_enter, Rugrats - Time Travelers only (gamespecific.s hack_rugrats): its FF46 and FF4B handlers, at the automatic rate. r0 =
@@ -8709,7 +8747,8 @@ fs_aside40:	@40 words from r1 to r2
 fs_behind_disp:	@fs_burst, the display is running: fs_behind. The vblank must not come between the look at VCOUNT and
 	@FS_READY 2: its interrupt found nothing to do then, and the palettes came at the one after, a picture behind the lines
 	@(Catz, whose frames end at line 158 to 160: its menu in the colours of the page before, for a frame). r2 = REG_BASE
-	mov r1,#0
+	b fs_onedark			@(mov r1,#0)
+fs_behind_disp2:
 	strb r1,[r2,#REG_IME]
 	ldrh r0,[r2,#REG_VCOUNT]
 	sub r0,r0,#160
