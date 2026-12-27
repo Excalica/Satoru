@@ -4175,14 +4175,14 @@ fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map (bits 4, 3), before
 	@switches the sprites (bit 1) with them, under its status bar and over its dashboard, and
 	@others the sprites alone, at the first line of a status bar (Army Men - Air Combat, Return of
 	@the Ninja: a row of a sprite stood in it). Aladdin switches the BG's priority (bit 0) with them, too: the first row
-	@of its bar had the playfield's tiles
+	@of its bar had the playfield's tiles. So does Driver with the BG map and the sprites' size (bit 2)
 	str lr,[sp,#-4]!
 	bl fs_wy
 	ldr lr,[sp],#4
 	ldr r12,=FS_STATE
 	ldrb_ r1,lcdctrl		@(FF40W_entry takes the old value in r1)
 	eor r2,r1,r0
-	bics r2,r2,#0x1B
+	bics r2,r2,#0x1F
 	bne fs_w40win
 	ldr r2,[r12,#FS_SYNC]		@lines drawn as they start are drawn again for it (fs_scroll_now):
 	cmp r2,#0			@only for the tile data. Logical (U) switches the BG map on every
@@ -4417,7 +4417,7 @@ fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 0-143 of a frame to 
 	cmp r4,#0
 	ldrneb_ r4,lcdctrl		@(fs_w40t leaves a switch of the BG map alone out then: it counts with SCY or SCX,
 	eorne r4,r4,r3			@The Lion King writes all three)
-	andne r4,r4,#0x1A
+	andne r4,r4,#0x1E
 	eorne r3,r3,r4
 	mov r4,#0xFF
 	bic r3,r3,r4,lsl r2
