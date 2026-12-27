@@ -123,9 +123,13 @@ void layout_load(void)			// a game is about to be loaded: make_instant_pages cop
 
 void layout_game(const u8 *rom)		// end of loadcart
 {
-	layout_key = *(const u32*)(rom + 0x14C);
-	layout_rom = rom;
-	layout_want = 1 + layout_voll;
+	u8 *const state = (u8*)&layout_rec;		// (all from one address: so this is as long as it was, and nothing behind it moves)
+	*(u32*)(state + 4) = *(const u32*)(rom + 0x14C);	// layout_key
+	// layout_rom. One further, and no layout fits: translated code is the colour game's. With "GB mode" Classic or SGB in the
+	// menu a game for both is another one: its writes to FF70 do nothing there, but translated code maps the RAM's bank itself
+	// (Rugrats - Time Travelers had hardly any background, The Rugrats Movie stopped at its first picture)
+	*(const u8**)(state + 12) = rom + (rom[0x143] >> 7) - gbc_mode;
+	state[24] = 1 + state[26];			// layout_want, layout_voll
 }
 
 void layout_mode(u32 mode)		// the full screen starts (2, also from an interrupt) or ends (1)
