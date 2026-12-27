@@ -4237,7 +4237,7 @@ static void quickload_run(int start)
 		autoborder_end(1);	//the SGB border's dry run ends with it, and its loading screen goes. First of all: it lets the full screen start
 		ui_border_visible |= 1;	//as the menu does (ui): no full screen set up meanwhile (vbl_display), and
 		full_leave();		//back to the tile display first: the state load works in the EWRAM the full screen uses
-		if (load_sure(romnum, sh, !start, 1))
+		if ((!start && (autostate & LOAD_UNASKED)) || load_sure(romnum, sh, !start, 1))
 		{
 			loadstate2(romnum,sh);
 		}
@@ -5093,7 +5093,7 @@ void loadstatemenu() {
 		} else if(key&(A_BTN)) {
 			i=find_rom_of_entry(sh);
 			if(i>=0) {
-				if (load_sure(i, sh, i == romnum && !rom_preview, 0))
+				if ((autostate & LOAD_UNASKED) || load_sure(i, sh, i == romnum && !rom_preview, 0))
 				{
 					loadstate2(i,sh);
 				}
@@ -5170,7 +5170,7 @@ static int store_config(void)
 	cfg->display = (colorcorrect != 0) | QUICKKEY_ON(0) << 1 | (language << 2) | ((stretchmode != 0) << 5) | ((stretchmode == 2) << 6) | ((stretchmode == 3) << 7);	//store GBC colour, screen (bit 5 full, bit 6 4:3, bit 7 10:9; bit 1 was stretched) and menu language settings
 	cfg->sram_checksum=sram_owner;
 	cfg->live_sram=sram_live32;
-	cfg->reserved4[3] = autostate >> 1 & 1;		//(behind "CFG", 0 in older saves; the Xmas Edition also sets bit 1) no auto save (ui.h AUTOSAVE_OFF)
+	cfg->reserved4[3] = (autostate >> 1 & 1) | (autostate & LOAD_UNASKED) >> 1;	//(behind "CFG", 0 in older saves; the Xmas Edition also sets bit 1) no auto save (ui.h AUTOSAVE_OFF); bit 2: LOAD_UNASKED
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate | white_seen << 6 | (joycfg & 0x800) >> 4;	//full screen frame rate (0 in older saves: auto); bit 6: white_seen (ui.h); bit 7: the menu opens with L+Select, not L+R (ui.c menukeyset)
 	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0xF8);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
@@ -5296,7 +5296,7 @@ void readconfig() {
 		stime = i & 0x3;						//restore current autosleep time
 //		gbadetect = (i & 0x08)>>3;				//restore current gbadetect setting
 		request_gb_type = (i & 0x0C)>>2;		//restore current request_gb_type setting
-		autostate = (i & 0x10)>>4 | (cfg->reserved4[3] & 1) << 1;	//restore current autostate setting, and the auto save's
+		autostate = (i & 0x10)>>4 | (cfg->reserved4[3] & 1) << 1 | (cfg->reserved4[3] & 4) << 1;	//restore current autostate setting, and the auto save's
 		gammavalue = (i & 0xE0)>>5;				//restore current gamma setting
 		colorcorrect = cfg->display & 1;		//restore GBC colour setting (1: redo all)
 		stretchmode = !(cfg->display & 0x20) ? 0 : (cfg->display & 0x80) ? 3 : 1 + ((cfg->display >> 6) & 1);	//restore screen setting (stretched, gone: normal; older builds read 10:9 as full)

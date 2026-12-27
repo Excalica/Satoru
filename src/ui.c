@@ -109,7 +109,7 @@ savestatemenu,loadstatemenu,managesram,
 sleep_,
 restart,exit_,credits};
 
-const fptr fnlist2[]={vblset,fpsset,sleepset,autostateset,autosaveset,
+const fptr fnlist2[]={vblset,fpsset,sleepset,autostateset,loadaskset,autosaveset,
 #if SPEEDHACKS_OLD
 autodetect_speedhack,
 #endif
@@ -139,7 +139,7 @@ static const u8 vals1[]={3,3,LANG_COUNT,0,0,0,
 #endif
 0,
 0,0,0};
-static const u8 vals2[]={3,2,4,2,2,
+static const u8 vals2[]={3,2,4,2,2,2,
 #if SPEEDHACKS_OLD
 0,
 #endif
@@ -1119,6 +1119,7 @@ void drawui2()
 	print_2(L->fps,L->onoff[fpsenabled]);
 	print_2(L->autosleep,L->sleepv[stime]);
 	print_2(L->autoload,L->onoff[autostate&1]);
+	print_2(L->askload,L->onoff[!(autostate&LOAD_UNASKED)]);
 	print_2(L->autosave,L->onoff[!(autostate&AUTOSAVE_OFF)]);
 	print_2(L->sgbborder,L->onoff[auto_border]);
 	if (autostate & AUTOSAVE_OFF)		//lines of plain text, no entries: what that means
@@ -1646,6 +1647,11 @@ void menukeyset()	//the keys that open the menu in a game: L+R or L+Select (time
 void autostateset()
 {
 	autostate ^= 1;
+}
+
+void loadaskset()	//sram.c quickload_run, loadstatemenu
+{
+	autostate ^= LOAD_UNASKED;
 }
 
 void autosaveset()	//sram.c auto_save_sram_hook, auto_save_check
