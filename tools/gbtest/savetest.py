@@ -2072,16 +2072,22 @@ def run_load_no_room(emu, elf, logo, out):
             count = 16000 if empty else 6000
             datas = [rnd.randbytes(count), bytes(count)][::-1 if name.endswith("smaller") else 1]      # the state's, the game's
 
+            def is_live(s):                            # (32KB: until a quick save whose state wants the room, sram.c quicksave)
+                return kind != "mbc5_32k_close" and (size == 0x2000 or s.h.read(sy["sram_live32"], 1)[0] != 0)
+
             def fill(s, data):                         # as the game's writes: its live copy too
+                both = is_live(s)
                 for i in range(0, count, 100):
                     s.h.write(at + 0x100 + i, data[i:i + 100])
-                    if kind != "mbc5_32k_close":
+                    if both:
                         s.h.write(live + 0x100 + i, data[i:i + 100])
             s = Session(gba, elf, sav, kb); s.report(); s.report()
             fill(s, datas[0]); s.hotkey(KEY_SELECT)
             fill(s, datas[1]); s.press_a()
             if not empty:
                 s.menu()
+            elif not is_live(s):
+                s.h.frames(600)                        # (packed by the auto save, as on a 32KB cart)
             s.close()
             sv = satorusave.SatoruSave(open(sav, "rb").read())
             for n in range(2):
@@ -2094,9 +2100,9 @@ def run_load_no_room(emu, elf, logo, out):
             menu = name == "menu"
             if menu:                                   # the other game first in the list; the state is the only one it can pick
                 open(gba, "wb").write(open(emu, "rb").read() + open(rom2, "rb").read() + open(rom, "rb").read())
-            fill_up(sv, 64 + (0x900 if menu else 0x7000 if name == "32KB live" else 0x9000 if case == "loaded" else 0))  # (live: up
-                                                       # to 4KB below it, or room for the state's beside the game's)
-            if not empty:
+            if not empty:                              # (the quick save has seen to it that the state and the game's fit)
+                fill_up(sv, 64 + (0x900 if menu else 0x7000 if name == "32KB live" else 0x9000 if case == "loaded" else 0))
+                                                       # (live: up to 4KB below it, or room for the state's beside the game's)
                 open(sav, "wb").write(sv.write().ljust(kb * 1024, b"\0"))
             s = Session(gba, elf, sav, kb)
             if menu:
