@@ -1896,7 +1896,8 @@ vblankinterrupt:@
 	addlo r0,r0,#1			@do not each wait for the next; the normal picture clears it)
 	strb_ r0,vblank_happened
 	
-	bl_long vbl_display		@display_frame, sprites, tiles (fullscreen.s: or the full screen)
+	bl_long vbl_display		@display_frame, sprites, tiles (fullscreen.s: or the full screen). It may come back behind the next two
+					@instructions (exactly these), if bd_frame has set the interrupt already
 	ldr r1,=vcountfptr		@from vbl_display: do_gba_hdma, or bgp_vcount (full screen)
 	str r0,[r1]
 
@@ -3106,8 +3107,20 @@ bd_frame:	@display_frame, a border is on screen: display_bg, and a window's colo
 	str r8,[sp,#-4]!
 	bl_long display_bg
 	ldr r8,[sp],#4
-	bl bd_cells
-	ldmfd sp!,{globalptr,pc}
+	cmp r8,#0
+	beq 0f
+	mov r1,#REG_BASE		@That can take longer than the vblank, if the window moves (Looney Tunes Racing's title): line 7's
+	ldrb r0,[r1,#REG_VCOUNT]	@interrupt is set before it, and vbl_display leaves it alone. Set behind it, when that line was over,
+	sub r0,r0,#SCREEN_Y_START-2	@the picture had no palettes by the line and one set of registers, as long as the window moved
+	cmp r0,#160-SCREEN_Y_START+2
+	blo 1f				@(it is over already)
+	ldr r0,=do_gba_hdma
+	ldr r2,=vcountfptr
+	str r0,[r2]
+	ldr r0,=0x38+256*(SCREEN_Y_START-1)
+	strh r0,[r1,#REG_DISPSTAT]
+1:	bl bd_cells
+0:	ldmfd sp!,{globalptr,pc}
 bd_look:	@Is there something for bd_cells to do? In: r4 = the rows of the maps that are about to be converted are at
 	@dirty_map_words - r4, -1: none. Out: r8 = a bit for each 4 rows of the window's map, 0: nothing. r0-r7=?
 	mov r8,#0

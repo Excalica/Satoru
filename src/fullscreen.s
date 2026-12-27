@@ -4928,7 +4928,17 @@ vbl_display:	@vblank: the display, normal or full screen
 	ldrb_ r0,sgbmode
 	cmp r0,#0
 	blne_long sgb_cells		@(Super Game Boy: sprites on cells with different palettes)
-	bl_long force_ui_at_top
+	ldr r0,=vcountfptr		@Is line 7's interrupt set already (bd_frame), and the new picture has begun? Then it was there, or
+	ldr r0,[r0]			@comes now, and the lines have their registers and palettes from it: nothing to set any more
+	ldr r1,=vbldummy
+	cmp r0,r1
+	beq 4f
+	mov r1,#REG_BASE
+	ldrb r1,[r1,#REG_VCOUNT]
+	cmp r1,#160
+	ldmlofd sp!,{r0}
+	addlo pc,r0,#8			@(behind vblankinterrupt's store: exactly two instructions after its bl_long)
+4:	bl_long force_ui_at_top
 	mov r1,#REG_BASE		@A new page can take longer than the vblank (300 tiles and more): line 7 is over, and the
 	ldrb r0,[r1,#REG_VCOUNT]	@whole picture had the registers of its first line (The Powerpuff Girls' menu was full of
 	sub r0,r0,#SCREEN_Y_START-1	@wrong tiles from line 45 on). They come in from here on, then
