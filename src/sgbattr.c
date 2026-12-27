@@ -389,6 +389,18 @@ static __attribute__((noinline)) int goes_on(const u32 *lines, int l, int k)
 	return a[2] == b[2] && a[0] == b[0];
 }
 
+//Does the part of the screen on line k go on beyond the edge of its cell row, at line l (step 1: down from there, -1: up), with more
+//lines of its next map row than are on this side? (As many: yes)
+static __attribute__((noinline)) int more_beyond(const u32 *lines, int l, int k, int step)
+{
+	int n = 0, sy = FULL(lines) ? fs_line(k)[0] >> 16 : (lines[k * LINE_WORDS + 2] >> 16) + LINE_SY;
+	sy &= 7;		//(the line in its map row that a cell row's first one is)
+	if (step < 0) sy = 8 - sy;
+	if (sy > 4 || (step > 0 && sy > 3)) sy = 0;	//(that is the map row under the cell's centre)
+	while (n < 4 && goes_on(lines, l + n * step, k)) n++;
+	return n && n >= sy;
+}
+
 //Full screen: a line drawn as it starts (FS_SYNC) has the colours of the frame drawn before, and the BG can have moved by
 //then: the next two map rows above and below each part of the screen, which are not on it, have the colours of the cell row
 //next to them (Kirby's Dream Land 2). done: the rows that are, bits as in sgb_attr_rows. Not marked as written: that would
@@ -456,7 +468,8 @@ const u32 *sgb_attr_rows(u32 scroll, u32 win, const u8 *attr, const u32 *lines)	
 		{
 			//(Or a part goes on for some lines into the next cell row, or begins that early: then its map row there has the
 			//colours of that one. SD Hiryuu no Ken Gaiden changes to the next part in lines 32 and 128)
-			int on = y && y < 18 && lines && goes_on(lines, y * 8, y * 8 - 4), early = y && y < 18 && lines && goes_on(lines, y * 8 - 1, y * 8 + 4);
+			//(Captain Tsubasa's field begins in line 31, and its first map row ends in line 35: those of the row with more lines)
+			int on = y && y < 18 && lines && more_beyond(lines, y * 8, y * 8 - 4, 1), early = y && y < 18 && lines && more_beyond(lines, y * 8 - 1, y * 8 + 4, -1);
 			if (y && (on || (last & BELOW)) && (row = edge_row(done, last, y)) >= 0)
 			{
 				put_row(ATTR_MAPS, row, last & 31, &CELL(0, y - !on), 20);
