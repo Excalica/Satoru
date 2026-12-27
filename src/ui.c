@@ -1865,6 +1865,9 @@ void exit_()
 	REG_BG0HOFS=0;
 	REG_BG0VOFS=0;
 	REG_BLDMOD=0;					//no blending
+#if POGOSHELL
+	*(vu32*)0x0203FBFC = 0;			//Satoru looks here at its start whether Pogoshell has started it (main.c), and the game's
+#endif								//cart RAM was here: with a word like $08080404 in it there was no list, only an empty screen
 	doReset();
 }
 
