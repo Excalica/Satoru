@@ -524,32 +524,26 @@ void ui6()
 //Display > Design: the list of designs, with four menu tiles beside it (the second one selected)
 //in the colours of the one under the cursor, as are the texts and the title's tile: Up/Down show
 //another design at once, A keeps it, B goes back to the one from before.
-static void design_icons(void)
-{
-	static const u8 shown[4] = { T_SAVE, T_DISPLAY, T_OPTIONS, T_LANG };
-	int k;
-	icons_blank();
-	icon_pictures(4, shown);
-	for (k = 0; k < 4; k++)
-	{
-		icon_at(k, 124 + 60 * (k & 1), 24 + 64 * (k >> 1), k == 1 ? 15 : 14);
-	}
-}
+//The tiles take half a frame to draw: that is done in the first four tiles' cells, which do not show. In the next vblank they
+//come into the cells of the other four, and the colours and the texts change with them.
 static void draw_design_list(void)
 {
+	static const u8 shown[4] = { T_SAVE, T_DISPLAY, T_OPTIONS, T_LANG };
 	char head[24];
 	int k;
-	int was = DESIGN_NOW;
 	DESIGN_SET(DESIGN_ROW(selected));
-	if (was != DESIGN_NOW)
+	icon_pictures(4, shown);
+	while (REG_VCOUNT < 160);
+	memcpy32(ICON_VRAM + 4 * ICON_BYTES, ICON_VRAM, 4 * ICON_BYTES);
+	for (k = 0; k < 4; k++)
 	{
-		design_icons();		//that design's own
+		icon_at(4 + k, 124 + 60 * (k & 1), 24 + 64 * (k >> 1), k == 1 ? 15 : 14);
 	}
 	loadfontpal();
 	memcpy32((u16*)0x05000200 + 14 * 16, icon_colours(), 64);
 	cls(2);
 	strcpy(head, L->design);
-	for (k = 0; head[k] && head[k] != ':'; k++);
+	for (k = 0; head[k] != ':'; k++);	//("Design: " in every language)
 	head[k] = 0;
 	title3(" # ", head);
 	for (k = 0; k < DESIGN_COUNT - !white_seen; k++)
@@ -562,7 +556,6 @@ void designset(void)
 	int key, t = 0, from = DESIGN_ROW(DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0), count = DESIGN_COUNT - !white_seen;
 	setdarkness(16);		//black behind the list, also while a preview of the game was fading
 	icons_take();
-	design_icons();
 	selected = from;
 	draw_design_list();
 	oldkey = ~REG_P1;		//reset key input
@@ -573,6 +566,7 @@ void designset(void)
 		{
 			selected = (selected + (key & UP ? count - 1 : 1)) % count;
 			draw_design_list();
+			waitframe();	//(does not wait: the vblank it has come to is this one, and getmenuinput waits for the next)
 			if (DESIGN_NOW < DESIGN_WHITE)
 			{
 				snow_none();
