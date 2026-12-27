@@ -2274,7 +2274,8 @@ u32 checksum(u8 *p) {
 static int error_text_run(u32 lines)
 {
 	const char *const *text = (const char *const*)lines;
-	int i;
+	int i = text[1] || text[2] ? 240 : 90;		//a state: four seconds, or until a key
+	u32 key = 0, old = ~REG_P1;
 	cls_secondary();
 	
 	drawtext_secondary(9,text[0],0);
@@ -2286,17 +2287,26 @@ static int error_text_run(u32 lines)
 	
 	scrolll(0);
 	
-	for(i=text[1] ? 150 : 90;i;--i)
+	for (; i && !key; --i)
+	{
+		waitframe();
+		if (text[1] || text[2])
+		{
+			key = ~REG_P1 & ~old & 0x3FF;
+			old = ~REG_P1;		//(those that were down already do not count: R+Select)
+		}
+	}
+	scrollr(0);
+	while (~REG_P1 & key)			//(it is not for the game)
 	{
 		waitframe();
 	}
-	scrollr(0);
 	return 0;
 }
 
-static void error_text(const char *text, const char *more)	//more: another line, which has its time, or 0
+static void error_text(const char *text, const char *more, const char *state)	//more: another line, or 0. state: not 0, it is about one
 {
-	const char *lines[2] = { text, more };
+	const char *lines[3] = { text, more, state };
 	menu_stack(error_text_run, (u32)lines);
 }
 
@@ -2316,13 +2326,13 @@ static void no_states(void)
 }
 
 void writeerror() {
-	error_text(LANG->writeerr, 0);
+	error_text(LANG->writeerr, 0, 0);
 }
 
 //A state was not stored: there is no room for it, or it is kept for the cart RAM of the games (state_room)
 static void state_error(void)
 {
-	error_text(LANG->nostate[0], current_save_file && totalstatesize + current_save_file->size + 12 <= save_start ? LANG->nostate[1] : 0);
+	error_text(LANG->nostate[0], current_save_file && totalstatesize + current_save_file->size + 12 <= save_start ? LANG->nostate[1] : 0, LANG->nostate[0]);
 }
 
 
@@ -4019,7 +4029,7 @@ static int ask_for_room_run(u32 arg)
 	}
 	else
 	{
-		error_text(a->text == LANG->notloaded ? LANG->noload : LANG->writeerr, 0);
+		error_text(a->text == LANG->notloaded ? LANG->noload : LANG->writeerr, 0, 0);
 	}
 	if (again)
 	{
