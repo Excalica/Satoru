@@ -5045,6 +5045,7 @@ fs_w4bt:
 	subs r2,r2,#7
 	movmi r2,#0
 	rsb r2,r2,#456-84
+	add r2,r2,#1			@(dot 83, not 84: NBA Live 96 shows its window again at dot 83.8 of LY 81, and has it from line 82 on)
 	mov r2,r2,lsl#4			@CYCLE
 	ldr_ r12,scanline_oam_position
 	tst r12,#0x1000			@(double speed)
