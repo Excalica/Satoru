@@ -3752,19 +3752,37 @@ wp_done:
 	cmp r5,#1
 	ldrneb_ r5,shown_now
 	cmp r5,#5
-	beq 7f				@(newframe_lines)
+	beq 10f				@(newframe_lines)
 	cmp r5,#3			@The frame before was done after the last line 7, and it has not been on screen yet?
 	cmpne r3,#SHOW_LATE-160		@(lines 160 to SHOW_LATE-1; 0 to 6 are higher here)
 	blo 2f
 	stmfd sp!,{r0-r4,r11,r12,lr}
 	bl lines_same			@Then that one now and this one next, if they have the same registers: line 7 takes
 	ldmfd sp!,{r0-r4,r11,r12,lr}	@this one's (newframe_lines). And one that is too late does not have to wait for
-	beq 7f				@line 7
+	beq 10f				@line 7
 	cmp r3,#SHOW_LATE-160
 	bhs 3f
 2:	mov r3,#1
 	strb_ r3,shown_now		@newframe_shown
 	b 6f
+10:	ldr r1,=oph_any			@The frame before from line 7 on, this one behind it: they have the same registers, but the lists of
+	ldrb r1,[r1]			@the sprites' colours (oph_frame) can differ. Line 7 takes that one's: this one's were a step ahead
+	cmp r1,#0			@of the background in a fade (Ganbare! Nippon! Olympic 2000)
+	beq 7f
+	mov r3,#REG_BASE
+	strb r3,[r3,#REG_IME]		@(=0. If line 7 has been, it has taken them)
+	ldr r1,=vcountfptr
+	ldr r1,[r1]
+	cmp r1,r2
+	ldreq r4,=oph_state
+	ldreqb r1,[r4,#OPH_NEXT]
+	streqb r1,[r4,#OPH_KEEP]
+	ldreqb r1,[r4,#OPH_B+OPH_NEXT]
+	streqb r1,[r4,#OPH_B+OPH_KEEP]
+	mov r1,#1
+	streqb r1,[r4,#OPH_HOLD]
+	strb r1,[r3,#REG_IME]
+	b 7f
 3:	ldrb_ r3,novblankwait_
 	cmp r3,#1			@(fast mode does not wait for that)
 	beq 7f
@@ -8983,6 +9001,8 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	str r0,[r2,#OPH_B]
 	mov r0,#0xFF
 	str r0,[r2,#OPH_PHASE]		@(and OPH_RUNS, OPH_ALL: 0)
+	str r0,[r2,#OPH_KEEP]		@(and OPH_HOLD: 0)
+	str r0,[r2,#OPH_B+OPH_KEEP]
 	mov r0,#2
 	ldr r2,=oph_any
 	strb r0,[r2]
@@ -11060,6 +11080,8 @@ objl_off:
  OPH_IDLE	= 50	@frames in a row with OCPS writes in the lines, but none that a sprite can show
  OPH_LATE	= 51	@a bit for each of the last 8 frames: 1: behind real time. (Only then writes are not looked at for a while: oph_frame)
  OPH_CELLS	= 58	@not 0: sprites on two of the SGB's cells (sgb_cells)
+ OPH_KEEP	= 56	@(and for the lines from 75 on) what line 7 takes instead of OPH_NEXT, $FF else,
+ OPH_HOLD	= 57	@if this is not 0: the frame before comes first (dirty_map_latch)
  OPH_AFT	= 64	@8 palettes: what the colours are below an entry
  OPH_SIZE	= OPH_AFT + 64
 				@OPH_LISTA: three lists. Changes of 12 bytes: line, palette, 4 colours as the GBA has them. The last
@@ -13249,14 +13271,18 @@ oph_top:	@r10 = a list of the first lines: r7+OPH_AFT has the colours at line 0.
 	strb r0,[r7,#OPH_LP]
 	ldr pc,[sp],#4
 
-oph_free:	@r0 = the list of three that is not on screen, nor the next there. in: r7 = OPH_NEW or OPH_B+OPH_NEW. r1,r2 = ?
+oph_free:	@r0 = the list of three that is not on screen, nor the next there. in: r7 = OPH_NEW or OPH_B+OPH_NEW. r1-r3 = ?
 	ldrb r1,[r7,#OPH_NEXT]
 	ldrb r2,[r7,#OPH_SHOW]
+	ldrb r3,[r7,#OPH_KEEP]
 	mov r0,#0
 0:	cmp r0,r1
 	cmpne r0,r2
+	cmpne r0,r3
 	addeq r0,r0,#1
 	beq 0b
+	cmp r0,#3			@(none is left: the last frame's)
+	movhs r0,r1
 	bx lr
 oph_begin:	@r5 = the end of a list: r0 = its last line; OPH_AFT = the colours now. r0-r3 = ?
 	strb r0,[r5]
@@ -13565,7 +13591,15 @@ opl_line7:	@do_gba_hdma, line 7: WININ, WINOUT, and the OBJ palettes with a list
 	ldr r3,=oph_state
 	ldrb r0,[r3,#OPH_NEXT]
 	ldrb r1,[r3,#OPH_B+OPH_NEXT]
-	strb r0,[r3,#OPH_SHOW]
+	ldrb lr,[r3,#OPH_HOLD]
+	cmp lr,#0
+	beq 0f
+	ldrb r0,[r3,#OPH_KEEP]		@(the frame before)
+	ldrb r1,[r3,#OPH_B+OPH_KEEP]
+	mov lr,#0xFF
+	strh lr,[r3,#OPH_KEEP]		@(and OPH_HOLD: 0)
+	strb lr,[r3,#OPH_B+OPH_KEEP]
+0:	strb r0,[r3,#OPH_SHOW]
 	strb r1,[r3,#OPH_B+OPH_SHOW]
 	and lr,r0,r1
 	cmp lr,#0xFF
