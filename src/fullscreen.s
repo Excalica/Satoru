@@ -867,6 +867,12 @@ fs_lateask:	@fs_scroll_now: line r3 has begun and lines are drawn as they start.
 	mov r1,r0,ror r3
 	tst r1,#1
 	bne 1f				@known, and it began as it was drawn
+	ldrb_ r1,hdma_kind		@NBA Jam 2001 (hack_nowait) never gets to know one: LCDC counts, as before, SCY and SCX do not.
+	tst r1,#0x40			@It has no time left, and lost more sprites by the looking than this line is worth
+	beq 2f
+	cmp r2,#0
+	bx lr
+2:
 	rsb r5,r3,#0
 	mov r1,#1
 	orr r0,r0,r1,ror r5
@@ -4082,6 +4088,8 @@ fs_w40win:	@The window on or off, or its map, too (bits 5, 6): it counts for thi
 	@84 + WX - 7), else from the next one on. Atlantis - The Lost Empire turns its bar on at LY 128, the line of its WY, by
 	@LYC interrupt: the whole bar was a line too low. The normal picture has it so (tobuffer). r2 = the bits but 1, 3 and 4
 	bics r2,r2,#0x60
+	ldreqb_ r2,hdma_kind		@(nor for NBA Jam 2001, hack_nowait: as in fs_lateask)
+	tsteq r2,#0x40
 	ldrne pc,=FF40W_entry
 	ldrb_ r2,windowX
 	subs r2,r2,#7
@@ -5948,8 +5956,6 @@ fs_behind_wait:
 	ldr r0,=oaml0_on		@not for Obi-Wan's Adventures (hack_obiwan): 5 % slower for nothing
 	ldrb r0,[r0]
 	tst r0,#0x10
-	ldreqb_ r0,hdma_kind		@nor for NBA Jam 2001 and Ken Griffey Jr.'s Slugfest (hack_nowait): more frames half drawn
-	tsteq r0,#0x40
 	bne 9f
 	ldr r0,[r12,#FS_STAMP]
 	ldr r2,=FS_LNEW+4

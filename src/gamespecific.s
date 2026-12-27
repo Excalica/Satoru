@@ -1064,7 +1064,7 @@ hack_game_names:
 	.asciz "TD CYCLES"
 	.asciz "NASCAR RACEBNRE"
 	.asciz "GZSZQUIZ"
-	.asciz "NBAJAM2001"		@fullscreen.s fs_behind_wait
+	.asciz "NBAJAM2001"		@fullscreen.s fs_lateask, fs_w40win
 	.asciz "WPGB"			@lcd.s FF40_W_rare
 	.byte 0
 	.align 2
@@ -1272,7 +1272,7 @@ hack_above:	@The Wild Thornberrys - Rambler: lcd.s ob_above. Others gained nothi
 hack_spriteline:	@Wedding Peach: lcd.s FF40_W_rare, fullscreen.s fs_w40t
 	mov r0,#0x80
 	b 0f
-hack_nowait:	@NBA Jam 2001: fullscreen.s fs_behind_wait
+hack_nowait:	@NBA Jam 2001: fullscreen.s fs_lateask, fs_w40win
 	mov r0,#0x40
 	b 0f
 hack_bandline:	@Godzilla and others: fullscreen.s fs_bandline. It is no use to the others, and NBA Jam 2001 lost sprites by it
