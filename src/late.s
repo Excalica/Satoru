@@ -35,4 +35,19 @@ fs_palwait:	@vbl_display, full screen is to be set up: r0 = OBAND_STATE, out: it
 	bne 1b
 	ldmfd sp!,{r0,r2-r9,pc}
 	.ltorg
+
+	.thumb
+	.thumb_func
+	.global late_entry
+late_entry:	@from the startup code (gba_crt0_my.s), then main. The EWRAM's speed is a setting of the menu that is not kept (ewramset), but the register is: a flash
+	@cart that goes back to its list without power off, and starts Satoru again, leaves it fast, with the menu saying it is not. Not
+	@every GBA can do that: it reads wrong bytes now and then. (The value the GBA starts with. A DS does not have the register)
+	ldr r2,=0x04000800		@(r0, r1: main's)
+	ldr r3,=0x0D000020
+	str r3,[r2]
+	ldr r3,=main
+	bx r3
+	.align 2
+	.ltorg
+	.arm
 	.popsection
