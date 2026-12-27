@@ -3375,14 +3375,22 @@ static void entry_line(const stateheader *sh, int menutype, const u32 *keys, u32
 	max = 29 - (dup ? 5 : 0);
 	for (i = 0; i < 32 && n < max && name[i] >= ' '; i++)
 	{
-		str[n++] = name[i];
+		extern const char menu_tile_chars[7];	//# $ % [ ] _ &: in Satoru's menu these are the tiles of its logo and a black space
+		extern int main_ui_selection;
+		char c = name[i];
+		for (r = 0; r < 7 && main_ui_selection >= 0; r++)
+		{
+			if (c == menu_tile_chars[r])
+			{
+				c = "...() +"[r];
+				break;
+			}
+		}
+		str[n++] = c;
 	}
 	if (dup)
 	{
-		if (!keys)
-		{
-			r = rom_of_entry(sh, rom_keys());
-		}
+		r = rom_of_entry(sh, keys ? keys : rom_keys());
 		const u8 *maker = r >= 0 ? (const u8*)findrom(r) + 0x13F : 0;	//findrom: past a TRIM header
 		for (i = 0; maker && i < 4; i++)
 		{
