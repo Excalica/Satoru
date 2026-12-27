@@ -187,6 +187,7 @@
  FS_PAGEMAX	= 300		@so many frames count at most, 2 for a line
  FS_PAGELOOK	= 16		@and so many for looking at a page
  FS_PAGEGAP	= 9		@(scrolling) frames without new colours before
+ FS_PAGENEW	= 90		@so many lines more for one with new colours
  FS_PAGETOP	= 3		@GBA lines between which a page is begun: behind the display, and done before the
  FS_PAGELAST	= 123		@display is through the next picture
  FS_STALE	= 484		@the bitmap is from before the game's LCD went off: white until
@@ -1812,6 +1813,12 @@ fs_noted:	@out: r4 = the lines noted in this frame. Takes about three GBA lines.
 	cmp r0,#68			@with the one after that
 	addlo r1,r1,#228
 	ldr r4,=FS_PAGEOVER+228
+	ldr r5,[r12,#FS_NREC]		@(New colours, and often new tiles with them: longer than the last ones. Bubble Bobble's
+	cmp r5,#1			@board as it is paused, 332 lines, the pages before it 242. Not with palettes by the
+	ldrls r5,[r12,#FS_PALCHG]	@line: films, a page like the one before)
+	movhi r5,#0
+	cmp r5,#0
+	addne r1,r1,#FS_PAGENEW
 	cmp r1,r4
 	bls 4f				@(not overtaken, or by a dozen lines at the bottom only)
 	ldr r1,[r12,#FS_ANY]
