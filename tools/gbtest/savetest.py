@@ -59,7 +59,7 @@ Satoru's menu opens, or before the GBA goes to sleep by itself.
 
 usage: savetest.py --emu satoru.gba --elf satoru.elf --out DIR      (exit status 1 on a failure)
 """
-import argparse, itertools, os, random, shutil, struct, sys
+import argparse, itertools, os, random, shutil, struct, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -287,6 +287,8 @@ def run(emu, elf, out):
     results["saved in time"] = run_saved_in_time(emu, elf, logo, os.path.join(out, "saved_in_time"))
     results["asked again"] = run_asked_again(emu, elf, logo, os.path.join(out, "asked_again"))
     results["went on"] = run_went_on(emu, elf, logo, os.path.join(out, "went_on"))
+    results["full, compared"] = run_full_compared(emu, elf, logo, os.path.join(out, "full_compared"))
+    results["exit"] = run_exit(emu, elf, logo, os.path.join(out, "exit"))
     results["work data"] = run_work_data(emu, elf, logo, os.path.join(out, "work_data"))
     results["new entry"] = run_new_entry(emu, elf, logo, os.path.join(out, "new_entry"))
     results["delete menu"] = run_delete_menu(emu, elf, logo, os.path.join(out, "delete_menu"))
@@ -1583,6 +1585,108 @@ def run_asked_again(emu, elf, logo, out):
     res = {"disabled": asked_again(emu, elf, logo, out, False), "toggles": asked_again(emu, elf, logo, out, True)}
     res["ok"] = all(r["ok"] for r in res.values())
     return res
+
+
+def run_full_compared(emu, elf, logo, out):
+    """32KB game on 32KB of GBA SRAM, with an entry and a state FILLER that leaves 600 bytes: what the game saves now does not
+    fit. Satoru looks first whether the entry holds the same (update_cart_ram), then it asks. "hung": the packed sizes with
+    which it did not come to that, of 100 around those where v1.26 hung (7,680 bytes): its stack was 2 KB behind the new
+    entry, in the state of the per-line palettes, and the vblank interrupt wrote into it. "entry": the new entry is the cart
+    RAM when the comparison begins. "saved": FILLER goes, and then the save is on the cart; "picture": and the screen is as before
+    the question, the full screen, too (up to v1.26 it was destroyed)."""
+    os.makedirs(out, exist_ok=True)
+    rom, gba, sav = (os.path.join(out, "c." + e) for e in ("gb", "gba", "sav"))
+    build_rom(rom, logo, "mbc5_32k_close")
+    open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+    if os.path.exists(sav):
+        os.remove(sav)
+    s = Session(gba, elf, sav, 32); s.report(); s.report(); s.menu(); s.close()
+    sv = satorusave.SatoruSave(open(sav, "rb").read())
+    fill_up(sv, 600)
+    open(sav, "wb").write(sv.write().ljust(0x8000, b"\0"))
+    s = Session(gba, elf, sav, 32); s.report(); s.h.frames(120)
+    y = {q[2]: int(q[0], 16) for q in (l.split() for l in subprocess.run([os.path.join(os.environ["DEVKITARM"], "bin", "arm-none-eabi-nm"), elf],
+                                                                       capture_output=True, text=True).stdout.splitlines()) if len(q) == 3}
+    base = y["sram_dirty_flag"] - y["sram_dirty"] if "sram_dirty" in y else y["GLOBAL_PTR_BASE"]
+    at, rnd = y["XGB_SRAM"], random.Random(5)
+    noise = rnd.randbytes(0x4000)
+    card = b"".join(bytes(s.h.read(0xE000000 + i, 256)) for i in range(0, 0x8000, 256))
+    s.h.cmd("ssave 0")
+
+    def cart():
+        return b"".join(bytes(s.h.read(0xE000000 + i, 256)) for i in range(0, 0x8000, 256))
+
+    def dirty(n, full):                                    # n bytes that do not pack at the end of the cart RAM, and the auto save comes
+        s.h.cmd("sload 0")
+        now = cart()
+        for i in range(0, 0x8000, 256):
+            if now[i:i + 256] != card[i:i + 256]:
+                s.h.write(0xE000000 + i, card[i:i + 256])
+        s.h.write(y["stretchmode"], bytes([full])); s.h.frames(20)
+        data = noise[:n]
+        for i in range(0, n, 256):
+            s.h.write(at + 0x8000 - n + i, data[i:i + 256])
+        s.h.write(y["sram_dirty_flag"], b"\2"); s.h.write(base + y["autosave_wait"], b"\1")
+        return s.h.until(y["same_cart_ram"] & ~1, 300)
+
+    def entry():                                           # the new entry: its size, and is it the cart RAM?
+        p = s.h.u32(y["current_save_file"])
+        raw = b"".join(bytes(s.h.read(p + i, 256)) for i in range(0, 0x4800, 256))
+        size = struct.unpack_from("<H", raw)[0]
+        now = b"".join(bytes(s.h.read(at + i, 256)) for i in range(0, 0x8000, 256))
+        try:
+            return p, size, satorusave.lzo_decompress(raw[48:size])[:0x8000] == now
+        except Exception:
+            return p, size, False
+
+    hung, entries, sizes = [], [], []
+    if not dirty(4000, 0):
+        s.close()
+        return dict(hung="no comparison", ok=False)
+    p, size, _ = entry()
+    first = y["OPL_STATE"] - p - 0x800 - (size - 4000)     # so many: the old stack would begin at that state
+    for n in range(max(first, 1000) & ~3, (max(first, 1000) & ~3) + 400, 4):
+        if not dirty(n, 0):
+            hung.append(-n)
+            continue
+        _, size, ok = entry()
+        entries.append(ok); sizes.append(size)
+        if not s.h.until(y["ask_for_room_run"] & ~1, 300):
+            hung.append(size)
+    saved, picture = [], []
+    for n, full in ((3000, 0), (9000, 0), (3000, 1), (9000, 1), (14000, 1)):
+        dirty(n, full)
+        mode = 4 if full else 0
+        s.h.until(y["ask_for_room_run"] & ~1, 300)
+        s.h.frames(100); s.press(KEY_A, after=60); s.press(0x080, after=20); s.press(KEY_SELECT, after=60)
+        s.press(KEY_A, after=60); s.press(KEY_B, after=330)
+        now = b"".join(bytes(s.h.read(at + i, 256)) for i in range(0, 0x8000, 256))
+        saved.append(last_entry(cart()) == now)
+        picture.append((s.h.read(0x4000000, 1)[0] & 7 == 4) == (mode == 4) and on_screen(s) is None)
+    s.close()
+    return dict(hung=hung, sizes=sizes[:1] + sizes[-1:], entry=all(entries), saved=saved, picture=picture,
+                ok=not hung and all(entries) and all(saved) and all(picture))
+
+
+def run_exit(emu, elf, logo, out):
+    """Exit in Satoru's menu while the game's cart RAM has a word at $7BFC that Pogoshell would have there, a pointer into the ROM
+    (main.c): Satoru starts again, and the game with it. Up to v1.26 the screen stayed empty."""
+    os.makedirs(out, exist_ok=True)
+    rom, gba, sav = (os.path.join(out, "x." + e) for e in ("gb", "gba", "sav"))
+    build_rom(rom, logo, "mbc5_32k_close")
+    open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+    res = {}
+    for word in (0, 0x08080404, 0x09123456):
+        if os.path.exists(sav):
+            os.remove(sav)
+        s = Session(gba, elf, sav, 32); s.report(); s.h.frames(60)
+        s.h.cmd("keys %x" % KEY_L); s.h.frames(4); s.press(KEY_MENU, after=90)
+        s.press(0x020, after=30); s.press(0x020, after=30)      # left twice: the second page's last but one
+        s.h.write(0x203FBFC, struct.pack("<I", word))
+        s.press(KEY_A, after=0)
+        res["%08x" % word] = s.report(900) is not None
+        s.close()
+    return dict(starts=res, ok=all(res.values()))
 
 
 def run_went_on(emu, elf, logo, out):
