@@ -487,14 +487,24 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	blo 52f
 	tst r3,#1			@due. At a rate that keeps to every 2nd frame: only if it is
 	beq 51f				@of the kind fs_parity prefers, else the next one
-	ldr r0,=FS_PAR
-	ldr r0,[r0,#FS_PPREF]
+	ldr r3,=FS_PAR
+	ldr r0,[r3,#FS_PPREF]
 	cmp r0,#0
 	beq 51f
 	ldr_ r1,frame
 	eor r0,r0,r1
 	tst r0,#1
-	bne 52f
+	beq 51f
+	and r0,r1,#1			@this one is of the other kind. Last written during 17 seconds ago, that is over: none
+	ldr r0,[r3,r0,lsl#2]		@is preferred. (Nobody sees whether it still is while none of them is drawn. If so, the
+	sub r0,r1,r0			@first one drawn brings it back. Nintendo World Cup writes while it loads: only even
+	cmp r0,#1024			@frames for good, depending on when it started, more of them half done)
+	bls 52f
+	mov r0,#0
+	str r0,[r3,#FS_PPREF]
+	str r0,[r3,#FS_PTRY]
+	mov r0,#16
+	str r0,[r3,#FS_PWIN2]
 51:	mov r2,#0			@draw
 	mov r0,#0
 	b 53f
