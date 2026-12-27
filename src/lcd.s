@@ -2703,15 +2703,8 @@ win_begins:	@entermode2_: the frame's first line with a window from its middle. 
 	strb r0,[r3]
 	ldrb_ r0,lcdctrl		@(bd_colour)
 	strb r0,[r3,#3]
-	stmfd sp!,{r1}
-	ldrb_ r0,scanline		@where it was switched on. Written behind that, or at the frame's end: WY
-	ldrb_ r1,windowY
-	cmp r0,#144
-	movhs r0,r1
-	cmp r0,r1
-	movlo r0,r1
+	ldrb_ r0,windowX
 	strb r0,[r3,#5]
-	ldmfd sp!,{r1}
 	bx lr
 bd_transfer:	@transfer_palette_: a border is on screen
 	bl bd_colour
@@ -2720,7 +2713,7 @@ bd_colour:	@r3 = the backdrop with a border on screen: colour 0 of the first pal
 	@has no such pixels, but BG3 is the border's: the window's colour 0 has no layer if it begins in the middle of a line
 	@(mode 2), the backdrop shows there. A GBC game's window has a palette of its own, often: Tom and Jerry's time was
 	@black on black. So then colour 0 of the palette that most of the window's cells have, of 15 looked at, every 8th
-	@frame. Uses r0-r9
+	@frame: of those in which colour 0 can be seen (Dance Dance Revolution GB 2), if there are any. Uses r0-r9
 	ldr r1,=PALETTE_BASE+0x100
 	ldrh r3,[r1]
 	ldrb_ r0,gbcmode
@@ -2753,24 +2746,86 @@ bd_colour:	@r3 = the backdrop with a border on screen: colour 0 of the first pal
 	.endif
 	tst r0,#0x40
 	addne r2,r2,#0x400
-	ldrb r4,[r7,#5]
-	rsb r4,r4,#144+7
-	movs r4,r4,asr#3		@its rows on screen
-	bxle lr
-	ldrb_ r5,windowX
+	ldr_ r1,dispcntbase		@its rows on screen: window 0 is on in its lines, in this frame's table or the last one's
+	ldr_ r6,dispcntbase2
+	mov r4,#0
+	mov r3,#18
+5:	ldrh r5,[r1,#8]
+	ldrh r8,[r6,#8]
+	orr r5,r5,r8
+	tst r5,#0x2000
+	beq 6f
+	cmp r4,#0
+	moveq r9,r3
+	add r4,r4,#1
+6:	add r1,r1,#16
+	add r6,r6,#16
+	subs r3,r3,#1
+	bne 5b
+	cmp r4,#0
+	moveq r4,#1
+	moveq r9,#18
+	rsb r9,r9,#18
+	add r9,r4,r9,lsl#1
+	mov r9,r9,lsl#2
+	strb r9,[r7,#6]			@the line in their middle
+	ldrb r5,[r7,#5]
 	rsb r5,r5,#167+7
 	movs r5,r5,asr#3		@and columns
-	bxle lr
+	movle r5,#1
+	ldrb r3,[r7,#3]
+	stmfd sp!,{r10-r12,lr}
+	bic r11,r2,#0x1F00
+	bic r11,r11,#0x2000		@the tiles: bank 0
+	tst r3,#0x10
+	addeq r11,r11,#0x1000
+	addeq r11,r11,#1		@(bit 0: from -128 on)
 	mov r0,#0
-	mov r1,#1
-	mov r6,#0			@4 bits for each palette
+	mov r12,#0			@4 bits for each palette: all cells
+	mov r6,#0			@and those that show colour 0
 	mov r8,#0
 	mov r9,#15
 2:	add r3,r8,r0,lsl#5
-	ldrb r3,[r2,r3]
-	and r3,r3,#7
-	mov r3,r3,lsl#2
-	add r6,r6,r1,lsl r3
+	add r3,r3,r2
+	ldrb r10,[r3]
+	sub r3,r3,#0x2000
+	ldrb r3,[r3]
+	tst r11,#1
+	eorne r3,r3,#0x80
+	subne r3,r3,#0x80
+	add r3,r11,r3,lsl#4
+	bic r3,r3,#1
+	tst r10,#8
+	addne r3,r3,#0x2000
+	and r10,r10,#7
+	mov r10,r10,lsl#2
+	mov r1,#1
+	add r12,r12,r1,lsl r10
+	ldr lr,[r3,#8]			@lines 4 and 5
+	ldr r3,[r3]			@0 and 1
+	ldr r1,=0x00FF00FF
+	orr r3,r3,r3,lsr#8
+	orr lr,lr,lr,lsr#8
+	and r3,r3,r1
+	and lr,lr,r1
+	orr r3,r3,lr,lsl#8
+	mvn r3,r3			@a bit for each pixel of colour 0: 8 or more of the 32?
+	ldr r1,=0x55555555
+	and lr,r1,r3,lsr#1
+	sub r3,r3,lr
+	ldr r1,=0x33333333
+	and lr,r1,r3,lsr#2
+	and r3,r3,r1
+	add r3,r3,lr
+	add r3,r3,r3,lsr#4
+	ldr r1,=0x0F0F0F0F
+	and r3,r3,r1
+	add r3,r3,r3,lsr#8
+	add r3,r3,r3,lsr#16
+	and r3,r3,#0x3F
+	cmp r3,#8
+	movhs r1,#1
+	addhs r6,r6,r1,lsl r10
 	add r0,r0,#1
 	cmp r0,r4
 	movhs r0,#0
@@ -2780,18 +2835,37 @@ bd_colour:	@r3 = the backdrop with a border on screen: colour 0 of the first pal
 	bhs 3b
 	subs r9,r9,#1
 	bne 2b
-	mov r0,#0
+	cmp r6,#0
+	moveq r6,r12
+	ldmfd sp!,{r10-r12,lr}
+	ldr r1,=PALETTE_BASE+0x100
+	mov r0,#0			@The one with the most cells, those of all palettes with the same colour 0 together (Medarot 5)
 	mov r8,#0
-4:	and r3,r6,#15
-	cmp r3,r9
-	movhi r9,r3
+4:	mov r2,r0,lsl#2
+	mov r3,r6,lsr r2
+	tst r3,#15
+	beq 6f
+	add r3,r1,r0,lsl#5
+	ldrh r3,[r3]
+	mov r2,#0
+	mov r4,#0
+5:	add r5,r1,r4,lsl#5
+	ldrh r5,[r5]
+	cmp r5,r3
+	moveq r5,r4,lsl#2
+	moveq r5,r6,lsr r5
+	andeq r5,r5,#15
+	addeq r2,r2,r5
+	add r4,r4,#1
+	cmp r4,#8
+	blo 5b
+	cmp r2,r9
+	movhi r9,r2
 	movhi r8,r0
-	mov r6,r6,lsr#4
-	add r0,r0,#1
+6:	add r0,r0,#1
 	cmp r0,#8
 	blo 4b
 	strb r8,[r7,#4]
-	ldr r1,=PALETTE_BASE+0x100
 9:	mov r0,r8,lsl#5
 	ldrh r3,[r1,r0]
 	ldr r0,=OPL_STATE		@Palettes by the line (as cgbp_line7 will take them)? The ones in the middle of its lines:
@@ -2809,9 +2883,7 @@ bd_colour:	@r3 = the backdrop with a border on screen: colour 0 of the first pal
 	ldreq r5,[r4,#CP_SHOW]
 	cmp r5,#0
 	bxeq lr
-	ldrb r6,[r7,#5]
-	add r6,r6,#144
-	mov r6,r6,lsr#1
+	ldrb r6,[r7,#6]
 	mov r2,r5
 	add r9,r5,#143
 8:	ldrb r0,[r2,#1]!		@(entry 0 starts at line 0, $FF behind the last one)
