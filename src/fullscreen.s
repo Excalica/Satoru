@@ -1684,8 +1684,13 @@ fs_latewait:	@fs_line144 is through: the wait that fs_framewait put off, and how
 	ldr r12,=FS_STATE
 	ldr r3,[r12,#FS_VBL]
 	sub r3,r3,r0,lsr#8
+	and r12,r0,#0xFF
 	mov r0,#228
 	mla r2,r0,r3,r2
+	sub r3,r0,r12			@The lines until the vblank, which it was drawn in instead of a wait: time to spare, for the
+	cmp r3,r2			@next page to wait in (fs_burst, r11. Hoyle Casino draws three in a row: the third one had
+	movgt r3,r2			@none, and was overtaken)
+	str r3,[r1,#FS_PAGEW-FS_EARLY]
 	cmp r2,#FS_PAGEMIN		@(from there on fs_burst_timed has noted it)
 	bhs 1f
 	cmp r2,#64			@(nothing was drawn: written during its lines)
