@@ -142,6 +142,7 @@ CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 ifneq ($(VARIANT),batteryless_carts)
 CFILES		:=	$(filter-out batteryless.c,$(CFILES))	# only that build has it
 endif
+CFILES		:=	$(filter-out fsblink.c,$(CFILES))	# (behind the others, see OFILES)
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
@@ -161,7 +162,8 @@ else
 endif
 #---------------------------------------------------------------------------------
 
-export OFILES	:= $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o) $(addsuffix .o,$(DATA1) $(DATA2))
+# fsblink.o last: the veneers the linker makes in the IWRAM keep their places
+export OFILES	:= $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o) $(addsuffix .o,$(DATA1) $(DATA2)) fsblink.o
 
 #---------------------------------------------------------------------------------
 # build a list of include paths

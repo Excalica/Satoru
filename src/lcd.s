@@ -628,7 +628,7 @@ copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for 
 	ldr r1,[r1]
 	sub r1,r1,#1			@(5, 6: its colours are on screen already, and these are of a frame that is drawn)
 	cmp r1,#4
-	bhs copy_gbc_palette_t
+	bhs fs_col75			@(copy_gbc_palette_t)
 	ldrb_ r0,bg_cache_updateok	@bit 4: left out
 	orr r0,r0,#0x10
 	strb_ r0,bg_cache_updateok
@@ -743,7 +743,10 @@ copy_gbc_palette_t:
 	str lr,[sp,#-4]!
 	bl_long opl_frame_end
 	ldr lr,[sp],#4
-0:	ldr r1,=colorcorrect
+0:	ldr r1,=cgbp_state		@(cgbp_for_good)
+	ldrb_ r0,BCPS_index
+	strb r0,[r1,#CP_INDEX]
+	ldr r1,=colorcorrect
 	ldrb r1,[r1]
 	ldrb_ r0,gbcmode
 	cmp r0,#0
@@ -2752,6 +2755,130 @@ _add_ui_border_3:
 	b _add_ui_border_4		@(all of this is in .text now: around _add_ui_border_2)
 
 	.pushsection .text
+wp_obj:	@sgb_attr_sprites, after display_sprites, not an SGB game. The Grinch: in lines with a window from the middle of them
+	@the tiles with priority can not be shown in front of the sprites (win_prio: only whole rows of them). So a sprite that
+	@is on such tiles with half of it or more goes behind the BG. r0-r9,r11,r12 = ?
+	ldr r0,=game_flags		@(gamespecific.s hack_grinch)
+	ldrb r0,[r0]
+	tst r0,#0x10
+	bxeq lr
+	ldr_ r8,bigbufferbase2
+	ldr_ r9,dispcntbase2
+	adr r0,1f+1
+	bx r0
+	.ltorg
+	.thumb
+	.align 2
+1:	push {lr}
+	mov r1,#AGB_OAM>>24
+	lsl r1,r1,#24
+	mov r0,#40*4
+	lsl r0,r0,#1
+	add r0,r1
+	mov r12,r0
+wo_1:	ldrh r3,[r1]			@attribute 0
+	lsr r0,r3,#10			@hidden?
+	bcs wo_9
+	ldrh r7,[r1,#4]
+	lsr r0,r7,#11			@behind the BG already?
+	bcs wo_9
+	lsl r4,r3,#24			@y
+	lsr r4,r4,#24
+	lsr r6,r3,#15			@its height
+	lsl r6,r6,#3
+	add r6,#8
+	lsr r5,r6,#1			@the line of its middle
+	add r5,r4
+	sub r5,#SCREEN_Y_START
+	cmp r5,#144
+	bhs wo_9
+	lsl r0,r5,#1
+	add r0,r9
+	ldrh r0,[r0]			@a window in it?
+	lsr r0,r0,#14
+	bcc wo_9
+	lsl r2,r5,#4			@its registers
+	lsl r0,r5,#3
+	add r2,r0
+	add r2,r8
+	ldrh r5,[r1,#2]			@x
+	lsl r5,r5,#23
+	lsr r5,r5,#23
+	mov r3,#16
+	ldrsh r0,[r2,r3]		@the window begins at -BG2HOFS
+	add r0,#4
+	add r0,r5
+	bpl wo_9
+	ldrh r0,[r2,#8]			@BG0HOFS, BG0VOFS
+	add r5,r0
+	ldrh r0,[r2,#10]
+	add r4,r0
+	ldrb r0,[r2,#1]			@BG0CNT: the map
+	lsl r0,r0,#27
+	lsr r0,r0,#27
+	ldr r3,=XGB_VRAM+0x3800
+	cmp r0,#TILEMAP1+3
+	blo 2f
+	mov r0,#4
+	lsl r0,r0,#8
+	add r3,r0
+2:	mov r0,#0
+	mov r11,r0			@how much of it is on tiles with priority
+	lsl r0,r6,#2			@(half of it)
+	push {r0}
+3:	lsl r2,r4,#24			@the row
+	lsr r2,r2,#27
+	lsl r2,r2,#5
+	add r2,r3
+	lsl r0,r5,#24			@the first of two tiles
+	lsr r0,r0,#27
+	ldrb r0,[r2,r0]
+	lsr r0,r0,#7
+	push {r3}
+	mov r3,r0
+	mov r0,#8
+	add r0,r5
+	lsl r0,r0,#24
+	lsr r0,r0,#27
+	ldrb r0,[r2,r0]
+	lsr r0,r0,#7
+	mov r2,#7
+	and r2,r5			@so many columns on the second one
+	mul r0,r2
+	neg r2,r2
+	add r2,#8
+	mul r2,r3
+	add r2,r0
+	mov r3,#7			@lines of it on this row
+	and r3,r4
+	neg r3,r3
+	add r3,#8
+	cmp r3,r6
+	bls 4f
+	mov r3,r6
+4:	mul r2,r3
+	add r11,r2
+	add r4,r3
+	sub r6,r3
+	pop {r3}
+	bne 3b
+	pop {r0}
+	cmp r11,r0
+	blo wo_9
+	mov r0,#PRIORITY>>9
+	lsl r0,r0,#8
+	orr r7,r0
+	strh r7,[r1,#4]
+wo_9:	add r1,#8
+	cmp r1,r12
+	bne wo_1
+	pop {r0}
+	bx r0
+	.align 2
+	.ltorg
+	.arm
+ WP_KEY		= 13		@(3 bytes of cgbp_state that nothing else uses) WY, WX and LCDC as of the last look
+ WP_QUIET	= OB_FIRSTL + 3		@(oband_state, free there) how many frames in a row win_prio found nothing
 win_prio:	@dirty_map_latch: tiles with priority over the sprites (bit 7 of their attributes) in lines with a window from the
 	@middle. Without one BG2 has them once more, in front of the sprites. Here the four layers are the BG, its colour 0,
 	@the window and its colour 0. But where all of the BG's or the window's tiles on a row of the screen have priority,
@@ -2779,7 +2906,49 @@ win_prio:	@dirty_map_latch: tiles with priority over the sprites (bit 7 of their
 	ldrne r1,=fs_idle_hook
 	cmpne r0,r1
 	beq wp_done
-	stmfd sp!,{r8,r12,lr}
+	ldr r3,=oband_state		@Most games with such a window have no such tiles (Mr. Driller: 2 % of its time). None in 240 frames in a
+	ldrb r0,[r3,#WP_QUIET]		@row? Then a frame is looked at only if the game has written to the map or moved the window, and
+	add r0,r0,#1			@every 7th one, until there are some, or the LCD is turned on (perline_restart)
+	cmp r0,#240+7			@(7, not 8: a game that moves things in every second frame)
+	movhs r0,#240
+	strb r0,[r3,#WP_QUIET]
+	ldrb_ r1,windowY
+	ldrb_ r2,windowX
+	orr r1,r1,r2,lsl#8
+	ldrb_ r2,lcdctrl
+	orr r1,r1,r2,lsl#16
+	ldr r3,=cgbp_state
+	ldr r2,[r3,#WP_KEY-1]
+	eor r2,r2,r1,lsl#8
+	movs r2,r2,lsr#8
+	strneb r1,[r3,#WP_KEY]
+	movne r1,r1,lsr#8
+	strneb r1,[r3,#WP_KEY+1]
+	movne r1,r1,lsr#8
+	strneb r1,[r3,#WP_KEY+2]
+	bne 1f
+	cmp r0,#240
+	bls 1f
+	ldr r0,=dirty_map_words
+	ldmia r0!,{r1-r7,r9}
+	orr r1,r1,r2
+	orr r3,r3,r4
+	orr r5,r5,r6
+	orr r7,r7,r9
+	orr r1,r1,r3
+	orr r11,r5,r7
+	orr r11,r11,r1
+	ldmia r0!,{r1-r7,r9}
+	orr r1,r1,r2
+	orr r3,r3,r4
+	orr r5,r5,r6
+	orr r7,r7,r9
+	orr r1,r1,r3
+	orr r5,r5,r7
+	orr r1,r1,r5
+	orrs r1,r1,r11
+	beq wp_done
+1:	stmfd sp!,{r8,r12,lr}
 	ldr_ r8,bigbufferbase
 	ldr_ r9,dispcntbase
 	ldrb_ r4,windowY		@most often the window begins there
@@ -2787,7 +2956,104 @@ win_prio:	@dirty_map_latch: tiles with priority over the sprites (bit 7 of their
 	mov lr,pc
 	bx r0
 	ldmfd sp!,{r8,r12,lr}
+	tst r11,#1
+	ldrne r3,=oband_state
+	movne r0,#0
+	strneb r0,[r3,#WP_QUIET]
 	b wp_done
+	.macro wp_row	@line r4, layer r12, r1 = XGB_VRAM+0x3800: r6 = its words, r3 = the attributes of the map's row there, r7 = how many lines there are to the
+	@next, r5 = the first column on the screen, r0 = how many. r2 = ?
+	lsl r6,r4,#3
+	lsl r5,r4,#4
+	add r6,r5
+	add r6,r8
+	mov r0,r12
+	lsl r5,r0,#2
+	add r5,#8
+	add r5,r6
+	ldrh r3,[r5,#2]			@BGxVOFS
+	add r3,r4
+	add r3,#SCREEN_Y_START
+	lsl r3,r3,#24
+	lsl r7,r3,#5
+	lsr r7,r7,#29
+	mov r2,#8
+	sub r7,r2,r7
+	lsr r3,r3,#27
+	lsl r3,r3,#5
+	lsl r0,r0,#1
+	add r0,#1
+	ldrb r2,[r6,r0]			@BGxCNT
+	mov r0,#0x1F
+	and r2,r0
+	add r3,r1
+	cmp r2,#TILEMAP1+3
+	blo 1001f
+	mov r2,#4
+	lsl r2,r2,#8
+	add r3,r2
+1001:	mov r2,#0
+	ldrsh r2,[r5,r2]		@BGxHOFS
+	mov r0,r12
+	cmp r0,#0
+	beq 1002f
+	mov r5,#0			@(the window: 7 - WX - SCREEN_X_START)
+	mov r0,r2
+	add r0,#SCREEN_X_START+167
+	asr r0,r0,#3
+	b 1003f
+1002:	add r2,#SCREEN_X_START
+	lsl r5,r2,#24
+	lsr r5,r5,#27
+	mov r0,#7
+	and r2,r0
+	mov r0,#16
+	ldrsh r0,[r6,r0]		@the window's
+	neg r0,r0
+	sub r0,#SCREEN_X_START-7
+	add r0,r2
+	asr r0,r0,#3
+1003:
+	.endm
+	.macro wp_find with	@from line r4 on the first one with a window (or without), or 144: eight at a time. r0,r2,r3,r5-r7 = ?
+	cmp r4,#144
+	bhs 9f
+	ldr r0,=0x20002000
+	lsl r2,r4,#1
+	add r2,r9
+1:	lsl r3,r4,#29
+	beq 3f
+2:	ldrh r3,[r2]
+	lsr r3,r3,#14
+	.if \with
+	bcs 9f
+	.else
+	bcc 9f
+	.endif
+	add r2,#2
+	add r4,#1
+	b 1b
+3:	cmp r4,#144
+	bhs 9f
+	ldmia r2!,{r3,r5,r6,r7}
+	.if \with
+	orr r3,r5
+	orr r3,r6
+	orr r3,r7
+	.else
+	and r3,r5
+	and r3,r6
+	and r3,r7
+	mvn r3,r3
+	.endif
+	tst r3,r0
+	bne 4f
+	add r4,#8
+	b 3b
+4:	sub r2,#16			@in these
+	b 2b
+9:	bx lr
+	.endm
 	.thumb
 	.thumb_func
 	.align 2
@@ -2808,15 +3074,9 @@ wp_go:	push {lr}			@r8: the lines, 6 words each, r9: their DISPCNT
 	lsr r0,r0,#14
 	bcc 4f
 2:	mov r4,#0
-	mov r5,r9
-3:	ldrh r0,[r5]
-	lsr r0,r0,#14
-	bcs 4f
-	add r5,#2
-	add r4,#1
+	bl wp_on
 	cmp r4,#144
-	blo 3b
-	b 6f
+	bhs 6f
 4:	push {r4}
 	mov r0,#2			@BG2, the window
 	bl wp_pass
@@ -2844,18 +3104,24 @@ wp_go:	push {lr}			@r8: the lines, 6 words each, r9: their DISPCNT
 6:	pop {r0}
 	bx r0
 	.thumb_func
+wp_on:	wp_find 1
+	.thumb_func
+wp_off:	wp_find 0
+	.thumb_func
 wp_pass:	push {lr}		@the lines from r4 on, layer r0
 	mov r12,r0
+	ldr r1,=XGB_VRAM+0x3800
 1:	cmp r4,#144
-	bhs 9f
+	bhs 10f
 	lsl r5,r4,#1
 	add r5,r9
 	ldrh r0,[r5]
 	lsr r0,r0,#14
 	bcs 2f
-	add r4,#1
+	bl wp_on
 	b 1b
-2:	bl wp_line
+10:	b 9f
+2:	wp_row
 	cmp r0,#0
 	ble 8f
 3:	mov r2,#31			@all with priority?
@@ -2882,104 +3148,59 @@ wp_pass:	push {lr}		@the lines from r4 on, layer r0
 	mov r11,r2
 	lsl r0,r0,#1			@BGxCNT in each of these lines
 	add r6,r0
-5:	ldrh r5,[r6]
-	lsr r5,r5,#2
-	lsl r5,r5,#2
+	mov r0,#144
+	sub r0,r4
+	cmp r7,r0
+	bls 5f
+	mov r7,r0
+5:	add r4,r7
+	mov r2,#3
+	cmp r7,#8
+	bne 7f
+	.irp zz,0,24,48,72,96,120,144,168
+	.if \zz == 72 || \zz == 144
+	add r6,#72
+	.endif
+	ldrh r5,[r6,#\zz%72]
+	bic r5,r2
+	add r5,#1
+	strh r5,[r6,#\zz%72]
+	.endr
+	b 1b
+7:	ldrh r5,[r6]
+	bic r5,r2
 	add r5,#1
 	strh r5,[r6]
 	add r6,#24
-	add r4,#1
-	cmp r4,#144
-	bhs 9f
 	sub r7,#1
-	bne 5b
+	bne 7b
 	b 1b
 8:	add r4,r7
 	b 1b
 9:	pop {r0}
 	bx r0
 	.thumb_func
-wp_line:	@line r4, layer r12: r6 = its words, r3 = the attributes of the map's row there, r7 = how many lines there are to the
-	@next, r5 = the first column on the screen, r0 = how many. r2 = ?
-	lsl r6,r4,#3
-	lsl r5,r4,#4
-	add r6,r5
-	add r6,r8
-	mov r0,r12
-	lsl r5,r0,#2
-	add r5,#8
-	add r5,r6
-	ldrh r3,[r5,#2]			@BGxVOFS
-	add r3,r4
-	add r3,#SCREEN_Y_START
-	lsl r3,r3,#24
-	lsl r7,r3,#5
-	lsr r7,r7,#29
-	mov r2,#8
-	sub r7,r2,r7
-	lsr r3,r3,#27
-	lsl r3,r3,#5
-	lsl r0,r0,#1
-	add r0,#1
-	ldrb r2,[r6,r0]			@BGxCNT
-	mov r0,#0x1F
-	and r2,r0
-	ldr r0,=XGB_VRAM+0x3800
-	add r3,r0
-	cmp r2,#TILEMAP1+3
-	blo 1f
-	mov r2,#4
-	lsl r2,r2,#8
-	add r3,r2
-1:	mov r2,#0
-	ldrsh r2,[r5,r2]		@BGxHOFS
-	mov r0,r12
-	cmp r0,#0
-	beq 2f
-	mov r5,#0			@(the window: 7 - WX - SCREEN_X_START)
-	mov r0,r2
-	add r0,#SCREEN_X_START+167
-	asr r0,r0,#3
-	bx lr
-2:	add r2,#SCREEN_X_START
-	lsl r5,r2,#24
-	lsr r5,r5,#27
-	mov r0,#7
-	and r2,r0
-	mov r0,#16
-	ldrsh r0,[r6,r0]		@the window's
-	neg r0,r0
-	sub r0,#SCREEN_X_START-7
-	add r0,r2
-	asr r0,r0,#3
-	bx lr
-	.thumb_func
 wp_above:	@The BG's tiles with priority in the lines without a window, above it or below: BG2 does not show there now, so BG3 has
 	@them, if it is free (Pumuckl's Abenteuer im Geisterschloss). Z clear: it is not, a border or the menu is there, and there are
-	@such tiles (Maya the Bee: a window at the top, and sprites in front of the leaves in the lines below). r4,r6,r7 kept
+	@such tiles (Maya the Bee: a window at the top, and sprites in front of the leaves in the lines below). r1,r4,r6,r7 kept
 	push {r4,r6,r7,lr}
 	mov r0,#0
 	mov r12,r0
 	mov r4,r0
-1:	cmp r4,#144
+1:	bl wp_off
+	cmp r4,#144
 	bhs 3f
-	lsl r5,r4,#1
-	add r5,r9
-	ldrh r0,[r5]
-	add r4,#1
-	lsr r0,r0,#14
-	bcs 1b
-	sub r4,#1
-	bl wp_line
-	mov r0,#0
-	mov r1,#6
-2:	mov r2,#28
-	and r2,r5
-	ldr r2,[r3,r2]
-	orr r0,r2
+	wp_row
+	mov r2,#28
+	and r5,r2
+	ldr r0,[r3,r5]
+	.rept 5
 	add r5,#4
-	sub r1,#1
-	bne 2b
+	and r5,r2
+	ldr r1,[r3,r5]
+	orr r0,r1
+	.endr
+	ldr r1,=XGB_VRAM+0x3800
 	ldr r2,=0x80808080
 	tst r0,r2
 	bne 5f
@@ -4737,6 +4958,10 @@ ob_dma:	@a sprite DMA during the lines (FF46_W). in: r0 = line (1-143), r1 = sou
 	cmp r0,#100			@the first one in this frame, at line 100 or later: the next
 	bge ob_late			@frame's sprites, uploaded early (Donkey Kong Land)
 ob_band:
+	ldr_ r12,frame			@(full screen: has every second frame others? Now and then the first list of four frames is looked at)
+	tst r12,#0x0C
+	ldreq pc,=fs_blinkdma
+ob_band1:
 	ldrb r12,[r2,#OB_VBL]		@with a DMA in VBlank (Chiki Chiki Machine Mou Race: its status
 	cmp r12,#0			@bar's sprites at lines 0-45, the race's from line 46) the
 	movne r12,#1			@lines before show that OAM: a band from line 0 (the 40 are
@@ -5760,7 +5985,7 @@ sgb_attr_sprites:	@after display_sprites: SGB palette of each sprite from the ce
  SC_N	= SC_LIST + SC_MAX*4		@how many there are
 	ldrb_ r3,sgbmode		@(a GBC game has a tile there)
 	cmp r3,#0
-	bxeq lr
+	beq wp_obj
 	ldr r0,=SC_N
 	mov r1,#0
 	str r1,[r0]
@@ -6561,6 +6786,8 @@ FF40_R:@		LCD Control
 perline_restart:	@FF40_W_onoff: no palettes of lines are noted for this frame yet (as cgbp_frame_end and bgp_frame_end
 	@leave it), and a table that is used again (CP_SKIP) is not of this picture. r0-r2=?
 	mov r0,#0
+	ldr r1,=oband_state
+	strb r0,[r1,#WP_QUIET]
 	ldr r1,=bgp_state
 	strb r0,[r1,#BGP_MID]
 	strb r0,[r1,#BGP_LAST]
@@ -8972,7 +9199,8 @@ FF47_W_:
  CP_REC		= 2		@halfword: where the table being recorded is, from cgbp_state (cgbp_rec_next)
  CP_SHOW	= 4		@buffer of the frame on screen
  CP_DISPLAY	= 8		@buffer for the next frame shown, 0 = one palette set
-				@12, 16: free (the HBlank handler's pointers were here: hbl_state)
+				@13, 16: free (the HBlank handler's pointers were here: hbl_state)
+ CP_INDEX	= 12		@BCPS as of line 75 (copy_gbc_palette_t)
  CP_SKIP	= 20		@this frame reuses the last recorded table
  CP_L0		= 21		@LCDC bits $58 at the start of the last frame recorded (FF40_W_rare)
  CP_BUSY	= 23		@so many frames with the same table are recorded all the same, after a new one
@@ -9759,8 +9987,12 @@ cgbp_not_faded:
 	bne 2b
 	cmp lr,#0
 	ldmfd sp!,{r4,r5,lr}
-	mov r0,#CP_LATE
 	bxeq lr
+	ldrb r0,[r12,#CP_INDEX]		@But not if it has written colours below line 75, too. (MTV Sports - Pure Ride has another colour
+	ldrb_ r1,BCPS_index		@on nearly every line, a step further in every frame: now and then the frame before ended with
+	cmp r0,r1			@that of line 75. Its bar at the top was dark for a frame or two)
+	bxne lr
+	mov r0,#CP_LATE
 line_pals_end:	@bgp_frame_end, cgbp_frame_end: one palette set for the frame just finished. in: r12 = bgp_state or
 	@cgbp_state (DISPLAY and SHOW are at the same place), r0 = its LATE. out: DISPLAY = 0. r0-r3=?
 	@A frame that is put behind another one (dirty_map_latch): line 7 shows that one, and its table once more
@@ -10017,8 +10249,17 @@ objl_band:	@band mode (Test Drive Off-Road 3: it sets the priority bit of its tr
 	ldrne r1,=objl_batch_W
 	strne r1,[r12,#12]
 	ldrne pc,=ob_collect
-	ldr r1,=ob_entry_W		@the frame's other writes: single sprites that were seen already. line0_work hooks
-	str r1,[r12,#12]		@the next frame's again
+	ldrb r1,[r2,#OB_QUIET]		@The frame's other writes: single sprites that were seen already (ob_entry_W; line0_work hooks the
+	add r1,r1,#1			@next frame's again). It has had nothing to add in 240 such frames in a row? Then only every 7th one
+	cmp r1,#240+7			@looks, until one finds something: Aladdin's look all in vain for most of the way, 0.9 % of its time
+	movhs r1,#240
+	strb r1,[r2,#OB_QUIET]
+	cmp r1,#240
+	ldrhi r1,=OBJL_LEARN_OFF
+	strhi r1,[r12]
+	ldrhi pc,=ob_collect
+	ldr r1,=ob_entry_W
+	str r1,[r12,#12]
 	add r12,r2,#OB_LINE		@(none written yet)
 	mov r1,#80
 	str r0,[sp,#-4]!
@@ -10102,6 +10343,8 @@ ob_entry_W:	@OAM_W in band mode, after the frame's first write during its lines.
 	ble 8f
 2:	strb r12,[r7,#OB_LASTY]
 	ldr r7,=oband_state
+	mov r4,#0
+	strb r4,[r7,#OB_QUIET]
 	ldrb r4,[r7,#OB_N]
 	cmp r4,#OB_MAX
 	bhs 8f
@@ -11016,6 +11259,7 @@ objl_off:
  OB_LASTY	= OB_LINE + 40		@and the last Y it is in the band list with
  OB_FIRSTL	= OB_LASTY + 40		@the line of the first band
  OB_FULL	= OB_FIRSTL + 1		@not 0: full in this frame, and none of them empty (ob_squeeze)
+ OB_QUIET	= OB_FIRSTL + 2		@how many frames in a row ob_entry_W had nothing to add (objl_band)
  OB_SIZE	= OB_FIRSTL + 4
  oband_state = OBAND_STATE + 4	@its own EWRAM block (equates.h)
 	.global LOAD_STACK

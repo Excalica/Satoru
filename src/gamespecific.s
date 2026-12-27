@@ -990,6 +990,7 @@ hack_table:
 	.word hack_mode3_bands		@fifa 2000
 	.word hack_torn4		@dance dance revolution gb 3 (j)
 	.word hack_tornok		@roger clemens' mvp baseball
+	.word hack_grinch		@the grinch
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1092,6 +1093,7 @@ hack_game_names:
 	.asciz "FIFA 2000"		@2EFE: waits for mode 0 between two looks at STAT, 15 cycles a pass, and it came 150 after the start of every line
 	.asciz "DDR GB3"		@fullscreen.s fs_ontime: less time to wait for the display
 	.asciz "CLEMENS BASEBAL"	@fullscreen.s fs_ontjudge: drawn as they come
+	.asciz "THE GRINCH"		@tiles in front of its sprites, and a window on the right of every line (hack_grinch)
 	.byte 0
 	.align 2
 	
@@ -1306,6 +1308,9 @@ hack_balloon:	@Balloon Fight GB: as the next ones, and no loop hacks
 	ldr r1,=game_flags
 	strb r0,[r1]
 	b hack_done
+hack_grinch:	@lcd.s wp_obj: sprites on tiles with priority go behind the BG
+	mov r0,#0x10
+	b 1f
 hack_nobehind60:	@Tintin in Tibet, Pocket Smash Out & Race Time: at a fixed rate of 60 only
 	mov r0,#1
 1:	ldr r1,=game_flags

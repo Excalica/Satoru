@@ -61,7 +61,6 @@
  FS_WINLINE	= 16		@window's own line counter
  FS_WX0		= 20		@window's first column (-7..159)
  FS_DST		= 24		@the line in the bitmap (column 8)
- FS_SEL		= 28		@sprites on the line: OAM offsets, 10 words
  FS_SKIP	= 68		@this frame is not drawn
  FS_EVN		= 100		@fs_tilesnow: times this frame the lines were marked during it
  FS_TEV		= 120		@tiles were written before a VRAM bank switch (fs_w4f) since the
@@ -130,6 +129,16 @@
  FS_PTMP	= FS_LPBUF + 0x3780	@fs_present: 128 bytes to sort palettes in
 	.if LP_ROWS + (161+LP_PAD)*FS_ROWHALF > FS_ROWSB - FS_ROWSA || FS_ROWSB + LP_ROWS + (161+LP_PAD)*FS_ROWHALF > FS_PTMP || FS_ROWSA + LP_BYTES > FS_PTMP || FS_ROWSE + LP_BYTES > SGB_PALS
 	.error "the full screen's rows of palettes do not fit"
+	.endif
+ FS_SEL		= FS_ROWSB + LP_ROWS + (161+LP_PAD)*FS_ROWHALF	@(behind them) fs_sprsel: sprites on the line: OAM offsets, FS_SELMAX words
+ FS_SELMAX	= 20		@(10, but for fs_blink's: Battle Zone's mountains are 10 in every even and 10 in every odd frame)
+ FS_DLS		= FS_SEL + 4*FS_SELMAX	@fs_dl's sprites, 5 words each
+	.if FS_PTMP - FS_SEL < 416
+	.error "fs_blink: no room for the stack"
+	.endif
+	.if FS_DLS + 20*FS_SELMAX > FS_PTMP + 128	@(fs_present sorts palettes in FS_PTMP, and fs_dl knows no sprites then. The VBlank can come
+@in the middle of a line's sprites, though: if that has 18 or more, with gamma or on a Super Game Boy, one of them can be wrong once)
+	.error "the sprites of a line do not fit"
 	.endif
  FS_LPG		= FS_PAL0	@(FS_PAL0 is only used without per-line palettes) the GBA line of the next row
  FS_LPOFF	= FS_PAL0 + 4	@the palettes recorded: first one and size (bytes); FS_LPWIN = 0: all, to see which change
@@ -273,6 +282,43 @@
 	.if FS_HSD + FS_HSBYTES + 16 > SGB_PALS + 4096
 	.error "fs_hsave: no room"
 	.endif
+ FS_BLINK	= 1			@0: without fs_blink
+ BL_OAM		= 0x06008700		@fs_blink (VRAM, word access: page 0's line 144, which is never shown): the OAM of an even frame, 160 bytes,
+ BL_ODD		= 0x3800		@and so far behind it that of an odd one (the end of the place for .vramfs: gba_cart_my.ld). Not in the
+					@normal picture's line buffers: full_leave does not fill all of them
+ BL_F		= BL_OAM + 160		@the frames they are of
+ BL_TILL	= 8		@(from here on relative to it) every frame is looked at up to this one, else BL_EACH
+ BL_EACH	= 12		@15 or 31: 2 frames of 16 are looked at, or of 32. Bits 26 to 31: how often it was, for whose turn it is
+ BL_PAD		= 92
+	.global FS_OAMC
+ BL_NEW		= 16		@a bit for every entry of the OAM (2 words each): those that were something else in the frame before it, and
+				@the same in the one before that
+ BL_ONCE	= 24		@of these: the frame drawn had it not
+ BL_OK		= 32		@nor the one drawn before that
+ BL_NO		= 40		@they had only moved
+ BL_NOT		= 48		@the frame up to which none is added
+ BL_ADD		= 52		@those added last time; from 60 on: fsblink.c's struct group
+ BL_ALIGNED	= 64		@(of that: fs_blinkalign)
+ BL_SIZE	= 96
+	.if BL_F + BL_SIZE > 0x06008800 || BL_OAM + BL_ODD + 160 > FS_STATE - 28
+	.error "fs_blink: no room"
+	.endif
+	.global fs_blink_odd, fs_turn, fs_kind, fs_beat, fs_beat2
+ fs_kind	= FS_PAR + FS_PPREF
+ fs_beat	= BL_OAM + BL_ODD - 4	@(word access) fsblink.c
+ fs_beat2	= fs_beat - 4		@(word access) fsblink.c
+ fs_blink_odd	= fs_beat2		@(the linker script checks that .vramfs ends before it)
+ fs_turn	= BL_OAM + BL_ODD + 160	@(word access) bits 0-1: the number of the next frame drawn less that of the last one is to have this bit
+ FS_TURN	= fs_turn		@(fsblink.c)
+	.global fs_told, fs_dirty
+ fs_told	= FS_TURN + 4		@(word access) fs_blinkkeep: the sprite tiles written up to the frame left out, a bit for 16
+ fs_dirty	= DIRTY_TILE_BITS
+	.if FS_TURN + 8 > FS_STATE - 28
+	.error "FS_TURN: no room"
+	.endif
+ FS_COLDONE	= 1			@0: colours that a game loads during the lines stay as the picture has them
+ FS_COLSTEADY	= 16		@(fs_line0) so many frames drawn in a row with palettes by the line: not a fade
+ FS_COLONCE	= OPH_HEAD + 61		@(a byte that is free there) the buffer of the last frame drawn that has a step of a fade in its lines, until it gets the new colours all over (fs_line0, fs_coldone); behind it: the last frame was drawn
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
  FS_READY_ADDR	= FS_STATE + FS_READY
  FS_WAITM	= FS_STATE - 28		@(word access; free behind .vramfs: below) FS_READY 6: the lines of the frame that waits, a bit each
@@ -565,7 +611,39 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	str r0,[r3,#FS_PTRY]
 	mov r0,#16
 	str r0,[r3,#FS_PWIN2]
-51:	mov r2,#0			@draw
+51:	ldr r0,=fs_rate			@draw. (Automatic only: a fixed rate stays as it is, and what was asked for before it was set is forgotten)
+	ldrb r0,[r0]
+	cmp r0,#0
+	bne 57f
+	ldr r1,=FS_TURN			@If other frames are to be drawn from now on (fsblink.c), not one that comes a multiple of 4 after the last
+	ldr r3,[r1]			@one, but of 2 (the bit of FS_TURN is 2), or not a multiple of 2 (1: the other half of the frames, even or odd)
+	ands r0,r3,#3
+	beq 56f
+	cmp r2,#8
+	bhs 56f
+	ldr r1,[r12,#FS_STAMP]
+	ldr_ r3,frame
+	sub r3,r3,r1,lsr#12
+	tst r3,r0
+	beq 52f
+56:	ldr r1,=BL_F			@What fs_blink adds is from the frame before. If its tiles are new since then, the next frame is drawn instead:
+	ldr r0,[r1,#BL_ADD+40]		@it has them itself (fsblink.c: struct group, taken)
+	cmp r0,#0
+	beq 57f
+	stmfd sp!,{r2,r12}
+	ldr_ r0,frame
+	add r1,r1,#BL_NEW
+	ldr r2,=fs_blinkrenewed
+	mov lr,pc
+	bx r2
+	ldmfd sp!,{r2,r12}
+	cmp r0,#0
+	bne 52f
+57:	ldr r1,=FS_TURN
+	ldr r3,[r1]
+	bic r3,r3,#3
+	str r3,[r1]
+	mov r2,#0
 	mov r0,#0
 	b 53f
 52:	ldr r0,[r12,#FS_SKIPS]		@skip. But not the first one after the LCD was off: that is one more (its turn it is not), two are not
@@ -655,9 +733,62 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	str r2,[r12,#FS_IDLEGO]
 	ldr r1,=ff69_new
 	str r0,[r1]
-1:	ldr r0,[r12,#FS_SKIP]
+1:
+	.if FS_COLDONE
+	ldr r1,[r12,#FS_SNAPL]		@A game that loads new colours while the lines are drawn (a step of a fade: Pro Pool, Power Pro
+	ldr r2,=FS_COLONCE		@Kun Pocket 2, one GBC game in ten) has one frame with the old ones above and the new ones
+	cmp r1,#0x100			@below, 1/60 s on a GBC. Drawn here it stayed for 2 to 20 pictures of the GBA. It gets the
+	bhs 61f				@colours of the next frame that has one set of them (fs_col75, fs_coldone), all over. Noted here:
+	ldrb r0,[r2,#1]			@the buffer of its rows, if the frame before was drawn (one that was not leaves the note there: a
+	tst r0,#1			@fade can go on before the picture is on screen, Test Drive 2001) and has palettes by the line,
+	beq 63f				@but no write behind them in the VBlank, where a sky or a status bar gets its first line's again
+	cmp r1,#143			@(144 can be that already: RoboCop)
+	movhi r0,#0
+	bhi 62f
+	ldr r1,[r12,#FS_NREC]
+	cmp r1,#1
+	movls r0,#1
+	strlsb r0,[r2,#1]
+	movls r0,#0
+	bls 62f
+	cmp r0,#FS_COLSTEADY*2		@Not if so many drawn in a row had them: no fade, a status bar with colours of its own. fs_colnote
+	movhs r0,#0			@looks at four rows, 2 % of a frame each time: NBA 3 on 3 fell behind for that, and was torn
+	bhs 62f
+	add r0,r0,#2
+	strb r0,[r2,#1]
+	bl fs_colnote
+	b 62f
+61:	ldr r0,=colorcorrect		@none written in the frame before: what the game has now is that frame's
+	ldrb r0,[r0]
+	cmp r0,#0			@(as the GBC's LCD shows them: copied at line 75)
+	ldreq r1,=gbc_palette
+	bleq fs_coldone
+	ldr r0,[r12,#FS_SKIP]
+	ldr r2,=FS_COLONCE
+	rsbs r1,r0,#1
+	movmi r1,#0
+	b 64f
+62:	strb r0,[r2]
+63:	ldr r0,[r12,#FS_SKIP]
+	ldrb r1,[r2,#1]			@(how many in a row * 2 | this frame is drawn)
+	bic r1,r1,#1
+	cmp r0,#0
+	orreq r1,r1,#1
+64:	strb r1,[r2,#1]
+	cmp r0,#0
+	beq 65f
+	ldr r1,[r12,#FS_SNAPL]		@a frame that is not drawn: none seen yet. For the next one drawn that is the same (fs_line0b: -1, or -2
+	cmp r1,#145			@if the last one was in the VBlank)
+	mvnlt r1,#0
+	orrge r1,r1,#0x100
+	str r1,[r12,#FS_SNAPL]
+	ldr pc,=default_scanlinehook
+65:
+	.else
+	ldr r0,[r12,#FS_SKIP]
 	cmp r0,#0
 	ldrne pc,=default_scanlinehook
+	.endif
 	ldr r1,[r12,#FS_SNAPL]		@the last frame wrote BG palettes during the lines (2-143), with
 	sub r1,r1,#2			@per-line palettes: the hi-colour fast paths as cgbp_frame_end
 	cmp r1,#142			@puts them in (d1h_put, lcd.s), which does not run in this mode
@@ -721,7 +852,11 @@ fs_line0b:	@line 0 itself comes back here (not to 1: d1h_put has its own, behind
 	.ltorg
 3:	ldr r0,[r12,#FS_SKIP]		@line 0 itself (the frame was decided in line 153): tiles
 	cmp r0,#0			@and maps written since then are still before the lines
+	.if FS_BLINK
+	ldrne pc,=fs_blinkskip
+	.else
 	ldrne pc,=default_scanlinehook
+	.endif
 	stmfd sp!,{r3-r9,r11,lr}
 	bl_long fs_vramcheck
 	ldr r12,=FS_STATE
@@ -731,6 +866,9 @@ fs_line0b:	@line 0 itself comes back here (not to 1: d1h_put has its own, behind
 	ldr r0,[r12,#FS_DMAW]
 	cmp r0,#0
 	blne fs_oamline0
+	.if FS_BLINK
+	bl_long fs_blinkkeep
+	.endif
 	ldmfd sp!,{r3-r9,r11,lr}
 	ldr r0,=FS_LNEW+4		@what line 153 noted for line 0 (its registers then) does
 	ldr r1,[r0]			@not count: noted again now, or kept (Dragon Warrior III
@@ -1200,6 +1338,12 @@ fs_oamsnap_r2:	@fs_line144: r2 = the band's first line (ob_frame has already res
 	tst r0,#0x80
 	ldreq_ r1,gb_oam_buffer_writing
 	ldrne_ r1,gb_oam_buffer_screen
+	.if FS_BLINK
+	ldr r0,=FS_OAMS			@(the frame's first one)
+	cmp r2,r0
+	ldreq pc,=fs_blinksnap
+	.endif
+fs_oamsnap1:
 	ldr r3,=fs_oamcopy+1
 	mov r0,#0
 	bx r3
@@ -1435,6 +1579,257 @@ fs_oamline0:	@fs_line0 in line 0 itself: a sprite DMA since line 153, where fs_b
 	strne r12,[r12,#FS_BASECHG]
 	ldmfd sp!,{r3-r6,r11,pc}
 
+	.macro bl_vis w,t,to		@to "to" if this OAM entry is not on the screen
+	and \t,\w,#0xFF
+	sub \t,\t,#1
+	cmp \t,#159
+	bhs \to
+	mov \t,\w,lsl#16
+	mov \t,\t,lsr#24
+	sub \t,\t,#1
+	cmp \t,#167
+	bhs \to
+	.endm
+	.macro bl_inner w,t,to		@to "to" if this entry is not near the edge of the screen (6 pixels from where it is off it)
+	and \t,\w,#0xFF
+	sub \t,\t,#23
+	cmp \t,#115
+	movlo \t,\w,lsl#16
+	movlo \t,\t,lsr#24
+	sublo \t,\t,#15
+	cmplo \t,#139
+	blo \to
+	.endm
+	.macro bl_near a,b,t,u		@"ls": these two are at most 6 pixels from each other, up or down and to the side
+	and \t,\a,#0xFF
+	and \u,\b,#0xFF
+	sub \t,\t,\u
+	add \t,\t,#6
+	cmp \t,#12
+	movls \u,\b,lsl#16
+	movls \t,\a,lsl#16
+	movls \u,\u,lsr#24
+	rsbls \t,\u,\t,lsr#24
+	addls \t,\t,#6
+	cmpls \t,#12
+	.endm
+fs_blinksnap:	stmfd sp!,{r4,r5}	@fs_oamsnap, the frame's first sprite DMA after line 0: r1 = the OAM from here on. The one up to here was the last
+	@frame's (Choplifter II loads it at line 7): as if this were line 0 of the next one
+	ldr r4,=BL_F
+	ldr_ r0,frame
+	ldr r5,[r4,#BL_TILL]
+	sub r5,r5,r0
+	cmp r5,#64
+	ldrhi r5,[r4,#BL_EACH]
+	andhi r5,r5,r0
+	subhi r5,r5,#2
+	cmphi r5,#3
+	bhi 1f
+	stmfd sp!,{r2,r6,lr}
+	ldr r2,=oband_state		@only if it is the only one of this frame, and that was the only one of the last, at about the same line
+	ldrb r4,[r2,#OB_VBL]
+	ldrb r5,[r2,#OB_SFIRST]
+	ldrb r6,[r2,#OB_SLAST]
+	ldrb r2,[r2,#OB_FIRST]		@(0: this one was written by the CPU)
+	cmp r2,#0
+	cmpne r5,#0
+	moveq r4,#1
+	cmp r5,r6
+	beq 2f
+	ldr r4,=fs_rate			@(automatic only)
+	ldrb r4,[r4]
+	cmp r4,#0
+	mov r4,#1
+	bne 2f
+	stmfd sp!,{r0,r1,r12}		@several: fs_blinkhalf(frame, BL_NEW)
+	ldr r1,=BL_F+BL_NEW
+	ldr r3,=fs_blinkhalf
+	mov lr,pc
+	bx r3
+	ldmfd sp!,{r0,r1,r12}
+	ldr r2,=oband_state
+	ldrb r2,[r2,#OB_FIRST]
+2:
+	sub r5,r5,r2
+	add r5,r5,#8
+	cmp r5,#16
+	movhi r4,#1
+	add r0,r0,#1
+	cmp r4,#0
+	mvnne r0,#0
+	bl fs_blink
+	ldmfd sp!,{r2,r6,lr}
+1:	ldmfd sp!,{r4,r5}
+	ldr pc,=fs_oamsnap1
+fs_blinkdma:	@ob_dma: r1 = the list of the frame's first sprite DMA during its lines, r12 = the frame, one of the first four of 16. If the last one had several:
+	@fsblink.c fs_blinklist. Keeps r0-r3
+	stmfd sp!,{r0-r3,lr}
+	ldr_ r0,scanlinehook
+	ldr r3,=full_line_hook
+	cmp r0,r3
+	ldrne r3,=fs_idle_hook
+	cmpne r0,r3
+	bne 1f
+	ldr r0,=fs_rate			@(automatic only)
+	ldrb r0,[r0]
+	cmp r0,#0
+	bne 1f
+	ldrb r0,[r2,#OB_SFIRST]
+	ldrb r3,[r2,#OB_SLAST]
+	cmp r0,r3
+	beq 1f
+	mov r0,r1
+	mov r1,r12
+	ldr r3,=fs_blinklist
+	mov lr,pc
+	bx r3
+1:	ldmfd sp!,{r0-r3,lr}
+	ldr pc,=ob_band1
+fs_blinkskip:	@line 0 of a frame that is not drawn
+	stmfd sp!,{lr}
+	bl fs_blinkkeep
+	ldmfd sp!,{lr}
+	ldr pc,=default_scanlinehook
+fs_blinkkeep:	@line 0 itself: this frame's OAM is kept, for fs_blink in one of the next two. Uses r0-r2
+	ldr_ r0,frame
+	ldr r1,=BL_F
+	ldr r2,[r1,#BL_TILL]
+	sub r2,r2,r0
+	cmp r2,#64
+	ldrhi r2,[r1,#BL_EACH]
+	andhi r2,r2,r0
+	cmphi r2,#4
+	bxhi lr
+	stmfd sp!,{r3-r6}
+	and r2,r0,#1
+	str r0,[r1,r2,lsl#2]
+	rsb r2,r2,r2,lsl#3
+	sub r1,r1,#BL_F-BL_OAM
+	add r2,r1,r2,lsl#11		@(BL_ODD)
+	ldrb_ r0,gboamdirty
+	tst r0,#0x80
+	ldreq_ r1,gb_oam_buffer_writing
+	ldrne_ r1,gb_oam_buffer_screen
+	ldr r0,=FS_STATE
+	ldr r0,[r0,#FS_SKIP]
+	cmp r0,#0			@(not drawn: those are the ones fs_blink takes sprites from)
+	beq 2f
+	ldr r0,=BL_F
+	ldr r3,[r0,#BL_ADD+40]
+	cmp r3,#0
+	beq 3f
+	stmfd sp!,{r0-r2,r12,lr}	@(it adds some: which tiles are new already?)
+	ldr r3,=fs_blinkwritten
+	mov lr,pc
+	bx r3
+	ldmfd sp!,{r0-r2,r12,lr}
+3:
+	ldr r3,[r0,#BL_ADD+12]		@(fsblink.c: misses. If the lists go together, the bits are not needed again)
+	cmp r3,#0
+	beq 2f
+	ldr r3,[r0,#BL_ADD+20]		@(frame. The bits are of the places in the list of the one before that: Choplifter II's OAM of line 7 counts for the
+	ldr_ r4,frame			@next frame, whose own list was not here yet, and its title lost all of them)
+	eor r3,r3,r4
+	tst r3,#1
+	beq 2f
+	ldr r3,[r0,#BL_ONCE]
+	ldr r4,[r0,#BL_ONCE+4]
+	ldr r5,[r0,#BL_OK]
+	ldr r6,[r0,#BL_OK+4]
+	orr r3,r3,r4
+	orr r3,r3,r5
+	orrs r3,r3,r6
+	bne fs_blinkno			@(something blinks)
+2:
+fs_blinknor:	mov r0,#5
+1:	ldmia r1!,{r3-r6}
+	stmia r2!,{r3-r6}
+	ldmia r1!,{r3-r6}
+	stmia r2!,{r3-r6}
+	subs r0,r0,#1
+	bne 1b
+	ldmfd sp!,{r3-r6}
+	bx lr
+fs_blinkno:	@fs_blinkkeep: r1 = this frame's OAM, r2 = the one of two frames before. BL_NO is of a place in the list. If there is another sprite
+	@now (another tile, more than 6 pixels away), it is looked at again at once: the lower half of the figure in the title of Oira
+	@Jajamaru! Sekai Daibouken had moved up to the places of something else in the list, and was missing for half a second. r0,r3-r6 = ?
+	stmfd sp!,{r1,r2,r12,lr}	@(And so is one that blinks: it is of a place in the list, too)
+	mov r0,r1
+	mov r1,r2
+	ldr r2,=BL_F+BL_NEW
+	ldr r3,=fs_blinkold
+	mov r6,sp			@(as in fs_blink: the stack in video RAM, no line's sprites known)
+	ldr sp,=FS_PTMP
+	mov lr,pc
+	bx r3
+	mov sp,r6
+	ldr r3,=fs_dl
+	mvn r4,#0
+	str r4,[r3,#8]
+	ldmfd sp!,{r1,r2,r12,lr}
+	b fs_blinknor
+fs_blink0:	@fs_oamcheck: only what was seen in the frame before. If that had a DMA during its lines, the OAM of its line 0 counted only
+	@up to there: Mr. Do!'s first one is for the status bar, but has an old sprite at line 128 as well, which stood there for nine seconds
+	ldr r2,=oband_state
+	ldrb r2,[r2,#OB_SFIRST]
+	cmp r2,#0
+	mvnne r0,#0			@(no such frame: none)
+fs_blink:	@fs_oamcheck, r0 = the frame, r1 = its OAM: out r1 = the one to draw, with what blinks (fsblink.c). Uses r0-r6
+	stmfd sp!,{r1,r7-r9,r12,lr}
+	ldr r12,=BL_F
+	ldr r4,=fs_rate			@(automatic only: a fixed rate stays as it is)
+	ldrb r4,[r4]
+	cmp r4,#0
+	bne 9f
+	and r3,r0,#1
+	eor r2,r3,#1
+	ldr r4,[r12,r3,lsl#2]		@(neither is known, or one of them)
+	ldr r5,[r12,r2,lsl#2]
+	add r4,r4,#2
+	add r5,r5,#1
+	cmp r4,r0
+	cmpeq r5,r0
+	bne 9f
+	rsb r3,r3,r3,lsl#3
+	rsb r2,r2,r2,lsl#3
+	sub r4,r12,#BL_F-BL_OAM
+	add r3,r4,r3,lsl#11		@two frames before (BL_ODD)
+	add r4,r4,r2,lsl#11		@the frame before
+	str r0,[r12,#BL_ADD+20]		@(fsblink.c: struct group, frame)
+	ldrb_ r2,lcdctrl0frame
+	and r2,r2,#4
+	ldrb_ r5,gbcmode
+	cmp r5,#0
+	orrne r2,r2,#8
+	str r2,[r12,#BL_ADD+16]		@(mode)
+	ldr r5,=FS_STATE
+	ldr r5,[r5,#FS_STAMP]
+	str r5,[r12,#BL_ADD+36]		@(passes)
+	mov r0,r1
+	mov r1,r4
+	mov r2,r3
+	add r3,r12,#BL_NEW
+	ldr r5,=fs_blinkfind
+	mov r6,sp			@Its stack is in video RAM (up to 300 bytes, IWRAM has not that much to spare: Choplifter II), where the
+	ldr sp,=FS_PTMP			@sprites of a line are while it is drawn: FS_SEL, FS_DLS, 424 bytes. (Interrupts put theirs there, too)
+	mov lr,pc
+	bx r5
+	mov sp,r6
+	ldr r1,=fs_dl			@(no line's sprites known)
+	mvn r2,#0
+	str r2,[r1,#8]
+	cmp r0,#0
+	strne r0,[sp]			@(it is where the one of two frames before was: fs_blinkkeep has this frame's there next)
+	movne r2,#FS_SELMAX
+	bne 91f
+9:	mov r2,#10
+91:	ldr r3,=fs_selmax		@so many on a line
+	ldr r0,=0xE3540000		@(cmp r4,#)
+	orr r0,r0,r2
+	str r0,[r3]
+	ldmfd sp!,{r1,r7-r9,r12,pc}
+	.ltorg
+
 fs_oamcheck:	@the OAM (the one the game sees, as OAM_R_rom) vs FS_OAMC, copied there: r11 = the lines
 	@(FS_OAMCHG) with other sprites. Uses r0-r6
 	str lr,[sp,#-4]!
@@ -1448,6 +1843,18 @@ fs_oamcheck:	@the OAM (the one the game sees, as OAM_R_rom) vs FS_OAMC, copied t
 	tst r0,#0x80
 	ldreq_ r1,gb_oam_buffer_writing
 	ldrne_ r1,gb_oam_buffer_screen
+	.if FS_BLINK
+	ldr r4,=BL_F
+	ldr_ r0,frame
+	ldr r5,[r4,#BL_TILL]
+	sub r5,r5,r0
+	cmp r5,#64
+	ldrhi r5,[r4,#BL_EACH]
+	andhi r5,r5,r0			@(frames 2 to 5 of every 32, or 16: behind real time only one in four is drawn)
+	subhi r5,r5,#2
+	cmphi r5,#3
+	blls fs_blink0
+	.endif
 	ldr r2,=FS_OAMC
 	adr lr,0f
 	ldr pc,=fs_oamcmp
@@ -2849,7 +3256,7 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	stmia r3,{r1,r2,r8}
 	ldr r6,[r12,#FS_OAMP]
 	mov r8,r1
-	add r3,r12,#FS_SEL
+	ldr r3,=FS_SEL
 	mov r4,#0
 	mov r5,#0
 	mov r0,#2
@@ -2865,7 +3272,7 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	str r5,[r3,r4,lsl#2]
 	add r5,r5,#4
 	add r4,r4,#1
-	cmp r4,#10
+fs_selmax:	cmp r4,#10			@(FS_SELMAX in a frame with sprites from the one before it, fs_blink)
 	bne 6b
 	b 2f
 7:	subs r0,r0,#1
@@ -2907,7 +3314,7 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	@(bit 0: flipped, n * 2 back, and 1); bits 0-7 its first column's word, 8-12 its pixels * 8 to shift, 16-17
 	@fs_spr_put's r1, 24-26 its palette, 31 flipped sideways; its colour base (4 bytes); where opl_state says for
 	@each line which colours its palette has (0: always its own), and what it said last
-	ldr r12,=fs_dl+16
+	ldr r12,=FS_DLS
 1:	subs r4,r4,#1
 	bmi 9f
 	ldr r0,[r3,r4,lsl#2]
@@ -2984,13 +3391,47 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	ldmfd sp!,{pc}
 	.ltorg
 fs_dl:	.word 0,0,-1,0			@the line's sprites (FS_SMASK's 2 words) and LCDC bits 0-2 it is for, its end,
-	.space 10*20			@then 5 words a sprite. (Word access: VRAM)
+					@5 words a sprite: FS_DLS. (Word access: VRAM)
 fs_dlmask:	.word 0			@OPL_MASK as of the last fs_opl_patch
+
+	.thumb
+	.thumb_func
+	.global fs_blinkscan
+fs_blinkscan:	@fsblink.c, from the list r0 on to r1: the first entry e with no bit of e - r2 in r3. Out: r0 = behind it, or 0. (Here for the speed)
+	push {r4-r7}
+1:	ldmia r0!,{r4-r7}
+	sub r4,r2
+	tst r4,r3
+	beq 5f
+	sub r5,r2
+	tst r5,r3
+	beq 6f
+	sub r6,r2
+	tst r6,r3
+	beq 7f
+	sub r7,r2
+	tst r7,r3
+	beq 8f
+	cmp r0,r1
+	blo 1b
+	b 9f
+5:	sub r0,#4
+6:	sub r0,#4
+7:	sub r0,#4
+8:	cmp r0,r1			@(behind the end)
+	bls 2f
+9:	mov r0,#0
+2:	pop {r4-r7}
+	bx lr
+	.align 2
+	.arm
+	.space BL_PAD			@(what comes behind it keeps its place)
+	.ltorg
 
 fs_sprdraw:	@fs_sprsel's sprites onto the line, the lowest priority first. Uses r0-r4,r6,r12
 	stmfd sp!,{r5,r7-r11,lr}
 	ldr r7,=0x01010101
-	adr r10,fs_dl+16
+	ldr r10,=FS_DLS
 	b 8f
 1:	ldmia r10!,{r0,r1,r5,r8,r11}
 	ldr r12,=FS_STATE
@@ -4170,15 +4611,15 @@ fs_palend:	@the frame's lines are over: the palettes as they are go from the las
 	b fs_palfill
 
 	.pushsection .text
-fs_lpnext:	@fs_palend: which palettes the next frame records. r12 = FS_STATE. Uses r0-r3
+fs_lpnext:	@fs_palend: which palettes the next frame records. r12 = FS_STATE. Uses r0-r9
+	@FS_LPAGE: bits 0-7: so many frames more, 8-15: so many looks at the frame's end are left out, 16-23: those left, 24-31: the
+	@rows were so wide when it was such a look that made this frame record all (else 0)
 	ldr r0,[r12,#FS_LPWIN]
 	cmp r0,#0
 	bne 2f
 	ldr r3,[r12,#FS_LPCHG]		@all were recorded: from the first that changed to the last
 	cmp r3,#0
-	moveq r0,#1			@none: one set all frame
-	streq r0,[r12,#FS_NREC]
-	bxeq lr
+	beq fs_lpsame			@none: one set all frame
 	mov r0,#0
 0:	tst r3,#1
 	moveq r3,r3,lsr#1
@@ -4188,19 +4629,85 @@ fs_lpnext:	@fs_palend: which palettes the next frame records. r12 = FS_STATE. Us
 1:	movs r3,r3,lsr#1
 	add r1,r1,#8
 	bne 1b
-	mov r2,#250
+	ldr r2,[r12,#FS_LPAGE]
+	movs r3,r2,lsr#24
+	and r2,r2,#0xFF00
+	beq 3f
+	cmp r3,r1,lsl#1			@In vain, most of them are needed? The next look after 16 frames, then 32 .. 256
+	movhs r2,#0
+	bhs 3f
+	mov r2,r2,lsl#1
+	add r2,r2,#0x100
+	cmp r2,#0x2000
+	movhs r2,#0x1F00
+3:	orr r2,r2,r2,lsl#8
+	orr r2,r2,#250
 	str r2,[r12,#FS_LPAGE]
 	str r2,[r12,#FS_LPWIN]
 	b fs_lpset
 2:	ldr r0,[r12,#FS_LPCHG]		@written, but as they were: one set all frame (Bionic Commando writes BGP: a frame
 	cmp r0,#0			@with nothing new waited for the vblank to be shown, and the next was left out for it)
-	moveq r0,#1
-	streq r0,[r12,#FS_NREC]
+	streq lr,[sp,#-4]!
+	bleq fs_lpsame
+	ldreq lr,[sp],#4
 	ldr r0,[r12,#FS_LPAGE]
-	subs r0,r0,#1
-	str r0,[r12,#FS_LPAGE]
-	moveq r0,#0			@fs_line0: all of them again
-	streq r0,[r12,#FS_LPWIN]
+	sub r0,r0,#1
+	ands r1,r0,#0xFF
+	beq 8f
+	eor r1,r1,r1,lsr#3		@(every 9th frame, not 8th: a game that has something else in every second one)
+	tst r1,#7
+	bne 7f
+	ldr r1,[r12,#FS_LPSZ]		@More than two palettes a row: can be those of a fade, and every line on the GBA costs the DMA of all
+	cmp r1,#17			@of them (NBA 3 on 3, a status bar with one: 6000 cycles a frame, for 1000 frames of the game). So
+	blo 7f				@now and then: how many are not as in line 0 at the frame's end? Half of the rows would do?
+	tst r0,#0x00FF0000
+	subne r0,r0,#0x00010000
+	bne 7f
+	ldr r2,[r12,#FS_RECB]
+	ldr r3,=gbc_palette
+	mov r4,#0
+	mov r5,#1
+4:	ldmia r2!,{r6,r7}
+	ldmia r3!,{r8,r9}
+	cmp r6,r8
+	cmpeq r7,r9
+	orrne r4,r4,r5
+	mov r5,r5,lsl#1
+	cmp r5,#256
+	bne 4b
+	mov r5,#0
+	cmp r4,#0
+	beq 6f
+5:	tst r4,#1
+	moveq r4,r4,lsr#1
+	beq 5b
+0:	movs r4,r4,lsr#1
+	add r5,r5,#8
+	bne 0b
+6:	cmp r1,r5,lsl#1
+	blo 7f
+	and r0,r0,#0xFF00
+	orr r0,r0,r1,lsl#24
+8:	mov r1,#0			@fs_line0: all of them again
+	str r1,[r12,#FS_LPWIN]
+7:	str r0,[r12,#FS_LPAGE]
+	bx lr
+
+fs_lpsame:	@fs_lpnext: palettes written, but every line began with those of line 0. They are the frame's, not what was there at
+	@line 75 (gbc_palette2): Prehistorik Man writes BGP 22 times in each of 40 lines, its intro was black for 4 to 12 frames
+	@now and then. (Not for a GBC game: gbc_palette2 can have corrected colours.) r12 = FS_STATE. Uses r0-r3; eq on return
+	mov r0,#1
+	str r0,[r12,#FS_NREC]
+	ldrb_ r1,gbcmode
+	cmp r1,#0
+	bne 1f
+	ldr r1,[r12,#FS_RECB]
+	ldr r0,=gbc_palette2
+	.rept 8
+	ldmia r1!,{r2,r3}
+	stmia r0!,{r2,r3}
+	.endr
+1:	cmp r0,r0
 	bx lr
 
 fs_lpwide:	@fs_palcheck: a palette changes that is not among those recorded (a new scene: Lucky Luke's levels). The
@@ -4256,7 +4763,10 @@ fs_lpwide:	@fs_palcheck: a palette changes that is not among those recorded (a n
 	cmp r12,r4
 	bne 5b
 	b 3b
-9:	ldr r12,=FS_STATE
+9:	ldr r12,=fs_dl			@(FS_DLS ends in FS_PTMP: no line's sprites known)
+	mvn r0,#0
+	str r0,[r12,#8]
+	ldr r12,=FS_STATE
 	ldmfd sp!,{r4,lr}
 	ldr pc,=fs_palcheck		@(those changed now)
 
@@ -4408,6 +4918,7 @@ fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map (bits 4, 3), before
 	eor r2,r1,r0			@60 lines drawn twice were 34k cycles a frame (71 -> 66 % of
 	tst r2,#0x10			@full speed), with nothing to see for it. (Below 0: this line waits to be drawn, for its SCY
 	ldreq pc,=FF40W_entry		@or SCX. Race Days writes LCDC behind them, and it had the new ones on the old map)
+fs_w40bg:
 1:	eor r2,r1,r0
 	tst r2,#0x19
 	ldr_ r2,scanline_oam_position
@@ -4438,6 +4949,8 @@ fs_w40win:	@The window on or off, or its map, too (bits 5, 6): it counts for thi
 	tsteq r2,#0x40
 	ldrne pc,=FF40W_entry
 	ldrb_ r2,windowX
+	cmp r2,#0xA7			@(Right of the screen: there is no such pixel. Beatmania turns it off in LY 23's HBlank, WX = $FF
+	bhs fs_w40bg			@right before: the line had the next one's map)
 	subs r2,r2,#7
 	movmi r2,#0
 	rsb r2,r2,#456-84
@@ -4459,13 +4972,18 @@ fs_w40win:	@The window on or off, or its map, too (bits 5, 6): it counts for thi
 fs_rewin:	@fs_scroll_now: is the window on this line, with its LCDC now? As fs_rec2 notes it. r1 = its entry of FS_LNEW, r3 =
 	@its registers. r4,r5 = ?
 	stmfd sp!,{r0,r2,lr}
+	tst r2,#0x18			@LCDC: with WX and WY as they are now. Written on this line, too, they are not noted while the
+	ldreqb_ r5,windowX		@window is off: Toy Story 2's bar in the pause (WX, WY, LCDC at LY 64) was a line too low
+	biceq r3,r3,#0xFF000000
+	orreq r3,r3,r5,lsl#24
+	streq r3,[r1]
 	ldr r4,[r1,#4]
 	ldr r2,[r12,#FS_WMASK]
 	and r5,r3,r2
 	cmp r5,r2
 	bne 1f
 	ldrb_ r2,scanline
-	and r5,r4,#0xFF			@(WY)
+	ldrb_ r5,windowY
 	cmp r2,r5
 	beq 0f
 	ldr r5,[r12,#FS_WINREC]
@@ -5121,6 +5639,10 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	cmp r1,#0
 	ldreq r1,=void
 	streq r1,[r0,#0x69*4]
+	.if FS_COLDONE
+	ldrne r1,=FF47_W		@(nor is BGP of any use to a GBC game. Sewing Machine Operation Software writes it in every VBlank)
+	strne r1,[r0,#0x47*4]
+	.endif
 	ldr r1,=fs_w46			@sprite DMAs noted (FS_DMAW)
 	str r1,[r0,#0x46*4]
 	ldr r1,[r0,#0x4F*4]		@VRAM bank switches (CGB: the DMG has none)
@@ -5171,6 +5693,13 @@ fs_no55:
 	str r0,[r1,#FS_WINREC]
 	str r0,[r1,#FS_EVT]
 	str r0,[r1,#FS_DMAW]
+	ldr r2,=BL_F			@fs_blink: nothing known
+	mov r12,#BL_SIZE-4
+0:	str r0,[r2,r12]
+	subs r12,r12,#4
+	bpl 0b
+	mov r12,#15
+	str r12,[r2,#BL_EACH]
 	ldr r2,=FS_PAR			@fs_parity: neither kind of frame written during yet
 	str r0,[r2,#FS_PPREF]
 	str r0,[r2,#FS_PTRY]
@@ -5369,6 +5898,9 @@ fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses 
 	beq 2f
 	bl_long transfer_palette_	@gamma, SGB, LCD off ...: as the normal picture has them
 	ldr r0,=AGB_PALETTE+0x100	@(8 bytes in 32), then sorted
+	ldr r1,=fs_dl			@(FS_DLS ends in there: no line's sprites known)
+	mvn r3,#0
+	str r3,[r1,#8]
 	ldr r1,=FS_PTMP
 	mov r3,#16
 1:	ldmia r0,{r2,r12}
@@ -5543,6 +6075,9 @@ fs_lparm:	@vblank, or fs_present anywhere: per-line palettes on screen? Line 0's
 	ldr r12,=FS_STATE
 	ldr r0,[r12,#FS_NSHOW]
 	cmp r0,#1
+	.if FS_COLDONE
+	ldreq pc,=fs_colvbl
+	.endif
 	ldmlsfd sp!,{r4,r5,pc}
 	ldr r4,[r12,#FS_SHOWB]
 	ldr r1,[r4,#LP_SIZE]		@(rows that something else has written over are not for a DMA)
@@ -5753,6 +6288,10 @@ fs_unrecord:	@fs_line0: per-line palettes recorded as in the normal picture afte
 	cmp r1,#0
 	ldreq r1,=void
 	streq r1,[r0,#0x69*4]
+	.if FS_COLDONE
+	ldrne r1,=FF47_W		@(nor is BGP of any use to a GBC game. Sewing Machine Operation Software writes it in every VBlank)
+	strne r1,[r0,#0x47*4]
+	.endif
 	ldr r1,=fs_newline
 	ldr r0,=ff69_new
 	str r1,[r0]
@@ -6212,6 +6751,177 @@ fs_oneset:	@fs_line144: r3 not 0: this frame is to be shown. It has one set of p
 	cmp r2,#1
 	orrls r3,r3,#1
 	bx lr
+fs_col75:	@copy_gbc_palette_75, line 75 of any frame with no other one waiting: nor any in the lines so far (a sky, a status bar
+	@or a gradient has set the first line's again by now)? Uses r0-r2
+	.if FS_COLDONE
+	ldr r1,=FS_STATE
+	ldr r0,[r1,#FS_SNAPL]
+	cmp r0,#0x100
+	blo copy_gbc_palette_t
+	str lr,[sp,#-4]!
+	bl copy_gbc_palette_t
+	ldr lr,[sp],#4
+	ldr r1,=gbc_palette2
+	b fs_coldone
+	.endif
+	b copy_gbc_palette_t
+	.if FS_COLDONE
+fs_colnote:	@fs_line0: r0 = the note of the frame drawn last: 1/256 of its rows' buffer's address, odd. 0 if its colours are not old ones
+	@above and new ones below: if the last are the first line's again (the game puts them back itself, behind a part of the picture
+	@with others: those are to stay), or if one has other values between, in four of the rows (a gradient, a picture with colours for
+	@every line, whose game can leave a frame out: fs_line144, Alone in the Dark). Nor if the picture above can be one that the new
+	@colours are not for: with another map, or another place in it, in the first line than now (Madden NFL 2001 has the last
+	@scene's tiles there, in white, until it switches maps and sets the colours at line 70), or all of one colour while the game
+	@writes tiles or maps. Uses r1. r2 is kept, r12 = FS_STATE
+	stmfd sp!,{r3-r9,r11,lr}
+	ldr r3,=FS_LREG			@(as it was drawn: LCDC, SCX, SCY)
+	ldr r3,[r3]
+	ldrb_ r4,lcdctrl
+	eor r4,r4,r3
+	tst r4,#0xFF
+	bne 8f
+	ldrb_ r4,scrollX
+	sub r4,r4,r3,lsr#8
+	add r4,r4,#8
+	and r4,r4,#0xFF
+	cmp r4,#16
+	bhi 8f
+	ldrb_ r4,scrollY
+	sub r4,r4,r3,lsr#16
+	add r4,r4,#8
+	and r4,r4,#0xFF
+	cmp r4,#16
+	bhi 8f
+	ldr r0,[r12,#FS_RECB]
+	ldr r3,[r0]
+	mov r5,#64
+	cmp r3,r3,ror#16
+	bne 2f
+1:	subs r5,r5,#4
+	ldrpl r4,[r0,r5]
+	cmppl r4,r3
+	beq 1b
+	cmp r5,#0
+	bge 2f
+	ldr r1,=dirty_map_words		@(then DIRTY_TILE_BITS: written since fs_basecheck in line 0 of that frame)
+	ldr r4,[r12,#FS_VCHG]
+	ldr r3,[r1,#RECENT_TILENUM-dirty_map_words]
+	mov r5,#28
+1:	orr r4,r4,r3
+	ldr r3,[r1],#4
+	subs r5,r5,#1
+	bpl 1b
+	cmp r4,#0
+	bne 8f
+2:
+	ldr r1,=gbc_palette
+	mov r5,#64
+1:	subs r5,r5,#4
+	ldrpl r3,[r0,r5]
+	ldrpl r4,[r1,r5]
+	cmppl r3,r4
+	beq 1b
+	cmp r5,#0
+	blt 8f
+	ldr r3,[r0,#LP_OFF]
+	add r1,r1,r3
+	add r4,r0,r3
+	ldr r5,[r0,#LP_SIZE]
+	ldr r6,[r0,#LP_N]
+	mov r7,#7			@the rows at 7/8, 5/8, 3/8 and 1/8 of them
+4:	mul r8,r6,r7
+	mov r8,r8,lsr#3
+	mul r9,r8,r5
+	add r9,r9,r0
+	add r9,r9,#LP_ROWS
+	sub r8,r5,#4
+3:	ldr r3,[r9,r8]
+	ldr r11,[r4,r8]
+	ldr lr,[r1,r8]
+	eor r11,r11,r3			@(a byte that is as in the first line or as at the end: 0 here or there)
+	eor lr,lr,r3
+	tst r11,lr
+	bne 8f
+	subs r8,r8,#4
+	bpl 3b
+	subs r7,r7,#2
+	bpl 4b
+	mov r0,r0,lsr#8
+	orr r0,r0,#1
+	b 9f
+8:	mov r0,#0
+9:	ldmfd sp!,{r3-r9,r11,pc}
+fs_coldone:	@r1 = the 64 BG and 64 OBJ palette bytes of a frame that has none written in its lines, after the one that is noted
+	@(FS_COLONCE): if that is on screen by now, all its lines and sprites get them in the next vblank (FS_NSHOW = 1: fs_lparm).
+	@FS_PALS has what is on screen then. Uses r0-r2
+	ldr r2,=FS_COLONCE
+	ldrb r0,[r2]
+	cmp r0,#0
+	bxeq lr
+	stmfd sp!,{r3,lr}
+	ldr r3,=FS_STATE
+	ldr lr,[r3,#FS_SHOWB]
+	mov lr,lr,lsr#8
+	orr lr,lr,#1
+	and lr,lr,#0xFF
+	cmp r0,lr
+	ldreq r0,[r3,#FS_NSHOW]		@(0: a buffer that was on screen before, the frame is not there yet. Below 0: fs_line144 has put one off)
+	bne 9f
+	cmp r0,#2
+	blt 9f
+	mov r0,#0
+	strb r0,[r2]
+	ldrb_ r0,_gammavalue		@(not with a gamma, nor the Super Game Boy's)
+	ldrb_ r2,sgbmode
+	orrs r0,r0,r2
+	bne 9f
+	ldr r0,=FS_PALS
+	mov r2,#128
+	bl_long memcpy32
+	mov r0,#1
+	str r0,[r3,#FS_NSHOW]
+	ldr r3,=opl_state		@Has a sprite palette other colours on some lines? Those are in palettes of their own (opl_fsset): they
+	ldrb r0,[r3,#OPL_MASK]		@get the new ones of the sprite palette, too, or its sprites would stay a step behind. (Not waiting for
+	cmp r0,#0			@the vblank: opl_frame_end makes these tables anew before that)
+	ldrneb lr,[r3,#OPL_FSN]
+	cmpne lr,#0xFF
+	beq 9f
+	stmfd sp!,{r4,r5}
+1:	subs lr,lr,#1
+	bmi 2f
+	add r2,r3,lr
+	ldrb r0,[r2,#OPL_SF]
+	cmp r0,#0
+	ldrneb r0,[r2,#OPL_SLOT+1]
+	cmpne r0,#0
+	beq 1b
+	ldrb r1,[r2,#OPL_SP]
+	ldr r2,=FS_PALS+64
+	add r1,r2,r1,lsl#3
+	ldmia r1,{r4,r5}
+	mov r1,#AGB_PALETTE
+	add r1,r1,r0,lsl#1
+	stmia r1,{r4,r5}
+	b 1b
+2:	ldmfd sp!,{r4,r5}
+9:	ldmfd sp!,{r3,pc}
+fs_colvbl:	@fs_lparm in the vblank, FS_NSHOW = 1: FS_PALS for all lines, as fs_present puts them. r12 = FS_STATE, its r4, r5 and lr
+	@on the stack
+	mov r0,#0
+	str r0,[r12,#FS_NSHOW]
+	ldr r1,=FS_PALS
+	ldr r0,=AGB_PALETTE+0x100
+	mov r12,#12
+1:	ldmia r1!,{r2-r5}
+	stmia r0!,{r2-r5}
+	subs r12,r12,#1
+	cmp r12,#8			@(tiles over sprites: the BG's again)
+	subeq r1,r1,#64
+	cmp r12,#0
+	bne 1b
+	ldmfd sp!,{r4,r5,pc}
+	.endif
+	.ltorg
 fs_firstlines:	@fs_line144: this frame has palettes of its own for some lines (FS_NREC), and the one on
 	@screen has not, it is of one colour. It may be the one frame a game changed all its colours in, late, with the lines
 	@above still in the old ones: behind real time it stayed for up to ten frames, the upper half white
@@ -6368,7 +7078,11 @@ fs_samecol:	@a frame was drawn aside: Z set if its colours are those on screen. 
 	ldr r0,[r12,#FS_NREC]		@(by the line)
 	cmp r0,#1
 	ldrls r0,[r12,#FS_NSHOW]
+	.if FS_COLDONE
+	cmpls r0,#0			@(1: FS_PALS is not there before the next vblank)
+	.else
 	cmpls r0,#1
+	.endif
 	bxhi lr
 	ldr r0,=opl_state
 	ldrb r0,[r0,#OPL_MASK]
@@ -6844,7 +7558,7 @@ fs_ontime:	@fs_burst, begun now: does every picture of the display show the line
 	bls 5f
 	cmp r11,#0			@(for a picture that waits for the display only then: it costs much, and a busy game gets more
 	bne 7f				@torn ones by it)
-6:	ldr r3,[r12,#FS_VBL]		@too slow in any case, as fs_line0 counts that (8 frames behind)? Then one line for every frame. Else 16
+6:	ldr r3,[r12,#FS_VBL]		@too slow in any case, as fs_line0 counts that (8 frames behind)? Then one line for every frame. Else 4
 	ldr_ r2,frame
 	sub r3,r3,r2
 	ldr r2,[r12,#FS_BASE]
