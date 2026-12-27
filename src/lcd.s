@@ -1988,7 +1988,7 @@ newframeinit:
 	ldrb r0,[r1]
 	cmp r0,#1
 	ldreq pc,=win_look		@(back at nfi_0)
-	strb r0,[r1,#1]			@0: no such window in the last frame, BG2 is not the window's
+	str r0,[r1]			@0: no such window in the last frame, BG2 is not the window's
 nfi_0:	mov r0,#0
 	str_ r0,buffer_lastscanline	@and wy_met
 
@@ -2096,8 +2096,9 @@ entermode2_:
 	mov r2,r1
 	stmfd sp!,{r3,lr}		@Priority 2 for the window's tiles, over the sprites behind the BG (George Foreman's KO
 	ldr r3,=WIN_STATE		@Boxing: the player's boxer is in the window, the legs of the other one were on top of
-	mov r0,#1			@him), if BG2 is only the window's. Left of it they do not show then (winin_set)
-	strb r0,[r3]
+	ldrb r0,[r3]			@him), if BG2 is only the window's. Left of it they do not show then (winin_set)
+	cmp r0,#1
+	blne win_begins
 	bl win_own
 	ldrneb_ r0,lcdctrl
 	tstne r0,#0x01
@@ -2697,6 +2698,135 @@ _add_ui_border_3:
 	b _add_ui_border_4		@(all of this is in .text now: around _add_ui_border_2)
 
 	.pushsection .text
+win_begins:	@entermode2_: the frame's first line with a window from its middle. r3 = WIN_STATE. r0 = ?
+	mov r0,#1
+	strb r0,[r3]
+	ldrb_ r0,lcdctrl		@(bd_colour)
+	strb r0,[r3,#3]
+	stmfd sp!,{r1}
+	ldrb_ r0,scanline		@where it was switched on. Written behind that, or at the frame's end: WY
+	ldrb_ r1,windowY
+	cmp r0,#144
+	movhs r0,r1
+	cmp r0,r1
+	movlo r0,r1
+	strb r0,[r3,#5]
+	ldmfd sp!,{r1}
+	bx lr
+bd_transfer:	@transfer_palette_: a border is on screen
+	bl bd_colour
+	ldr pc,=transfer_palette_bd
+bd_colour:	@r3 = the backdrop with a border on screen: colour 0 of the first palette, an SGB border shows it. The Satoru border
+	@has no such pixels, but BG3 is the border's: the window's colour 0 has no layer if it begins in the middle of a line
+	@(mode 2), the backdrop shows there. A GBC game's window has a palette of its own, often: Tom and Jerry's time was
+	@black on black. So then colour 0 of the palette that most of the window's cells have, of 15 looked at, every 8th
+	@frame. Uses r0-r9
+	ldr r1,=PALETTE_BASE+0x100
+	ldrh r3,[r1]
+	ldrb_ r0,gbcmode
+	cmp r0,#1
+	bxne lr
+	ldrb_ r0,satoru_border
+	tst r0,#2
+	bxeq lr
+	ldr r7,=WIN_STATE
+	ldrb r0,[r7]			@(this frame's or the last one's: the one coming on screen)
+	cmp r0,#1
+	ldrneb r0,[r7,#2]
+	cmpne r0,#1
+	movne r0,#255
+	strneb r0,[r7,#4]
+	bxne lr
+	ldrb r8,[r7,#4]
+	cmp r8,#8
+	bhs 1f				@(not known)
+	ldr_ r0,frame
+	tst r0,#7
+	bne 9f
+1:	ldrb r0,[r7,#3]
+	.if RESIZABLE
+	ldr r2,=XGB_vram_1800
+	ldr r2,[r2]
+	add r2,r2,#0x2000
+	.else
+	ldr r2,=XGB_VRAM+0x3800
+	.endif
+	tst r0,#0x40
+	addne r2,r2,#0x400
+	ldrb r4,[r7,#5]
+	rsb r4,r4,#144+7
+	movs r4,r4,asr#3		@its rows on screen
+	bxle lr
+	ldrb_ r5,windowX
+	rsb r5,r5,#167+7
+	movs r5,r5,asr#3		@and columns
+	bxle lr
+	mov r0,#0
+	mov r1,#1
+	mov r6,#0			@4 bits for each palette
+	mov r8,#0
+	mov r9,#15
+2:	add r3,r8,r0,lsl#5
+	ldrb r3,[r2,r3]
+	and r3,r3,#7
+	mov r3,r3,lsl#2
+	add r6,r6,r1,lsl r3
+	add r0,r0,#1
+	cmp r0,r4
+	movhs r0,#0
+	add r8,r8,#5
+3:	cmp r8,r5
+	subhs r8,r8,r5
+	bhs 3b
+	subs r9,r9,#1
+	bne 2b
+	mov r0,#0
+	mov r8,#0
+4:	and r3,r6,#15
+	cmp r3,r9
+	movhi r9,r3
+	movhi r8,r0
+	mov r6,r6,lsr#4
+	add r0,r0,#1
+	cmp r0,#8
+	blo 4b
+	strb r8,[r7,#4]
+	ldr r1,=PALETTE_BASE+0x100
+9:	mov r0,r8,lsl#5
+	ldrh r3,[r1,r0]
+	ldr r0,=OPL_STATE		@Palettes by the line (as cgbp_line7 will take them)? The ones in the middle of its lines:
+	ldr r0,[r0]			@Razor Freestyle Scooter has its white there only
+	ldr r2,=OPL_MAGIC
+	cmp r0,r2
+	bxne lr
+	ldr r4,=cgbp_state
+	ldr r5,[r4,#CP_DISPLAY]
+	cmp r5,#0
+	ldreqb r0,[r4,#CP_LATE]
+	cmpeq r0,#0
+	bxeq lr
+	cmp r5,#0
+	ldreq r5,[r4,#CP_SHOW]
+	cmp r5,#0
+	bxeq lr
+	ldrb r6,[r7,#5]
+	add r6,r6,#144
+	mov r6,r6,lsr#1
+	mov r2,r5
+	add r9,r5,#143
+8:	ldrb r0,[r2,#1]!		@(entry 0 starts at line 0, $FF behind the last one)
+	cmp r0,r6
+	cmpls r2,r9
+	bls 8b
+	sub r2,r2,r5
+	sub r2,r2,#1
+	add r2,r5,r2,lsl#6
+	add r2,r2,#CP_PALS & 0xFF00
+	add r2,r2,#CP_PALS & 0xFF
+	mov r0,r8,lsl#3
+	ldrh r3,[r2,r0]
+	bx lr
+	.ltorg
 win_own:	@out: Z clear: BG2 is only the window's (mode 2). Else it has the tiles with priority over the sprites, too, in
 	@the lines without a window: a GBC game's (win_look). r0,r3 = ?
 	ldrb_ r0,gbcmode
@@ -2713,6 +2843,8 @@ win_look:	@newframeinit: the last frame had a window from the middle of a line. 
 	@other map. r1 = WIN_STATE. r0-r2,r12 = ?
 	mov r0,#0
 	strh r0,[r1]
+	mov r0,#1			@(bd_colour)
+	strb r0,[r1,#2]
 	ldrb_ r0,hdma_kind
 	ldrb_ r2,gbcmode
 	and r0,r2,r0,lsr#2
@@ -3130,11 +3262,10 @@ display_frame:	@called at vblank
 	beq 1f
 	ldrb_ r0,_ui_border_screen	@but the backdrop, as transfer_palette_ has it: an SGB border can come in while the
 	tst r0,#2			@screen is frozen, and shows it through its colour 0 (Hermano: black for a second)
+	mov r3,#0
+	blne_long bd_colour
 	ldr r0,=PALETTE_BASE
-	addne r1,r0,#0x100
-	ldrneh r1,[r1]
-	moveq r1,#0
-	strh r1,[r0]
+	strh r3,[r0]
 	b 2f
 1:	bic r0,r0,#4
 	strb_ r0,bg_cache_updateok
@@ -3336,10 +3467,10 @@ _transfer_palette_sgb_2:
 	tst r0,#2
 	
 	@otherwise pick black border?
+	mov r3,#0
+	ldrne pc,bd_transfer_p		@(r3 = bd_colour)
+transfer_palette_bd:
 	ldr r0,=PALETTE_BASE
-	ldr r1,=PALETTE_BASE+0x100
-	ldrneh r3,[r1]
-	moveq r3,#0
 	strh r3,[r0]
 	
 	@now copy first 8 transparent colors to solid blocks
@@ -3354,6 +3485,7 @@ pal_loop3:
 	bne pal_loop3
 	
 	ldmfd sp!,{pc}
+bd_transfer_p:	.word bd_transfer	@(the word saved above: the names below stay where they were)
 
 	.pushsection .text
 _transfer_palette_sgb:	
