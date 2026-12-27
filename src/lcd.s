@@ -12932,6 +12932,9 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	mov r6,r0			@(the normal picture has no rows)
 	bl_long fs_hooked
 	mov r0,r6
+	ldrne r1,=oph_any		@(but lists, also if the round's first entry was one of the vblank: Mr. Do!'s EXTRA had the colours of
+	movne r2,#20			@the lines below it)
+	strneb r2,[r1]
 	bne 3f
 	ldr r1,[r12,#OPL_CACHE]
 	ldr r2,[r12,#OPL_CACHE+4]
