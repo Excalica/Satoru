@@ -1382,9 +1382,7 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r2,[r12,#FS_NREC]
 	cmp r2,#1
 	orrhi r3,r3,#1
-	ldr r2,[r12,#FS_NSHOW]		@(after a frame put off: the one on screen still has its palettes by the line. Roswell
-	cmp r2,#0			@Conspiracies runs colours through its logo, writing in every 4th frame: the old ones
-	orrlt r3,r3,#1			@stayed for the three in between)
+	bl fs_oneset
 	cmp r3,#0
 	blne_long fs_burst_timed
 	b 9f
@@ -1396,9 +1394,7 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r2,[r12,#FS_NREC]
 	cmp r2,#1
 	orrhi r3,r3,#1
-	ldr r2,[r12,#FS_NSHOW]		@(as above)
-	cmp r2,#0
-	orrlt r3,r3,#1
+	bl fs_oneset
 	cmp r3,#0
 	movne r3,#1
 	strne r3,[r12,#FS_READY]
@@ -5644,6 +5640,25 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	.popsection
 
 	.pushsection .text
+fs_oneset:	@fs_line144: r3 not 0: this frame is to be shown. It has one set of palettes, and the one on screen has them by the line:
+	@after a frame put off (FS_NSHOW below 0: Roswell Conspiracies runs colours through its logo, writing in every 4th
+	@frame: the old ones stayed for the three in between), or it wrote some, but the same as at line 0, or in the VBlank
+	@only: the last step of a fade. Navy Seals fades its text in below its picture: it stayed grey for two seconds.
+	@Operation C opens its title from the middle, and lacked its last lines. Not without any write (a game that is late:
+	@Alone in the Dark, above). r2 = ?
+	ldr r2,[r12,#FS_NSHOW]
+	cmp r2,#0
+	orrlt r3,r3,#1
+	bxlt lr
+	cmp r2,#1
+	bxls lr
+	ldr r2,[r12,#FS_NREC]
+	cmp r2,#1
+	bxhi lr
+	ldr r2,[r12,#FS_SNAPL]
+	cmn r2,#1
+	orrne r3,r3,#1
+	bx lr
 fs_firstlines:	@fs_line144: this frame has palettes of its own for some lines (FS_NREC), and the one on
 	@screen has not, it is of one colour. It may be the one frame a game changed all its colours in, late, with the lines
 	@above still in the old ones: behind real time it stayed for up to ten frames, the upper half white
