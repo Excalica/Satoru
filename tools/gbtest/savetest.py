@@ -288,6 +288,8 @@ def run(emu, elf, out):
     results["asked again"] = run_asked_again(emu, elf, logo, os.path.join(out, "asked_again"))
     results["went on"] = run_went_on(emu, elf, logo, os.path.join(out, "went_on"))
     results["full, compared"] = run_full_compared(emu, elf, logo, os.path.join(out, "full_compared"))
+    results["quick save, live"] = run_quick_live(emu, elf, logo, os.path.join(out, "quick_live"))
+    results["load in the dry run"] = run_load_dry_run(emu, elf, logo, os.path.join(out, "load_dry_run"))
     results["exit"] = run_exit(emu, elf, logo, os.path.join(out, "exit"))
     results["work data"] = run_work_data(emu, elf, logo, os.path.join(out, "work_data"))
     results["new entry"] = run_new_entry(emu, elf, logo, os.path.join(out, "new_entry"))
@@ -1668,6 +1670,79 @@ def run_full_compared(emu, elf, logo, out):
                 ok=not hung and all(entries) and all(saved) and all(picture))
 
 
+def run_quick_live(emu, elf, logo, out):
+    """32KB game that never disables its cart RAM, on 64KB of GBA SRAM: its cart RAM is live, and what it saves is on the cart at
+    once. A quick save leaves that so, whether there is room for the state or not (in Power Pro GB it took 4 to 7 seconds then, for
+    the live copy had given its room to the state): switched off 2 frames after the game has saved, its counter is there. The
+    more of the cart RAM does not pack, the less room is left. "states": of the sizes with room; each loads after switching off."""
+    os.makedirs(out, exist_ok=True)
+    rom, gba, sav = (os.path.join(out, "q." + e) for e in ("gb", "gba", "sav"))
+    build_rom(rom, logo, "mbc5_32k")
+    open(gba, "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+    res, states = {}, 0
+    for size in (0, 3000, 6000, 9000, 10500, 12000, 13500, 15000, 18000, 24000):
+        if os.path.exists(sav):
+            os.remove(sav)
+        s = Session(gba, elf, sav, 64); s.report(); s.press_a(); s.press_a()
+        at, noise = s.elf_symbols["XGB_SRAM"], random.Random(size).randbytes(size)
+        for i in range(0, size, 256):
+            s.h.write(at + i, noise[i:i + 256]); s.h.write(0xE008000 + i, noise[i:i + 256])
+        s.hotkey(KEY_SELECT); s.h.frames(100)
+        live = s.h.read(s.elf_symbols["sram_live32"], 1)[0]
+        saved = s.press_a(); s.h.frames(2); s.close()
+        stored = any(e.type == satorusave.STATESAVE for e in satorusave.SatoruSave(open(sav, "rb").read()).entries)
+        try:
+            s = Session(gba, elf, sav, 64)
+        except RuntimeError:                               # the game does not start: Satoru asks for room
+            res[size] = (live == 1, "asks", False, stored)
+            continue
+        there = s.report(); loads = True
+        if stored:
+            states += 1
+            s.h.frames(60); s.hotkey(KEY_START); s.h.frames(60)
+            now = s.press_a()
+            loads = now == saved                           # the state is from before that press: the same number comes again
+        s.close()
+        res[size] = (live == 1, there == saved, loads, stored)
+    return dict(sizes=res, states=states, ok=0 < states < len(res) and all(all(v[:3]) for v in res.values()))
+
+
+def run_load_dry_run(emu, elf, logo, out):
+    """A game for the Super Game Boy and the Game Boy Color runs for its border first, behind a loading screen, and starts again after
+    it. Within that time the full screen is chosen (R+Right), and a state is loaded (R+Start) at different moments of the frame. It has to
+    go on from the state, in full screen. (That ended the loading screen in the middle of the load, and the full screen was set up in the
+    video RAM that the load then wrote to: NHL 2000, Madden NFL 2000 and Pocket Bomberman stood still.) The game writes to LCDC and SCX in
+    every frame, as they do."""
+    os.makedirs(out, exist_ok=True)
+    rom, gba, sav = (os.path.join(out, "d." + e) for e in ("gb", "gba", "sav"))
+    build_rom(rom, logo, "mbc2", sgb=True)
+    d = bytearray(open(rom, "rb").read())
+    code = bytes((0xF3, 0x31, 0xFE, 0xFF,                                     # di / ld sp,$FFFE
+                  0xF0, 0x44, 0xFE, 0x90, 0x20, 0xFA,                         # wait for line 144
+                  0x04, 0x78, 0xE0, 0x43, 0x3E, 0x91, 0xE0, 0x40,             # inc b / SCX = b / LCDC = $91
+                  0xF0, 0x44, 0xFE, 0x90, 0x28, 0xFA, 0x18, 0xEA))            # wait for the next line / again
+    d[0x143] = 0x80
+    d[0x14D] = (-sum(d[0x134:0x14D]) - 25) & 0xFF
+    d[0x150:0x150 + len(code)] = code
+    open(rom, "wb").write(d)
+    open(gba, "wb").write(open(emu, "rb").read() + d)
+    if os.path.exists(sav):
+        os.remove(sav)
+    s = Session(gba, elf, sav, 64); s.h.frames(900); saved = s.g.gb_frame(); s.hotkey(KEY_SELECT); s.h.frames(200); s.close()
+    res = {}
+    for wait in range(32):
+        s = Session(gba, elf, sav, 64); y = s.elf_symbols; u8 = lambda n: s.h.read(y[n], 1)[0]
+        s.h.frames(wait + 1); s.quick_keys_on()
+        s.press(KEY_R | 0x010, hold=4, after=16)                              # full screen
+        if u8("_autoborderstate") == 1 and u8("stretchmode"):                 # (else the border is there already)
+            s.press(KEY_R | KEY_START, hold=4, after=120)
+            a = s.g.gb_frame(); s.h.frames(60); b = s.g.gb_frame()
+            res[wait] = "ok" if saved <= a < b and u8("stretchmode") else [a, b]
+        s.close()
+    return dict(saved=saved, loads=len(res), wrong={k: v for k, v in res.items() if v != "ok"},
+                ok=len(res) >= 6 and all(v == "ok" for v in res.values()))
+
+
 def run_exit(emu, elf, logo, out):
     """Exit in Satoru's menu while the game's cart RAM has a word at $7BFC that Pogoshell would have there, a pointer into the ROM
     (main.c): Satoru starts again, and the game with it. Up to v1.26 the screen stayed empty."""
@@ -2173,25 +2248,19 @@ def run_load_no_room(emu, elf, logo, out):
             at, live = sy["XGB_SRAM"], 0xE000000 + (0x6000 if kb == 32 else 0xE000 if size == 0x2000 else 0x8000)
 
             empty = "empty" in name
-            count = 16000 if empty else 6000
+            count = 15000 if empty else 6000           # (from 15970 on the state and its save do not go into 32KB: not saved)
             datas = [rnd.randbytes(count), bytes(count)][::-1 if name.endswith("smaller") else 1]      # the state's, the game's
 
-            def is_live(s):                            # (32KB: until a quick save whose state wants the room, sram.c quicksave)
-                return kind != "mbc5_32k_close" and (size == 0x2000 or s.h.read(sy["sram_live32"], 1)[0] != 0)
-
-            def fill(s, data):                         # as the game's writes: its live copy too
-                both = is_live(s)
+            def fill(s, data):                         # as the game's writes: its live copy too, which a quick save has to leave alone
                 for i in range(0, count, 100):
                     s.h.write(at + 0x100 + i, data[i:i + 100])
-                    if both:
+                    if kind != "mbc5_32k_close":
                         s.h.write(live + 0x100 + i, data[i:i + 100])
             s = Session(gba, elf, sav, kb); s.report(); s.report()
             fill(s, datas[0]); s.hotkey(KEY_SELECT)
             fill(s, datas[1]); s.press_a()
             if not empty:
                 s.menu()
-            elif not is_live(s):
-                s.h.frames(600)                        # (packed by the auto save, as on a 32KB cart)
             s.close()
             sv = satorusave.SatoruSave(open(sav, "rb").read())
             for n in range(2):
@@ -2264,7 +2333,7 @@ def run_load_no_room(emu, elf, logo, out):
             else:
                 ok = shown == ["ask" if case == "room made" else None, None, None] and after == 2 and end[0] != old[0] and end[0][0x100:0x100 + count] == datas[0]
             res["%s, %s" % (name, case)] = dict(shown=shown, running=running, after=after, moments=len(seen), both=len(both), lost=lost,
-                                                      ok=bool(ok) and not lost and bool(both) == (case != "left" and (name.startswith("8KB") or name.endswith(("room", "smaller")))))
+                                                      ok=bool(ok) and not lost and bool(both) == (case != "left" and (name.startswith("8KB") or name.endswith(("room", "smaller", "bigger")))))
     res["ok"] = all(r["ok"] for r in res.values())
     return res
 
