@@ -90,7 +90,7 @@ jobs:
           sudo apt-get install -y make python3 gcc-arm-none-eabi libnewlib-arm-none-eabi
           sh tools/toolchain/build_release.sh out
           rm -f out/*.log
-          cp docs/Translator_Games.txt docs/Uebersetzer_Spiele.txt out/
+          cp docs/Translator_Games.txt docs/Uebersetzer_Spiele.txt docs/Save_Times.txt out/
           (cd out && sha1sum *.gba > SHA1.txt)
 
       - uses: actions/upload-artifact@v4
