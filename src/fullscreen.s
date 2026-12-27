@@ -512,7 +512,9 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 4:
 	ldrb_ r2,lcdctrl0frame		@the game's LCD is off: nothing to draw, the screen is white
 	tst r2,#0x80			@(full_vblank). What changes meanwhile is drawn with the first
-	moveq r0,#1			@frame of the LCD on, whole (FS_VCHG)
+	moveq r0,#0x10			@frame of the LCD on, whole (FS_VCHG), whatever the rate: Slam Dunk 2 has it on for
+	streq r0,[r12,#FS_SKIPS]	@three frames, freezes the black screen and turns it off again. White it stayed if
+	moveq r0,#1			@none of them was drawn
 	beq 8f
 	ldrb_ r2,sgb_mask		@SGB screen freeze (MASK_EN 1): the picture stays as it is,
 	cmp r2,#1			@as in the normal screen (consume_dirty_tiles, display_bg).
