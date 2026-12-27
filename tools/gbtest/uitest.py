@@ -12,6 +12,8 @@ Per ROM:
   pages           Right through every tile and back: each page shows its tiles' pictures
   submenus        every tile that opens a list (Display, Options, Speed, Keys): the tiles' sprites
                   are gone and the game's sprite cells are back while it shows, the tiles return
+  designs         Display -> Design, Down through the list and Up again: every picture on the way is the old design's or
+                  the new one's, as a whole (the tiles and the list are not drawn while they show)
   language        the Lang tile steps through all languages and back to the first
   modes           R+Right through Full, 4:3, 10:9 and back: Normal is as before, and so are the
                   one-colour tiles and the menu font's VRAM that full screen's bitmap lies over
@@ -212,6 +214,28 @@ def run_rom(emu, elf, rom, out, name, only):
                 for i in range(pos): u.tap(LEFT, 14)
             u.menu_close(); after = u.shot("sub_closed")
             check("submenus", "the picture as before", after == normal, "%d rows differ" % rows_differing(after, normal))
+
+        if want("designs"):
+            def grab():
+                p = os.path.join(out, "designs.png"); u.h.shot(p); return pngdec.decode(p)[2]
+            design = lambda: u.u8("g_satoru_border") >> 3 & 15
+            first = design(); u.menu_open(); u.tap(RIGHT, 14); u.tap(RIGHT, 14); u.tap(A, 60)
+            u.tap(UP, 14); u.tap(A, 30)                   # Display, its last line, the list
+            torn = []; seen = [design()]
+            for key in [DOWN] * 11 + [UP] * 11:
+                old, was = grab(), design(); pics = []
+                u.h.cmd("keys %x" % key)
+                for f in range(5):
+                    u.h.frames(1); pics.append(grab())
+                u.h.cmd("keys 0"); u.h.frames(12); new, now = grab(), design(); seen.append(now)
+                if max(was, now) < 10:                    # (the others have flakes that move)
+                    torn += ["%d>%d, picture %d" % (was, now, i) for i, q in enumerate(pics) if q != old and q != new]
+            check("designs", "the list steps through every design", len(set(seen)) >= 11 and seen[-1] == seen[0], seen)
+            check("designs", "every picture is one design's, as a whole", not torn, "%d not: %s" % (len(torn), torn[:4]))
+            for i in range(3): u.tap(B, 90)
+            after = u.shot("designs_closed")
+            check("designs", "the design and the picture as before", design() == first and after == normal,
+                  "%d rows differ" % rows_differing(after, normal))
 
         if want("language"):
             u.menu_open(); order = u.page_tiles(); pos = order.index(T_LANG); l0 = u.u8("language"); seq = []
