@@ -13267,13 +13267,18 @@ oph_frame:	@dirty_map_latch, line 144: the frame is done. The list of its lines 
 	ldrb r2,[r12,#OPH_LP]
 	ldrb r3,[r12,#OPH_B+OPH_LP]
 	orr r2,r2,r3
-	orrs r2,r2,r0
+	cmp r0,#0xFF			@(a Game Boy game: it is always that, and nothing comes)
+	orrne r2,r2,r0
+	cmp r2,#0
 	ldrb r2,[r1]
 	movne r2,#20
 	bne 0f
 	cmp r2,#1			@(at 1 opl_line7 makes it 0)
 	subhi r2,r2,#1
 0:	strb r2,[r1]
+	ldrb_ r3,gbcmode
+	cmp r3,#0
+	bxeq lr				@(in the full screen there is no opl_line7 to make it 0)
 	ldrb_ r3,vblank_happened
 	ldrb r2,[r12,#OPH_LATE]
 	cmp r3,#0
