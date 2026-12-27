@@ -16,6 +16,9 @@ def symbols(elf):
 
 
 class Harness:
+    answers = True      # Satoru's questions (from v2.0 on: delete it? replace it? load it?) get their second answer, yes
+    asked = 600         # so many frames more one may come up after a key, or the start
+
     def __init__(self, gba_path, stderr=subprocess.DEVNULL, save=None, sram_kb=32):
         """save: path of the GBA battery save to use (kept across runs, written on close);
         sram_kb: 32 (mGBA's usual SRAM) or 64 (like many flash carts)."""
@@ -24,6 +27,8 @@ class Harness:
                                   stdout=subprocess.PIPE, stderr=stderr, text=True, bufsize=1)
 
     def cmd(self, line):
+        if line.startswith("keys ") and int(line[5:], 16) & 0x00D:      # A, Select, Start
+            self.asked = 300
         self.p.stdin.write(line + "\n")
         self.p.stdin.flush()
         out = []
@@ -36,7 +41,41 @@ class Harness:
                 return out
             out.append(l)
 
-    def frames(self, n): self.cmd("frames %d" % n)
+    def frames(self, n):
+        self.cmd("frames %d" % n)
+        if self.asked > 0:
+            self.asked -= n
+            if self.answers and n >= 10 and self.question():
+                self.cmd("frames 40")                       # (keys do not count in its first half second)
+                for k in (0x080, 0, 0x001, 0):              # Down, A
+                    self.cmd("keys %x" % k)
+                    self.cmd("frames 8")
+                self.asked = 300
+                self.cmd("frames %d" % n)
+
+    def question(self):
+        """Is one of Satoru's questions on screen (sram.c ask_run)? Its answers are in rows 12 and 14 of the menu's text, with
+        a chip ('=') in front, and there is nothing in rows 13 and 15 (a list has no gaps)."""
+        cells = struct.unpack("<128H", self.read(0x06000000 + 9 * 2048 + (11 + 12) * 64, 256))   # (namestest.py SCREENBASE)
+        tiles = [c & 0x3FF for c in cells]
+        empty = lambda row: all(t in (0, ord("^") - 42) for t in tiles[row * 32:row * 32 + 30])
+        return tiles[0] == tiles[64] == ord("=") - 42 and empty(1) and empty(3) and not empty(0) and not empty(2)
+
+    def answer(self, syms, frames=240):
+        """For what has to be watched from its first moment on: waits for the question that a key just pressed brings up, and
+        answers it with yes. When this returns the key is up, and what it does has not begun. (Builds before v2.0: nothing)"""
+        if "ask_run" not in syms:
+            return
+        for _ in range(frames // 5):
+            self.cmd("frames 5")
+            if self.question():
+                for k, n in (0, 40), (0x080, 8), (0, 8), (0x001, 4):
+                    self.cmd("keys %x" % k)
+                    self.cmd("frames %d" % n)
+                self.cmd("keys 0")
+                break
+        self.asked = 0
+
     def stepframes(self, n): self.cmd("stepframes %d" % n)
     def step(self, n=1): self.cmd("step %d" % n)
 

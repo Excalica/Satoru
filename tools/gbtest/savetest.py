@@ -288,6 +288,7 @@ def run(emu, elf, out):
     for kind, sram_kb in (("mbc2", 32), ("mbc5_32k", 64)):
         results["%s %dK SRAM save menu" % (kind, sram_kb)] = run_save_menu(emu, elf, logo, kind, sram_kb,
                                                                       os.path.join(out, "savemenu_%s_%dk" % (kind, sram_kb)))
+    results["questions"] = run_questions(emu, elf, logo, os.path.join(out, "questions"))
     results["damaged state"] = run_damaged_state(emu, elf, logo, os.path.join(out, "damaged_state"))
     results["sound state"] = run_sound_state(emu, elf, logo, os.path.join(out, "sound_state"))
     results["state and sound"] = run_state_sound(emu, elf, logo, os.path.join(out, "state_sound"))
@@ -298,6 +299,72 @@ def run(emu, elf, out):
         results["%s %dK SRAM game list" % (kind, sram_kb)] = run_rom_list(emu, elf, logo, kind, sram_kb,
                                                                      os.path.join(out, "list_%s_%dk" % (kind, sram_kb)))
     return results
+
+
+def run_questions(emu, elf, logo, out):
+    """Before something is lost Satoru asks (sram.c ask_run, from v2.0 on). In the Save menu before a state is replaced
+    (another game's here, with its name in the question) or an entry deleted, in the Load menu and with R+Start before a
+    state replaces a save that is not the one in it, with "Autoload state" at the start of the game, too. No, B, a key held
+    or one pressed at once change nothing; Down and A do it. The quick save asks nothing, nor does a state with the same save."""
+    import namestest
+    sy = symbols(elf)
+    if "ask_run" not in sy:
+        return dict(ok=True, asks=False)
+    os.makedirs(out, exist_ok=True)
+    DOWN, UP, RIGHT, sav, res = 0x80, 0x40, 0x10, os.path.join(out, "q.sav"), {}
+    if os.path.exists(sav):
+        os.remove(sav)
+    gbas = []
+    for title in (b"GAME A", b"GAME B"):
+        rom = os.path.join(out, title.decode()[-1] + ".gb"); build_rom(rom, logo, "mbc2", title)
+        gbas.append(rom + "a"); open(gbas[-1], "wb").write(open(emu, "rb").read() + open(rom, "rb").read())
+
+    def start(n):
+        s = Session(gbas[n], elf, sav, 64); s.h.answers = False; s.report(); s.report(); s.quick_keys_on()
+        return s
+
+    def text(s):
+        return " / ".join(t.replace("&", " ").strip() for _, t, _ in namestest.rows(s.h, 0, 20) if t.strip("& "))
+
+    def menu(s, *keys):
+        s.h.frames(60); s.h.cmd("keys %x" % KEY_L); s.h.frames(4); s.press(KEY_MENU, after=90)
+        for k in keys:
+            s.press(k, after=60)
+
+    def entries(s):
+        data = bytes(s.h.read(0xE000000, 0x10000))
+        return [(e.type, e.title, bytes(e.raw)) for e in satorusave.SatoruSave(data).entries if e.type != satorusave.CONFIGSAVE]
+
+    s = start(1); s.press_a(); s.hotkey(KEY_SELECT); res["quick save"] = not s.h.question(); s.menu(); s.close()    # GAME B, a state
+    s = start(0); s.press_a(); menu(s, KEY_A, UP); old = entries(s)                              # GAME A: <NEW>, then B's state
+    s.press(KEY_A, after=60); t = text(s)
+    res["replace, asked"] = s.h.question() and "Replace this State?" in t and "State GAME B" in t
+    s.press(KEY_A, after=40); res["replace, no"] = not s.h.question() and entries(s) == old
+    s.press(KEY_A, hold=200, after=20); res["key held"] = s.h.question() and entries(s) == old
+    s.press(KEY_B, after=40); s.press(KEY_A, after=4); s.press(DOWN, hold=4, after=2); s.press(KEY_A, hold=4, after=20)
+    res["keys at once"] = s.h.question() and entries(s) == old
+    s.press(KEY_B, after=40); s.press(KEY_SELECT, after=60); t = text(s)
+    res["delete, asked"] = s.h.question() and "Really delete it?" in t and "State GAME B" in t
+    s.press(KEY_B, after=40); res["delete, no"] = not s.h.question() and entries(s) == old
+    s.press(KEY_SELECT, after=60); s.press(DOWN); s.press(KEY_A, after=90)
+    res["delete, yes"] = entries(s) == [e for e in old if e[0] != satorusave.STATESAVE]
+    s.press(KEY_B, after=60); s.press(KEY_B, after=120)
+    s.hotkey(KEY_SELECT); made = s.press_a() - 1                                                      # A's state, and a newer save
+    s.menu(); s.press(KEY_R | KEY_START, hold=1, after=0); s.h.cmd("keys 0"); s.h.frames(60)
+    s.hotkey(KEY_START); res["load, asked"] = s.h.question()
+    s.press(KEY_B, after=60); now = s.press_a(); res["load, no"] = now == made + 2
+    s.hotkey(KEY_START); s.press(DOWN); s.press(KEY_A, after=120); res["load, yes"] = s.press_a() == made + 1
+    menu(s, RIGHT, KEY_A, KEY_A); res["load menu, asked"] = s.h.question()
+    s.press(KEY_A, after=60); res["load menu, no"] = not s.h.question() and "Load state" in text(s)
+    s.press(KEY_A, after=60); s.press(DOWN); s.press(KEY_A, after=120); s.press(KEY_B, after=120)
+    res["load menu, yes"] = s.press_a() == made + 1
+    s.hotkey(KEY_SELECT); s.hotkey(KEY_START); res["same save"] = not s.h.question() and s.press_a() == made + 2
+    s.h.write(sy["autostate"], bytes([s.h.read(sy["autostate"], 1)[0] | 1])); s.menu(); s.close()     # "Autoload state"
+    s = Session(gbas[0], elf, sav, 64); s.h.answers = False; s.h.frames(200); res["autoload, asked"] = s.h.question()
+    s.press(KEY_B, after=200); res["autoload, no"] = s.press_a() == made + 3; s.menu(); s.close()
+    s = Session(gbas[0], elf, sav, 64); s.h.frames(300); res["autoload, yes"] = s.press_a() == made + 2; s.close()
+    res["ok"] = all(res.values())
+    return res
 
 
 def run_save_menu(emu, elf, logo, kind, sram_kb, out):
@@ -1906,6 +1973,8 @@ def run_switched_off(emu, elf, logo, out):
         seen, still = [image(s.h, kb)], 0
         s.h.cmd("keys %x" % {"packed": KEY_A, "difference": KEY_A, "behind": KEY_A, "menu": KEY_MENU, "quick load": KEY_R | KEY_START,
                              "quick save": KEY_R | KEY_SELECT, "deleted": KEY_SELECT}[case])
+        if case in ("quick load", "deleted"):
+            s.h.answer(sy)
         if s.h.until(sy[first] & ~1, 900):
             while still < 200 and len(seen) < 900:
                 s.h.step(500); now = image(s.h, kb)
@@ -2037,7 +2106,7 @@ def run_load_no_room(emu, elf, logo, out):
                     if now != seen[-1]:
                         seen.append(now)
                         end = max(end, s.h.frame() + 30)
-            s.h.cmd("keys %x" % key); s.h.until(sy["loadstate2"] & ~1, 60); s.h.cmd("keys 0")
+            s.h.cmd("keys %x" % key); s.h.answer(sy); s.h.until(sy["loadstate2"] & ~1, 60); s.h.cmd("keys 0")
             watch(20); s.h.frames(300)
             shown = [on_screen(s)]
             if case == "room made":
