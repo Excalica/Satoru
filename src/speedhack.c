@@ -990,12 +990,12 @@ static const u8 *delay_form(const u8 *after)
 
 //How long a pass of the wait loop l takes, in M-cycles, for the hack that keeps its place in the loop (gamespecific.s
 //phase_apply1, only for the games of hack_phase): 0 if it has a jump or another branch back, or a branch that stays in it,
-//or takes more than 31
+//or takes more than 31. And 0 in fast forward (speedhack_tempo): the hack that ends the line at once costs much less
 static int pass_length(const loop_t *l)
 {
 	const u8 *p = l->start, *end = l->hack[1] - 2;
 	int n = 3;	//the jr back
-	if (l->hack[0] != NULL || is_jump(l->hack[1]) || delay_form(l->hack[1]) != NULL) return 0;
+	if (novblankwait == 1 || l->hack[0] != NULL || is_jump(l->hack[1]) || delay_form(l->hack[1]) != NULL) return 0;
 	while (p < end)
 	{
 		int op = *p, len = (ins_table(op) >> 4) & 3, lo = op & 7, c = 1;
@@ -1170,6 +1170,17 @@ void speedhack_umzug(u32 (*f)(u32), int again)
 		put_slots(q);
 		REG_IME = ime;
 	}
+}
+
+//Fast forward was switched on or off (ui.c vblset): the hacks are put anew (pass_length)
+void speedhack_tempo(void)
+{
+	quickhack_t *q = &QUICKHACK_STATE;
+	u32 ime = REG_IME;
+	if (q->slot[0].start == NULL && q->slot[1].start == NULL) return;
+	REG_IME = 0;			//(as speedhack_umzug)
+	put_slots(q);
+	REG_IME = ime;
 }
 
 int quickhackfinder(const u8 *initpc, const u8 *lastbank, u32 uses1, u32 uses2)
