@@ -46,11 +46,11 @@ static void blocks(const u32 *p, u32 n, u32 undo)
 {
 	while (n--)
 	{
-		vu32 *d = (vu32*)*p++;
-		u32 w = *p++, i;
+		u32 *d = (u32*)*p++;
+		u32 w = *p++;
 		const u32 *s = p;
 		if (undo) s = (u32)d >> 24 == 3 ? (const u32*)(__iwram_lma + ((u32)d - 0x03000000)) : (const u32*)(__vram1_lma + ((u32)d - (u32)__vram1_start));
-		for (i = 0; i < w; i++) d[i] = s[i];
+		memcpy32(d, s, 4 * w);			// (from the cartridge: memcpy may be what is being written over)
 		p += w;
 	}
 }
@@ -209,6 +209,9 @@ static void tick(void)
 		if (r && r[BILD]) neu = (const u8*)(r + r[BILD0]);
 		bank0(neu);			// (what the game reads there)
 	}
+	while (REG_VCOUNT < 8 || REG_VCOUNT > 24);	// about 80 lines without interrupts from here on. Begun behind the one at
+					// line 7 it is over long before the next one (151): when they had to wait and came all at once, one
+					// in the other, they took 128 bytes of the stack
 	i = REG_IME;
 	REG_IME = 0;
 	if (r)

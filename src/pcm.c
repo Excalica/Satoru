@@ -17,9 +17,7 @@ typedef struct
 	s8 level[16];		//what goes to the FIFO for a sample of 4 bits
 } pcm_state_t;
 extern pcm_state_t PCM_STATE;	//equates.h
-extern u8 XGB_RAM[];
 
-#define PCM_ACTIVE (XGB_RAM[0xCEFC-0xC000])	//the driver's: a sample plays. 0 also when the game stops it
 #define SGCNT_H (*(vu16*)0x4000082)
 #define SGCNT_L (*(vu16*)0x4000080)
 #define FIFO_A (*(vu32*)0x40000A0)
@@ -55,16 +53,7 @@ __attribute__((optimize("O2"))) static void pcm_fill(pcm_state_t *p)
 	p->left = left;
 }
 
-void pcm_irq(u32 irqs)		//lcd.s irqhandler: the interrupts that are not the display's (timer 1: $10)
-{
-	pcm_state_t *p = &PCM_STATE;
-	if (!(irqs & 0x10) || !(TM1 & 0x800000)) return;
-	//the driver takes its time from the timer, a line or so off: the last bytes play to their end
-	if (p->left <= -16 || (p->left > 48 && !PCM_ACTIVE))
-		pcm_stop();
-	else
-		pcm_fill(p);
-}
+//pcm_irq, 16 samples later: the same again, or pcm_stop, in gamespecific.s: there it takes nothing of the stack
 
 //left: the driver's count, bytes less 8; reload: what it gives TIMA, which counts at 32768 Hz up to 256. 8 bytes are
 //played in these ticks and the 2048 cycles until its interrupt starts the timer again

@@ -1088,6 +1088,57 @@ hack_pcm:	@3D Pocket Pool plays 4-bit samples of the ROM through channel 3: its 
 .L_pcm_bytes:
 	.byte 0xF0,0xAC,0xE0,0x25,0xAF,0xE0
 	.align 2
+	.macro pcm_byte at		@two samples, the high one first, through the driver's volume table: r14 from bit \at on
+	ldrb r0,[r1],#1
+	ldrb r0,[r12,r0]
+	ldrb r2,[r3,r0,lsr#4]
+	orr lr,lr,r2,lsl#\at
+	and r0,r0,#15
+	ldrb r0,[r3,r0]
+	orr lr,lr,r0,lsl#\at+8
+	.endm
+pcm_irq:	@lcd.s irqhandler: the interrupts that are not the display's (r0), of them timer 1's: the FIFO has taken 16 samples of
+	@pcm.c's, here are the next ones (as its pcm_fill). The VBlank's interrupt can come in here, and a VCOUNT one in that: the
+	@stack has to hold them all, so nothing goes there from here (in C it was 48 bytes)
+	tst r0,#0x10
+	ldrne r12,=REG_BASE+REG_TM0D+4	@timer 1
+	ldrne r1,[r12]
+	tstne r1,#0x800000
+	bxeq lr
+	ldr r3,=PCM_STATE+16		@pcm.c pcm_state_t: level; -16 src, -12 vol, -8 left
+	ldrsh r0,[r3,#-8]
+	cmn r0,#16			@the driver takes its time from the timer, a line or so off: the last bytes play to their end
+	ble 0f
+	cmp r0,#48
+	ble 1f
+	ldr r1,=XGB_RAM-0xC000+0xCEFC	@the driver's: a sample plays. 0 also when the game stops it
+	ldrb r1,[r1]
+	cmp r1,#0
+	bne 1f
+0:	mov r1,#0			@pcm_stop
+	str r1,[r12]
+	str r1,[r12,#-4]		@timer 0
+	mov r1,#0x0800
+	orr r1,r1,#2
+	strh r1,[r12,#REG_SGCNT_H-REG_TM0D-4]
+	bx lr
+1:	ldr r1,[r3,#-16]
+	ldr r12,[r3,#-12]
+	.irp n,0,2,4,6
+	ldrsh r0,[r3,#-8]
+	mov lr,#0
+	cmp r0,#\n
+	ble 2f				@(none left: silence)
+	pcm_byte 0
+	pcm_byte 16
+2:	mov r0,#REG_BASE
+	str lr,[r0,#REG_FIFO_A_L]
+	.endr
+	str r1,[r3,#-16]
+	ldrh r0,[r3,#-8]
+	sub r0,r0,#8
+	strh r0,[r3,#-8]
+	b_long irq0
 _D3_pcm:	@the "ldh a,($AC)" at the head of the two copies (hack_pcm). The cycles of what is left out go by as
 	@they did, those of one line at a time, so that interrupts between them come when they did
 	ldr r2,=PCM_STATE
