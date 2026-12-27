@@ -7697,14 +7697,15 @@ fs_ontime:	@fs_burst, begun now: does every picture of the display show the line
 	ldr r1,=FS_ONTR			@Only where frames are torn (fs_ontjudge): it takes them for longer than they are, to be safe, and a game
 	ldr r1,[r1]			@that is just in time showed its frames less evenly (a third of the sports games: 2851 Tennis)
 	movs r0,r1,lsl#30
-	beq 8f
+	beq fs_ontprism
 	bmi fs_ontime3			@(bit 1: fs_w463)
 	ldr r0,[r12,#FS_STAMP]
 	mov r0,r0,lsr#12
 	sub r0,r0,r1,lsr#12
 	mov r0,r0,lsl#12
 	cmp r0,#FS_ONTRUHE<<12
-	bhs 8f
+	bhs fs_ontprism
+fs_ontime_on:
 	ldr r0,[r12,#FS_STALE]		@(white: the game's LCD was off)
 	cmp r0,#0
 	bne 8f
@@ -7823,7 +7824,8 @@ fs_ontime:	@fs_burst, begun now: does every picture of the display show the line
 	mov r0,#68
 	mov r6,#0
 	add r3,r5,#68*1024
-1:	cmp r3,#(228+32)*1024
+1:	b fs_ontlast			@(cmp r3,#(228+32)*1024)
+fs_ontlast2:
 	bls 7f				@and done before it comes again (or some of the last lines too late: that costs the most, and is seen the least)
 	mov r2,r6,lsl#1			@No: they are to be seen one picture later. r8: so many vblanks from now
 2:	mul r7,r4,r9
@@ -7904,6 +7906,7 @@ fs_ontime:	@fs_burst, begun now: does every picture of the display show the line
 	b 9f
 fs_ontime_ja:
 7:	ldmfd sp!,{r9,r11,lr}
+fs_ontime_ja2:
 8:	cmp r0,r0
 	bx lr
 fs_ontime_nein:
@@ -7911,6 +7914,24 @@ fs_ontime_nein:
 	movs r0,#1
 	bx lr
 	.ltorg
+	.pushsection .late,"ax",%progbits
+	@Pokemon Prism only
+fs_ontlast:	@Not more than 0 lines at the bottom may be late: its picture is overtaken there most often. r2,r7 = ?
+	ldr r2,[globalptr,#0xD3*4]
+	ldr r7,=_D3_prism
+	cmp r2,r7
+	moveq r2,#(228+0)*1024
+	movne r2,#(228+32)*1024
+	cmp r3,r2
+	b fs_ontlast2
+fs_ontprism:	@None torn lately: it is looked at all the same, its tears are single ones. r0,r1 = ?
+	ldr r0,[globalptr,#0xD3*4]
+	ldr r1,=_D3_prism
+	cmp r0,r1
+	beq fs_ontime_on
+	b fs_ontime_ja2
+	.ltorg
+	.popsection
 fs_enter3:	@full_enter, Rugrats - Time Travelers only (gamespecific.s hack_rugrats): its FF46 and FF4B handlers, at the automatic rate. r0 =
 	@io_write_tbl, r1,r2 = ?
 	mov r2,#0x40
