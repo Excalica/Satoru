@@ -1939,8 +1939,9 @@ fs_noted:	@out: r4 = the lines noted in this frame. Takes about three GBA lines.
 	blo 4f				@(else the display only shows the old page below: as before)
 	cmp r8,#8
 	bhs 5f
-	cmp r7,#64			@It scrolls: a page all the time. Only if the colours do not change all the time, too (not
-	beq 4f				@with palettes by the line)
+					@It scrolls: a page all the time. Only if the colours do not change all the time, too.
+					@(Palettes by the line were left out: X-Men - Mutant Academy, all red for a frame
+					@at the end of its pause)
 	ldr r5,[r3]
 	str r1,[r3]
 	sub r5,r1,r5
