@@ -5725,46 +5725,45 @@ dmg_order:	@Of two sprites that overlap a Game Boy (and a GBC or GBA with its ga
 	cmp r0,r12
 	bne 1b
 8:	bx lr
-5:	add r5,#1			@those with a larger X go one up
+5:	add r5,#1			@those with a larger X go one up (all 8 bytes: nothing uses the last two of an entry here)
 	lsl r5,r5,#22
 	sub r5,#1
 	mov r6,r0
-	ldr r1,[r7]			@even the first?
-	lsl r1,r1,#6
-	cmp r1,r5
-	ldrh r1,[r0,#4]
+	add r6,#16
+	ldr r3,[r7]			@even the first?
+	lsl r3,r3,#6
+	cmp r3,r5
+	ldr r1,[r0,#4]
 	push {r1}
 	bhi 7f
-6:	sub r6,#16
-	ldr r1,[r6,#8]
-	lsl r2,r1,#6
-	cmp r2,r5
-	bls 9f
-	str r1,[r6,#16]
-	ldrh r1,[r6,#12]
-	strh r1,[r6,#20]
-	ldr r1,[r6]
-	lsl r2,r1,#6
-	cmp r2,r5
+6:	sub r6,#24
+	ldmia r6!,{r1,r2}
+	lsl r3,r1,#6
+	cmp r3,r5
 	bls 2f
-	str r1,[r6,#8]
-	ldrh r1,[r6,#4]
-	strh r1,[r6,#12]
+	stmia r6!,{r1,r2}
+	sub r6,#24
+	ldmia r6!,{r1,r2}
+	lsl r3,r1,#6
+	cmp r3,r5
+	bls 2f
+	stmia r6!,{r1,r2}
 	b 6b
-9:	add r6,#8
-2:	pop {r1}
-	str r4,[r6,#8]
-	strh r1,[r6,#12]
-	b 4b
-7:	sub r6,#8
-	ldr r1,[r6]
-	ldrh r2,[r6,#4]
-	str r1,[r6,#8]
-	strh r2,[r6,#12]
-	cmp r6,r7
+7:	sub r6,#24
+	ldmia r6!,{r1,r2}
+	stmia r6!,{r1,r2}
+	mov r3,r6
+	sub r3,#16
+	cmp r3,r7
 	bne 7b
-	sub r6,#8
-	b 2b
+	mov r6,r7
+2:	pop {r1}
+	stmia r6!,{r4}
+	str r1,[r6]
+	ldr r3,[r0]			@the largest is the last one still
+	lsl r3,r3,#6
+	lsr r3,r3,#22
+	b 4b
 	.align 2
 	.arm
 	.ltorg
@@ -6186,6 +6185,60 @@ sc_look:
 	ldrh r3,[r1]			@attribute 0
 	lsr r0,r3,#10			@hidden (display_sprites: double size without rotation)
 	bcs sc_next
+	ldrh r2,[r1,#2]			@Most are on the screen as a whole, and their cells have one palette: the short way
+	lsl r2,r2,#23
+	lsr r2,r2,#23
+	sub r2,#SCREEN_X_START
+	cmp r2,#152
+	bhi sc_slow
+	lsl r4,r3,#24
+	lsr r4,r4,#24
+	sub r4,#SCREEN_Y_START
+	cmp r4,#128
+	bhi sc_slow
+	lsr r5,r4,#3
+	lsl r0,r5,#2
+	add r0,r5
+	lsl r0,r0,#2
+	lsr r5,r2,#3
+	add r0,r5
+	add r0,r8			@the first cell
+	ldrb r5,[r0]
+	lsr r7,r3,#15
+	lsl r7,r7,#3
+	add r7,#7
+	lsl r4,r4,#29
+	lsr r4,r4,#29
+	add r7,r4
+	lsr r7,r7,#3			@rows - 1
+	lsl r2,r2,#29
+	beq 2f
+1:	ldrb r2,[r0,#1]			@two columns
+	cmp r2,r5
+	bne sc_slow
+	sub r7,#1
+	bmi 3f
+	add r0,#20
+	ldrb r2,[r0]
+	cmp r2,r5
+	beq 1b
+	b sc_slow
+2:	sub r7,#1
+	bmi 3f
+	add r0,#20
+	ldrb r2,[r0]
+	cmp r2,r5
+	beq 2b
+	b sc_slow
+3:	ldrh r3,[r1,#4]
+	lsl r5,r5,#13			@0/1 -> 2n/2n+1
+	add r3,r5
+	strh r3,[r1,#4]
+	add r1,#8
+	cmp r1,r12
+	bne sc_look
+	bx lr
+sc_slow:
 	ldrh r6,[r1,#2]
 	lsl r6,r6,#23
 	lsr r6,r6,#23
