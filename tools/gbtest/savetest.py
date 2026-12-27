@@ -1761,6 +1761,10 @@ def run_quick_live(emu, elf, logo, out):
         for i in range(0, size, 256):
             s.h.write(at + i, noise[i:i + 256]); s.h.write(0xE008000 + i, noise[i:i + 256])
         s.hotkey(KEY_SELECT); said = on_screen(s) == "said"; s.h.frames(100)
+        for _ in range(20):                                # the message stays longer on a cart with slow ROM (superchis)
+            if on_screen(s) is None:
+                break
+            s.h.frames(20)
         live = s.h.read(s.elf_symbols["sram_live32"], 1)[0]
         saved = s.press_a(); s.h.frames(2); s.close()
         stored = any(e.type == satorusave.STATESAVE for e in satorusave.SatoruSave(open(sav, "rb").read()).entries)
