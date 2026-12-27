@@ -960,7 +960,6 @@ hack_table:
 	.word hack_winlook		@ms. pac-man - special color edition (u)
 	.word hack_winlook		@ms. pac-man - special colour edition (e)
 	.word hack_winlook		@croc (ue), croc - 25th anniversary edition
-	.word hack_novocps		@road rash (ue, gbc)
 	.word hack_above		@the wild thornberrys - rambler (u)
 	.word hack_bandline		@godzilla - the series - monster wars (u)
 	.word hack_bandline		@godzilla - the series - monster wars (e)
@@ -1053,7 +1052,6 @@ hack_game_names:
 	.asciz "MSPACMANSCEAQCE"
 	.asciz "MS PAC-MAN"
 	.asciz "CROC"
-	.asciz "ROAD RASH"
 	.asciz "THORNBERRYSBWTE"
 	.asciz "GODZILLA-TSBGDE"		@moves sprites down the screen while it is drawn (fullscreen.s fs_bandline)
 	.asciz "GODZILLA-TSBGDP"
@@ -1277,9 +1275,6 @@ hack_nowait:	@NBA Jam 2001: fullscreen.s fs_lateask, fs_w40win
 	b 0f
 hack_bandline:	@Godzilla and others: fullscreen.s fs_bandline. It is no use to the others, and NBA Jam 2001 lost sprites by it
 	mov r0,#0x20
-	b 0f
-hack_novocps:	@Road Rash: lcd.s opl_vocps_fs
-	mov r0,#8
 	b 0f
 hack_winlook:	@lcd.s win_look: BG2 is only the window's
 	mov r0,#4
