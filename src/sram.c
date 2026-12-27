@@ -1270,6 +1270,7 @@ static __attribute__((noinline)) void autosave_packed(autosave_kept *k)
 static void autosave_pack(int quiet)	//quiet: if there is no room the player is not asked
 {
 	autosave_kept k;
+	int open = ui_border_visible & 1;	//(quicksave: "Saving..." is on screen, and it ends that itself)
 	k.quiet = !!quiet;
 	autosave_keep(&k);
 #if SPEEDHACKS_NEW
@@ -1280,6 +1281,10 @@ static void autosave_pack(int quiet)	//quiet: if there is no room the player is 
 	hacks_again();
 #endif
 	autosave_packed(&k);
+	if (!open && (ui_border_visible & 1))
+	{
+		make_ui_invisible();	//the player was asked for room (ask_for_room_run): the full screen starts again from here
+	}
 }
 
 //A block that is not as it was packed, but as it was a round ago, was saved by the player, or the game has put its
@@ -3975,22 +3980,30 @@ typedef struct
 static int ask_for_room_run(u32 arg)
 {
 	const room_ask *a = (const room_ask*)arg;
-	int helps;
+	int helps, again = 1;
+	u32 sound = REG_SGCNT0_L;
+	if (!(ui_border_visible & 1))	//in the middle of the game (autosave_pack, which ends it): back to the tile display first, as
+	{								//the menu does (ui). The text went into the full screen's bitmap, and the picture
+		ui_border_visible |= 1;		//was destroyed until the menu was opened
+		full_leave();
+	}
+	REG_SGCNT0_L = 0;	//(the game stands still, and a tone went on: as ask_in_game)
 	getsram();
 	helps = has_room(a->needed, 1);
 	if (*a->left || !helps)
 	{
-		if (!not_saved(a->text, helps))
-		{
-			return 0;
-		}
+		again = not_saved(a->text, helps);
 	}
 	else
 	{
 		error_text(a->text == LANG->notloaded ? LANG->noload : LANG->writeerr, 0);
 	}
-	*a->left = !deletemenu(a->needed);
-	return 1;
+	if (again)
+	{
+		*a->left = !deletemenu(a->needed);
+	}
+	REG_SGCNT0_L = sound;
+	return !!again;
 }
 
 //There is no room: needed bytes more are wanted, as drawstates counts it. 1: once more, 0: the player goes on without it, or
