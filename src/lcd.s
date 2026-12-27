@@ -10302,6 +10302,8 @@ d1h_unit3: .byte 6,3, 0xD1,0xC1,0x73,0x72,0x71,0x70
 	.align 2
 @----------------------------------------------------------------------------
 	.pushsection .vram1.z, "ax", %progbits	@(behind the others: they stay where they are)
+	@0x0600FD78 to 0x0600FD7F, behind this and __CopyTiles_from_thumb, must stay free in every VARIANT: for a game whose
+	@routines had to make room (layout.c), the Translator puts a word of its own at 0x0600FD7C, and stops if it is in use
 	.align 2
 	.global pr_vec
 pr_vec:	.word _02h, _12h, _E2h		@what d1h_put installs. In RAM, as a layout (layout.c) may have them in IWRAM: some 590 cycles
