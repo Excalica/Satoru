@@ -399,6 +399,16 @@ Palace II's ldh a,($55) / inc a / ret z / jr; it must cost no more than the read
 With `--base-emu` the sums, the frames taken and the VRAM written must be the same as on the other build; the
 busy cycles of both are printed. Run it after any change to those routines. Exit status 1 on a failure.
 
+## MBC6
+
+    python3 tools/gbtest/mbc6test.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/mbc6
+
+Checks the mapper of Net de Get - Minigame @ 100 (`mbc6_*` in mappers.s) with a CGB ROM made on the spot: the flash
+memory, which Satoru does not have, must read as erased in all 16 KB of both windows, by the CPU and by DMA, also
+after the commands for erasing and writing it, and the ROM banks must be right afterwards. The game itself does not
+read there for a long time, so a comparison of its pictures does not show a mistake. Run it after any change to
+those routines or to `mbc6_erased`. Exit status 1 on a failure.
+
 ## Core
 
     python3 tools/gbtest/coretest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/core \

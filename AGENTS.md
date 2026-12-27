@@ -81,6 +81,8 @@ Set up once with `tools/gbtest/build.sh` and `fetch_roms.sh`. Runs are determini
 - HBlank DMA's ROM bank, loops on LY, the writers of 32KB cart RAM, timer interrupts (`checkTimerIRQ`, `tima_set`):
   `coretest.py --emu satoru.gba --elf satoru.elf --out DIR` after a change to them. Colours by the line in full screen
   (`fs_palrec`, `fs_rowbuf`): `fspaltest.py`, with the same options.
+- MBC6 (`mbc6_*` and `mbc6_erased` in mappers.s; one game, Net de Get): `mbc6test.py --emu satoru.gba --elf satoru.elf --out DIR`
+  after a change to them (seconds; exit status 1 on a failure).
 - The game list's names (`romnames`, `menuname` in main.c; the table Satoru-Multi-Patcher writes in front of the
   first ROM): `namestest.py --emu satoru.gba --elf satoru.elf --roms tools/gbtest/roms --out DIR [--patcher BINARY]`
   after a change to them, to `textstart`, `findrom` or the ROM menu.
