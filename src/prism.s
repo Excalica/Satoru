@@ -8,7 +8,7 @@
  PR_HOOK	= 0x3D90	@$D3 $01: pr_time_end, where the routine at $0635 returns to when its results are kept
  PR_MEMO	= 0x3D94	@15 words: what they depend on (4), and what they are (11)
  PR_VRAM	= 0x3DD0	@the code of pr_vram
- PR_VRAM_END	= 0x3F30
+ PR_VRAM_END	= 0x3F30	@(from there on: prismlz.s)
 
 	.pushsection .late,"ax",%progbits
 	.align 2
@@ -17,28 +17,8 @@ hack_prism:	@from the list of games, with the title "PM_PRISM". Only where all o
 	ldr_ r4,memmap_tbl+0
 	ldr r0,=PR_BANK0
 	cmp r4,r0
-	ldrne pc,=hack_countwait
-	adr r5,pr_sites
-0:	ldrh r1,[r5],#2
-	cmp r1,#0
-	beq 2f
-	add r1,r1,r4
-	mov r2,#6
-1:	ldrb r0,[r1],#1
-	ldrb r12,[r5],#1
-	cmp r0,r12
+	bleq hack_prism_lz		@(prismlz.s: looks at all of them, those below and the free bytes, too, and puts in its own)
 	ldrne pc,=hack_countwait	@(another version)
-	subs r2,r2,#1
-	bne 1b
-	b 0b
-2:	add r1,r4,#PR_HOOK&0xFF00
-	add r1,r1,#PR_HOOK&0xFF
-	mov r2,#0x4000-PR_HOOK
-1:	ldrb r0,[r1],#1
-	cmp r0,#0xFF
-	ldrne pc,=hack_countwait
-	subs r2,r2,#1
-	bne 1b
 	adr r5,pr_pokes
 0:	ldrh r1,[r5],#2
 	cmp r1,#0
@@ -69,18 +49,6 @@ hack_prism:	@from the list of games, with the title "PM_PRISM". Only where all o
 	ldr r0,=_D3_prism
 	str r0,[r10,#0xD3*4]
 	ldr pc,=hack_countwait
-pr_sites:	@address, 6 bytes there
-	.hword 0x0635
-	.byte 0xFA,0x4D,0xD8,0xCB,0x5F,0xC8
-	.hword 0x259A
-	.byte 0x2A,0x12,0x13,0x0D,0x20,0xFA
-	.hword 0x25C0
-	.byte 0x0E,0x0A,0x7B,0x22,0x7A,0x22
-	.hword 0x2B6D
-	.byte 0xE0,0xE9,0x7D,0xE0,0xB1,0x7C
-	.hword 0x2B93
-	.byte 0xE0,0x8B,0xF5,0xE5,0xF8,0x02
-	.hword 0
 pr_pokes:	@address, what comes there
 	.hword 0x0635
 	.byte 0xD3,0x80
@@ -351,7 +319,10 @@ pr_cells:	@$25C0: ld c,10, then ten addresses in the BG map, two bytes on each a
 	b pr_ret
 2:	fetch 8
 
-pr_known:	@from pr_far, its registers as they are: bank $13 (a jump) or $71 (a call), gb_pc = the address there. r0,r1 = ?
+pr_known:	@from pr_far, its registers as they are: bank $13 (a jump), $71 or $51 (calls), gb_pc = the address there. r0,r1 = ?
+	cmp lr,#0x51
+	cmpeq gb_pc,#0x4000
+	beq pr_fade
 	ldr r0,=0x6176
 	cmp lr,#0x93
 	bne 1f
@@ -368,6 +339,7 @@ pr_known:	@from pr_far, its registers as they are: bank $13 (a jump) or $71 (a c
 	ldreq r0,=pr_map
 	streq r0,[r1]
 2:
+pr_known2:
 	ldr pc,3f
 3:	.word PR_BANK0+PR_VRAM+(pr_far2-pr_vram)
 
@@ -470,6 +442,132 @@ pr_map:	@SVBK = 3 at $71:$6BC8, on the way of a step: the call behind it, $6BD1,
 	bx lr
 8:	.word 11280,12448,11384,12556	@T, the call and its way back included
 
+pr_fade:	@$51:$4000: before a fade, how much each of B colours changes in a step: 64 colours, three divisions by hand for each: 2.5 frames
+	@without a pause, before a door and again behind it. The colours are at HL, those they are to become at DE, C is the length: 31 x C
+	@steps, with bit 7 31 / C. $D680: 6 bytes a colour (128 and red, 128 and green, 128 and blue), $D800: what a step adds to
+	@those, as 256ths, rounded down. Then on at $40AE, with HL on the stack. r2 = HRAM, r12 = the stack, as for pr_far2
+	mov r0,gb_bc,lsr#16
+	and r0,r0,#0x7F
+	tst gb_bc,#0x00800000
+	rsbeq r1,r0,r0,lsl#5		@31 x C
+	andeq r1,r1,#0xFF
+	beq 5f
+	mov r1,#0			@31 / C
+	mov gb_flg,#31			@(pr_far2 sets the flags)
+	cmp r0,#0
+	beq pr_known2			@(its own code, for all that is not as usual)
+4:	subs gb_flg,gb_flg,r0
+	addpl r1,r1,#1
+	bpl 4b
+5:	cmp r1,#0
+	beq pr_known2
+	mov r0,gb_bc,lsr#24
+	sub r0,r0,#1
+	cmp r0,#64
+	bhs pr_known2
+	mov r0,gb_hl,lsr#24		@both in $D000-$D4FF
+	sub r0,r0,#0xD0
+	cmp r0,#5
+	movlo r0,gb_de,lsr#24
+	sublo r0,r0,#0xD0
+	cmplo r0,#5
+	bhs pr_known2
+	stmfd sp!,{r3-r11}
+	ldrb r3,[r2,#0x1D]		@the stack as the far call leaves it, and HL
+	strb r3,[r12,#-1]
+	mov r3,#0
+	strb r3,[r12,#-2]
+	strb r3,[r2,#0x3F]		@$FFBF
+	mov r3,#0x2B
+	strb r3,[r12,#-3]
+	mov r3,#0x93
+	strb r3,[r12,#-4]
+	mov r3,gb_hl,lsr#24
+	strb r3,[r12,#-5]
+	mov r3,gb_hl,lsr#16
+	strb r3,[r12,#-6]
+	mov r3,#0x51
+	strb r3,[r2,#0x1D]
+	mov r8,gb_bc,lsr#24		@r8 = how many
+	ldr_ r3,memmap_tbl+12*4
+	add r3,r3,#0xCF00
+	strb r1,[r3,#0x6C]
+	strb r8,[r3,#0x6D]
+	add r0,r8,r8,lsl#1
+	mov r0,r0,lsl#1
+	add r0,r0,#0xD600
+	add r0,r0,#0x80
+	strb r0,[r2,#0x39]		@$FFB9
+	mov r0,r0,lsr#8
+	strb r0,[r2,#0x3A]
+	ldr_ r3,memmap_tbl+13*4
+	add r4,r3,gb_hl,lsr#16		@r4 = from
+	mov r0,gb_de,lsr#16
+	add r6,r3,r0			@r6 = to
+	add r5,r3,#0xD600
+	add r5,r5,#0x80			@r5 = $D680
+	mov r9,r1			@r9 = steps
+	mov r0,#0x01000000
+	bl __aeabi_uidiv		@(r1-r3,r12 = ?)
+	ldr r2,=XGB_HRAM
+	add r10,r0,#1			@r10: x * r10 >> 16 = x * 256 / steps, for all x up to 31
+6:	ldrb r0,[r4],#1
+	ldrb r1,[r4],#1
+	orr r0,r0,r1,lsl#8
+	ldrb r1,[r6],#1
+	ldrb r3,[r6],#1
+	orr r1,r1,r3,lsl#8
+	mov r11,#0
+7:	and r3,r0,#31
+	and r7,r1,#31
+	mov r0,r0,lsr#5
+	mov r1,r1,lsr#5
+	mov r12,#128
+	strb r12,[r5]
+	strb r3,[r5,#1]
+	add r12,r2,r11
+	strb r3,[r12,#0x33]		@$FFB3-$FFB5
+	subs r7,r7,r3
+	strb r7,[r12,#0x36]		@$FFB6-$FFB8
+	movpl r3,r7
+	rsbmi r3,r7,#0
+	mul lr,r3,r10
+	mov lr,lr,lsr#16
+	bpl 8f
+	mul r12,lr,r9			@(rounded down: one less if it does not come out even)
+	cmp r12,r3,lsl#8
+	mvnne lr,lr
+	rsbeq lr,lr,#0
+8:	strb lr,[r5,#0x180]
+	mov lr,lr,lsr#8
+	strb lr,[r5,#0x181]
+	add r5,r5,#2
+	add r11,r11,#1
+	cmp r11,#3
+	bne 7b
+	subs r8,r8,#1
+	bne 6b
+	mov r1,r9
+	ldmfd sp!,{r3-r11}
+	mov r0,gb_bc,lsr#24
+	add gb_hl,gb_hl,r0,lsl#17
+	add gb_de,gb_de,r0,lsl#17
+	mov gb_bc,r1,lsl#16
+	mov gb_a,#0
+	mov gb_flg,#PSR_Z+PSR_n
+	sub gb_sp,gb_sp,#0x60000
+	add r0,r0,r0,lsl#2		@320 T a colour (it took 5480)
+	sub cycles,cycles,r0,lsl#10
+	sub cycles,cycles,#816*CYCLE	@332 and 476 before the first
+	mov r1,#0
+	str_ r1,lastbank
+	mov gb_pc,#0x4000
+	add gb_pc,gb_pc,#0xAE
+	mov r0,#0x51
+	adr lr,9f
+	ldr_ pc,writemem_tbl+2*4
+9:	fetch 0
+
 pr_attr:	@a jump to $13:$6176 by the far call at $2B6D: the attributes for a new row of the map (C cells). Each tile at $CD20 has its one
 	@in the table at ($D1E6), they go to $CD48, and bit 7 of the tile is cleared. r12 = the stack in memory, r2 = HRAM
 	ldrb r1,[r12]			@the caller's own caller: the return address above the one with the data
@@ -554,6 +652,7 @@ pr_far:	@$2B6D: rst $08 / bank / address: the call of a routine in another bank,
 	orr gb_pc,r0,gb_pc,lsl#8
 	cmp lr,#0x93
 	cmpne lr,#0x71
+	cmpne lr,#0x51
 	ldreq pc,5f			@pr_known: is it one that is done here?
 pr_far2:
 	ldrb r1,[r2,#0x1D]		@$FF9D: the bank now, and the flags of add a,a

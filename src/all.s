@@ -35,6 +35,7 @@
 	#include "fullscreen.s"
 	#include "late.s"
 	#include "prism.s"
+	#include "prismlz.s"
 
 	.section .rodata		@layout.c: magic, how many layouts, where they are (behind the games): put in by the PC tool
 	.align 4
