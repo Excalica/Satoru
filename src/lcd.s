@@ -7644,17 +7644,20 @@ FF47_W_:
 	bhs 2f
 	tst r2,#7
 	movne \ptr,#0
-2:	tst \ptr,#4
+2:	tst \ptr,#4			@(where they are: pr_vec)
 	ldr r2,=_02
-	ldrne r2,=_02h
+	ldrne r2,=pr_vec
+	ldrne r2,[r2]
 	str r2,[globalptr,#0x02*4]
 	tst \ptr,#1
 	ldr r2,=_12
-	ldrne r2,=_12h
+	ldrne r2,=pr_vec+4
+	ldrne r2,[r2]
 	str r2,[globalptr,#0x12*4]
 	tst \ptr,#2
 	ldr r2,=_E2
-	ldrne r2,=_E2h
+	ldrne r2,=pr_vec+8
+	ldrne r2,[r2]
 	str r2,[globalptr,#0xE2*4]
 59:
 	.endm
@@ -10223,6 +10226,11 @@ d1h_unit2: .byte 3,2, 0xC1,0x71,0x70, 0,0,0
 d1h_unit3: .byte 6,3, 0xD1,0xC1,0x73,0x72,0x71,0x70
 	.align 2
 @----------------------------------------------------------------------------
+	.pushsection .vram1.z, "ax", %progbits	@(behind the others: they stay where they are)
+	.align 2
+	.global pr_vec
+pr_vec:	.word _02h, _12h, _E2h		@what d1h_put installs. In RAM, as a layout (layout.c) may have them in IWRAM: some 590 cycles
+	.popsection			@of ROM code a run, a fifth of all work in the games that have them
 _02h:	@LD (BC),A (and _12h, _E2h below: LD (DE),A, LD (C),A) while the BG palettes change mid-frame
 	@(d1h_put), in the games that have such a run in bank 0 (gamespecific.s hack_palruns). They
 	@write a line's colours as a run of
