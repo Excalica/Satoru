@@ -19,6 +19,13 @@ Per ROM:
   screen-setting  Display -> Screen to Full with the menu, closed: as Full with R+Right; and back
                   to Normal with the menu: as before
 
+With a ROM made here, whose sprites blink (one half of them in even frames, the other one in odd ones, as in
+Mario Tennis: full screen draws every second frame and adds the others, fs_blink):
+  blink           the menu opened from full screen, at even and odd frames and within one, is the one that opens from
+                  the normal picture; full screen is as before after it; and every picture after R+Left is one of
+                  full screen's or one of the normal picture's (full screen has lists of its own in memory that the
+                  normal picture or the menu may read)
+
 Exit status 1 if a check fails. Screenshots go to DIR (test ROMs only: they may be shared).
 Written for the cart build with SRAM (the tile order is read from the screen, not assumed).
 """
@@ -274,6 +281,81 @@ def run_rom(emu, elf, rom, out, name, only):
     return res
 
 
+def blink_rom(path, logo):
+    """A Game Boy game: a picture that stands still, ten sprites in even frames and ten others in odd ones."""
+    rom = bytearray(0x8000)
+    rom[0x100:0x104] = b"\x00\xC3\x50\x01"
+    rom[0x104:0x134] = open(logo, "rb").read()[0x104:0x134]
+    rom[0x134:0x13F] = b"UITEST BLNK"
+    code = bytes.fromhex("F331FEFF"                       # di / sp
+        "F044FE9020FA" "AFE040E042E043"                   # line 144: LCD off, SCY and SCX 0
+        "210080" "110004" "0600" "1A22130520FA"           # 16 tiles
+        "210098" "7DE607227CFE9C20F7"                     # the map: tiles 0-7 side by side
+        "2100C0" "110005" "010002" "1A22130B78B120F8"     # the two OAMs: $C000, $C100
+        "2180FF" "110007" "060A" "1A22130520FA"           # the DMA routine in HRAM
+        "3EE4E047E048E049" "3E93E040" "0EC0"              # palettes, LCD on; C: the OAM's page
+        "F044FE9020FA" "79EE014F" "CD80FF" "F044FE9028FA" "18EA")   # each line 144: the other one
+    rom[0x150:0x150 + len(code)] = code
+    for i in range(16):
+        for y in range(8):
+            rom[0x400 + i * 16 + y * 2] = (0x18 << (i & 3) | i * 17 >> (y & 3)) & 0xFF if i < 8 else 0x7E
+            rom[0x401 + i * 16 + y * 2] = 0x3C if i >= 8 else (i * 29 + y * 7) & 0x55
+    for half in range(2):
+        for i in range(10):
+            at = 0x500 + half * 0x100 + (half * 10 + i) * 4
+            rom[at:at + 4] = bytes((30 + i * 12, 20 + i * 14 if half else 150 - i * 13, 8 + i % 8, 0))
+    rom[0x700:0x708] = bytes.fromhex("E0463E283D20FDC9")
+    s = 0
+    for v in rom[0x134:0x14D]: s = (s - v - 1) & 0xFF
+    rom[0x14D] = s
+    open(path, "wb").write(rom)
+
+
+def run_blink(emu, elf, roms, out):
+    res = []
+    def check(what, ok, detail=""):
+        res.append(dict(rom="blink", test="blink", check=what, ok=bool(ok), detail=str(detail)))
+        print("  %-15s %-52s %s %s" % ("blink", what, "ok  " if ok else "FAIL", detail if not ok else ""))
+    rom = os.path.join(tempfile.mkdtemp(), "blink.gb"); blink_rom(rom, os.path.join(roms, ROMS[1]))
+    print("blink (made here)")
+    u = UI(emu, elf, rom, out, "blink")
+    try:
+        def grab(n):                                      # the pictures of n GBA frames
+            r = set()
+            for i in range(n):
+                r.add(repr(u.shot("tmp"))); u.shots -= 1; u.h.frames(1)
+            return r
+        u.s.run_gb_frames(300, absolute=True)
+        normal = grab(12)
+        check("the normal picture has two halves of the sprites", len(normal) == 2, len(normal))
+        menu = set()
+        for k in range(6):
+            u.h.frames(20 + k); u.menu_open(); menu.add(repr(u.shot("normal_menu%d" % k))); u.menu_close()
+        check("the menu over it: at most two pictures", len(menu) <= 2, len(menu))
+        u.lleft(); u.h.frames(400)
+        full = grab(12)
+        check("full screen: one picture, with all of the sprites", u.u8("stretchmode") == 1 and len(full) == 1, len(full))
+        bad = []; worse = []
+        for k in range(8):
+            u.h.frames(40 + k)
+            if k >= 4: u.h.cmd("step %d" % (4000 * (k - 3)))
+            u.menu_open(); p = repr(u.shot("full_menu%d" % k)); bad += [k] if p not in menu else []
+            u.menu_close(); u.h.frames(400); worse += [k] if not grab(8) <= full else []
+        check("the menu from full screen is the same, at 8 moments", not bad, "not at %s" % bad)
+        check("full screen as before after each of them", not worse, "not after %s" % worse)
+        other = 0
+        for k in range(4):
+            u.h.frames(30 + k)
+            u.h.cmd("keys %x" % R); u.h.frames(4); u.h.cmd("keys %x" % (R | LEFT))
+            other += len(grab(24) - full - normal); u.h.cmd("keys 0")
+            check("R+Left %d: Normal, as before" % (k + 1), u.u8("stretchmode") == 0 and grab(8) <= normal)
+            u.lleft(); u.h.frames(400)
+        check("no other picture on the way there", other == 0, "%d others" % other)
+    finally:
+        u.close()
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--emu", required=True); ap.add_argument("--elf", required=True)
@@ -288,6 +370,8 @@ def main():
             print("missing", path); res.append(dict(rom=r, test="rom", check="present", ok=False, detail="")); continue
         print(r)
         res += run_rom(a.emu, a.elf, path, a.out, os.path.basename(r).split(".")[0], a.only)
+    if (not a.only or re.search(a.only, "blink")) and os.path.exists(os.path.join(a.roms, ROMS[1])):
+        res += run_blink(a.emu, a.elf, a.roms, a.out)
     json.dump(res, open(os.path.join(a.out, "uitest.json"), "w"), indent=1)
     bad = [x for x in res if not x["ok"]]
     print("%d checks, %d failed" % (len(res), len(bad)))
