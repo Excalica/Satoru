@@ -626,8 +626,9 @@ copy_gbc_palette_75:	@line 75: not while a finished full screen frame waits for 
 	bne 5f
 	ldr r1,=FS_READY_ADDR
 	ldr r1,[r1]
-	cmp r1,#0
-	beq copy_gbc_palette_t
+	sub r1,r1,#1			@(5, 6: its colours are on screen already, and these are of a frame that is drawn)
+	cmp r1,#4
+	bhs copy_gbc_palette_t
 	ldrb_ r0,bg_cache_updateok	@bit 4: left out
 	orr r0,r0,#0x10
 	strb_ r0,bg_cache_updateok
@@ -677,7 +678,11 @@ sgb_freeze_colours:	@MASK_EN 1, r1 = bg_cache_updateok. An SGB waits some frames
 	ldr r0,[r1]
 	cmp r0,#0
 	moveq r0,#2			@(only the palettes: full_vblank)
-	streq r0,[r1]
+	cmp r0,#5			@(or with the lines that wait: 5 is 1 then, 6 is 7)
+	moveq r0,#1
+	cmp r0,#6
+	moveq r0,#7
+	str r0,[r1]
 	ldr pc,[sp],#4
 1:	tst r1,#0x3A			@(or of a frame that is not done yet)
 	bne 3f

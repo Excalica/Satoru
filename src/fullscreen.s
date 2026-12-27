@@ -187,6 +187,14 @@
  FS_PAGEMAX	= 300		@so many frames count at most, 2 for a line
  FS_PAGELOOK	= 16		@and so many for looking at a page
  FS_PAGEGAP	= 9		@(scrolling) frames without new colours before
+ FS_PAGESEEN	= FS_PAGE + 92		@fs_ontime: the frame of the last one (FS_LMARK is before it)
+ FS_ONT		= FS_PAGE + 96		@how long this one should take (1/16 of a GBA line, 0: not looked at), + 4 how much longer it did (64:
+					@as long): the most of the last ones, + 8 the least
+ FS_ONTLEFT	= FS_PAGE + 108		@fs_ontime: the frame from which on the frames count for a wait or a picture aside without spare time
+ FS_ONTV	= FS_PAGE + 112		@the vblank after which the display shows the lines the last time as they were (fs_backbeam)
+ FS_ONTHOLD	= FS_PAGE + 116		@1: a line is not to be drawn before the display is past it (fs_beam), 2: it waited for that
+ FS_ONTD	= FS_PAGE + 120		@the frame drawn last << 12 | how many lines that took (the last word before Next)
+ FS_ONTMAX	= 256
  FS_PAGENEW	= 90		@so many lines more for one with new colours
  FS_PAGETOP	= 3		@GBA lines between which a page is begun: behind the display, and done before the
  FS_PAGELAST	= 123		@display is through the next picture
@@ -253,6 +261,12 @@
 	.endif
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
  FS_READY_ADDR	= FS_STATE + FS_READY
+ FS_WAITM	= FS_STATE - 28		@(word access; free behind .vramfs: below) FS_READY 6: the lines of the frame that waits, a bit each
+ FS_LEN0	= FS_STATE - 8		@when line 0 of the last frame noted was (FS_VBL << 8 | VCOUNT)
+ FS_LENF	= FS_STATE - 4		@GBA lines from there to its line 144, the fewer of the last two
+	.pushsection .text
+	.extern __vramfs_end
+	.popsection
 	.global fs_lnew, fs_lreg, fs_stamp, fs_winrec, fs_gen	@sgbattr.c
  fs_lnew	= FS_LNEW
  fs_lreg	= 0x06008800		@(FS_LREG, below)
@@ -467,9 +481,16 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	moveq r0,#1			@after it is drawn, whatever the rate: Pac-In-Time shows 2 or 3 between two freezes
 	beq 8f				@for each step of a fade, and none of those drawn was whole (fs_line144)
 	ldr r2,[r12,#FS_READY]		@(FS_SYNC) the last frame drawn is not on screen yet: not
-	cmp r2,#0			@this one
-	movne r0,#1
-	bne 8f
+	cmp r2,#0			@this one, but for when it is by line 144
+	blne fs_maywait
+	beq 54f
+	ldr r0,[r12,#FS_SYNC]		@(counted as left out, or the next one is, too: Beach Volleyball showed every 4th one, for a frame's
+	cmp r0,#0			@new colours wait for the vblank)
+	ldr r2,[r12,#FS_SKIPS]
+	addeq r2,r2,#1
+	mov r0,#1
+	b 53f
+54:
 	ldr r2,=fs_rate
 	ldrb r2,[r2]
 	subs r2,r2,#1			@frames skipped between two drawn
@@ -547,7 +568,8 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	str r0,[r1],#8
 	subs r2,r2,#1
 	bne 30b
-31:	ldr_ r0,frame			@its lines are noted from here on
+31:	bl fs_waitlist
+	ldr_ r0,frame			@its lines are noted from here on
 	mov r0,r0,lsl#12
 	str r0,[r12,#FS_STAMP]
 	mov r0,#0
@@ -1568,11 +1590,20 @@ fs_rowsnew:	@fs_burst, palettes by the line in the frame noted or on screen: r7 
 fs_burst_timed:	@fs_burst, and how long a page took (FS_PAGET), for the next one. r12 = FS_STATE. r0-r3,r12 = ? after it.
 	@Before the first line is drawn every instruction counts: a picture that the display just did not overtake would be
 	@torn (Pocket Music scrolls 2 lines ahead of it). So only the time is noted there, and what page it was is seen after it
+	stmfd sp!,{lr}
 	mov r1,#REG_BASE
 	ldrh r0,[r1,#REG_VCOUNT]
 	ldr r1,[r12,#FS_VBL]
 	orr r0,r0,r1,lsl#8
-	stmfd sp!,{r0,lr}
+	bl fs_lenf
+	ldr r0,[r12,#FS_READY]
+	cmp r0,#5
+	blhs fs_waitshown
+	mov r1,#REG_BASE
+	ldrh r0,[r1,#REG_VCOUNT]
+	ldr r1,[r12,#FS_VBL]
+	orr r0,r0,r1,lsl#8
+	stmfd sp!,{r0}
 	bl fs_burst
 	mov r1,#REG_BASE
 	ldrh r0,[r1,#REG_VCOUNT]
@@ -1604,6 +1635,58 @@ fs_burst_timed:	@fs_burst, and how long a page took (FS_PAGET), for the next one
 	subs r2,r2,#160
 	addmi r2,r2,#228
 	sub r3,r3,r2
+	ldr r1,[r12,#FS_STAMP]
+	mov r1,r1,lsr#12
+	orr r1,r3,r1,lsl#12
+	ldr r2,=FS_ONTD
+	str r1,[r2]
+	ldr r1,=FS_ONT			@how much longer than counted (fs_ontime)
+	ldr r2,[r1]
+	mov r0,#0
+	str r0,[r1]
+	ldr lr,[r1,#FS_ONTHOLD-FS_ONT]
+	str r0,[r1,#FS_ONTHOLD-FS_ONT]
+	cmp lr,#2			@(it waited for the display: nothing to learn from that)
+	moveq r2,#0
+	moveq r3,#0
+	mov r0,r3,lsl#10
+	mov r2,r2,ror#20		@(some lines of it aside, and copied: half a GBA line each)
+	and lr,r2,#0xFF
+	bic r2,r2,#0xFF
+	mov r2,r2,ror#12
+	sub r0,r0,lr,lsl#9
+	cmp lr,#0			@(that is what it cost, and not what fs_ontime took it for)
+	movne lr,lr,lsr#1
+	strne lr,[r1,#FS_PAGEW-FS_ONT]
+	tst r2,#0x10000			@(all of them: a tenth less if it had not been, or a third with nothing but sprites on most
+	bic r2,r2,#0x10000		@lines: their BG is there on the screen)
+	beq 6f
+	cmp r2,#2464
+	subhs r0,r0,r0,lsr#4
+	subhs r0,r0,r0,lsr#5
+	sublo r0,r0,r0,lsr#2
+	sublo r0,r0,r0,lsr#4
+6:
+	cmp r2,#480
+	blo 7f
+	stmfd sp!,{r1,r3}
+	mov r1,r2
+	swi 0x060000			@(r0 / r1)
+	ldmfd sp!,{r1,r3}
+	ldr r2,[r1,#4]			@the most: an eighth of the way back to this one
+	subs r2,r2,r0
+	movle r2,r0
+	subgt r2,r2,r2,lsr#3
+	addgt r2,r0,r2
+	subgt r2,r2,#1
+	str r2,[r1,#4]
+	ldr r2,[r1,#8]			@and the least
+	cmp r2,r0
+	movhs r2,r0
+	addlo r2,r2,#1
+	str r2,[r1,#8]
+7:	ldr r1,=FS_PAGE
+	ldr r12,=FS_STATE
 	cmp r3,#FS_PAGEMIN
 	ldmlofd sp!,{pc}
 	ldr r1,[r12,#FS_STAMP]		@Every 12th line looked at: 8 of the 12 noted? Then it was a page
@@ -2028,7 +2111,8 @@ fs_noted:	@out: r4 = the lines noted in this frame. Takes about three GBA lines.
 	bne 6b
 	b 4f
 	.ltorg
-4:
+4:	bl_long fs_ontime		@Would it be torn? Then all of it is drawn aside, and shown at the next vblank
+	bne .Lfs_back
 fs_burst_pal:	mov r2,#REG_BASE	@the palettes now, in the GBA's vblank. If the game is
 	ldrh r0,[r2,#REG_VCOUNT]	@behind and this is not the vblank: at the next one
 	sub r0,r0,#160			@(full_vblank, FS_READY 2), so per-line palettes are not
@@ -2081,6 +2165,29 @@ fs_burst_pal:	mov r2,#REG_BASE	@the palettes now, in the GBA's vblank. If the ga
 	mov r0,#1
 	strb r0,[r2,#REG_IME]
 	ldr pc,=fs_burst_go		@(from here on in VRAM, the head once a frame drawn)
+.Lfs_back:
+fs_back:
+	ldr r1,=FS_ONT			@(fs_burst_timed)
+	ldr r0,[r1]
+	orr r0,r0,#0x10000
+	str r0,[r1]
+	mov r0,#1			@(fs_head: into the back buffer. fs_backline)
+	str r0,[r12,#FS_SYNC]
+	mov lr,pc
+	b 1f
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_SYNC]
+	cmp r0,#0
+	ldmeqfd sp!,{pc}		@(on the screen by now: fs_backbeam)
+	mov r0,#0
+	str r0,[r12,#FS_SYNC]
+	bl fs_samecol
+	moveq r0,#5			@(fs_maywait)
+	movne r0,#1
+	str r0,[r12,#FS_READY]		@(full_vblank)
+	ldmfd sp!,{pc}
+1:	stmfd sp!,{lr}
+	ldr pc,=fs_burst_go
 	.ltorg
 	.popsection
 fs_burst_go:
@@ -4679,6 +4786,14 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	str r0,[r1,#FS_PALW]
 	str r0,[r1,#FS_REGW]
 	mov r0,#0
+	ldr r2,=FS_ONT			@(fs_ontime: a page in a bit more than a GBA frame)
+	str r0,[r1,#FS_LENF-FS_STATE]
+	mov r0,#80
+	str r0,[r2,#4]
+	mov r0,#50
+	str r0,[r2,#8]
+	mov r0,#0
+	str r0,[r2]
 	ldr r2,=FS_PAGE			@(fs_burst: no page yet)
 	str r0,[r2]
 	str r0,[r2,#4]
@@ -4722,6 +4837,8 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	ldr r0,[r12,#FS_READY]		@and its lines go on screen together (no tearing): the lines
 	cmp r0,#0			@noted for it, top first, ahead of the display if it runs
 	beq 7f				@past vblank. By the CPU, so sound DMA keeps running
+	cmp r0,#5			@(without new colours, fs_burst)
+	bhs 8f
 	cmp r0,#4			@(4: on a screen of one colour, not done yet: fs_burst. With half of the
 	bne 6f				@lines drawn since the last vblank or later, the others are drawn before the
 	ldr r1,[r12,#FS_DRAWN]		@display gets there: the palettes now)
@@ -4739,6 +4856,15 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	beq 3f
 	mov lr,pc
 	ldr pc,=fs_copyback
+	b 3f
+8:	stmfd sp!,{r0}
+	cmp r0,#7
+	bleq fs_present
+	ldr r0,[sp]
+	cmp r0,#7
+	blne fs_lparm
+	ldmfd sp!,{r0}
+	bl fs_waitcopy
 	b 3f
 7:	bl fs_lparm
 3:	mov r2,#REG_BASE
@@ -5609,6 +5735,519 @@ fs_idlecmp:	@only if those writes changed a colour (FS_PAL1: before them). Mr. D
 	ldmfd sp!,{r2-r9}
 	bx lr
 	.ltorg
+fs_maywait:	@fs_line0: a frame waits in the back buffer (r2 = FS_READY). Z set: the lines of this one can be noted meanwhile, for the
+	@vblank has shown it by line 144. (That needs the back buffer, too. If it is not so, fs_waitshown waits.) r12 = FS_STATE,
+	@r3 kept. Uses r0,r2
+	cmp r2,#5
+	bxne lr
+	ldr r0,[r12,#FS_SYNC]
+	cmp r0,#0
+	bxne lr
+	cmp r3,#0			@(or it is not behind real time: line 144 waits for the vblank anyway, newframe_vblank)
+	bxeq lr
+	mov r0,#REG_BASE
+	ldrh r0,[r0,#REG_VCOUNT]
+	rsbs r0,r0,#160
+	addle r0,r0,#228		@so many lines to go
+	ldr r2,=FS_LENF
+	ldr r2,[r2]
+fs_maywait_l:	cmp r2,r0
+	bxlo lr
+	cmp r0,r0
+	bx lr
+fs_samecol:	@a frame was drawn aside: Z set if its colours are those on screen. r12 = FS_STATE, kept. Uses r0-r6
+	ldr r0,[r12,#FS_PALCHG]
+	cmp r0,#0
+	bxne lr
+	ldr r0,[r12,#FS_NREC]		@(by the line)
+	cmp r0,#1
+	ldrls r0,[r12,#FS_NSHOW]
+	cmpls r0,#1
+	bxhi lr
+	ldr r0,=opl_state
+	ldrb r0,[r0,#OPL_MASK]
+	cmp r0,#0
+	bxne lr
+	ldr r0,=gbc_palette2		@(line 75 can have copied others than line 0 saw)
+	ldr r1,[r0,#64]			@(all the same: fs_present, fs_objlate)
+	ldr r2,[r0,#68]
+	cmp r1,r1,ror#16
+	cmpeq r1,r2
+	beq 2f
+	ldr r1,=FS_PALS
+	mov r2,#16
+1:	ldmia r0!,{r3,r4}
+	ldmia r1!,{r5,r6}
+	cmp r3,r5
+	cmpeq r4,r6
+	bxne lr
+	subs r2,r2,#1
+	bne 1b
+	bx lr
+2:	cmp r1,#0
+	cmpeq r1,#1
+	bx lr
+fs_waitlist:	@fs_line0, a frame is noted from here on: the lines of the one that waits (those noted last) to FS_WAITM, and when this one
+	@began. r12 = FS_STATE, kept. Uses r0-r6
+	mov r0,#REG_BASE
+	ldrh r0,[r0,#REG_VCOUNT]
+	ldr r1,[r12,#FS_VBL]
+	orr r0,r0,r1,lsl#8
+	ldr r1,=FS_LEN0
+	str r0,[r1]
+	ldr r0,[r12,#FS_READY]
+	cmp r0,#5
+	bxne lr
+	ldr r1,[r12,#FS_STAMP]
+	ldr r2,=FS_LNEW+4
+	ldr r3,=FS_WAITM
+	mov r4,#144
+1:	mov r5,#0
+	mov r6,#1
+2:	ldr r0,[r2],#8
+	eor r0,r0,r1
+	movs r0,r0,lsr#12
+	orreq r5,r5,r6
+	subs r4,r4,#1
+	beq 3f
+	movs r6,r6,lsl#1
+	bne 2b
+3:	str r5,[r3],#4
+	cmp r4,#0
+	bne 1b
+	mov r2,#REG_BASE		@(the vblank can come meanwhile)
+	mov r0,#0
+	strb r0,[r2,#REG_IME]
+	ldr r0,[r12,#FS_READY]
+	cmp r0,#5
+	moveq r0,#6
+	streq r0,[r12,#FS_READY]
+	mov r0,#1
+	strb r0,[r2,#REG_IME]
+	bx lr
+fs_lenf:	@fs_burst_timed, r0 = now (as FS_LEN0): FS_LENF. Uses r1-r3
+	ldr r2,=FS_LEN0
+	ldr r1,[r2]
+	and r3,r0,#0xFF
+	subs r3,r3,#160
+	addmi r3,r3,#228
+	and r2,r1,#0xFF
+	subs r2,r2,#160
+	addmi r2,r2,#228
+	sub r3,r3,r2
+	mov r2,r0,lsr#8
+	sub r2,r2,r1,lsr#8
+	mov r1,#228
+	mla r3,r2,r1,r3
+	ldr r2,=FS_LENF
+	ldr r1,[r2]
+	cmp r1,r3			@(the fewer of the two: this one, until the next one is known)
+	movhi r1,r3
+	addls r1,r1,#4
+	str r1,[r2]
+	bx lr
+fs_waitcopy:	@the frame that waits in the back buffer to the screen. r0 = FS_READY: 5: it was noted last, 6: FS_WAITM. Uses r0-r3,r12
+	ldr r12,=FS_STATE
+	mov r1,#0
+	str r1,[r12,#FS_READY]
+	str r1,[r12,#FS_STALE]
+	cmp r0,#5
+	ldreq pc,=fs_copyback
+	stmfd sp!,{r4-r11}
+	ldr r3,=FS_WAITM
+	ldr r0,=FS_BK0+8
+	ldr r1,=0x06000008
+	mov r2,#0
+1:	tst r2,#31
+	ldreq r12,[r3],#4
+	movs r12,r12,lsr#1
+	bcc 2f
+	.rept 5
+	ldmia r0!,{r4-r11}
+	stmia r1!,{r4-r11}
+	.endr
+	sub r0,r0,#160
+	sub r1,r1,#160
+2:	add r0,r0,#FS_BKROW
+	add r1,r1,#FS_ROW
+	add r2,r2,#1
+	cmp r2,#FS_SPLIT
+	ldreq r0,=FS_BK1+8
+	cmp r2,#144
+	bne 1b
+	ldmfd sp!,{r4-r11}
+	bx lr
+fs_waitshown:	@fs_burst_timed: the frame before this one still waits in the back buffer. Until it is on screen: by its interrupt, or from
+	@here if that is off (newframe_vblank). r12 = FS_STATE, kept. Uses r0-r3
+	ldr r0,[r12,#FS_READY]
+	cmp r0,#5
+	bxlo lr
+	mov r1,#REG_BASE
+	ldrh r1,[r1,#REG_VCOUNT]
+	sub r1,r1,#161
+	cmp r1,#16
+	bhs fs_waitshown
+	stmfd sp!,{lr}
+	bl fs_waitcopy
+	ldr r12,=FS_STATE
+	ldmfd sp!,{pc}
+	.ltorg
+fs_ontime:	@fs_burst, begun now: does every picture of the display show the lines that are drawn as they were, all of them, or all new?
+	@Z set: yes (or nobody sees it), from now on: it may have waited. Z clear: drawn aside, then. Every 8 lines count as much
+	@as they take at least (304 for what a frame takes besides, 180 for 8 lines of BG, 64 more with sprites, 84 or 168 for 4
+	@that only get their sprites again, with a copy of the BG in the back buffer or without: 1/16 of a GBA line each), times
+	@FS_ONT + 4 and + 8, the most and the least that it took the last ones (64: as much as that). r5: how much later at the
+	@most (1/1024 of a GBA line) a line is done than the display gets to it, begun as the vblank begins, r6: how much later
+	@at the least it is begun. r12 = FS_STATE, kept. Uses r0-r8
+	ldr r1,=FS_ONTHOLD
+	mov r0,#0
+	str r0,[r1]
+	ldr r0,[r12,#FS_STALE]		@(white: the game's LCD was off)
+	cmp r0,#0
+	bne 8f
+	ldr r0,=novblankwait		@(nor in fast mode)
+	ldrb r0,[r0]
+	cmp r0,#1
+	beq 8f
+	ldr r0,=fs_rate			@(automatic only: at a fixed rate every picture is wanted, torn or not)
+	ldrb r0,[r0]
+	cmp r0,#0
+	bne 8f
+	stmfd sp!,{r9,r11,lr}
+	ldr r2,=FS_ONT
+	ldr r9,[r2,#4]
+	ldr r11,[r2,#8]
+	add r9,r9,r9,lsr#4		@(no two take the same time)
+	ldr r2,=FS_LNEW+4+2*8		@lines 2 and 6 of every 8
+	ldr r1,[r12,#FS_STAMP]
+	mov r1,r1,lsr#12
+	ldr r8,[r12,#FS_OAMCHG]
+	bic r8,r8,#0xFF000000
+	bic r8,r8,#0x00FC0000
+	orr r8,r8,#1<<18
+	mov r4,#304
+	mov r5,#0x80000000
+	mvn r6,#0x80000000
+	mov r7,#68*1024			@the display is at the first one
+	ldr lr,=FS_LREG-FS_LNEW
+1:	ldr r0,[r2],#4*8
+	ldr r3,[r2],#4*8
+	cmp r1,r0,lsr#12
+	cmpne r1,r3,lsr#12
+	add r3,r2,lr
+	beq 3f				@noted
+	tst r8,#1
+	beq 2f				@nothing to draw
+	ldr r0,[r3,#-64]
+	ldr r3,[r3,#-32]
+	and r0,r0,#0xC00
+	and r3,r3,#0xC00
+	adds r0,r0,r3
+	beq 2f				@(no sprites there up to now)
+	add r3,r0,r0,lsl#2
+	add r3,r3,r0,lsl#4
+	mov r3,r3,lsr#8			@* 84 >> 10
+	b 4f
+3:	ldr r3,[r3,#-32]
+	tst r3,#0xC00
+	moveq r3,#180
+	movne r3,#244
+4:	mul r0,r4,r11
+	sub r0,r0,r7
+	cmp r0,r6
+	movlt r6,r0
+	add r4,r4,r3
+	mul r0,r4,r9
+	sub r0,r0,r7
+	cmp r0,r5
+	movgt r5,r0
+2:	add r7,r7,#9088			@(8.9 GBA lines)
+	mov r8,r8,lsr#1
+	cmp r8,#1
+	bne 1b
+	cmp r4,#304
+	beq 7f				@(nothing, or too little to know)
+	mov r0,#304			@(none of the 304 before the first line)
+	mul r3,r0,r11
+	sub r6,r6,r3
+	sub r5,r5,#7936			@(the last one of the 8)
+	add r5,r5,#4096			@(and 4 lines, an interrupt can come)
+	ldr r2,=FS_ONT
+	str r4,[r2]			@(fs_burst_timed measures it by that)
+	cmp r4,#2464			@A page, the first one for a while: a new scene, and often new tiles with it. Longer
+	blo 5f
+	ldr r2,=FS_PAGESEEN
+	ldr r0,[r2]
+	str r1,[r2]
+	sub r0,r1,r0
+	cmp r0,#16
+	addhi r5,r5,#60*1024
+5:	mov r2,#REG_BASE
+	ldrh r0,[r2,#REG_VCOUNT]
+	subs r0,r0,#160
+	addmi r0,r0,#228		@r0: now
+	adds r3,r5,r0,lsl#10
+	ble 7f				@all of them done before the display is there
+	adds r6,r6,r0,lsl#10
+	add lr,r9,r11			@(lr: the lines it takes as it is)
+	mul lr,r4,lr
+	mov lr,lr,lsr#11
+	mov r8,#0
+	mov r11,#0
+	cmp r6,#0
+	bge 1f				@behind it all the way?
+	rsb r2,r6,#0			@Else those that it has not shown yet when they are drawn go to the back buffer, and to the screen
+	cmp r0,#50			@as soon as it is past them (fs_backbeam): they take a tenth longer, and the copy as long as a
+	movlo r2,r2,lsr#1		@fifth of a line. That is about half of what it would take to wait for it
+	blo 2f
+	mul r7,r4,r9			@Begun behind it, but faster (it takes 160 lines for a picture): then it does wait, fs_hold
+	cmp r7,#170*1024
+	movhs r6,#0
+	bhs 1f
+	mov r11,#1
+	b 2f
+1:	cmp r3,#(228+32)*1024
+	bls 7f				@and done before it comes again (or some of the last lines too late: that costs the most, and is seen the least)
+	mov r2,r6,lsl#1			@No: they are to be seen one picture later. r8: so many vblanks from now
+2:	mul r7,r4,r9
+	mov r7,r7,lsr#2
+	movs r6,r6
+	rsbpl r2,r6,#228*1024
+	movpl r2,r2,lsr#1
+	movpl r8,#1
+	cmp r2,r7
+	movlo r7,r2			@r7: what it costs. At most a quarter of the time
+	cmphs r0,#50			@(and it would wait longer: all of them aside until the next picture)
+	movhs r8,#1
+	add r3,r3,r7
+	cmp r8,#0
+	bne 3f
+	cmp r3,#228*1024
+	bls 4f
+	rsb r2,r6,#228*1024		@(the first lines are ahead of it, and the last ones too late for the next picture)
+	mov r2,r2,lsr#1
+	mul r7,r4,r9
+	mov r7,r7,lsr#2
+	cmp r2,r7
+	movlo r7,r2
+	mov r8,#1
+3:	cmp r3,#456*1024
+	bhi 7f				@(nearly two pictures long: torn)
+4:	movs r7,r7,lsr#10		@in lines
+	moveq r7,#1
+	ldr r2,=idle_lines		@Can it afford that for every 2nd frame? The time since the last one drawn that the game did not need: what
+	ldr r2,[r2]			@it waited, and what that one took. Else it falls behind real time, and shows every 4th (Konami
+	ldr r3,=FS_ONTD			@Basketball, NBA 3 on 3, and with that there is time for it again): torn, then, but for some lines for
+	ldr r3,[r3]			@every frame, up to those of FS_ONTMAX
+	mov r0,r3,lsl#20
+	add r2,r2,r0,lsr#20
+	sub r0,r1,r3,lsr#12
+	mov r0,r0,lsl#12
+	movs r0,r0,lsr#12		@so many frames ago
+	moveq r0,#1
+	add r3,lr,r7
+	mul r3,r0,r3
+	cmp r3,r2,lsl#1
+	bls 5f
+	cmp r11,#0			@(for a picture that waits for the display only then: it costs much, and a busy game gets more
+	bne 7f				@torn ones by it)
+6:	ldr r3,[r12,#FS_VBL]		@too slow in any case, as fs_line0 counts that (8 frames behind)? Then one line for every frame. Else 16
+	ldr_ r2,frame
+	sub r3,r3,r2
+	ldr r2,[r12,#FS_BASE]
+	sub r3,r3,r2
+	cmp r3,#6
+	movgt r3,r7
+	movle r3,r7,lsr#4
+	ldr r0,=FS_ONTLEFT
+	ldr r2,[r0]
+	sub r2,r1,r2			@(r1: the frame)
+	cmp r2,#FS_ONTMAX
+	movhi r2,#FS_ONTMAX
+	subs r2,r2,r3
+	blo 7f
+	sub r2,r1,r2
+	str r2,[r0]
+5:	ldr r3,=FS_PAGEW+4
+	cmp r11,#0
+	cmpne r8,#1
+	movne r7,#0			@(fs_hold counts it)
+	str r7,[r3]
+	ldr r2,[r12,#FS_VBL]
+	add r2,r2,r8
+	ldr r3,=FS_ONTV
+	str r2,[r3]
+	mov r2,r11
+	str r2,[r3,#FS_ONTHOLD-FS_ONTV]
+	b 9f
+fs_ontime_ja:
+7:	ldmfd sp!,{r9,r11,lr}
+8:	cmp r0,r0
+	bx lr
+fs_ontime_nein:
+9:	ldmfd sp!,{r9,r11,lr}
+	movs r0,#1
+	bx lr
+	.ltorg
+fs_backbeam:	@fs_beam2, line r1 is to be drawn, up to r5 at the most, and it goes to the back buffer: until the display, in the picture after
+	@vblank FS_ONTV, is past it. Then all of those there go to the screen, and the rest is drawn straight into it
+	ldr r12,=FS_STATE
+	ldr r0,=FS_ONTV
+	ldr r0,[r0]
+	ldr r2,[r12,#FS_VBL]
+	sub r2,r2,r0
+	mov r3,#REG_BASE
+	ldrh r3,[r3,#REG_VCOUNT]
+	subs r3,r3,#160
+	addmi r3,r3,#228
+	rsb r0,r2,r2,lsl#3		@* 228 = * 7 * 32 + * 4
+	add r3,r3,r0,lsl#5
+	add r3,r3,r2,lsl#2		@GBA lines since that vblank
+	add r0,r1,r1,lsr#3
+	add r0,r0,#68+2
+	subs r0,r0,r3			@so many to go
+	ble 1f
+	mov r0,r0,lsr#2			@(a line takes less than 5)
+	cmp r0,#2
+	movlo r0,#2
+	add r0,r0,r1
+	cmp r5,r0
+	movhi r5,r0
+	b fs_backline
+fs_backshow:
+1:	stmfd sp!,{r1,r5-r11}
+	ldr r3,[r12,#FS_STAMP]
+	mov r3,r3,lsr#12
+	ldr r0,=FS_BK0+8
+	ldr r12,=0x06000008
+	ldr r2,=FS_LNEW+4
+	mov lr,#0
+2:	cmp lr,r1
+	bhs 4f
+	ldr r4,[r2],#8
+	cmp r3,r4,lsr#12
+	bne 3f
+	.rept 5
+	ldmia r0!,{r4-r11}
+	stmia r12!,{r4-r11}
+	.endr
+	sub r0,r0,#160
+	sub r12,r12,#160
+3:	add r0,r0,#FS_BKROW
+	add r12,r12,#FS_ROW
+	add lr,lr,#1
+	cmp lr,#FS_SPLIT
+	ldreq r0,=FS_BK1+8
+	b 2b
+4:	ldr r12,=FS_STATE
+	mov r0,#0
+	str r0,[r12,#FS_SYNC]
+	ldr r2,=FS_ONT			@(fs_burst_timed: how many lines)
+	ldr r0,[r2]
+	bic r0,r0,#0x10000
+	orr r0,r0,r1,lsl#20
+	str r0,[r2]
+	bl fs_samecol
+	movne r0,#2			@its palettes at the next vblank
+	strne r0,[r12,#FS_READY]
+	ldmfd sp!,{r1,r5-r11}
+	b fs_beam2
+	.ltorg
+fs_backline:	@fs_beam2, all of the frame is drawn aside: line r1, up to r5. Those noted (and those that stay as they are) as ever:
+	@fs_head has them in the back buffer. A line that only gets its sprites again is noted now, for fs_copyback, and its BG
+	@need not be drawn if there is one without sprites: there already (a copy, state 1), or in the bitmap (state 0)
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_OAMCHG]
+	cmp r0,#0
+	moveq r2,r5
+	beq 9f
+1:	add r2,r1,#1
+	mov r3,r1,lsr#3
+	mov r0,r0,lsr r3
+	tst r0,#1
+	beq 9f
+	ldr r3,=FS_LNEW
+	add r3,r3,r1,lsl#3
+	ldr r0,[r3,#4]
+	ldr r6,[r12,#FS_STAMP]
+	eor r0,r0,r6
+	movs r0,r0,lsr#12
+	beq 9f
+	ldr r0,=FS_LREG
+	add r0,r0,r1,lsl#3
+	ldmia r0,{r4,r8}
+	and r7,r8,#0xC00		@r7: its state
+	mov r8,r8,lsl#22
+	mov r8,r8,lsr#22
+	ldr r0,[r12,#FS_SNL]		@(its OAM: as in fs_burst_l)
+	and r9,r0,#0xFF
+	cmp r1,r9
+	addhs r8,r8,#0x400
+	mov r9,r0,lsr#8
+	and r9,r9,#0xFF
+	cmp r1,r9
+	addhs r8,r8,#0x400
+	cmp r1,r0,lsr#16
+	addhs r8,r8,#0x400
+	cmp r7,#0			@(no sprites on it, and none now: it stays)
+	bne 2f
+	tst r4,#4
+	moveq r9,#8
+	movne r9,#16
+	mov r0,r8,lsr#10
+	and r0,r0,#3
+	orr r9,r9,r0,lsl#8
+	ldr r0,[r12,#FS_SMH]
+	cmp r0,r9
+	bne 2f
+	ldr r9,=FS_SMASK
+	add r9,r9,r1,lsl#3
+	ldmia r9,{r0,r9}
+	orrs r0,r0,r9
+	bne 2f
+9:	ldr pc,=fs_burst_l
+2:	str r4,[r12,#FS_RA]
+	str r8,[r12,#FS_RB]
+	orr r8,r8,r6
+	stmia r3,{r4,r8}
+	stmfd sp!,{r1,r5,r7}
+	bl_long fs_head
+	ldr r7,[sp,#8]
+	cmp r7,#0x800
+	bne 3f
+	bl_long fs_bg
+	b 5f
+3:	ldr r0,[r12,#FS_RB]		@(the window's line counter as if drawn)
+	tst r0,#0x100
+	ldrne r0,[r12,#FS_WINLINE]
+	addne r0,r0,#1
+	strne r0,[r12,#FS_WINLINE]
+	cmp r7,#0
+	bne 5f
+	ldr r0,[r12,#FS_DST]		@the BG from the bitmap
+	rsb r1,r1,r1,lsl#4
+	mov r1,r1,lsl#4
+	add r1,r1,#0x06000000
+	add r1,r1,#8
+	.rept 5
+	ldmia r1!,{r2-r9}
+	stmia r0!,{r2-r9}
+	.endr
+5:	bl_long fs_sprsel
+	stmfd sp!,{r0}
+	cmp r0,#0
+	movne r0,#2
+	bl_long fs_setst
+	ldmfd sp!,{r0}
+	cmp r0,#0
+	blne_long fs_sprdraw
+	ldmfd sp!,{r1,r5,r7}
+	add r1,r1,#1
+	cmp r1,#144
+	ldreq pc,=fs_burst_e
+	ldr r0,=fs_beamptr
+	ldr pc,[r0]
+	.ltorg
 fs_beam:	@fs_burst: line r1 is drawn next, into the bitmap on screen. Its BG comes first and its sprites
 	@after that: if the display comes by between the two, sprites miss a line for a frame (Alone in
 	@the Dark - The New Nightmare, once in 200-400 frames). So if it is about to, the line is drawn
@@ -5616,6 +6255,10 @@ fs_beam:	@fs_burst: line r1 is drawn next, into the bitmap on screen. Its BG com
 	@near, on to fs_burst_l. Uses r0,r2-r5,r12 (a line drawn: as fs_burst)
 	mov r5,#144
 fs_beam2:	@r5 = the line at which it looks again at the latest
+	ldr r0,=FS_STATE		@(all of it aside: fs_burst)
+	ldr r0,[r0,#FS_SYNC]
+	cmp r0,#0
+	bne fs_backbeam
 	mov r0,#REG_BASE
 	ldrh r0,[r0,#REG_VCOUNT]
 	add r2,r1,r1,lsr#3		@(GBA line = line * 1.11)
@@ -5624,6 +6267,10 @@ fs_beam2:	@r5 = the line at which it looks again at the latest
 	addhs r2,r2,#228		@(VBlank: before the picture)
 	subs r2,r2,r0			@r2: lines the display has to go, + 2
 	bmi 2f
+	ldr r3,=FS_ONTHOLD
+	ldr r3,[r3]
+	cmp r3,#0
+	bne fs_hold
 	subs r2,r2,#FS_BEAM+2
 	bls fs_beamline
 	mov r2,r2,lsr#2			@ahead of it: a line drawn takes less than 5 GBA lines
@@ -5639,6 +6286,60 @@ fs_beam2:	@r5 = the line at which it looks again at the latest
 	cmp r2,r5
 	movhi r2,r5
 	ldr pc,=fs_burst_l
+	.ltorg
+fs_hold:	@fs_beam2: the lines drawn up to now are to be seen in the next picture only (fs_ontime), and this one is ahead of the
+	@display, which is r2 lines before it, at r0: wait for it. Frisky Tom has only its sprites drawn, twice as fast as the
+	@display gets on. Not for lines that stay as they are, as a status bar below the playfield: on to the next one to be
+	@drawn. In the VBlank the picture is over
+	cmp r0,#160
+	bhs 5f
+	stmfd sp!,{r0,r2,r5}
+	ldr r12,=FS_STATE
+	ldr r3,[r12,#FS_STAMP]
+	mov r3,r3,lsr#12
+	ldr r5,[r12,#FS_OAMCHG]
+	ldr r4,=FS_LNEW+4
+	add r4,r4,r1,lsl#3
+	mov r2,r1
+1:	ldr r0,[r4],#8
+	cmp r3,r0,lsr#12		@noted
+	beq 2f
+	mov r0,r2,lsr#3
+	mov r0,r5,lsr r0
+	tst r0,#1			@or the sprites there are drawn again
+	bne 2f
+	add r2,r2,#1
+	cmp r2,#144
+	blo 1b
+2:	mov r3,r2
+	cmp r2,r1
+	ldmfd sp!,{r0,r2,r5}
+	beq 3f
+	cmp r3,r5
+	movls r2,r3
+	movhi r2,r5
+	ldr pc,=fs_burst_l
+3:	add r2,r2,r0
+	mov r4,r0
+	ldr r3,=FS_ONTHOLD
+	mov r0,#2
+	str r0,[r3]
+	mov r3,#REG_BASE
+4:	ldrh r0,[r3,#REG_VCOUNT]
+	cmp r0,#160
+	bhs 6f
+	cmp r0,r2
+	bls 4b
+6:	sub r0,r0,r4			@(the time is counted as the game's own, as that of idle_lines)
+	ldr r3,=FS_PAGEW+4
+	ldr r4,[r3]
+	add r0,r0,r4
+	str r0,[r3]
+	b fs_beam2
+5:	ldr r3,=FS_ONTHOLD
+	mov r0,#0
+	str r0,[r3]
+	b fs_beam2
 	.ltorg
 fs_hsave:	@FF55 written (r0) while the lines of a frame are noted that fs_burst will draw at line 144 (fs_w55to,
 	@fs_line0). The DMA is through by then, and the lines above it would show the new tiles too early: Bugs
@@ -5989,6 +6690,10 @@ fs_behind:	@fs_burst, the game is behind real time and the GBA is in the middle 
 	cmp r0,#160
 	bhs 0b
 fs_behind_wait:
+	ldr r0,=FS_ONT			@(not where fs_ontime has seen to it: nothing torn to come, or no time for it)
+	ldr r0,[r0]
+	cmp r0,#0
+	bne 9f
 	ldr r0,=oaml0_on		@not for Obi-Wan's Adventures (hack_obiwan): 5 % slower for nothing
 	ldrb r0,[r0]
 	tst r0,#0x10
