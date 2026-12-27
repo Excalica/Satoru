@@ -3233,7 +3233,7 @@ static int list_update(u32 arg)
 	return 1;
 }
 
-static int same_cart_ram(u32 index)	//the entry has the cart RAM that the new one has, packed by another program (satorusave.py,
+static __attribute__((noinline)) int same_cart_ram(u32 index)	//the entry has the cart RAM that the new one has, packed by another program (satorusave.py,
 {					//the Multi-Patcher): almost all of its bytes are different then
 	stateheader *old, *new = current_save_file;
 	const u8 *clock = rtc_rec(new);
@@ -3834,12 +3834,15 @@ static int has_room(int needed, int all)
 //another way, there is nothing to do
 static int update_cart_ram(int index)
 {
+	extern u8 LOAD_STACK[];
 	int done = updatestates(index, 0, SRAMSAVE);
 	if (!done && LIST_MISSING(LIST_COPY))
 	{
 		u32 missing = LIST_COPY->sum;
-		//(not LIST_STACK: the cart RAM is unpacked over that. Behind the new entry there is room)
-		done = on_stack(same_cart_ram, (u8*)current_save_file + (current_save_file->size & ~7) + 0x800, index);
+		//(not LIST_STACK: the cart RAM is unpacked over that. Right behind the new entry it was in the per-line state, and the
+		//vblank interrupt wrote into it. Here none does, and the longest entry ends below. A state load has its stack there
+		//already: just go on)
+		done = (u32)__builtin_frame_address(0) < 0x3000000 ? same_cart_ram(index) : on_stack(same_cart_ram, LOAD_STACK, index);
 		LIST_COPY->magic[0] = 'M';	//(it was there)
 		LIST_COPY->sum = missing;
 	}

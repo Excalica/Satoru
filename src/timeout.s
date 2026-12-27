@@ -1053,7 +1053,22 @@ autosave_look:	@games that never let the count end, or never start it (sram.c au
 	ldmfd sp!,{pc}
 	global_func on_stack
 on_stack:	@int on_stack(int (*f)(u32), u8 *sp, u32 arg) (C): f(arg) with its stack below sp
-	stmfd r1!,{r4,lr}
+	ldr r3,=OBAND_STATE		@in or above the per-line state that interrupts write to? They see by the word before each of its
+	cmp r1,r3			@blocks (OPL_MAGIC) that it is intact, and save code comes to that word last, or not at all. Taken
+	bls 0f				@away, they leave it alone until cleanup_ewram. Only if it is there: else it is save data by now,
+	str lr,[sp,#-4]!		@and bgp_reset would write into that
+	ldr lr,=OPL_MAGIC
+	ldr r12,[r3]
+	cmp r12,lr
+	moveq r12,#0
+	streq r12,[r3]
+	ldr r3,=OPL_STATE
+	ldr r12,[r3]
+	cmp r12,lr
+	moveq r12,#0
+	streq r12,[r3]
+	ldr lr,[sp],#4
+0:	stmfd r1!,{r4,lr}
 	mov r4,sp
 	mov sp,r1
 	mov r1,r0
