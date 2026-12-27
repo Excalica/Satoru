@@ -2961,17 +2961,13 @@ win_prio:	@dirty_map_latch: tiles with priority over the sprites (bit 7 of their
 	movne r0,#0
 	strneb r0,[r3,#WP_QUIET]
 	b wp_done
-	.macro wp_row	@line r4, layer r12, r1 = XGB_VRAM+0x3800: r6 = its words, r3 = the attributes of the map's row there, r7 = how many lines there are to the
-	@next, r5 = the first column on the screen, r0 = how many. r2 = ?
+	.macro wp_row layer, count=1	@line r4, layer 0 or 2, r1 = XGB_VRAM+0x3800: r6 = its words, r3 = the attributes of the map's row there, r7 = how many
+	@lines there are to the next, r5 = the first column on the screen, r0 = how many. r2 = ?
 	lsl r6,r4,#3
 	lsl r5,r4,#4
 	add r6,r5
 	add r6,r8
-	mov r0,r12
-	lsl r5,r0,#2
-	add r5,#8
-	add r5,r6
-	ldrh r3,[r5,#2]			@BGxVOFS
+	ldrh r3,[r6,#10+4*\layer]	@BGxVOFS
 	add r3,r4
 	add r3,#SCREEN_Y_START
 	lsl r3,r3,#24
@@ -2981,9 +2977,7 @@ win_prio:	@dirty_map_latch: tiles with priority over the sprites (bit 7 of their
 	sub r7,r2,r7
 	lsr r3,r3,#27
 	lsl r3,r3,#5
-	lsl r0,r0,#1
-	add r0,#1
-	ldrb r2,[r6,r0]			@BGxCNT
+	ldrb r2,[r6,#1+2*\layer]	@BGxCNT
 	mov r0,#0x1F
 	and r2,r0
 	add r3,r1
@@ -2992,19 +2986,19 @@ win_prio:	@dirty_map_latch: tiles with priority over the sprites (bit 7 of their
 	mov r2,#4
 	lsl r2,r2,#8
 	add r3,r2
-1001:	mov r2,#0
-	ldrsh r2,[r5,r2]		@BGxHOFS
-	mov r0,r12
-	cmp r0,#0
-	beq 1002f
-	mov r5,#0			@(the window: 7 - WX - SCREEN_X_START)
-	mov r0,r2
+1001:
+	.if \layer
+	mov r5,#0
+	mov r2,#16
+	ldrsh r0,[r6,r2]		@BG2HOFS (the window: 7 - WX - SCREEN_X_START)
 	add r0,#SCREEN_X_START+167
 	asr r0,r0,#3
-	b 1003f
-1002:	add r2,#SCREEN_X_START
+	.else
+	ldrh r2,[r6,#8]			@BG0HOFS
+	add r2,#SCREEN_X_START
 	lsl r5,r2,#24
 	lsr r5,r5,#27
+	.if \count
 	mov r0,#7
 	and r2,r0
 	mov r0,#16
@@ -3013,7 +3007,27 @@ win_prio:	@dirty_map_latch: tiles with priority over the sprites (bit 7 of their
 	sub r0,#SCREEN_X_START-7
 	add r0,r2
 	asr r0,r0,#3
-1003:
+	.endif
+	.endif
+	.endm
+	.macro wp_next done		@to the next row: line r4, words r6. C clear: no window in it. r2 = ?
+	cmp r4,#144
+	bhs \done
+	lsl r2,r4,#1
+	add r2,r9
+	ldrh r2,[r2]
+	lsr r2,r2,#14
+	.endm
+	.macro wp_same layer, new, wrap	@if it has the registers of the row before (scroll lr, BGxCNT's map r12) its tiles are the row below in the map (r7 = 8). r2 = ?
+	ldr r2,[r6,#8+4*\layer]
+	cmp r2,lr
+	bne \new
+	ldrb r2,[r6,#1+2*\layer]
+	cmp r2,r12
+	bne \new
+	add r3,#32
+	lsl r2,r3,#22
+	beq \wrap
 	.endm
 	.macro wp_find with	@from line r4 on the first one with a window (or without), or 144: eight at a time. r0,r2,r3,r5-r7 = ?
 	cmp r4,#144
@@ -3078,11 +3092,9 @@ wp_go:	push {lr}			@r8: the lines, 6 words each, r9: their DISPCNT
 	cmp r4,#144
 	bhs 6f
 4:	push {r4}
-	mov r0,#2			@BG2, the window
-	bl wp_pass
+	bl wp_win			@BG2, the window
 	ldr r4,[sp]
-	mov r0,#0			@BG0, the BG
-	bl wp_pass
+	bl wp_bg			@BG0, the BG
 	pop {r4}
 	mov r0,r11
 	lsr r1,r0,#1
@@ -3108,11 +3120,10 @@ wp_on:	wp_find 1
 	.thumb_func
 wp_off:	wp_find 0
 	.thumb_func
-wp_pass:	push {lr}		@the lines from r4 on, layer r0
-	mov r12,r0
-	ldr r1,=XGB_VRAM+0x3800
+wp_win:	push {lr}		@the window's rows, from line r4 on
+	sub sp,#12
 1:	cmp r4,#144
-	bhs 10f
+	bhs 9f
 	lsl r5,r4,#1
 	add r5,r9
 	ldrh r0,[r5]
@@ -3120,78 +3131,229 @@ wp_pass:	push {lr}		@the lines from r4 on, layer r0
 	bcs 2f
 	bl wp_on
 	b 1b
-10:	b 9f
-2:	wp_row
+9:	add sp,#12
+	pop {r0}
+	bx r0
+10:	add r4,r7
+	b 1b
+2:	ldr r1,=XGB_VRAM+0x3800
+	wp_row 2
 	cmp r0,#0
-	ble 8f
-3:	mov r2,#31			@all with priority?
-	and r5,r2
-	ldrb r2,[r3,r5]
-	lsr r2,r2,#8
-	bcc 8f
-	add r5,#1
-	sub r0,#1
-	bne 3b
-	mov r0,r12
-	cmp r0,#0
-	beq 4f
-	mov r2,r11
-	lsr r0,r2,#3
-	bcs 4f
-	bl wp_above
-	bne 9f
-4:	mov r2,r11
-	mov r0,#1
-	orr r2,r0
-	mov r0,r12
-	orr r2,r0
-	mov r11,r2
-	lsl r0,r0,#1			@BGxCNT in each of these lines
-	add r6,r0
-	mov r0,#144
-	sub r0,r4
-	cmp r7,r0
-	bls 5f
-	mov r7,r0
-5:	add r4,r7
+	ble 10b
+	sub r0,#1			@where the last four of them are, or fewer
+	lsr r5,r0,#2
+	lsl r5,r5,#2
+	str r5,[sp]
 	mov r2,#3
-	cmp r7,#8
+	bic r2,r0
+	lsl r2,r2,#3
+	ldr r0,=0x80808080
+	lsr r0,r2
+	str r0,[sp,#4]
+	ldr r2,[r6,#16]
+	mov lr,r2
+	str r2,[sp,#8]
+	ldrb r2,[r6,#5]
+	mov r12,r2
+3:	ldr r5,[sp]			@all with priority?
+	ldr r2,[r3,r5]
+	ldr r0,[sp,#4]
+	bic r0,r2
 	bne 7f
+	sub r5,#4
+	bpl 4f
+5:	mov r0,r11
+	lsr r0,r0,#3
+	bcc 6f
+51:	cmp r7,#8
+	bne 12f
+	cmp r4,#136
+	bhi 12f
+	mov r2,#3
 	.irp zz,0,24,48,72,96,120,144,168
 	.if \zz == 72 || \zz == 144
 	add r6,#72
 	.endif
-	ldrh r5,[r6,#\zz%72]
+	ldrh r5,[r6,#4+\zz%72]
 	bic r5,r2
 	add r5,#1
-	strh r5,[r6,#\zz%72]
+	strh r5,[r6,#4+\zz%72]
 	.endr
-	b 1b
-7:	ldrh r5,[r6]
-	bic r5,r2
+	add r6,#48
+	add r4,#8
+8:	wp_next 91f
+	bcc 11f
+	wp_same 2, 21f, 22f
+	b 3b
+22:	lsl r2,r7,#7
+	sub r3,r2
+	b 3b
+91:	b 9b
+11:	b 1b
+21:	b 2b
+7:	lsl r0,r7,#3
+	add r6,r0
+	lsl r0,r0,#1
+	add r6,r0
+	add r4,r7
+	mov r7,#8
+	b 8b
+4:	ldr r1,=0x80808080
+41:	ldr r2,[r3,r5]
+	mvn r2,r2
+	tst r2,r1
+	bne 7b
+	sub r5,#4
+	bpl 41b
+	b 5b
+6:	push {r3}			@the first one
+	bl wp_above
+	pop {r3}
+	bne 91b
+	mov r0,r11
+	mov r2,#3
+	orr r0,r2
+	mov r11,r0
+	ldrb r2,[r6,#5]
+	mov r12,r2
+	ldr r0,[sp,#8]
+	mov lr,r0
+	b 51b
+12:	mov r0,#4
+	bl wp_some
+	ldr r0,[sp,#8]
+	mov lr,r0
+	mov r7,#8
+	b 8b
+	.align 2
+	.ltorg
+	.thumb_func
+wp_some:	@the r7 lines from r4 on, as far as 143: BGxCNT, r0 = 2 * x, gets priority 1. r4 += r7, r6 += 24 * r7. r1,r2,r5,r7 = ?
+	mov r1,#3
+	mov r2,#144
+	sub r2,r4
+	cmp r7,r2
+	bls 1f
+	mov r7,r2
+1:	add r4,r7
+	cmp r7,#8
+	bne 2f
+	.rept 7
+	ldrh r5,[r6,r0]
+	bic r5,r1
 	add r5,#1
-	strh r5,[r6]
+	strh r5,[r6,r0]
+	add r6,#24
+	.endr
+	mov r7,#1
+2:	ldrh r5,[r6,r0]
+	bic r5,r1
+	add r5,#1
+	strh r5,[r6,r0]
 	add r6,#24
 	sub r7,#1
-	bne 7b
+	bne 2b
+	bx lr
+	.thumb_func
+wp_bg:	push {lr}		@the BG's, left of the window
+	sub sp,#16
+1:	cmp r4,#144
+	bhs 9f
+	lsl r5,r4,#1
+	add r5,r9
+	ldrh r0,[r5]
+	lsr r0,r0,#14
+	bcs 2f
+	bl wp_on
 	b 1b
-8:	add r4,r7
-	b 1b
-9:	pop {r0}
+9:	add sp,#16
+	pop {r0}
 	bx r0
+10:	add r4,r7
+	b 1b
+2:	ldr r1,=XGB_VRAM+0x3800
+	wp_row 0
+	cmp r0,#0
+	ble 10b
+	str r0,[sp]
+	str r5,[sp,#4]
+	ldr r2,[r6,#8]
+	mov lr,r2
+	str r2,[sp,#8]
+	ldrb r2,[r6,#1]
+	mov r12,r2
+	ldr r1,[r6,#16]
+	str r1,[sp,#12]
+	ldrb r2,[r3,r5]
+	lsr r2,r2,#8
+	bcs 5f
+4:	lsl r0,r7,#3
+	add r6,r0
+	lsl r0,r0,#1
+	add r6,r0
+	add r4,r7
+	mov r7,#8
+	b 8f
+3:	ldrb r2,[r3,r5]			@all with priority? (Most often not even the first)
+	lsr r2,r2,#8
+	bcs 5f
+	add r6,#192
+	add r4,#8
+8:	wp_next 91f
+	bcc 11f
+	ldr r2,[r6,#16]			@(the window's scroll: how many columns)
+	cmp r2,r1
+	bne 21f
+	wp_same 0, 21f, 22f
+	b 3b
+22:	lsl r2,r7,#7
+	sub r3,r2
+	b 3b
+91:	b 9b
+11:	b 1b
+21:	b 2b
+5:	ldr r0,[sp]
+	b 7f
+6:	add r5,#1
+	lsl r5,r5,#27
+	lsr r5,r5,#27
+	ldrb r2,[r3,r5]
+	lsr r2,r2,#8
+	bcs 7f
+	ldr r5,[sp,#4]
+	b 4b
+7:	sub r0,#1
+	bne 6b
+	mov r2,r11
+	mov r0,#1
+	orr r2,r0
+	mov r11,r2
+	mov r0,#0
+	bl wp_some
+	ldr r0,[sp,#8]
+	mov lr,r0
+	ldr r1,[sp,#12]
+	ldr r5,[sp,#4]
+	mov r7,#8
+	b 8b
+	.align 2
+	.ltorg
 	.thumb_func
 wp_above:	@The BG's tiles with priority in the lines without a window, above it or below: BG2 does not show there now, so BG3 has
 	@them, if it is free (Pumuckl's Abenteuer im Geisterschloss). Z clear: it is not, a border or the menu is there, and there are
 	@such tiles (Maya the Bee: a window at the top, and sprites in front of the leaves in the lines below). r1,r4,r6,r7 kept
 	push {r4,r6,r7,lr}
-	mov r0,#0
-	mov r12,r0
-	mov r4,r0
+	mov r4,#0
 1:	bl wp_off
 	cmp r4,#144
 	bhs 3f
-	wp_row
-	mov r2,#28
+2:	ldr r1,=XGB_VRAM+0x3800
+	wp_row 0, 0
+	ldr r2,[r6,#8]
+	mov lr,r2
+	ldrb r2,[r6,#1]
+	mov r12,r2
+7:	mov r2,#28
 	and r5,r2
 	ldr r0,[r3,r5]
 	.rept 5
@@ -3200,12 +3362,25 @@ wp_above:	@The BG's tiles with priority in the lines without a window, above it 
 	ldr r1,[r3,r5]
 	orr r0,r1
 	.endr
-	ldr r1,=XGB_VRAM+0x3800
 	ldr r2,=0x80808080
 	tst r0,r2
 	bne 5f
+	lsl r0,r7,#3
+	add r6,r0
+	lsl r0,r0,#1
+	add r6,r0
 	add r4,r7
-	b 1b
+	mov r7,#8
+	wp_next 3f
+	bcs 1b
+	wp_same 0, 21f, 22f
+	add r5,#12			@(five words further than the first: 32 - 20)
+	b 7b
+22:	lsl r2,r7,#7
+	sub r3,r2
+	add r5,#12
+	b 7b
+21:	b 2b
 5:	ldr r0,=ui_border_screen
 	ldr r0,[r0]
 	ldr r2,=ui_border_request
@@ -3235,9 +3410,7 @@ wp_above:	@The BG's tiles with priority in the lines without a window, above it 
 	orr r0,r2
 	mov r11,r0
 	mov r2,#0
-4:	mov r0,#2
-	mov r12,r0
-	pop {r4,r6,r7}
+4:	pop {r4,r6,r7}
 	pop {r0}
 	cmp r2,#0
 	bx r0
