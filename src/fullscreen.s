@@ -450,8 +450,10 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	beq 8f
 	ldrb_ r2,sgb_mask		@SGB screen freeze (MASK_EN 1): the picture stays as it is,
 	cmp r2,#1			@as in the normal screen (consume_dirty_tiles, display_bg).
-	moveq r0,#1			@Madden '95 changes tiles and maps under it and sends the new
-	beq 8f				@palettes and attributes last: old colours, half-drawn screens
+	moveq r0,#0x10			@Madden '95 changes tiles and maps under it and sends the new
+	streq r0,[r12,#FS_SKIPS]	@palettes and attributes last: old colours, half-drawn screens. The first frame
+	moveq r0,#1			@after it is drawn, whatever the rate: Pac-In-Time shows 2 or 3 between two freezes
+	beq 8f				@for each step of a fade, and none of those drawn was whole (fs_line144)
 	ldr r2,[r12,#FS_READY]		@(FS_SYNC) the last frame drawn is not on screen yet: not
 	cmp r2,#0			@this one
 	movne r0,#1
@@ -468,6 +470,8 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	cmp r2,#0
 	movne r3,#0
 	ldr r2,[r12,#FS_SKIPS]
+	cmp r2,#0x10
+	bhs 51f
 	cmp r2,r3
 	blo 52f
 	tst r3,#1			@due. At a rate that keeps to every 2nd frame: only if it is
