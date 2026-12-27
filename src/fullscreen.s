@@ -61,7 +61,6 @@
  FS_WINLINE	= 16		@window's own line counter
  FS_WX0		= 20		@window's first column (-7..159)
  FS_DST		= 24		@the line in the bitmap (column 8)
- FS_SEL		= 28		@sprites on the line: OAM offsets, 10 words
  FS_SKIP	= 68		@this frame is not drawn
  FS_EVN		= 100		@fs_tilesnow: times this frame the lines were marked during it
  FS_TEV		= 120		@tiles were written before a VRAM bank switch (fs_w4f) since the
@@ -129,6 +128,12 @@
  FS_PTMP	= FS_LPBUF + 0x3780	@fs_present: 128 bytes to sort palettes in
 	.if LP_ROWS + (161+LP_PAD)*FS_ROWHALF > FS_ROWSB - FS_ROWSA || FS_ROWSB + LP_ROWS + (161+LP_PAD)*FS_ROWHALF > FS_PTMP || FS_ROWSA + LP_BYTES > FS_PTMP || FS_ROWSE + LP_BYTES > SGB_PALS
 	.error "the full screen's rows of palettes do not fit"
+	.endif
+ FS_SEL		= FS_ROWSB + LP_ROWS + (161+LP_PAD)*FS_ROWHALF	@(behind them) fs_sprsel: sprites on the line: OAM offsets, FS_SELMAX words
+ FS_SELMAX	= 17		@(10, but for fs_blink's)
+ FS_DLS		= FS_SEL + 4*FS_SELMAX	@fs_dl's sprites, 5 words each
+	.if FS_DLS + 20*FS_SELMAX > FS_PTMP
+	.error "the sprites of a line do not fit"
 	.endif
  FS_LPG		= FS_PAL0	@(FS_PAL0 is only used without per-line palettes) the GBA line of the next row
  FS_LPOFF	= FS_PAL0 + 4	@the palettes recorded: first one and size (bytes); FS_LPWIN = 0: all, to see which change
@@ -272,6 +277,25 @@
 	.if FS_HSD + FS_HSBYTES + 16 > SGB_PALS + 4096
 	.error "fs_hsave: no room"
 	.endif
+ FS_BLINK	= 1			@0: without fs_blink
+ BL_OAM		= 0x06008700		@fs_blink (VRAM, word access: page 0's line 144, which is never shown): the OAM of an even frame, 160 bytes,
+ BL_ODD		= 0x3800		@and so far behind it that of an odd one (the end of the place for .vramfs: gba_cart_my.ld). Not in the
+					@normal picture's line buffers: full_leave does not fill all of them
+ BL_F		= BL_OAM + 160		@the frames they are of
+ BL_TILL	= 8		@(from here on relative to it) every frame is looked at up to this one, else BL_EACH
+ BL_EACH	= 12		@15 or 31: 2 frames of 16 are looked at, or of 32
+ BL_NEW		= 16		@a bit for every entry of the OAM (2 words each): those that were something else in the frame before it, and
+				@the same in the one before that
+ BL_ONCE	= 24		@of these: the frame drawn had it not
+ BL_OK		= 32		@nor the one drawn before that
+ BL_NO		= 40		@they had only moved
+ BL_NOT		= 48		@the frame up to which none is added
+ BL_SIZE	= 52
+	.if BL_F + BL_SIZE > 0x06008800 || BL_OAM + BL_ODD + 160 > FS_STATE - 28
+	.error "fs_blink: no room"
+	.endif
+	.global fs_blink_odd
+ fs_blink_odd	= BL_OAM + BL_ODD	@(the linker script checks that .vramfs ends before it)
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
  FS_READY_ADDR	= FS_STATE + FS_READY
  FS_WAITM	= FS_STATE - 28		@(word access; free behind .vramfs: below) FS_READY 6: the lines of the frame that waits, a bit each
@@ -703,7 +727,11 @@ fs_line0b:	@line 0 itself comes back here (not to 1: d1h_put has its own, behind
 	.ltorg
 3:	ldr r0,[r12,#FS_SKIP]		@line 0 itself (the frame was decided in line 153): tiles
 	cmp r0,#0			@and maps written since then are still before the lines
+	.if FS_BLINK
+	ldrne pc,=fs_blinkskip
+	.else
 	ldrne pc,=default_scanlinehook
+	.endif
 	stmfd sp!,{r3-r9,r11,lr}
 	bl_long fs_vramcheck
 	ldr r12,=FS_STATE
@@ -713,6 +741,9 @@ fs_line0b:	@line 0 itself comes back here (not to 1: d1h_put has its own, behind
 	ldr r0,[r12,#FS_DMAW]
 	cmp r0,#0
 	blne fs_oamline0
+	.if FS_BLINK
+	bl_long fs_blinkkeep
+	.endif
 	ldmfd sp!,{r3-r9,r11,lr}
 	ldr r0,=FS_LNEW+4		@what line 153 noted for line 0 (its registers then) does
 	ldr r1,[r0]			@not count: noted again now, or kept (Dragon Warrior III
@@ -1182,6 +1213,12 @@ fs_oamsnap_r2:	@fs_line144: r2 = the band's first line (ob_frame has already res
 	tst r0,#0x80
 	ldreq_ r1,gb_oam_buffer_writing
 	ldrne_ r1,gb_oam_buffer_screen
+	.if FS_BLINK
+	ldr r0,=FS_OAMS			@(the frame's first one)
+	cmp r2,r0
+	ldreq pc,=fs_blinksnap
+fs_oamsnap1:
+	.endif
 	ldr r3,=fs_oamcopy+1
 	mov r0,#0
 	bx r3
@@ -1417,6 +1454,329 @@ fs_oamline0:	@fs_line0 in line 0 itself: a sprite DMA since line 153, where fs_b
 	strne r12,[r12,#FS_BASECHG]
 	ldmfd sp!,{r3-r6,r11,pc}
 
+	.macro bl_vis w,t,to		@to "to" if this OAM entry is not on the screen
+	and \t,\w,#0xFF
+	sub \t,\t,#1
+	cmp \t,#159
+	bhs \to
+	mov \t,\w,lsl#16
+	mov \t,\t,lsr#24
+	sub \t,\t,#1
+	cmp \t,#167
+	bhs \to
+	.endm
+	.macro bl_inner w,t,to		@to "to" if this entry is not near the edge of the screen (6 pixels from where it is off it)
+	and \t,\w,#0xFF
+	sub \t,\t,#23
+	cmp \t,#115
+	movlo \t,\w,lsl#16
+	movlo \t,\t,lsr#24
+	sublo \t,\t,#15
+	cmplo \t,#139
+	blo \to
+	.endm
+	.macro bl_near a,b,t,u		@"ls": these two are at most 6 pixels from each other, up or down and to the side
+	and \t,\a,#0xFF
+	and \u,\b,#0xFF
+	sub \t,\t,\u
+	add \t,\t,#6
+	cmp \t,#12
+	movls \u,\b,lsl#16
+	movls \t,\a,lsl#16
+	movls \u,\u,lsr#24
+	rsbls \t,\u,\t,lsr#24
+	addls \t,\t,#6
+	cmpls \t,#12
+	.endm
+fs_blinksnap:	stmfd sp!,{r4,r5}	@fs_oamsnap, the frame's first sprite DMA after line 0: r1 = the OAM from here on. The one up to here was the last
+	@frame's (Choplifter II loads it at line 7): as if this were line 0 of the next one
+	ldr r4,=BL_F
+	ldr_ r0,frame
+	ldr r5,[r4,#BL_TILL]
+	sub r5,r5,r0
+	cmp r5,#64
+	ldrhi r5,[r4,#BL_EACH]
+	andhi r5,r5,r0
+	subhi r5,r5,#2
+	cmphi r5,#1
+	bhi 1f
+	stmfd sp!,{r2,r6,lr}
+	add r0,r0,#1
+	bl fs_blink
+	ldmfd sp!,{r2,r6,lr}
+1:	ldmfd sp!,{r4,r5}
+	ldr pc,=fs_oamsnap1
+fs_blinkskip:	@line 0 of a frame that is not drawn
+	stmfd sp!,{lr}
+	bl fs_blinkkeep
+	ldmfd sp!,{lr}
+	ldr pc,=default_scanlinehook
+fs_blinkkeep:	@line 0 itself: this frame's OAM is kept, for fs_blink in one of the next two. Uses r0-r2
+	ldr_ r0,frame
+	ldr r1,=BL_F
+	ldr r2,[r1,#BL_TILL]
+	sub r2,r2,r0
+	cmp r2,#64
+	ldrhi r2,[r1,#BL_EACH]
+	andhi r2,r2,r0
+	cmphi r2,#2
+	bxhi lr
+	stmfd sp!,{r3-r6}
+	and r2,r0,#1
+	str r0,[r1,r2,lsl#2]
+	rsb r2,r2,r2,lsl#3
+	sub r1,r1,#BL_F-BL_OAM
+	add r2,r1,r2,lsl#11		@(BL_ODD)
+	ldrb_ r0,gboamdirty
+	tst r0,#0x80
+	ldreq_ r1,gb_oam_buffer_writing
+	ldrne_ r1,gb_oam_buffer_screen
+	mov r0,#5
+1:	ldmia r1!,{r3-r6}
+	stmia r2!,{r3-r6}
+	ldmia r1!,{r3-r6}
+	stmia r2!,{r3-r6}
+	subs r0,r0,#1
+	bne 1b
+	ldmfd sp!,{r3-r6}
+	bx lr
+fs_blink:	@fs_oamcheck, r0 = the frame, r1 = its OAM: out r1 = the one to draw. Only every second frame is drawn, always even ones
+	@or always odd ones. What a game has in the others only was never seen: half the ticker of Mario Tennis, half the stars of
+	@WWF Superstars, half of both boxers in Boxing, one of the two shadows in Top Rank Tennis. An entry blinks if
+	@it was a sprite in the frame before this one, and something else, or nothing, at the same place in this one and in the
+	@one before that; and if this frame has nothing where it was, nor the same tile within 15 pixels (else it has only moved:
+	@Donkey Kong Country fills the OAM from both ends in turn). Two times in a row: then it is drawn, from an entry that is
+	@not on the screen, behind the frame's own. Uses r0-r6
+	stmfd sp!,{r1,r7-r9,r12,lr}
+	ldr r12,=BL_F
+	ldr r4,=fs_rate			@(automatic only: a fixed rate stays as it is)
+	ldrb r4,[r4]
+	cmp r4,#0
+	bne 9f
+	and r3,r0,#1
+	eor r2,r3,#1
+	ldr r4,[r12,r3,lsl#2]		@(neither is known, or one of them)
+	ldr r5,[r12,r2,lsl#2]
+	add r4,r4,#2
+	add r5,r5,#1
+	cmp r4,r0
+	cmpeq r5,r0
+	bne 9f
+	rsb r3,r3,r3,lsl#3
+	rsb r2,r2,r2,lsl#3
+	sub r4,r12,#BL_F-BL_OAM
+	add r3,r4,r3,lsl#11		@two frames before (BL_ODD)
+	add r2,r4,r2,lsl#11		@the frame before
+	stmfd sp!,{r2,r3}
+	sub r3,r3,r2
+	sub r3,r3,#4
+	mov r9,#32
+1:	mov r7,#1
+	mov r8,#0
+	ldr pc,=fs_blinkl
+fs_blinkne:	bl_vis r4,r0,10f	@(fs_blinkl: these two are not the same)
+	bl_vis r5,r0,2f
+	bl_near r4,r5,r0,lr
+	bls 3f
+	ldr r6,[r2,r3]
+	bl_vis r6,r0,5f
+11:	bl_near r5,r6,r0,lr
+	orrls r8,r8,r7
+	b 3f
+5:	bl_inner r5,r0,3f		@this frame's has come over the edge of the screen since then (the ticker of Mario Tennis: one
+	b 4f				@letter of the other half was missing for every one of these)
+2:	ldr r6,[r2,r3]
+	bl_vis r6,r0,4f
+	bl_inner r6,r0,3f		@(or left over it)
+	b 4f
+10:	bl_vis r5,r0,3f			@(the other way round: this frame has the one, and the one before it has none)
+	ldr r6,[r2,r3]
+	bl_vis r6,r0,3f
+	b 11b
+4:	orr r8,r8,r7
+3:	ldr pc,=fs_blinkn
+fs_blinke:	ldr r4,[sp]			@(32 done, or all)
+	add r4,r4,#128
+	cmp r2,r4
+	streq r8,[r12,#BL_NEW]
+	moveq r9,#8
+	beq 1b
+	str r8,[r12,#BL_NEW+4]
+	ldr r7,[r12,#BL_NEW]
+	orrs r0,r7,r8
+	beq 8f
+	ldr_ r0,frame
+	ldr r5,[r12,#BL_TILL]
+	sub r5,r5,r0
+	cmp r5,#64
+	addhi r5,r0,#4			@something does: every frame is looked at for a while. If it comes to nothing, that is
+	strhi r5,[r12,#BL_TILL]		@done less often
+	movhi r5,#31
+	strhi r5,[r12,#BL_EACH]
+	ldmfd sp,{r2,r3}
+	sub r1,r1,#160
+	mov r7,#10			@so many are looked up in one frame, at the most
+	mov r9,#0
+6:	add r6,r12,r9
+	ldr r3,[r6,#BL_NEW]
+	ldr r4,[r6,#BL_OK]
+	ldr r5,[r6,#BL_NO]
+	ldr r8,[r6,#BL_ONCE]
+	and r4,r4,r3
+	and r5,r5,r3
+	and r8,r8,r3
+	str r4,[r6,#BL_OK]
+	str r8,[r6,#BL_ONCE]
+	tst r0,#62			@(those that moved: again once a second)
+	moveq r5,#0
+	str r5,[r6,#BL_NO]
+	bic r3,r3,r4
+	bic r3,r3,r5
+	and r5,r0,#6			@and of those that are drawn one in four
+	mov r5,r5,lsr#1
+	ldr r8,=0x11111111
+	and r4,r4,r8,lsl r5
+	orr r3,r3,r4
+	mov r8,#0
+61:	cmp r3,#0
+	cmpne r7,#0
+	beq 69f
+	movs r3,r3,lsr#1
+	addcc r8,r8,#1
+	bcc 61b
+	add r0,r8,r9,lsl#3
+	ldr r4,[r2,r0,lsl#2]
+	bl_vis r4,r5,64f
+	sub r7,r7,#1
+	stmfd sp!,{r3,r7-r9}
+	and r5,r4,#0xFF			@its Y, X and tile
+	mov r7,r4,lsl#16
+	mov r7,r7,lsr#24
+	mov r8,r4,lsl#8
+	mov r8,r8,lsr#24
+	mov r0,#160
+	mov lr,pc
+	ldr pc,=fs_blinkscan
+	ldmfd sp!,{r3,r7-r9}
+	ldr r12,=BL_F
+	mov r5,#1
+	mov r5,r5,lsl r8
+	ldr r4,[r6,#BL_ONCE]
+	cmp r0,#0
+	bpl 63f
+	tst r4,r5			@missing, for the second time?
+	orr r4,r4,r5
+	str r4,[r6,#BL_ONCE]
+	ldrne r4,[r6,#BL_OK]
+	orrne r4,r4,r5
+	strne r4,[r6,#BL_OK]
+	b 64f
+63:	bic r4,r4,r5
+	str r4,[r6,#BL_ONCE]
+	ldr r4,[r6,#BL_OK]
+	bic r4,r4,r5
+	str r4,[r6,#BL_OK]
+	ldr r4,[r6,#BL_NO]
+	orr r4,r4,r5
+	str r4,[r6,#BL_NO]
+64:	add r8,r8,#1
+	b 61b
+69:	ldr_ r0,frame
+	add r9,r9,#4
+	cmp r9,#8
+	bne 6b
+	ldr r6,[r12,#BL_OK]
+	ldr r8,[r12,#BL_OK+4]
+	orrs r4,r6,r8
+	beq 8f
+	mov r7,#0			@not if four times as many have only moved: they fly about, and some just happen to be far from the
+	mov r4,r6			@others twice (Altered Space's letters: two halves of 38 sprites each). Nor for two seconds after that
+31:	movs r4,r4,lsr#1
+	adc r7,r7,#0
+	bne 31b
+	mov r4,r8
+32:	movs r4,r4,lsr#1
+	adc r7,r7,#0
+	bne 32b
+	mov r7,r7,lsl#2
+	ldr r4,[r12,#BL_NO]
+33:	movs r4,r4,lsr#1
+	subcs r7,r7,#1
+	bne 33b
+	ldr r4,[r12,#BL_NO+4]
+34:	movs r4,r4,lsr#1
+	subcs r7,r7,#1
+	bne 34b
+	cmp r7,#0
+	addlt r4,r0,#128
+	strlt r4,[r12,#BL_NOT]
+	ldr r4,[r12,#BL_NOT]
+	sub r4,r4,r0
+	sub r4,r4,#1
+	cmp r4,#128
+	blo 8f
+	add r4,r0,#64
+	str r4,[r12,#BL_TILL]
+	mov r4,#15
+	str r4,[r12,#BL_EACH]
+	ldr r3,[sp,#4]			@this frame's OAM and the entries that are missing, there where the one of two frames before was
+	mov r0,#5			@(fs_blinkkeep has this frame's there next)
+7:	ldmia r1!,{r4,r5,r7,lr}
+	stmia r3!,{r4,r5,r7,lr}
+	ldmia r1!,{r4,r5,r7,lr}
+	stmia r3!,{r4,r5,r7,lr}
+	subs r0,r0,#1
+	bne 7b
+	sub r3,r3,#160
+	mov r0,#160
+	mov r8,r8,lsl#24
+	mov r9,#39
+71:	movs r8,r8,lsl#1		@from the last one on
+	bcs 72f
+	subne r9,r9,#1
+	bne 71b
+	movs r8,r6			@(39-32 done)
+	mov r6,#0
+	mov r9,#31
+	bne 71b
+	b 74f
+72:	ldr r4,[r2,r9,lsl#2]
+	bl_vis r4,lr,75f		@(nothing to add this time)
+73:	subs r0,r0,#4
+	bmi 74f				@(no entry left)
+	ldr r5,[r3,r0]
+	bl_vis r5,lr,76f
+	b 73b
+76:	str r4,[r3,r0]
+75:	sub r9,r9,#1
+	cmp r8,#0
+	bne 71b
+	movs r8,r6
+	mov r6,#0
+	mov r9,#31
+	bne 71b
+74:	subs r0,r0,#4			@and those left that are off the screen to the side only: on the GB they count for the ten of a line (the
+	bmi 77f				@ticker has two of them, and lacked its last letters)
+	ldr r5,[r3,r0]
+	bl_vis r5,lr,78f
+	b 74b
+78:	mov r5,#0
+	str r5,[r3,r0]
+	b 74b
+77:	str r3,[sp,#8]
+	mov r2,#FS_SELMAX
+	b 81f
+8:	mov r2,#10
+81:	add sp,sp,#8
+	b 91f
+9:	mov r2,#10
+91:	ldr r3,=fs_selmax		@so many on a line
+	ldr r0,=0xE3540000		@(cmp r4,#)
+	orr r0,r0,r2
+	str r0,[r3]
+	ldmfd sp!,{r1,r7-r9,r12,pc}
+	.ltorg
+
 fs_oamcheck:	@the OAM (the one the game sees, as OAM_R_rom) vs FS_OAMC, copied there: r11 = the lines
 	@(FS_OAMCHG) with other sprites. Uses r0-r6
 	str lr,[sp,#-4]!
@@ -1430,6 +1790,18 @@ fs_oamcheck:	@the OAM (the one the game sees, as OAM_R_rom) vs FS_OAMC, copied t
 	tst r0,#0x80
 	ldreq_ r1,gb_oam_buffer_writing
 	ldrne_ r1,gb_oam_buffer_screen
+	.if FS_BLINK
+	ldr r4,=BL_F
+	ldr_ r0,frame
+	ldr r5,[r4,#BL_TILL]
+	sub r5,r5,r0
+	cmp r5,#64
+	ldrhi r5,[r4,#BL_EACH]
+	andhi r5,r5,r0			@(frames 2 and 3 of every 16)
+	subhi r5,r5,#2
+	cmphi r5,#1
+	blls fs_blink
+	.endif
 	ldr r2,=FS_OAMC
 	adr lr,0f
 	ldr pc,=fs_oamcmp
@@ -2831,7 +3203,7 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	stmia r3,{r1,r2,r8}
 	ldr r6,[r12,#FS_OAMP]
 	mov r8,r1
-	add r3,r12,#FS_SEL
+	ldr r3,=FS_SEL
 	mov r4,#0
 	mov r5,#0
 	mov r0,#2
@@ -2847,7 +3219,7 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	str r5,[r3,r4,lsl#2]
 	add r5,r5,#4
 	add r4,r4,#1
-	cmp r4,#10
+fs_selmax:	cmp r4,#10			@(FS_SELMAX in a frame with sprites from the one before it, fs_blink)
 	bne 6b
 	b 2f
 7:	subs r0,r0,#1
@@ -2889,7 +3261,7 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	@(bit 0: flipped, n * 2 back, and 1); bits 0-7 its first column's word, 8-12 its pixels * 8 to shift, 16-17
 	@fs_spr_put's r1, 24-26 its palette, 31 flipped sideways; its colour base (4 bytes); where opl_state says for
 	@each line which colours its palette has (0: always its own), and what it said last
-	ldr r12,=fs_dl+16
+	ldr r12,=FS_DLS
 1:	subs r4,r4,#1
 	bmi 9f
 	ldr r0,[r3,r4,lsl#2]
@@ -2966,13 +3338,51 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	ldmfd sp!,{pc}
 	.ltorg
 fs_dl:	.word 0,0,-1,0			@the line's sprites (FS_SMASK's 2 words) and LCDC bits 0-2 it is for, its end,
-	.space 10*20			@then 5 words a sprite. (Word access: VRAM)
+					@5 words a sprite: FS_DLS. (Word access: VRAM)
 fs_dlmask:	.word 0			@OPL_MASK as of the last fs_opl_patch
+
+fs_blinkl:	ldr r4,[r2],#4			@fs_blink: r9 entries of two OAMs (r1, r2): those that are not the same to fs_blinkne, which
+	ldr r5,[r1],#4				@comes back to fs_blinkn. Then to fs_blinke. (Here for the speed)
+	cmp r4,r5
+	ldrne pc,=fs_blinkne
+fs_blinkn:	mov r7,r7,lsl#1
+	subs r9,r9,#1
+	bne fs_blinkl
+	ldr pc,=fs_blinke
+fs_blinkscan:	@fs_blink: is a sprite of the OAM r1 at most 6 pixels from Y r5, X r7, or 15 if it has tile r8? in: r0 = 160,
+	@out: r0 below 0: no. r3,r4,r9,r12 = ?
+	subs r0,r0,#4
+	bxmi lr
+	ldr r3,[r1,r0]
+	and r4,r3,#0xFF
+	sub r4,r4,r5
+	add r4,r4,#15
+	cmp r4,#30
+	bhi fs_blinkscan
+	mov r9,r3,lsl#16
+	rsb r9,r7,r9,lsr#24
+	add r9,r9,#15
+	cmp r9,#30
+	bhi fs_blinkscan
+	mov r12,r3,lsl#8
+	cmp r8,r12,lsr#24
+	beq 2f
+	sub r4,r4,#9
+	cmp r4,#12
+	subls r9,r9,#9
+	cmpls r9,#12
+	bhi fs_blinkscan
+2:	and r4,r3,#0xFF			@(not on the screen)
+	sub r4,r4,#1
+	cmp r4,#159
+	bhs fs_blinkscan
+	bx lr
+	.ltorg
 
 fs_sprdraw:	@fs_sprsel's sprites onto the line, the lowest priority first. Uses r0-r4,r6,r12
 	stmfd sp!,{r5,r7-r11,lr}
 	ldr r7,=0x01010101
-	adr r10,fs_dl+16
+	ldr r10,=FS_DLS
 	b 8f
 1:	ldmia r10!,{r0,r1,r5,r8,r11}
 	ldr r12,=FS_STATE
@@ -5150,6 +5560,13 @@ fs_no55:
 	str r0,[r1,#FS_WINREC]
 	str r0,[r1,#FS_EVT]
 	str r0,[r1,#FS_DMAW]
+	ldr r2,=BL_F			@fs_blink: nothing known
+	mov r12,#BL_SIZE-4
+0:	str r0,[r2,r12]
+	subs r12,r12,#4
+	bpl 0b
+	mov r12,#15
+	str r12,[r2,#BL_EACH]
 	ldr r2,=FS_PAR			@fs_parity: neither kind of frame written during yet
 	str r0,[r2,#FS_PPREF]
 	str r0,[r2,#FS_PTRY]

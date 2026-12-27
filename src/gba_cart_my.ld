@@ -315,7 +315,7 @@ SECTIONS
 		. = ALIGN(4);
 		__vramfs_end = ABSOLUTE(.);
 	}>vramfs = 0xff
-	ASSERT(__vramfs_end <= FS_STATE - 28, "the full screen renderer (.vramfs) runs into its state (FS_STATE, fullscreen.s)")
+	ASSERT(__vramfs_end <= fs_blink_odd, "the full screen renderer (.vramfs) runs into the OAM that fs_blink keeps (fullscreen.s)")
 
 	__pad_lma = __vramfs_lma + SIZEOF(.vramfs);
 
