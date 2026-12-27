@@ -5262,17 +5262,16 @@ newframe_vblank:	@called at line 144	(??? safe to use)
 	@and OAM_W refreshes writing first, until the next DMA
 	mov r0,#0x80
 	b 3f
+0:
+	bl_long copyoam			@(r0 kept, its low byte is 0)
+	b 3f
 1:
 	ldr_ r0,gb_oam_buffer_alt
 	ldr_ r1,gb_oam_buffer_screen
 	str_ r1,gb_oam_buffer_alt
 	str_ r0,gb_oam_buffer_screen
-	b 2f
-0:
-	bl_long copyoam
-2:
-
-	mov r0,#0
+	mov r0,#1			@the late DMA's OAM comes with the next frame, if that has no DMA (WWF WrestleMania
+					@2000: the old logo stayed for 35 frames)
 3:
 	strb_ r0,gboamdirty
 gb_oam_is_clean:
