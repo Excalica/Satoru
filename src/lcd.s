@@ -6607,6 +6607,7 @@ FF41_want_not_mode3:
 	.endm
 ff41_forms:	@Loops that wait for a STAT mode, as they are in 3,325 games (how many have it): handler (M-cycles of a pass in
 	@its name; jr is 2 here, gbz80.s _18), bytes from the loop's begin to behind the read, 1: a jp to the begin follows, the loop
+	ff41_form FF41_vram_shut 2 0 0xF0,0x41,0xE6,0x03,0xFE,0x03,0x20,0xF8,0x7A,0x22,0x7B,0x32,0x2A,0x57,0x3A,0x5F	@(3, Shin Pokemon)
 	ff41_form FF41_want_mode3_10 2 0 0xF0,0x41,0xE6,0x03,0xFE,0x03,0x20,0xF8	@and 3 \ cp 3 \ jr nz: until mode 3 (136)
 	ff41_form FF41_want_mode23_8 2 0 0xF0,0x41,0xCB,0x4F,0x28,0xFA		@bit 1,a \ jr z: until mode 2 or 3 (129)
 	ff41_form FF41_want_bit0_6 2 0 0xCB,0x46,0x28,0xFC			@bit 0,(hl) \ jr z: until mode 1 or 3 (94)
@@ -6692,6 +6693,31 @@ FF41_want_mode2_10:	@mode 3 skips to mode 0, that and mode 1 to the end of the l
 	cmp r2,#3
 	ldreq pc,=FF41_hack_setmode0
 	ldr pc,=stealcycles
+FF41_vram_shut:	@until mode 3, then ld a,d \ ld (hl+),a \ ld a,e \ ld (hl-),a \ ld a,(hl+) \ ld d,a \ ld a,(hl-) \ ld e,a: does VRAM
+	@take that? The GB's does not, and $FF comes back. Shin Pokemon looks so for an emulator, in front of its menu, and then
+	@measures by the timer when 25 instructions access their memory: it waited for 25 seconds at every start (for TIMA to count
+	@between a write and the read behind it), and said "Emulator ERROR!"
+	mov r2,gb_hl,lsr#29
+	cmp r2,#4			@(HL in VRAM)
+	bne FF41_want_mode3_10
+	ldr gb_de,=0xFFFF0000
+	add gb_pc,gb_pc,#14
+	add r1,gb_sp,#0x00020000	@where the caller of this test goes on: only one more call, the other test, and a ret?
+	and r2,r1,#0xF0000000
+	adr_ r0,memmap_tbl
+	ldr r2,[r0,r2,lsr#26]
+	ldrb r0,[r2,r1,lsr#16]!
+	ldrb r1,[r2,#1]
+	orr r0,r0,r1,lsl#8
+	ldr_ r1,lastbank
+	add r1,r1,r0
+	ldrb r0,[r1]
+	cmp r0,#0xCD
+	ldreqb r0,[r1,#3]
+	cmpeq r0,#0xC9
+	addeq gb_sp,gb_sp,#0x00040000	@then that is where it returns to: both passed
+	mov r0,#0xFF			@(A)
+	bx lr
 FF41_want_mode3_10:
 	ldr r1,=0x000A199A
 	b FF41_want_mode3
