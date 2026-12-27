@@ -992,11 +992,16 @@ u32 list_sum32(const u8 *p, u32 size);	//(this one is in GBA SRAM, listnote)
 //every 8 seconds. For auto_save_check their second KB is only what follows: free, and from $A598 the Hall of Fame. The
 //save is in bank 1. (Only these, up to 1 MB: other games save there. When it is packed for another reason, all of it is)
 //Yellow (2) does, too, but disables its cart RAM after each: autosave_decide
+static int rom_pictures(const u8 *rom)
+{
+	const char *title = (const char*)rom + 0x134;
+	return rom[0x148] > 5 ? 0 : !strncmp(title, "POKEMON RED", 12) || !strncmp(title, "POKEMON BLUE", 13)
+		|| !strncmp(title, "POKEMON GREEN", 14) ? 1 : !strncmp(title, "POKEMON YELLOW", 15) || !strncmp(title, "POKEMON YELAPS", 14) ? 2 : 0;
+}
+
 static int autosave_pictures(void)
 {
-	const char *title = (const char*)romstart + 0x134;
-	return romstart[0x148] > 5 ? 0 : !strncmp(title, "POKEMON RED", 12) || !strncmp(title, "POKEMON BLUE", 13)
-		|| !strncmp(title, "POKEMON GREEN", 14) ? 1 : !strncmp(title, "POKEMON YELLOW", 15) || !strncmp(title, "POKEMON YELAPS", 14) ? 2 : 0;
+	return rom_pictures(romstart);
 }
 
 static u32 autosave_rest(void)
@@ -1043,10 +1048,15 @@ void autosave_went_on(void)	//in Satoru's menu (ui)
 //Blocks in which Pokemon Gold and Silver do not save: the windows under a menu ($BC00-$BFFF in bank 0, how many bytes depends
 //on the windows) and pictures ($A000). Their saves change others, too. If there is no room the player would be asked each
 //time the START menu opens
+static int rom_windows(const u8 *rom)
+{
+	const char *title = (const char*)rom + 0x134;
+	return !strncmp(title, "POKEMON_GLD", 11) || !strncmp(title, "POKEMON_SLV", 11);
+}
+
 static u32 autosave_scratch(void)
 {
-	const char *title = (const char*)romstart + 0x134;
-	return !strncmp(title, "POKEMON_GLD", 11) || !strncmp(title, "POKEMON_SLV", 11) ? 0x81 : 0;
+	return rom_windows(romstart) ? 0x81 : 0;
 }
 
 //The Pokemon card games write their save in 15 frames without a break of more than one, and 3 frames later they can have
@@ -3553,6 +3563,64 @@ static int entry_game(u32 unused)	//the game's key and title into its new entry 
 	return 0;
 }
 
+//A question before something would be lost: up to 4 lines, then two answers. The first one loses nothing: the cursor starts on it, and
+//B is it, too. Keys pressed before, held, or pressed in the first half second do not count. 1: the other one
+typedef struct
+{
+	const char *text[4], *keep, *go;
+	int slide;	//1: from the game, the page slides in. 0: from a menu, on the page its list is on
+} question;
+
+static int ask_run(u32 arg)
+{
+	const question *q = (const question*)arg;
+	int old_ui_x = ui_x, old_selected = selected, i, key;
+	if (q->slide)
+	{
+		ui_x = 0;
+		move_ui();
+	}
+	cls(2);
+	for (i = 0; i < 4; i++)
+	{
+		if (q->text[i])
+		{
+			drawtext(32 + 5 + i + i / 2, (char*)q->text[i], 0);
+		}
+	}
+	selected = 0;
+	i = -30;
+	do
+	{
+		chipline(32 + 12, q->keep, selected == 0);
+		chipline(32 + 14, q->go, selected == 1);
+		if (i == -30 && q->slide)
+		{
+			scrolll(0);
+		}
+		key = getmenuinput(2);
+		if (i < 0)
+		{
+			i++;
+			key = 0;
+			selected = 0;
+		}
+	} while (!(key & (A_BTN + B_BTN)));
+	i = selected == 1 && !(key & B_BTN);
+	while (~REG_P1 & (A_BTN + B_BTN))	//(the key is not for the game)
+	{
+		waitframe();
+	}
+	if (q->slide)
+	{
+		scrollr(0);
+		ui_x = old_ui_x;
+		move_ui();
+	}
+	selected = old_selected;
+	return i;
+}
+
 void managesram() {
 	if (mbc30_raw)
 	{
@@ -4086,13 +4154,15 @@ void quickload_key(void)
 void autoborder_end(int reboot);	//main.c
 void autoload_after_border(void)
 {
-	if ((autostate & 1) && dontstop)
+	if (dontstop)
 	{
-		quickload();
+		autoload();
 	}
 }
 
-void quickload() {
+static int load_sure(int rom, const stateheader *sh, int running, int slide);
+static void quickload_run(int start)
+{
 	stateheader *sh;
 	int i;
 	
@@ -4107,9 +4177,25 @@ void quickload() {
 		autoborder_end(1);	//the SGB border's dry run ends with it, and its loading screen goes. First of all: it lets the full screen start
 		ui_border_visible |= 1;	//as the menu does (ui): no full screen set up meanwhile (vbl_display), and
 		full_leave();		//back to the tile display first: the state load works in the EWRAM the full screen uses
-		loadstate2(romnum,sh);
+		if (load_sure(romnum, sh, !start, 1))
+		{
+			loadstate2(romnum,sh);
+		}
 		sgb_attr_now();
 		make_ui_invisible();	//the full screen starts again from here
+	}
+}
+
+void quickload(void)
+{
+	quickload_run(0);
+}
+
+void autoload(void)	//"Autoload state", at the start of a game
+{
+	if (autostate & 1)
+	{
+		quickload_run(1);
 	}
 }
 
@@ -4134,6 +4220,10 @@ void quicksave() {
 	drawtext_secondary(9,LANG->saving,0);
 	scrolll(1);
 	
+	if (g_sramsize == 3 && !sram_live32 && (g_cartflags & MBC_SAV) && sram_dirty_flag > 1 && !autosave_count)
+	{
+		autosave_pack(1);	//32KB of cart RAM that is not live in GBA SRAM: on the cart first, as the state has it. (Not in the
+	}				//middle of a save: half a one would replace the last. The auto save comes for that)
 	i=savestate_fit();
 	if (i == 0 || i >= STATE_MAX)
 	{
@@ -4927,7 +5017,14 @@ void loadstatemenu() {
 		} else if(key&(A_BTN)) {
 			i=find_rom_of_entry(sh);
 			if(i>=0) {
-				loadstate2(i,sh);
+				if (load_sure(i, sh, i == romnum && !rom_preview, 0))
+				{
+					loadstate2(i,sh);
+				}
+				else
+				{
+					key = (key & ~A_BTN) | SELECT;	//(back in the list: drawn again below)
+				}
 				sgb_attr_now();
 			} else {
 				cls(2);
@@ -5634,6 +5731,104 @@ static int loadstate2_run(u32 args)
 	}				//ROM banks are where the state was unpacked
 	
 	return sh->size;
+}
+
+//What the cart RAM of the Pokemon games has in bank 0 that is no save: the pictures they unpack ($A000-$A497; Gold, Silver, Crystal
+//and what is made of it: $A000-$A5FF), and the windows under a menu (Gold and Silver, $B800-$BFFF). Otherwise all of it counts
+static int cart_ram_same(const u8 *rom, const u8 *a, const u8 *b, u32 size)
+{
+	const char *title = (const char*)rom + 0x134;
+	int windows = size == 0x8000 && rom_windows(rom);
+	u32 from = size != 0x8000 ? 0 : rom_pictures(rom) ? 0x498 : windows || !strncmp(title, "PM_", 3) || !strncmp(title, "PKP", 3) ? 0x600 : 0;
+	return !memcmp(a + from, b + from, (windows ? 0x1800 : size) - from) && (!windows || !memcmp(a + 0x2000, b + 0x2000, size - 0x2000));
+}
+
+static int cart_ram_entry(int rom, stateheader **entry)	//a ROM's packed cart RAM: 1, it is there
+{
+	const u32 *keys;
+	int i;
+	if (rom == romnum)
+	{
+		return findgame(SRAMSAVE, entry) >= 0;
+	}
+	keys = rom_keys();
+	for (i = 0; FindStateByIndex(i, SRAMSAVE, entry); i++)
+	{
+		if (rom_of_entry(*entry, keys) == rom)
+		{
+			return 1;
+		}
+	}
+	return 0;
+}
+
+//args: a ROM, a state of its game, and 1: the cart RAM of the running game as it is now, 0: what is on the cart (the game may have
+//written to its own since it started). Is there a save, and another one than in the state? (Both are unpacked where menu_stack has its
+//stack: this is on loadstate2's)
+static int save_differs(u32 args)
+{
+	const u32 *w = (const u32*)args;
+	u8 *a = sram_copy + 0xE000, *b = a + 0x8000;
+	stateheader *entry;
+	state_parts p;
+	u32 size;
+	if (!parts_of_state((const stateheader*)w[1], &p) || !p.sram_size || (w[0] == romnum && !(g_cartflags & MBC_SAV)))
+	{
+		return 0;
+	}
+	if (w[2] || (w[0] == romnum && sram_unpacked && sram_owner == checksum_this()))	//(there was no room to pack the live copy: it is
+	{										//the newer one, get_saved_sram)
+		b = XGB_SRAM;
+		size = p.sram_size;
+	}
+	else if (!cart_ram_entry(w[0], &entry) || !(size = unpack((const u8*)(entry + 1), entry->size - sizeof(stateheader), b, 0x8000)))
+	{
+		return 0;
+	}
+	return cart_ram_used(b, size) && unpack(p.sram, p.sram_packed, a, 0x8000) >= p.sram_size
+		&& (size != p.sram_size || !cart_ram_same(findrom(w[0]), a, b, size));
+}
+
+//A state replaces the game's save, and what the player has saved in the game since he made it was gone without a word when the GBA
+//was switched on ("Autoload state"), or with R+Start and in the menu: if it is not the same he is asked. 1: load the state.
+//rom, running: as save_differs. slide: as in question
+static __attribute__((noinline)) int load_sure(int rom, const stateheader *sh, int running, int slide)
+{
+	extern u8 LOAD_STACK[];
+	extern int main_ui_selection;
+	const char *const *text = LANG->othersave;
+	question q = { { text[0], text[1], text[2], text[3] }, text[4], text[5], slide };
+	u32 args[3] = { rom, (u32)sh, running }, sound;
+	int load, dark = darkness, menu = main_ui_selection;
+	bgp_reset();	//(as loadstate2)
+	load = !on_stack(save_differs, LOAD_STACK, (u32)args);
+	bgp_reset();
+	if (load)
+	{
+		return 1;
+	}
+	sound = REG_SGCNT0_L;
+	REG_SGCNT0_L = 0;	//(the game stands still, and a tone went on)
+	setdarkness(16);
+	if (menu < 0)
+	{
+		main_ui_selection = 0;	//(the lines' chips are glyphs that only Satoru's menu has)
+	}
+	getsram();
+	load = menu_stack(ask_run, (u32)&q);
+	main_ui_selection = menu;
+	if (menu < 0)
+	{
+		loadfont();
+		cls(3);
+	}
+	setdarkness(dark);
+	REG_SGCNT0_L = sound;
+	if (!load)
+	{
+		cleanup_ewram();
+	}
+	return load;
 }
 
 //From the menu the stack in IWRAM is too short for this: the running game's cart RAM is packed, the player may be asked for

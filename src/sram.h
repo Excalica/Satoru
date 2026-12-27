@@ -60,6 +60,7 @@ int findstate(u32 checksum,int type,stateheader **stateptr);
 void uncompressstate(int rom,stateheader *sh);
 int using_flashcart(void);
 void quickload(void);
+void autoload(void);
 void quicksave(void);
 int backup_gb_sram(int called_from);
 int menu_stack(int (*f)(u32), u32 arg);	//f(arg) with its stack in EWRAM: for what goes deep in a menu
