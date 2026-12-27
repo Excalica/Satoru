@@ -6521,7 +6521,25 @@ fs_opl_patch:	@opl_frame_end, new rows: fs_sprsel makes its list anew, whose spr
 	bics lr,lr,r2
 	ldrne r1,=FS_PKTB
 	strne r0,[r1]
-	cmp r0,r0			@(eq)
+	ldr_ r0,scanlinehook		@A frame being drawn by fs_burst, at its line 144: with it, not with the next one (Super
+	ldr r1,=full_line_hook		@Battletank after a white picture: the enemies were still white in the first one)
+	cmp r0,r1
+	bne 1f
+	ldr r2,=FS_STATE
+	ldr r0,[r2,#FS_SYNC]
+	cmp r0,#0
+	bne 1f
+	ldr r1,=fs_rate			@(automatic only: a fixed rate stays as it is. Moorhuhn 2 at 60 left out 28 of 300)
+	ldrb r1,[r1]
+	cmp r1,#0
+	bne 1f
+	ldr r1,=FS_PKTB
+	ldr lr,[r1]
+	str r0,[r1]
+	ldr r0,[r2,#FS_OAMCHG]
+	orr r0,r0,lr
+	str r0,[r2,#FS_OAMCHG]
+1:	cmp r0,r0			@(eq)
 	ldr pc,[sp],#4
 fs_hooked:	@the mode is set up (one of its scanline hooks is on)? eq: yes. r0,r1=?
 	ldr_ r0,scanlinehook
