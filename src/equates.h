@@ -282,6 +282,13 @@ RECENT_TILENUM_SIZE = 128
  AUTOSAVE_MENU = AUTOSAVE_STATE + 284	@(its byte menu)
  Next = AUTOSAVE_STATE
 
+@The sprite bands (lcd.s oband_state): up to 80 sprites besides the 40 of the OAM, of the frame being drawn and of the
+@one on screen. Save code may run over them: the first word is OPL_MAGIC while they are intact, as OPL_STATE's. Above
+@GG_BANK: a state is unpacked from ewram_start + 64 KB on, and cleanup_ewram clears this while it is still there
+ OBAND_STATE_SIZE = 4 + 24 + 2*80*4
+ OBAND_STATE = Next - OBAND_STATE_SIZE
+ Next = OBAND_STATE
+
 @Game Genie codes in switched ROM banks (cheats.c gg_sync): 3 banks with the codes in them, where
 @INSTANT_PAGES points for those banks. Save code may run over them: they are built again before
 @the game goes on (cheat_stale, cheat_rebuild). Not more: a fourth would be in the save code's copy of the GBA's SRAM

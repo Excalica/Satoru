@@ -909,10 +909,17 @@ line0_work:	@from line0, every frame. r0,r1 = ?
 	ldrne r1,=fs_idle_hook
 	cmpne r0,r1
 	ldrne r2,=OBJL_LEARN_ON
+0:	ldr r1,=objl_learn_W		@(objl_learn_lit: full screen has fs_oam_W there for the rest of
+	cmp r0,#1			@a frame with OAM writes during its lines, objl_band)
+	bne 0f
+	ldr r0,=objl_src		@tracking, and this frame is sampled: its first write only
+	ldr r0,[r0]
+	cmp r0,#0
+	ldrne r2,=OBJL_LEARN_ON
+	ldrne r1,=objl_first_W
 0:	ldr r0,=objl_learning
 	str r2,[r0]
-	ldr r2,=objl_learn_W		@(objl_learn_lit: full screen has fs_oam_W there for the rest of
-	str r2,[r0,#12]			@a frame with OAM writes during its lines, objl_band)
+	str r1,[r0,#12]
 	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
 	ldrb_ r1,sram_dirty		@frame_work (otherwise nothing to do); or no count, if the game never
 					@disables its cart RAM. (A count that runs means nothing without a write)

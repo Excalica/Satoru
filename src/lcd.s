@@ -2085,11 +2085,14 @@ entermode2_:
 				@over BG2, the BG's colour 0, left of the window: Moorhuhn 2's wipe after a
 				@round, LCDC $E6, had the window's black for its sky. The sprites are put in
 				@front instead, display_sprites)
-	addne r1,r1,#0x0100	@For non-gbc, make all tiles color zero
+	addne r1,r1,#0x0100	@For non-gbc, make all tiles color zero, the window's too: a Game Boy has no window
+	addne r1,r1,#0x01000000	@without the BG
 	.if COLORZERO_CHARBASE == 2
 	orrne r1,r1,#0x0008
+	orrne r1,r1,#0x00080000
 	.else
 	bicne r1,r1,#0x000C
+	bicne r1,r1,#0x000C0000
 	.endif
 0:
 	str r2,[sp,#-4]!
@@ -2273,7 +2276,14 @@ entermode1_:
 	bne 0f
 	ldrb_ r0,gbcmode
 	cmp r0,#1
-	orreq r1,r1,#0x0001
+	addne r1,r1,#0x0100	@A Game Boy has no window without the BG, all is colour zero (as in mode 0): Ikari no
+	.if COLORZERO_CHARBASE == 2	@Yousai fades its bar so, SD Sengokuden and Chibi Maruko-chan 2 their text
+	orrne r1,r1,#0x0008	@boxes. They stood there for the 20 to 40 frames
+	.else
+	bicne r1,r1,#0x000C
+	.endif
+	orr r1,r1,#0x0001
+	movs r0,#0
 0:	
 	str_ r1,bg01cnt
 	addne r1,r1,#0x0200
@@ -4306,10 +4316,6 @@ ob_late:	@but with a DMA in VBlank from another place, it is for the lines that 
 	@their status bars. They were never seen, the DMA in the next VBlank came first
 	ldrb r12,[r2,#OB_VBL]
 	cmp r12,#0
-	beq upload_sprites_early
-	ldrb_ r2,oamdma_reg
-	cmp r12,r2
-	ldr r2,=oband_state
 	bne ob_band
 	b upload_sprites_early
 
@@ -4348,7 +4354,9 @@ ob_collect:	@ob_dma, objl_band: the sprites of the OAM the game sees that are on
 	add r1,r1,r5
 	cmp r1,r3
 	ble 3f				@ends before the band
-	ldr r1,[r4,#-4]
+	cmp r1,r0
+	bgt 8f				@goes on below
+9:	ldr r1,[r4,#-4]
 	str r1,[r12],#4
 	add r6,r6,#1
 3:	cmp r4,r7
@@ -4356,6 +4364,23 @@ ob_collect:	@ob_dma, objl_band: the sprites of the OAM the game sees that are on
 4:	strb r6,[r2,#OB_N]
 5:	ldmfd sp!,{r1,r3-r7}
 	bx lr
+8:	sub r1,r1,r5			@The GBA shows all its lines, those from r0 on as well: Ultimate Paint Ball's gun
+	sub r1,r0,r1			@stood in the status bar below. So the 8 lines of which at most 3 are above r0 are
+	cmp r1,#3			@left out: a sprite, or the lower half of an 8x16 one (OB_UPN; ob_show)
+	ble 3b
+	cmp r1,#11
+	cmple r5,#16
+	bne 9b
+	ldrb_ r1,lcdctrl		@(16 as it may have been, from line 0 on)
+	tst r1,#4
+	beq 9b
+	ldrb r1,[r2,#OB_UPN]
+	cmp r1,#OB_UPMAX
+	addlo r1,r1,#1
+	strlob r1,[r2,#OB_UPN]
+	addlo r1,r1,r2
+	strlob r6,[r1,#OB_UPN]
+	b 9b
 
 upload_sprites_early:
 	@donkey kong land, beavis and butthead, etc upload sprites early (before vblank time)
@@ -4723,9 +4748,15 @@ OAMfinish:@		transfer OAM from GB to GBA
 	ldreqb r0,[r0,#OL_SSPLIT]	@has its data in the state: no magic)
 	orreq r1,r1,r0,lsl#8
 	cmp r1,#0
+	cmpeq r5,#1
 	ldreq pc,=dm_conv
 	str lr,[sp,#-4]!
 	str r1,[sp,#-4]!
+	cmp r5,#0			@a Game Boy game: dmg_order, but not while per-line sprites are on
+	ldreq r0,=objl_state		@(objl_show writes them by their number)
+	ldreqb r0,[r0,#OL_MODE]
+	cmpeq r0,#1
+	beq ds_numbered
 	movs r0,r1,lsr#8		@the first line after the last switch,
 	beq 2f
 	ldr r3,=opl_state
@@ -4742,10 +4773,117 @@ OAMfinish:@		transfer OAM from GB to GBA
 	b 1f
 2:	bl_long dm_conv
 1:	ldr r1,[sp],#4
+	cmp r5,#0
+	beq 3f
 	ldr lr,[sp],#4
 	tst r1,#0xFF
 	bxeq lr
 	ldr pc,=opl_sprites		@OBJ palettes with two sets (FF6B_W)
+3:	tst r1,#0xFF
+	beq 4f
+	ldr_ r9,gb_oam_buffer_screen	@OBP0 or OBP1 with two values on the screen (opl_dmg)
+	mov r2,#AGB_OAM
+	mov r3,#40
+	bl_long opl_sprites_dmg		@(r2 as it was)
+4:	stmfd sp!,{r2}			@a Game Boy game: dm_conv left the hidden ones out. The rest of the 40 is hidden,
+	ldr r0,=0x2a0
+	mov r3,r0
+	mov r5,r0
+	mov r7,r0
+0:	tst r2,#0x18
+	strne r0,[r2],#8
+	bne 0b
+	mov lr,#AGB_OAM
+	add lr,lr,#40*8
+0:	cmp r2,lr
+	stmloia r2!,{r0,r1,r3-r7,r12}
+	blo 0b
+	ldmfd sp!,{r1,lr}
+	mov r0,#AGB_OAM			@the others go in order
+	adr r2,dmg_order+1
+	bx r2
+ds_numbered:	@each at its own number
+	mov r1,#40
+0:	add r9,addy,#4
+	stmfd sp!,{r1,r2}
+	bl_long dm_conv
+	ldmfd sp!,{r1,r2}
+	add r2,r2,#8
+	subs r1,r1,#1
+	bne 0b
+	ldmfd sp!,{r1,pc}
+
+	.thumb
+	.thumb_func
+dmg_order:	@Of two sprites that overlap a Game Boy (and a GBC or GBA with its game) has the one with the smaller X in
+	@front, then the lower OAM entry. The GBA, and a GBC game, only go by the entry: Donkey Kong Land, Konami Basketball,
+	@Game & Watch Gallery and many others had them the wrong way round. So the GBA's entries from r0 up to r1, none of
+	@them hidden, are put in order of X. There are 9 on average, with 5 to 80 places to move; the order of the frame
+	@before is no help (a quarter of the games turn their table round from frame to frame). r0-r7,r12 = ?
+	mov r12,r1
+	mov r7,r0
+	mov r3,#0			@the largest X so far
+	cmp r0,r1
+	beq 8f
+1:	ldr r4,[r0]
+	ldrh r5,[r0,#4]			@One behind the BG (priority 3) goes behind all the others, bit 25 (not used) says so:
+	lsr r5,r5,#11			@in front of one with priority 2, the GBA shows it above the BG where that one has no
+	bcc 3f				@pixel (Konami Golf's club)
+	mov r5,#1
+	lsl r5,r5,#25
+	orr r4,r5
+	str r4,[r0]
+3:	lsl r5,r4,#6
+	lsr r5,r5,#22			@X
+	cmp r5,r3
+	blo 5f
+	mov r3,r5
+4:	add r0,#8
+	cmp r0,r12
+	bne 1b
+8:	bx lr
+5:	add r5,#1			@those with a larger X go one up
+	lsl r5,r5,#22
+	sub r5,#1
+	mov r6,r0
+	ldr r1,[r7]			@even the first?
+	lsl r1,r1,#6
+	cmp r1,r5
+	ldrh r1,[r0,#4]
+	push {r1}
+	bhi 7f
+6:	sub r6,#16
+	ldr r1,[r6,#8]
+	lsl r2,r1,#6
+	cmp r2,r5
+	bls 9f
+	str r1,[r6,#16]
+	ldrh r1,[r6,#12]
+	strh r1,[r6,#20]
+	ldr r1,[r6]
+	lsl r2,r1,#6
+	cmp r2,r5
+	bls 2f
+	str r1,[r6,#8]
+	ldrh r1,[r6,#4]
+	strh r1,[r6,#12]
+	b 6b
+9:	add r6,#8
+2:	pop {r1}
+	str r4,[r6,#8]
+	strh r1,[r6,#12]
+	b 4b
+7:	sub r6,#8
+	ldr r1,[r6]
+	ldrh r2,[r6,#4]
+	str r1,[r6,#8]
+	strh r2,[r6,#12]
+	cmp r6,r7
+	bne 7b
+	sub r6,#8
+	b 2b
+	.align 2
+	.arm
 	.ltorg
 	.popsection
 dm_conv:	@display_sprites, ob_show, ob_split_conv: addy = GB OAM entries, r9 = their end, r2 = GBA OAM, r5-r7 as there
@@ -4808,7 +4946,7 @@ dm9:
 	bx lr
 dm10:
 	mov r0,#0x2a0		@double, y=160
-	str r0,[r2],#8
+	str r0,[r2],r5,lsl#3	@(a Game Boy game: left out, dmg_order)
 	b dm9
 
 
@@ -7961,6 +8099,11 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	str r1,[r2]
 	mov r1,#OB_MAX<<24
 	str r1,[r2,#4]
+	mov r1,#0
+	strb r1,[r2,#OB_UPN]
+	strb r1,[r2,#OB_SUPN]
+	ldr r1,=OPL_MAGIC
+	str r1,[r2,#-4]
 	ldr r0,=bgp_state
 	mov r1,#0
 	str r1,[r0]
@@ -8833,6 +8976,11 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
  OL_TMASK	= 24		@	tile mask (~1 for 8x16 sprites)
  OL_REARM	= 28		@frame learning resumes (waiting)
  OL_SAMP	= 32		@145 lines x 4 words: OAM words of the 3 sprites (line 144: unused)
+ OL_ALT		= OL_SAMP + 12	@(in line 0's fourth word) 1: the number of the sprites changes from frame to frame
+				@(objl_first_W). The table's entries are GBA OAM OL_ENTRY on then
+ OL_NUM		= OL_SAMP + 13	@how many were written, 1-3
+ OL_GOOD	= OL_SAMP + 14	@1: a sprite did change between lines since tracking began
+ OL_ENTRY	= 120
  OL_TAB		= OL_SAMP + 145*16	@2 tables of rows of 3 GBA OAM entries (attributes 0-3):
  TAB_ROW	= 24		@rows 0-7 = GB line 0, row 8+g = line g, row 152 = line 143
  TAB_SIZE	= 153*TAB_ROW
@@ -8914,6 +9062,107 @@ objl_band:	@band mode (Test Drive Off-Road 3: it sets the priority bit of its tr
 	ldr r12,=objl_learning		@showed those frames without the players
 	b 7b
 
+objl_first_W:	@OAM_W while tracking, for the first write during the lines of a frame that is sampled (line0_work).
+	@Is it one of the sprites tracked? Spider-Man (GBC) draws the thread he swings on with one sprite, moved on every
+	@line, but turns its OAM round from frame to frame: number 11 in one, 30 in the next. Tracking looked at 11 in the
+	@frames with 30, saw no change and gave up, and the thread was never there. So the sprite written is tracked from
+	@here on, the lines above get what it was until now. in: as objl_learn_W
+	cmp r2,#0xA0
+	bxhs lr
+	ldrb_ r12,scanline
+	sub r12,r12,#1
+	cmp r12,#142
+	strhsb r0,[r1,r2]
+	bxhs lr
+	stmfd sp!,{r0,r3-r5}
+	ldr r12,=objl_learning		@only this one. But in some frames the others go through objl_check_W
+	ldr_ r3,frame
+	tst r3,#30
+	ldreq r3,=objl_check_W
+	streq r3,[r12,#12]
+	ldrne r3,=OBJL_LEARN_OFF
+	strne r3,[r12]
+	ldr r12,=objl_state
+	ldrb r3,[r12,#OL_FIRST]
+	rsb r3,r3,r2,lsr#2
+	cmp r3,#3
+	blo 9f
+	mov r3,r2,lsr#2
+	strb r3,[r12,#OL_FIRST]
+	add r3,r1,r3,lsl#2
+	ldr r4,=objl_src
+	str r3,[r4]
+	ldrb r0,[r12,#OL_ALT]
+	cmp r0,#0
+	bne 2f
+	strb r0,[r12,#OL_READY]		@from now on the table has only the sprites written: the others are shown by the
+	strb r0,[r12,#OL_SHOW]		@OAM, and have another number in the frames it is shown in
+	mov r0,#1
+	strb r0,[r12,#OL_ALT]
+	ldr r4,=objl_learning
+	ldr r0,=OBJL_LEARN_ON
+	str r0,[r4]
+	ldr r0,=objl_check_W
+	str r0,[r4,#12]
+	add r4,r12,#OL_TAB
+	ldrb r0,[r12,#OL_NUM]
+	add r4,r4,r0,lsl#3
+	ldr r5,=0x2a0
+	cmp r0,#2
+	bhi 2f
+	mov r0,#2*152
+	add r0,r0,#2
+1:	str r5,[r4]
+	strlo r5,[r4,#8]
+	add r4,r4,#TAB_ROW
+	sub r0,r0,#1
+	tst r0,r0			@(C kept)
+	bne 1b
+2:	ldmia r3,{r0,r4,r5}
+	ldrb_ r3,scanline
+	add r12,r12,#OL_SAMP
+3:	str r0,[r12],#4
+	str r4,[r12],#4
+	str r5,[r12],#8
+	subs r3,r3,#1
+	bpl 3b
+9:	ldmfd sp!,{r0,r3-r5}
+	strb r0,[r1,r2]
+	bx lr
+
+objl_check_W:	@OAM_W for the other writes of the frame when objl_first_W has another sprite than before, and in 2 of 32
+	@frames: are only the sprites tracked written? If not, stop: learn again, for bands (Aladdin's pause: one sprite is
+	@written when it begins, then 28 to 39 from the CPU in every frame, beginning with 39)
+	cmp r2,#0xA0
+	bxhs lr
+	strb r0,[r1,r2]
+	ldrb_ r1,scanline
+	cmp r1,#143
+	bxhs lr
+	ldr r12,=objl_state
+	ldrb r1,[r12,#OL_ALT]
+	cmp r1,#0
+	moveq r1,#3
+	ldrneb r1,[r12,#OL_NUM]
+	ldrb r12,[r12,#OL_FIRST]
+	rsb r12,r12,r2,lsr#2
+	cmp r12,r1
+	bxlo lr
+	stmfd sp!,{r0,r2,r9,lr}
+	ldr r9,=objl_state
+	ldr_ r0,frame
+	ldr r1,[r9,#OL_REARM]		@(at once if it is the first time in a while, as in objl_convert)
+	sub r1,r0,r1
+	cmp r1,#64
+	subhs r0,r0,#OBJL_WAIT-1
+	bl objl_wait
+	ldr r0,=default_scanlinehook
+	str_ r0,scanlinehook
+	mov r0,#0
+	ldr r1,=objl_src
+	str r0,[r1]
+	ldmfd sp!,{r0,r2,r9,pc}
+
 objl_note:	@objl_learn_W: note the sprites written while lines are drawn.
 	@in: r0=value, r2=OAM offset. r1=?
 	ldrb_ r1,scanline
@@ -8950,10 +9199,17 @@ objl_note:	@objl_learn_W: note the sprites written while lines are drawn.
 	ldmfd sp!,{r0,r3}
 	bx lr
 
-objl_vblank_line:	@objl_scanline at lines 144 and 145. in: r1=scanline
+objl_vblank_line:	@objl_scanline at lines 143 to 145. in: r1=scanline
 	cmp r1,#144
-	bne 1f
-	stmfd sp!,{r3-r9,r11,lr}	@line 144: the frame's samples are complete. Keep
+	ldreq pc,=default_scanlinehook
+	bhi 1f
+	ldr r12,=objl_src		@line 143: the last sample, and then they are complete. (At line 144 the table came
+	ldr r12,[r12]			@too late for the picture it belongs to, it was on screen with the next one)
+	cmp r12,#0
+	ldrne r2,=objl_state+OL_SAMP+143*16
+	ldmneia r12,{r0,r1,r12}
+	stmneia r2,{r0,r1,r12}
+	stmfd sp!,{r3-r9,r11,lr}	@Keep
 	bl objl_convert			@this stack short: a vblank interrupt here goes on top
 	ldmfd sp!,{r3-r9,r11,lr}
 	ldr pc,=default_scanlinehook
@@ -8988,12 +9244,17 @@ objl_vblank_line:	@objl_scanline at lines 144 and 145. in: r1=scanline
 	strb_ r0,gboamdirty
 	b 1b
 
-objl_convert:	@line 144 while tracking: this frame's samples -> a table for the display.
+objl_convert:	@line 143 while tracking: this frame's samples -> a table for the display.
 	@r0-r9,r11,r12 free
 	ldr r9,=objl_state
 	ldrb r0,[r9,#OL_VALID]
+	ldrb r1,[r9,#OL_ALT]		@sampled this frame: not the next one, unless there is a third of the work only (one
+	ldrb r2,[r9,#OL_NUM]		@sprite, objl_first_W). Each table is on screen with its own frame then: Spider-Man's
+	cmp r2,#1			@thread does not lag behind him
+	movne r1,#0
+	bic r1,r0,r1
+	strb r1,[r9,#OL_SKIP]
 	cmp r0,#0
-	strb r0,[r9,#OL_SKIP]		@sampled this frame: not the next one
 	bxeq lr
 	str lr,[sp,#-4]!
 	ldrb r0,[r9,#OL_SHOW]
@@ -9020,12 +9281,22 @@ objl_convert:	@line 144 while tracking: this frame's samples -> a table for the 
 	str r0,[r9,#OL_TMASK]
 	mov r8,#0			@nonzero: a sprite changes between lines
 	.irp k,0,1,2
+	.if \k
+	ldrb r0,[r9,#OL_ALT]		@(the ones not written are hidden in it, objl_first_W)
+	cmp r0,#0
+	beq 1f
+	ldrb r0,[r9,#OL_NUM]
+	cmp r0,#\k
+	bls 2f
+1:
+	.endif
 	add r0,r9,#OL_SAMP+\k*4
 	add r5,r0,#144*16
 	add r1,r12,#8*TAB_ROW+\k*8
 	ldr r3,=objl_column
 	mov lr,pc
 	bx r3
+2:
 	.endr
 	add r0,r12,#8*TAB_ROW		@rows 0-7: line 0, row 152: line 143
 	ldmia r0,{r1-r6}
@@ -9042,6 +9313,8 @@ objl_convert:	@line 144 while tracking: this frame's samples -> a table for the 
 	cmp r8,#0
 	movne r0,#0
 	strneb r0,[r9,#OL_IDLE]
+	movne r0,#1
+	strneb r0,[r9,#OL_GOOD]
 	ldrne pc,[sp],#4
 	ldrb r0,[r9,#OL_IDLE]		@no changes between lines: stop tracking after 2 such
 	add r0,r0,#1			@frames
@@ -9049,6 +9322,12 @@ objl_convert:	@line 144 while tracking: this frame's samples -> a table for the 
 	cmp r0,#2
 	ldrlo pc,[sp],#4
 	ldr_ r0,frame
+	ldrb r1,[r9,#OL_GOOD]		@there was something to show, or it is the first time in a while: learn again at once.
+	cmp r1,#0			@Aladdin (GBC) writes one sprite late when its pause begins, and the lives and gems
+	ldreq r1,[r9,#OL_REARM]		@above from the CPU during the lines of every frame of it: they were missing for the
+	subeq r1,r0,r1			@120 frames
+	cmpeq r1,#64			@(not 0: C set)
+	subhs r0,r0,#OBJL_WAIT-1
 	bl objl_wait
 	ldr r0,=default_scanlinehook
 	str_ r0,scanlinehook
@@ -9196,7 +9475,12 @@ ob_frame_szr:
 	strb r0,[r2,#OB_SLAST]
 	ldrb r0,[r2,#OB_N]
 	strb r0,[r2,#OB_SN]
+	ldr r1,[r2,#OB_UPN]
+	str r1,[r2,#OB_SUPN]
+	ldr r1,[r2,#OB_UPN+4]
+	str r1,[r2,#OB_SUPN+4]
 	mov r1,#0
+	strb r1,[r2,#OB_UPN]
 	strb r1,[r2,#OB_FIRST]
 	strb r1,[r2,#OB_START]
 	strb r1,[r2,#OB_N]
@@ -9272,7 +9556,29 @@ ob_show_bands:
 	bl_long dm_conv
 	b 6f
 5:	bl_long ob_split_conv
-6:	ldr r0,=opl_state		@OBJ palettes with other sets (FF6A_W), the state intact
+6:	ldr r9,=oband_state
+	ldrb r3,[r9,#OB_SUPN]		@the ones to show the upper half of (ob_collect)
+	subs r3,r3,#1
+	bmi 8f
+	cmp r3,#OB_UPMAX
+	bhs 8f
+	add r9,r9,#OB_SUPN+1
+0:	ldrb r0,[r9,r3]
+	mov r2,#AGB_OAM
+	add r2,r2,#40*8
+	add r2,r2,r0,lsl#3
+	ldr r1,[r2]			@8x8, with the upper one of its two tiles
+	bic r0,r1,#0x8000
+	cmp r0,r1
+	strneh r0,[r2]
+	ldrneh r0,[r2,#4]
+	tstne r1,#0x20000000		@(upside down: the second)
+	orrne r0,r0,#1
+	strneh r0,[r2,#4]
+	subs r3,r3,#1
+	bpl 0b
+8:
+	ldr r0,=opl_state		@OBJ palettes with other sets (FF6A_W), the state intact
 	ldrb r1,[r0,#OPL_MASK]
 	ldr r0,[r0,#-4]
 	ldr r3,=OPL_MAGIC
@@ -9286,8 +9592,25 @@ ob_show_bands:
 	add r2,r2,#40*8
 	mov r3,r8
 	mov r1,#4
-	bl_long opl_sprites_n
+	cmp r3,#40			@(OPL_CACHE has room for so many)
+	movhi r3,#40
+	ldrb_ r0,gbcmode
+	cmp r0,#0
+	adr lr,6f
+	ldreq pc,=opl_sprites_dmg
+	ldr pc,=opl_sprites_n
 6:	ldr r9,=oband_state
+	ldrb_ r5,gbcmode		@a Game Boy game's in its own order (each is on some line: none is hidden), if they
+	cmp r5,#0			@are not too many for the time there is
+	bne 3f
+	cmp r8,#40
+	bhi 3f
+	ldr r2,=dmg_order
+	mov r0,#AGB_OAM
+	add r0,r0,#40*8
+	add r1,r0,r8,lsl#3
+	mov lr,pc
+	bx r2
 3:	ldrb r1,[r9,#OB_SHOWN]		@hide the rest shown last time
 	strb r8,[r9,#OB_SHOWN]
 	mov r3,#AGB_OAM
@@ -9395,8 +9718,11 @@ display_sprites_lines:	@vblank: GB sprites, then the per-line ones of the frame 
 	ldr r1,=OPL_MAGIC
 	cmp r0,r1
 	ldmnefd sp!,{pc}
-	ldr r0,=oband_state		@sprite bands, on screen or shown last time?
-	ldr r0,[r0,#OB_SFIRST]
+	ldr r2,=oband_state		@sprite bands, on screen or shown last time? (Nor while save code has its data there)
+	ldr r0,[r2,#-4]
+	cmp r0,r1
+	ldreq r0,[r2,#OB_SFIRST]
+	movne r0,#0
 	cmp r0,#0
 	blne ob_show
 	ldr r9,=objl_state
@@ -9456,10 +9782,14 @@ display_sprites_lines:	@vblank: GB sprites, then the per-line ones of the frame 
 	ldr r1,=objl_learning
 	str r0,[r1]
 	b objl_show
-3:	cmp r2,#37
+3:	add r3,r3,#1
+	strb r3,[r9,#OL_NUM]
+	cmp r2,#37
 	movhi r2,#37
 	strb r2,[r9,#OL_FIRST]
 	mov r0,#0
+	strb r0,[r9,#OL_ALT]
+	strb r0,[r9,#OL_GOOD]
 	strb r0,[r9,#OL_VALID]		@from the next vblank line
 	strb r0,[r9,#OL_SKIP]
 	strb r0,[r9,#OL_IDLE]
@@ -9500,7 +9830,10 @@ objl_show:	@the newest table: line 0's entries now, DMA3 the others. r9=objl_sta
 	cmp r0,#2
 	ldreq r0,=TAB_SIZE
 	addeq r8,r8,r0
-	ldrb r0,[r9,#OL_FIRST]
+	ldrb r0,[r9,#OL_ALT]
+	cmp r0,#0
+	movne r0,#OL_ENTRY
+	ldreqb r0,[r9,#OL_FIRST]
 	mov r7,#AGB_OAM
 	add r7,r7,r0,lsl#3
 	add r0,r8,#8*TAB_ROW
@@ -9538,6 +9871,12 @@ objl_off:
 	strb r0,[r9,#OL_HDMA]		@DMA3 is apply16's again
 	mov r2,#REG_BASE
 	strh r2,[r2,#REG_DM3CNT_H]
+	mov r2,#AGB_OAM			@(OL_ALT: its own entries)
+	add r2,r2,#OL_ENTRY*8
+	ldr r0,=0x2a0
+	str r0,[r2]
+	str r0,[r2,#8]
+	str r0,[r2,#16]
 	ldr r0,=APPLY16_DMA
 	ldr r1,=apply16_sel
 	str r0,[r1]
@@ -9558,13 +9897,16 @@ objl_off:
  OB_SN		= 6
  OB_SHOWN	= 7		@ob_show: GBA OAM entries from 40 on it showed (4-7: one word,
 				@0 = nothing to do)
- OB_MAX		= 40
- OB_ENT		= 8		@this frame's band sprites (GB OAM entries)
+ OB_MAX		= 80		@(the language menu of Hugo - Black Diamond Fever has 47 there, Moorhuhn 3 has more)
+ OB_UPMAX	= 7
+ OB_UPN		= 8		@of so many 8x16 ones only the upper half shows (ob_collect), and which (7 bytes)
+ OB_SUPN	= 16		@	those of the frame on screen
+ OB_ENT		= 24		@this frame's band sprites (GB OAM entries)
  OB_SENT	= OB_ENT + OB_MAX*4	@the frame on screen
  OB_SIZE	= OB_SENT + OB_MAX*4
- oband_state = objl_state + OL_SIZE
+ oband_state = OBAND_STATE + 4	@its own EWRAM block (equates.h)
 	.global LOAD_STACK
- LOAD_STACK = oband_state	@sram.c loadstate2 has its stack below, where the second OL_TAB is
+ LOAD_STACK = objl_state + OL_SIZE	@sram.c loadstate2 has its stack below, where the second OL_TAB is
 @OBJ palettes changed during the lines (opl_ocps): GBC. A round goes from one copy_gbc_palette
 @(line 75) to the next; a line's key counts from there (line 75: 0, line 74: 153)
  OPL_N		= 0		@entries of this round
@@ -9589,9 +9931,10 @@ objl_off:
  OPL_CACHE	= OPL_VRAW + 64		@per sprite (40 of the OAM, 40 of the bands): its GBA palette, or 0
  OPL_ROWS	= OPL_CACHE + 80	@8 x 144: per palette and line, 0 (the current colours) or entry + 1
  OPL_OFF	= OPL_ROWS + 8*144	@not 0: FF6A_W leaves opl_ocps out for this many more frames
- OPL_QUIET	= OPL_OFF + 1		@rounds in a row whose entries all had the current colours: from
-				@the 4th on 64 frames off (Croc 2 and Mega Man Xtreme write OCPS in
-				@the lines and change nothing: 3 to 5 % for nothing)
+ OPL_QUIET	= OPL_OFF + 1		@rounds in a row without rows, those whose entries all had the current
+				@colours count ten times: from 40 on 16 frames off after each (Croc 2 and
+				@Mega Man Xtreme write OCPS in the lines and change nothing: 3 to 5 %
+				@for nothing)
  OPL_SZ1	= OPL_OFF + 2		@LCDC bit 2 (sprite size) switched during the frame's lines: the first line
 				@after the first switch, $FF = more than twice (FF40_W_rare; the last: OL_SPLIT)
  OPL_SSZ1	= OPL_OFF + 3		@that of the frame on screen (ob_frame_sz; display_sprites)
@@ -9605,13 +9948,35 @@ objl_off:
 	.if OPL_SIZE + 4 > OPL_STATE_SIZE
 	.error "opl_state does not fit OPL_STATE_SIZE"
 	.endif
-	.if BGP_SIZE + CP_SIZE + OL_SIZE + OB_SIZE > PERLINE_STATE_SIZE
+	.if BGP_SIZE + CP_SIZE + OL_SIZE > PERLINE_STATE_SIZE
 	.error "per-line palette and sprite state does not fit PERLINE_STATE_SIZE"
+	.endif
+	.if OB_SIZE + 4 > OBAND_STATE_SIZE
+	.error "sprite bands do not fit OBAND_STATE_SIZE"
 	.endif
 	.if perline_state & 3
 	.error "perline_state must be word aligned"
 	.endif
 
+	.pushsection .text
+bgp_record_end:	@bgp_record, a write behind the last line (in line 143's HBlank): it is for the next frame. The lines from the
+	@last change on keep the value before, bgp_frame_end would give them this one. Virtual Wars writes BGP at lines
+	@2, 4 and 143: the title was white under the first lines instead of black. r1 = the value before, r12 = bgp_state
+	ldrb r3,[addy,#BGP_MID]
+	cmp r3,#0			@(one value in all lines: as before)
+	beq 1f
+	ldrb r3,[addy,#BGP_LAST]
+	ldrb r4,[addy,#BGP_WHICH]
+	add r2,addy,#BGP_LINES
+	cmp r4,#0
+	addne r2,r2,#BGP_BUF
+0:	cmp r3,#144
+	strltb r1,[r2,r3]
+	addlt r3,r3,#1
+	blt 0b
+	strb r3,[addy,#BGP_LAST]
+1:	ldmfd sp!,{r3,r4,pc}
+	.popsection
 	.pushsection .vram1, "ax", %progbits
 bgp_record:	@in: r0=new BGP (kept). out: r1,r2,addy=?
 	stmfd sp!,{r3,r4,lr}
@@ -9630,13 +9995,12 @@ bgp_record:	@in: r0=new BGP (kept). out: r1,r2,addy=?
 	cmp cycles,r3
 	addmi r2,r2,#1
 	cmp r2,#144
-	bge 9f
+	ldrge pc,=bgp_record_end
 	ldrb r3,[addy,#BGP_LAST]
 	cmp r2,r3
 	ble 9f
 	strb r2,[addy,#BGP_LAST]
-	mov lr,#1
-	strb lr,[addy,#BGP_MID]
+	strb r2,[addy,#BGP_MID]
 	ldrb lr,[addy,#BGP_NCHG]
 	add r4,lr,#1
 	strb r4,[addy,#BGP_NCHG]
@@ -9824,6 +10188,10 @@ FF48_W:@		OBP0 - OBJ 0 Palette Data
 	b_long FF48_W_
 	.pushsection .text
 FF48_W_:
+	stmfd sp!,{r0,lr}
+	mov r0,#0
+	bl_long opl_dmg
+	ldmfd sp!,{r0,lr}
 	strb_ r0,ob0palette
 	
 	ldrb_ r1,gbcmode
@@ -9846,6 +10214,10 @@ FF49_W:@		OBP1 - OBJ 1 Palette Data
 	b_long FF49_W_
 	.pushsection .text
 FF49_W_:
+	stmfd sp!,{r0,lr}
+	mov r0,#8
+	bl_long opl_dmg
+	ldmfd sp!,{r0,lr}
 	strb_ r0,ob1palette
 
 	ldrb_ r1,gbcmode
@@ -10769,17 +11141,42 @@ opl_ocps:	@FF6A_W at lines 0-143: r0 = OCPS (kept), r1,r2,addy = ?. Games give a
 	cmp r1,#75
 	subhs r1,r1,#75
 	addlo r1,r1,#79			@key
+opl_add:	@r0 = OCPS (bits 3-5: the palette), r1 = key, r12 = opl_state
 	ldrb r2,[r12,#OPL_N]
-	stmfd sp!,{r3,r4}
+	stmfd sp!,{r3-r6}
 	and r3,r0,#0x38
+	ldr r4,=gbc_palette+64
+	add r4,r4,r3
+	ldmia r4,{r5,r6}		@its colours
 	mov r3,r3,lsr#3
-	cmp r2,#0			@the same palette on the same line again: one entry
+	cmp r2,#0
 	beq 1f
 	add r4,r12,#OPL_KEY-1
 	ldrb r4,[r4,r2]
 	cmp r4,r1
-	bne 1f
+	beq 2f
+	cmp r2,#OPL_MAXN/2		@(there is room: Le Mans has 40, none of which would go on)
+	blo 1f
 	add r4,r12,#OPL_P-1
+	ldrb r4,[r4,r2]
+	cmp r4,r3
+	bne 1f
+	add r4,r12,#OPL_COL		@on another line, but with the same colours still: the entry goes on to this line. Mat
+	add r4,r4,r2,lsl#3		@Hoffman's Pro BMX writes one on every line of its menu. The 48 entries were used up long
+	ldr r3,[r4,#-8]			@before the line the chosen word is on, which had the colours of the others
+	cmp r3,r5
+	ldreq r3,[r4,#-4]
+	cmpeq r3,r6
+	add r4,r12,#OPL_KEY-1
+	streqb r1,[r4,r2]
+	ldreq r4,[r12,#OPL_RSUM]
+	addeq r4,r1,r4,ror#5
+	streq r4,[r12,#OPL_RSUM]
+	beq 8f
+	and r3,r0,#0x38
+	mov r3,r3,lsr#3
+	b 1f
+2:	add r4,r12,#OPL_P-1		@the same palette on the same line again: one entry
 	ldrb r4,[r4,r2]
 	cmp r4,r3
 	beq 8f
@@ -10790,28 +11187,79 @@ opl_ocps:	@FF6A_W at lines 0-143: r0 = OCPS (kept), r1,r2,addy = ?. Games give a
 	orr r1,r1,r3,lsl#8
 	ldr r4,[r12,#OPL_RSUM]
 	add r4,r4,r1
-	ldr r1,=gbc_palette+64
-	add r1,r1,r3,lsl#3
-	ldmia r1,{r1,r3}
-	eor r4,r4,r1
-	add r4,r4,r3,ror#7
+	eor r4,r4,r5
+	add r4,r4,r6,ror#7
 	mov r4,r4,ror#5
 	str r4,[r12,#OPL_RSUM]
 	add r4,r12,#OPL_COL
 	add r4,r4,r2,lsl#3
-	stmia r4,{r1,r3}
+	stmia r4,{r5,r6}
 	add r2,r2,#1
 	strb r2,[r12,#OPL_N]
-	ldr r1,=io_write_tbl
-	ldr r2,=opl_vocps
-	str r2,[r1,#0x6A*4]
-8:	ldmfd sp!,{r3,r4}
+	cmp r2,#1			@the first one
+	ldreqb_ r1,gbcmode
+	cmpeq r1,#1
+	ldreq r1,=io_write_tbl
+	ldreq r2,=opl_vocps
+	streq r2,[r1,#0x6A*4]
+8:	ldmfd sp!,{r3-r6}
 9:	strb_ r0,OCPS_index
 	bx lr
 5:	ldr r1,=io_write_tbl		@not for a game that writes OCPS in the lines and gains nothing
 	ldr r2,=FF6A_W_plain		@(gamespecific.s hack_noopl): FF6A_W leaves this out from now on
 	str r2,[r1,#0x6A*4]
 	b 9b
+
+opl_dmg:	@FF48_W_, FF49_W_: a Game Boy game's OBP0 (r0 = 0) or OBP1 (8) gets another value now. During the lines that
+	@is a palette with other colours on some lines, as above: McDonaldland, RoboCop versus The Terminator and the Winter
+	@Games open their picture from black between two lines, with the sprites black outside. They were seen there, all of
+	@them had the colours of line 75. (Not with the Super Game Boy's colours, whose sprites have eight.) r0-r2,addy = ?
+	ldrb_ r1,gbcmode
+	ldrb_ r2,sgbmode
+	orrs r1,r1,r2
+	bxne lr
+	tst cycles,#CYC_LCD_ENABLED
+	bxeq lr
+	ldr r12,=opl_state
+	ldr r1,[r12,#-4]
+	ldr r2,=OPL_MAGIC
+	cmp r1,r2
+	bxne lr
+	ldrb r1,[r12,#OPL_OFF]
+	cmp r1,#0
+	bxne lr
+	ldrb r2,[r12,#OPL_N]
+	cmp r2,#OPL_MAXN
+	bxhs lr
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bhs 1f
+	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
+	addmi r1,r1,#1			@(in HBlank: for the next line)
+	cmp r1,#75
+	subhs r1,r1,#75
+	addlo r1,r1,#79			@key (line 144: 69)
+	b opl_add
+1:
+opl_vadd:	@in the VBlank: one per palette, the lines from 75 on had the colours before (key 69). opl_frame_end leaves
+	@them out if there are no others. r0 = OCPS, r2 = OPL_N, r12 = opl_state
+	stmfd sp!,{r3-r5}
+	and r5,r0,#0x38
+	mov r1,#69
+2:	subs r2,r2,#1
+	bmi 3f
+	add r3,r12,r2
+	ldrb r4,[r3,#OPL_KEY]
+	cmp r4,#69
+	ldreqb r4,[r3,#OPL_P]
+	bne 3f
+	cmp r4,r5,lsr#3
+	bne 2b
+	ldmfd sp!,{r3-r5}
+	bx lr
+3:	ldmfd sp!,{r3-r5}
+	b opl_add
 
 opl_vocps:	@FF6A_W once a game has given an OBJ palette other colours during the lines. Its first write in the
 	@VBlank: the palettes with an entry from the lines above it get one more (key 69, line 144), with the colours
@@ -10825,11 +11273,11 @@ opl_vocps:	@FF6A_W once a game has given an OBJ palette other colours during the
 	ldrb r2,[r12,#OPL_N]
 	sub r1,r2,#1
 	cmp r1,#OPL_MAXN-1
-	bxhs lr				@(none, or all entries taken)
+	bhs 4f				@(none, or all entries taken)
 	add r1,r1,#OPL_KEY
 	ldrb r1,[r12,r1]
 	cmp r1,#69
-	bxhs lr				@(done)
+	bhs 4f				@(done)
 	stmfd sp!,{r3,r4}
 	mov r0,#0			@the entry looked at, | the palettes done << 8
 1:	and r3,r0,#0xFF
@@ -10868,7 +11316,10 @@ opl_vocps:	@FF6A_W once a game has given an OBJ palette other colours during the
 	b 1b
 2:	ldmfd sp!,{r3,r4}
 	ldrb_ r0,OCPS_index
-	bx lr
+	ldrb r2,[r12,#OPL_N]
+4:	cmp r2,#OPL_MAXN		@And one for the palette this write selects, if the lines above had none for it: 3D
+	bxhs lr				@Pocket Pool gives a colour another value in the VBlank and changes it back at line 1.
+	b opl_vadd			@The balls' shadows had it from line 75 on
 	.ltorg
 
 opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines or rows being on
@@ -10880,10 +11331,13 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	beq 1f
 	subs r0,r0,#1			@off: back on when the frames are over
 	strb r0,[r12,#OPL_OFF]
-	ldreq r1,=io_write_tbl
-	ldreq r2,=FF6A_W
-	streq r2,[r1,#0x6A*4]
-	ldmfd sp!,{r3-r9,r12,pc}
+	bne 0f
+	ldrb_ r0,gbcmode		@(a Game Boy game: opl_dmg asks OPL_OFF)
+	cmp r0,#0
+	ldrne r1,=io_write_tbl
+	ldrne r2,=FF6A_W
+	strne r2,[r1,#0x6A*4]
+0:	ldmfd sp!,{r3-r9,r12,pc}
 1:	ldrb r8,[r12,#OPL_N]
 	ldr r0,[r12,#OPL_RSUM]
 	mov r1,#0
@@ -10891,8 +11345,27 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	strb r1,[r12,#OPL_N]
 	cmp r8,#OPL_MAXN		@(save code may have run over the state)
 	movhi r8,#OPL_MAXN
-	cmp r8,#0
+	ldrb r1,[r12,#OPL_KEY]		@Are all of them in the VBlank (opl_vadd)? Then none
+	cmp r1,#69
+	addeq r1,r12,r8
+	ldreqb r1,[r1,#OPL_KEY-1]
+	cmpeq r1,#69
+	moveq r8,#0
+	ldrb_ r1,gbcmode
+	cmp r1,#0
+	bne 2f
+	cmp r8,#OPL_MAXN		@A Game Boy game with more changes than there is room for: none, and 16 frames off.
+	moveq r8,#0			@RoboCop's OBP0 and OBP1 alternate from line to line, and a sprite with the colours of
+	moveq r1,#16			@its middle line has the wrong ones on as many lines as before
+	streqb r1,[r12,#OPL_OFF]
+2:	cmp r8,#0
 	bne 1f
+	ldrb_ r1,gbcmode		@(as below: the sum of this round is 0)
+	cmp r1,#0
+	ldreq r1,[r12,#OPL_CACHE]
+	streq r1,[r12,#OPL_CACHE+4]
+	streq r8,[r12,#OPL_CACHE]
+5:	mov r8,#0
 	strb r8,[r12,#OPL_SN]		@none: one set again
 	strb r8,[r12,#OPL_MASK]
 	bl opl_keep			@(or the last fade's end would be "the round before" of the next one: Dukes of
@@ -10907,7 +11380,18 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	eor r0,r7,r0,ror#3
 	subs r4,r4,#1
 	bne 1b
-	ldrb r2,[r12,#OPL_SN]
+	ldrb_ r1,gbcmode		@A Game Boy game whose rounds alternate: none. Rows come a frame late, so Taz-Mania's
+	cmp r1,#0			@water, which darkens the lines below it in every other frame, had them always in the
+	bne 3f				@wrong one. (The sums of the last two rounds are in OPL_CACHE, which only GBC games use)
+	ldr r1,[r12,#OPL_CACHE]
+	ldr r2,[r12,#OPL_CACHE+4]
+	str r0,[r12,#OPL_CACHE]
+	str r1,[r12,#OPL_CACHE+4]
+	cmp r0,r1
+	beq 3f
+	cmp r0,r2
+	beq 5b
+3:	ldrb r2,[r12,#OPL_SN]
 	cmp r2,#0
 	beq 1f
 	ldr r1,[r12,#OPL_SUM]
@@ -10995,6 +11479,7 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	cmp r0,r1			@(the current ones: 0)
 	cmpeq lr,r2
 	moveq r3,#0
+	orrne r9,r9,#0x200		@(OPL_SN: not a quiet round)
 	mov r0,#1
 	tst r9,r0,lsl r6		@(not back to its first colours: the current ones on every line)
 	movne r3,#0
@@ -11036,22 +11521,35 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	cmp r1,#8
 	orrhs r0,r0,#0x40
 1:	strb r0,[r12,#OPL_NEXT]
-	mov r0,#1
+	tst r9,#0x200
+	moveq r0,#2
+	movne r0,#1
 	strb r0,[r12,#OPL_SN]
-9:	ldrb r0,[r12,#OPL_MASK]		@nothing but the current colours?
-	ldrb r1,[r12,#OPL_QUIET]
-	cmp r0,#0
-	addeq r1,r1,#1
+9:	ldrb r0,[r12,#OPL_SN]		@nothing but the current colours, 4 rounds long? Or others, but no rows, for 40 (a fade is
+	ldrb r1,[r12,#OPL_QUIET]	@over sooner)? Pro BMX's menu fades in, and after 4 rounds of that the chosen word
+	ldrb r2,[r12,#OPL_MASK]		@had the colours of the others for 64 frames
+	cmp r0,#2
+	addne r1,r1,#1
+	addeq r1,r1,#10
+	cmp r2,#0
 	movne r1,#0
-	cmp r1,#4
+	cmp r1,#40
 	blo 1f
-	mov r1,#0
-	strb r1,[r12,#OPL_SN]
-	mov r0,#64
+	mov r0,#0
+	strb r0,[r12,#OPL_SN]
+	subs r1,r1,#100			@Off for 16 frames, then one such round is enough, for 32 and from then on 64 (OPL_QUIET is
+	movmi r1,#0			@100 to 102). 3D Pocket Pool's palettes get out of step with the picture in full screen now
+	cmp r1,#2			@and then, and more often with a round every 16 frames
+	movhi r1,#2
+	mov r0,#16
+	mov r0,r0,lsl r1
 	strb r0,[r12,#OPL_OFF]
-	ldr r0,=io_write_tbl
-	ldr r2,=FF6A_W_plain
-	str r2,[r0,#0x6A*4]
+	add r1,r1,#100
+	ldrb_ r2,gbcmode
+	cmp r2,#0
+	ldrne r0,=io_write_tbl
+	ldrne r2,=FF6A_W_plain
+	strne r2,[r0,#0x6A*4]
 1:	strb r1,[r12,#OPL_QUIET]
 0:	bl_long fs_opl_patch		@full screen: its sprites as well, or no more (ne: not that mode)
 	ldrne_ r0,frame
@@ -11197,7 +11695,9 @@ opl_conv:	@r5 = 4 GBC colours (kept) -> as transfer_palette_ shows them: the GBC
 	stmfd sp!,{r3,r4,r8,r9,lr}
 	ldr r0,=colorcorrect
 	ldrb r0,[r0]
+	ldrb_ r1,gbcmode
 	cmp r0,#0
+	cmpne r1,#0			@(as copy_gbc_palette_t: not a Game Boy game's)
 	beq 2f
 	mov r8,#4
 	mov r4,r5
@@ -11217,6 +11717,61 @@ opl_conv:	@r5 = 4 GBC colours (kept) -> as transfer_palette_ shows them: the GBC
 	bne 3b
 	mov r5,r9
 4:	ldmfd sp!,{r3,r4,r8,r9,pc}
+
+opl_sprites_dmg:	@as opl_sprites_n, for a Game Boy game: r9 = GB OAM entries, r2 = the GBA ones of those not hidden
+	@(dm_conv), r3 = how many. The palette is the attribute's bit 4. Out: r2 = behind the last. r0,r1,r3,r5-r7,r9,
+	@addy = ? (In the vblank interrupt: as little stack as it can)
+	str lr,[sp,#-4]!
+	ldr r12,=opl_state
+	ldrb r0,[r12,#OPL_NEXT]
+	tst r0,#0xC0
+	blne opl_newslots
+	ldrb_ r0,lcdctrl0frame
+	tst r0,#4
+	moveq r5,#12			@Y - 16 + half the height
+	movne r5,#8
+	ldrb r6,[r12,#OPL_MASK]
+1:	ldr r0,[r9],#4
+	and r1,r0,#0xFF
+	sub r7,r1,#1
+	cmp r7,#159
+	bhs 3f				@(hidden)
+	mov r0,r0,lsr#28
+	and r0,r0,#1
+	mov r7,r6,lsr r0
+	tst r7,#1
+	beq 2f
+	subs r1,r1,r5
+	movmi r1,#0
+	cmp r1,#143
+	movhi r1,#143
+	add r0,r0,r0,lsl#3
+	add r1,r1,r0,lsl#4		@palette * 144 + line
+	add r1,r1,#OPL_ROWS
+	ldrb r1,[r12,r1]
+	cmp r1,#0
+	beq 2f
+	add r7,r12,#OPL_SLOT
+	ldrb r0,[r7,r1]
+	cmp r0,#0
+	bleq opl_assign
+	ldrh r1,[r2,#4]
+	bic r1,r1,#0xF000
+	orr r1,r1,r0,lsl#12
+	strh r1,[r2,#4]
+2:	add r2,r2,#8
+3:	subs r3,r3,#1
+	bne 1b
+	ldrb r5,[r12,#OPL_NEXT]		@those in use get their colours
+	and r5,r5,#0x0F
+	ldr r6,=PALETTE_BASE+0x200+8*32
+	add r3,r12,#OPL_GBA
+4:	subs r5,r5,#1
+	ldmplia r3!,{r0,r1}
+	stmplia r6,{r0,r1}
+	addpl r6,r6,#32
+	bpl 4b
+	ldr pc,[sp],#4
 
 opl_sprites:	@OAMfinish, behind dm_conv, OPL_MASK not 0: each sprite of a palette with a row gets the
 	@colours its middle line has there, in a GBA OBJ palette from 8 on (attribute 2, bits 12-15);
@@ -11390,7 +11945,7 @@ objl_learn_lit:	.word objl_learn_W
 objl_scanline:	@scanline hook while tracking per-line sprites: the tracked sprites' OAM
 	@for this line. r0-r2,r12 free
 	ldrb_ r1,scanline
-	cmp r1,#144
+	cmp r1,#143
 	bhs 0f
 	ldr r12,objl_src
 	cmp r12,#0
@@ -11401,7 +11956,7 @@ objl_scanline:	@scanline hook while tracking per-line sprites: the tracked sprit
 	stmia r2,{r0,r1,r12}
 	b default_scanlinehook
 0:	cmp r1,#145
-	ldrls pc,=objl_vblank_line	@lines 144-145 (ROM)
+	ldrls pc,=objl_vblank_line	@lines 143-145 (ROM)
 	b default_scanlinehook
 objl_src:	.word 0			@OAM of the first tracked sprite, 0 = not sampled
 

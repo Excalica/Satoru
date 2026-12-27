@@ -2627,7 +2627,8 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	mov r2,r8,lsr#4
 	and r2,r2,#1			@OBP0/OBP1
 	tst r7,#2
-	blne_long fs_sgbcell
+	beq 4b				@(two values on the screen: lcd.s opl_dmg)
+	bl_long fs_sgbcell
 6:	orr r1,r1,r2,lsl#24
 	add r2,r2,#0x30
 	mov r2,r2,lsl#2
@@ -5324,7 +5325,11 @@ fs_opl_patch:	@opl_frame_end, new rows: fs_sprsel makes its list anew, whose spr
 	ldrb r2,[r12,#OPL_MASK]		@A palette has no row any more: what the bitmap has of its sprites in other
 	ldr lr,[r1,#fs_dlmask-fs_dl]	@entries is drawn again, or keeps those colours (Dukes of Hazzard's map)
 	str r2,[r1,#fs_dlmask-fs_dl]
-	bics lr,lr,r2
+	bic lr,lr,r2
+	ldrb_ r1,gbcmode		@A Game Boy game's rows (opl_dmg) move over sprites that stand still: the picture
+	cmp r1,#0			@opens or closes line by line (RoboCop versus The Terminator)
+	moveq lr,#1
+	cmp lr,#0
 	ldrne r1,=FS_PKTB
 	strne r0,[r1]
 	cmp r0,r0			@(eq)
