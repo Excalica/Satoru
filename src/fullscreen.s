@@ -200,7 +200,7 @@
  FS_PAGELAST	= 123		@display is through the next picture
  FS_STALE	= 484		@the bitmap is from before the game's LCD went off: white until
 				@a new frame is ready (Zelda DX: the title, between its white frames)
- FS_SMH		= 488		@sprite height FS_SMASK was built for, | line of the last DMA << 8
+ FS_SMH		= 488		@sprite height FS_SMASK was built for, | the number of its OAM << 8 | the line it ends before << 16
  FS_REGW	= 492		@LCDC, SCX, SCY, WX or WY changed (fs_w40..) since line 0 of the last
 				@frame checked: with FS_BASECHG clear, a frame has nothing to draw
  FS_PALW	= 496		@a BG palette was written (fs_ff69, fs_ff47) since the last line
@@ -249,6 +249,12 @@
 	.if FS_ONCE + 4 > objl_state + OL_SIZE
 	.error "the full screen back buffer does not fit the per-line sprite state"
 	.endif
+ FS_XN		= FS_XSTATE	@fs_oamx: how many OAMs there are behind FS_OAMS3 in this frame,
+ FS_XS		= 1		@(relative to it) fs_oam_y: the first line with the OAM as it is now, 0: none kept before it in this frame,
+ FS_XNP		= 2		@how many there were in the last one noted,
+ FS_XBL		= 3		@fs_smask: the line it was called for last,
+ FS_XL		= 4		@the lines they start at,
+ FS_XOAM	= 16		@and the OAMs
  FS_HS		= SGB_PALS		@fs_hsave (CGB games only: they have no use for this): how many DMAs, bytes of
 				@tiles, the frame (FS_STAMP), the frame before which it does nothing, for
 				@fs_hbeam the next DMA and its tiles;
@@ -293,6 +299,8 @@
 				@show tiles of packets changed since the last one (fs_pkttiles)
  FS_BSUM	= FS_PKTB + 4	@fs_oamperm: per 8 lines, a sum of FS_OAMC's sprites there (18 words; bits
 				@0-1: 0 not looked at, 1 their order does not matter, 2 it does); 18 to work with
+	.global fs_pktb			@(sgbattr.c)
+ fs_pktb	= FS_PKTB
  FS_HALF	= FS_BSUM + 144		@fs_tilesnow, lines drawn as they start: a row of the tiles written last (2
 				@words: 2 tiles, the row flipped), the next line, their address; 1 + the first line
 				@drawn half written maybe, 0: none
@@ -394,9 +402,9 @@ fs_rec2:	stmfd sp!,{r3-r5}
 	and r4,r0,r3			@bit 0), line >= WY, WX <= 166
 	cmp r4,r3
 	bne 3f
-	and r4,r2,#0xFF
+	and r4,r2,#0xFF			@(above it, too: WY may have been another before. The nop: as in lcd.s newmode)
 	cmp r1,r4
-	blo 3f
+	nop
 	beq 4f				@past WY: only a window that is being drawn, or one
 	tst r5,#0xFF0000		@whose WY was met with the window on (lcd.s wy_met)
 	ldreqb_ r4,wy_met
@@ -668,6 +676,9 @@ fs_line0b:	@line 0 itself comes back here (not to 1: d1h_put has its own, behind
 	streq r0,[r1]
 	mvn r0,#0xFF000000
 	str r0,[r12,#FS_SNL]
+	ldr r0,=FS_XN			@(and FS_XS)
+	mov r1,#0
+	strh r1,[r0]
 	ldr r0,=oband_state
 	ldrb r0,[r0,#OB_START]
 	str r0,[r12,#FS_DMAL]
@@ -1115,7 +1126,7 @@ fs_rowmark:	@fs_rec_slow: a map row written, this line (r1) and the 7 below it a
 fs_oamsnap:	@a sprite DMA since the last line (r1). If it started a band (ob_dma: not a first
 	@one at line 100 or later, which brings the next frame's sprites, Donkey Kong Land), the
 	@OAM the game sees now is for the lines from here on: the frame's first one to FS_OAMS,
-	@then FS_OAMS2, FS_OAMS3 (and later ones there too). Uses r0-r3,r12
+	@then FS_OAMS2, FS_OAMS3, and later ones behind it (fs_oamx). Uses r0-r3,r12
 	ldr r12,=FS_STATE
 	ldr r2,[r12,#FS_DMAW]		@(1: OAM written by the CPU since the last line, fs_oam_W: the
 	mov r0,#0			@OAM as it is now for the lines from this one on, as a band of
@@ -1129,7 +1140,7 @@ fs_oamsnap_r2:	@fs_line144: r2 = the band's first line (ob_frame has already res
 	cmp r0,r2
 	bxeq lr
 	str r2,[r12,#FS_DMAL]
-	str r12,[r12,#FS_SMH]		@(FS_SMASK is built again: the third OAM copy takes the later ones too)
+	str r12,[r12,#FS_SMH]		@(FS_SMASK is built again)
 	ldr r0,[r12,#FS_SYNC]		@(lines drawn as they start: those from here on with the
 	cmp r0,#0			@new OAM's sprites)
 	strne r12,[r12,#FS_BASECHG]
@@ -1138,7 +1149,7 @@ fs_oamsnap_r2:	@fs_line144: r2 = the band's first line (ob_frame has already res
 	cmp r3,#0xC00
 	addne r0,r0,#0x400
 	strne r0,[r12,#FS_STAMP]
-	beq 2f
+	ldreq pc,=fs_oamx		@(the 4th or a later one)
 	and r3,r0,#0xC00		@its first line (FS_SNL)
 	mov r3,r3,lsr#7
 	sub r3,r3,#8
@@ -1147,9 +1158,7 @@ fs_oamsnap_r2:	@fs_line144: r2 = the band's first line (ob_frame has already res
 	bic r2,r2,r0,lsl r3
 	orr r2,r2,r1,lsl r3
 	str r2,[r12,#FS_SNL]
-2:	ldr r0,[r12,#FS_STAMP]
-	and r3,r0,#0xC00
-	cmp r3,#0x800
+	cmp r3,#8			@(its number * 8 - 8)
 	ldrlo r2,=FS_OAMS
 	ldreq r2,=FS_OAMS2
 	ldrhi r2,=FS_OAMS3
@@ -1157,24 +1166,225 @@ fs_oamsnap_r2:	@fs_line144: r2 = the band's first line (ob_frame has already res
 	tst r0,#0x80
 	ldreq_ r1,gb_oam_buffer_writing
 	ldrne_ r1,gb_oam_buffer_screen
-	stmfd sp!,{r4,r5}
-	mov r3,#40
-	mov r5,#0
-1:	ldr r0,[r1],#4
-	ldr r4,[r2]
-	eor r4,r4,r0
-	orr r5,r5,r4
-	str r0,[r2],#4
-	subs r3,r3,#1
-	bne 1b
-	ldr r0,[r12,#FS_SNAPCHG]
-	orr r0,r0,r5
-	str r0,[r12,#FS_SNAPCHG]
-	ldmfd sp!,{r4,r5}
-	bx lr
+	ldr r3,=fs_oamcopy+1
+	mov r0,#0
+	bx r3
 	.ltorg
 
 	.pushsection .text
+fs_oamx:	@fs_oamsnap, the 4th sprite DMA during the frame's lines or a later one: the lines have the number of the third one
+	@(FS_STAMP, 2 bits), and fs_smask looks for theirs by the line. FS_OAMS3 took them all: Hugo - Black Diamond Fever's
+	@language menu has one per language, and showed 3 of 11; Rugrats in Paris' title had four. r1 = the line, r0,r2,r3 = ?
+	ldr r3,=FS_XN
+	ldrb r2,[r3]
+	cmp r2,#FS_XMAX			@(all taken: the last one)
+	movhi r2,#FS_XMAX
+	subhs r2,r2,#1
+	add r0,r2,#1
+	strb r0,[r3]
+	add r3,r3,#FS_XL
+	ldrb r0,[r3,r2]
+	strb r1,[r3,r2]
+	eor r0,r0,r1			@not 0: another line, or another OAM, than in the last frame noted
+	mov r1,#160
+	mla r2,r1,r2,r3
+	add r2,r2,#FS_XOAM-FS_XL
+	ldrb_ r1,gboamdirty		@(as OAM_R_rom)
+	tst r1,#0x80
+	ldreq_ r1,gb_oam_buffer_writing
+	ldrne_ r1,gb_oam_buffer_screen
+	ldr r3,=fs_oamcopy+1
+	bx r3
+	.thumb
+	.thumb_func
+fs_oamcopy:	@fs_oamsnap: r2 = the 40 sprites at r1, FS_SNAPCHG |= r0 or what has changed there. r12 = FS_STATE. r0-r3 = ?
+	push {r4-r7,lr}
+	mov r7,#10
+1:	.rept 2
+	ldmia r1!,{r3,r4}
+	ldr r5,[r2]
+	ldr r6,[r2,#4]
+	eor r5,r3
+	eor r6,r4
+	orr r0,r5
+	orr r0,r6
+	stmia r2!,{r3,r4}
+	.endr
+	sub r7,#1
+	bne 1b
+	ldr r1,=FS_STATE+FS_SNAPCHG
+	ldr r2,[r1]
+	orr r0,r2
+	str r0,[r1]
+	pop {r4-r7}
+	pop {r3}
+	bx r3
+
+	.thumb_func
+fs_smask:	@fs_sprsel: FS_SMASK from line r11 up to the line at which the next OAM begins (FS_SNL, FS_XL). First only a sprite's
+	@first line and the one behind its last are changed, then each line gets the ones before it, too. in: r0 = the sprites'
+	@height | the number of the line's OAM << 8 (3: the third one or a later one, fs_oamx), r7 = the height. r0-r6,r8,lr = ?
+	push {lr}
+	mov r4,r11
+	mov r5,#144
+	lsr r1,r0,#8
+	cmp r1,#3
+	beq 3f
+	ldr r2,=FS_STATE+FS_SNL
+	ldrb r6,[r2,r1]
+	ldr r3,=FS_OAMC
+	cmp r1,#1
+	blo 6f
+	ldr r3,=FS_OAMS
+	beq 6f
+	ldr r3,=FS_OAMS2
+	b 6f
+3:	ldr r2,=FS_XSTATE
+	ldr r3,=FS_OAMS3
+	ldrb r1,[r2]
+	cmp r1,#FS_XMAX
+	bls 4f
+	mov r1,#FS_XMAX
+4:	mov r6,#255
+	sub r1,#1
+	bmi 5f
+	ldrb r6,[r2,#FS_XL]
+	cmp r6,r4
+	bhi 5f
+	add r2,#1
+	b 4b
+5:	ldr r1,=FS_XSTATE
+	sub r2,r1
+	beq 6f
+	mov r3,#160
+	mul r3,r2
+	add r3,r1
+	sub r3,#160-FS_XOAM
+6:	cmp r6,r4
+	bls 7f
+	cmp r6,r5
+	bhs 7f
+	mov r5,r6
+7:	ldr r2,=FS_XSTATE		@Built one or two lines before, too? Then the next one comes soon, and only 8 lines are done:
+	ldrb r6,[r2,#FS_XBL]		@Aladdin writes two sprites a line in twelve lines, each time it was built to the end
+	strb r4,[r2,#FS_XBL]
+	sub r6,r4,r6
+	sub r6,#1
+	cmp r6,#2
+	bhs 7f
+	mov r6,r4
+	add r6,#8
+	cmp r6,r5
+	bhs 7f
+	mov r5,r6
+7:	ldr r2,=FS_STATE+FS_SMH
+	lsl r1,r5,#16
+	orr r1,r0
+	str r1,[r2]
+	str r3,[r2,#FS_OAMP-FS_SMH]
+	ldr r2,=fs_dl			@(no line's sprites known)
+	mov r1,#0
+	mvn r1,r1
+	str r1,[r2,#8]
+	ldr r6,=FS_SMASK		@cleared, 2 lines at a time (the line before is drawn, the one behind is not built)
+	mov r8,r6
+	lsr r0,r4,#1
+	lsl r0,r0,#4
+	add r0,r6
+	lsl r1,r5,#3
+	add r1,r6
+	mov r2,#0
+	mov r6,#0
+8:	stmia r0!,{r2,r6}
+	stmia r0!,{r2,r6}
+	cmp r0,r1
+	blo 8b
+	mov lr,r5			@the first line changed,
+	mov r12,r4			@the last one
+	mov r11,r6			@entries 0-31, then 32-39
+	mov r6,#1
+1:	ldrb r0,[r3]			@Y
+	add r3,#4
+	sub r0,#16			@top
+	add r1,r0,r7			@bottom
+	cmp r1,r4
+	ble 4f
+	cmp r0,r5
+	bge 4f
+	cmp r0,r4
+	bge 2f
+	mov r0,r4
+2:	cmp r0,lr
+	bge 2f
+	mov lr,r0
+2:	lsl r0,r0,#3
+	add r0,r8
+	ldr r2,[r0]
+	eor r2,r6
+	str r2,[r0]
+	cmp r1,r5
+	bge 3f
+	lsl r0,r1,#3
+	add r0,r8
+	ldr r2,[r0]
+	eor r2,r6
+	str r2,[r0]
+	add r1,#1
+3:	cmp r1,r12
+	ble 4f
+	mov r12,r1
+4:	lsl r6,r6,#1
+	cmp r6,r11
+	bne 1b
+	cmp r6,#0
+	bne 5f
+	mov r0,#4
+	add r8,r0
+	lsl r0,r0,#6
+	mov r11,r0
+	mov r6,#1
+	b 1b
+5:	mov r11,r4
+	mov r0,lr
+	mov r1,r12
+	cmp r1,r5
+	ble 6f
+	mov r1,r5
+6:	sub r1,r1,r0
+	ble 9f
+	lsl r0,r0,#3
+	ldr r2,=FS_SMASK
+	add r0,r2
+	mov r2,#0
+	mov r6,#0
+	lsr r1,r1,#1
+	bcc 8f
+	ldr r3,[r0]
+	eor r2,r3
+	ldr r3,[r0,#4]
+	eor r6,r3
+	stmia r0!,{r2,r6}
+	cmp r1,#0
+	beq 9f
+8:	ldr r3,[r0]
+	eor r2,r3
+	ldr r3,[r0,#4]
+	eor r6,r3
+	stmia r0!,{r2,r6}
+	ldr r3,[r0]
+	eor r2,r3
+	ldr r3,[r0,#4]
+	eor r6,r3
+	stmia r0!,{r2,r6}
+	sub r1,#1
+	bne 8b
+9:	ldr r2,=FS_STATE
+	mov r12,r2
+	pop {r2}
+	bx r2
+	.align 2
+	.ltorg
+	.arm
 fs_oamline0:	@fs_line0 in line 0 itself: a sprite DMA since line 153, where fs_basecheck took the
 	@OAM (the VBlank ends in line 0). Its sprites are compared again (FS_OAMC, FS_OAMCHG).
 	@Link's Awakening writes Link's tiles in the VBlank and loads the OAM after them: drawn
@@ -1195,6 +1405,11 @@ fs_oamcheck:	@the OAM (the one the game sees, as OAM_R_rom) vs FS_OAMC, copied t
 	@(FS_OAMCHG) with other sprites. Uses r0-r6
 	str lr,[sp,#-4]!
 	mov r11,#0
+	ldr r0,=objl_learning		@what the CPU writes to it before line 1 is seen (line0_work puts back what belongs there)
+	ldr r1,=OBJL_LEARN_ON
+	ldr r2,=fs_oam_late
+	str r1,[r0]
+	str r2,[r0,#12]
 	ldrb_ r0,gboamdirty
 	tst r0,#0x80
 	ldreq_ r1,gb_oam_buffer_writing
@@ -1270,31 +1485,24 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	cmpne r1,#0			@in OB_SFIRST/OB_SLAST; a DMA band was taken at its line: no change)
 	beq 0f
 	ldr r12,=FS_STATE
+	ldr r0,=game_flags		@(gamespecific.s hack_slugfest: Ken Griffey Jr.'s Slugfest. Drawn at line 144 its menu had, every
+	ldrb r0,[r0]			@fifth frame, a picture of the next tiles with the last colours. Drawn as they start, FS_SYNC below,
+	tst r0,#4			@the lines are shown together)
+	strne r12,[r12,#FS_MIDW]
+	ldr r2,=FS_XSTATE
+	ldrb r2,[r2,#FS_XS]		@(fs_oam_y has kept others for the lines before)
+	cmp r2,r1
+	movhi r1,r2
+	bhi 1f
 	ldr r0,[r12,#FS_DMAL]
 	cmp r0,r1
 	beq 0f
 	ldrb_ r0,hdma_kind		@(gamespecific.s hack_bandline)
 	tst r0,#0x20
 	blne fs_bandline
-	mov r6,r1
-	mov r2,r1
-	bl_long fs_oamsnap_r2
-	ldr r12,=FS_STATE		@the lines noted from the band on (they were noted with the OAM
-	ldr r0,[r12,#FS_STAMP]		@of line 0) take the new one
-	and r5,r0,#0xC00
-	ldr r2,=FS_LNEW+4
-	add r2,r2,r6,lsl#3
-	rsbs r3,r6,#144
-	ble 0f
-1:	ldr r4,[r2]
-	eor r1,r4,r0
-	movs r1,r1,lsr#12		@noted in this frame
-	biceq r4,r4,#0xC00
-	orreq r4,r4,r5
-	streq r4,[r2]
-	add r2,r2,#8
-	subs r3,r3,#1
-	bne 1b
+1:	mov r0,#144
+	bl_long fs_oamband
+	ldr r12,=FS_STATE
 0:	@tiles (FS_MIDW) or maps (their dirty bits, which fs_dirtyscan
 	ldr r0,[r12,#FS_MIDW]		@cleared at line 0) written by the CPU during the lines, or
 	ldrb_ r2,dma_blocks_total	@an HBlank DMA still going on? Then the lines of the next 8
@@ -1318,6 +1526,12 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	ldr r3,[r12,#FS_SNLP]		@noted, or start at other lines: sprites are drawn again
 	str r2,[r12,#FS_SNLP]		@(fs_basecheck compares line 0's)
 	eor r2,r2,r3
+	ldr r3,=FS_XN
+	ldrb r4,[r3]
+	ldrb r5,[r3,#FS_XNP]
+	strb r4,[r3,#FS_XNP]
+	eor r4,r4,r5
+	orr r2,r2,r4
 	ldr r3,[r12,#FS_SNAPCHG]
 	orrs r3,r2,r3
 	ldr r2,[r12,#FS_OAMCHG]		@(then on every line; else fs_basecheck's lines)
@@ -1328,12 +1542,13 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	bleq_long fs_anylook
 	ldr r3,[r12,#FS_NREC]		@no palette written during this frame's lines nor in the VBlank
 	cmp r3,#1			@before it (FS_SNAPL still -1, fs_line0), and the picture on
-	bhi 2f				@screen has entries for more than 16 lines: the game left one
+	bhi 2f				@screen has entries for more than 40 lines: the game left one
 	ldr r3,[r12,#FS_SNAPL]		@frame's writes out. Alone in the Dark - The New Nightmare fills
 	cmn r3,#1			@memory at a change of scene, from line 76 on into the next
 	bne 2f				@frame, whose start it misses: no palette writes from line 143
 	ldr r3,[r12,#FS_NSHOW]		@of the one to line 146 of the other, and all its lines came in
-	cmp r3,#16			@the colours of line 0, for the four or five frames until the
+	cmp r3,#40			@the colours of line 0, for the four or five frames until the (not 17 to 33: a fade that writes
+					@all 32 colours in the lines, two or one in each. Each step stayed too long)
 	ldrgt r4,=FS_ONCE		@(not if those entries were fs_firstlines' one frame)
 	ldrgt r4,[r4]
 	cmpgt r4,#0x3E
@@ -2249,8 +2464,11 @@ fs_burst_l:
 	and r0,r0,#3
 	orr r5,r5,r0,lsl#8
 	ldr r0,[r12,#FS_SMH]
-	cmp r0,r5
+	eor r0,r0,r5
+	movs r5,r0,lsl#16
 	bne 4f
+	cmp r1,r0,lsr#16
+	bhs 4f
 	ldr r2,=FS_SMASK
 	add r2,r2,r1,lsl#3
 	ldmia r2,{r0,r2}
@@ -2565,63 +2783,17 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	moveq r7,#8
 	movne r7,#16
 	ldr r0,[r12,#FS_RB]		@the OAM of this line (0: line 0's, then after the sprite
-	mov r0,r0,lsr#10		@DMAs: Shantae, Moorhuhn 2)
-	and r0,r0,#3
-	orr r0,r7,r0,lsl#8
+	and r0,r0,#0xC00		@DMAs: Shantae, Moorhuhn 2)
+	orr r0,r7,r0,lsr#2
 	ldr r1,[r12,#FS_SMH]		@which of its sprites are on which line (FS_SMASK: 2 words a
-	cmp r1,r0			@line, bit = OAM entry), so a line only reads its own: at the
-	beq 0f				@first line drawn, and again when the OAM or the sprite
-	str r0,[r12,#FS_SMH]		@height changes (Dragon Warrior III: 8x8 at line 0, 8x16
-	mov r0,r0,lsr#8			@below its text box)
-	ldr r6,=FS_OAMC
-	cmp r0,#1
-	ldreq r6,=FS_OAMS
-	cmp r0,#2
-	ldreq r6,=FS_OAMS2
-	ldrhi r6,=FS_OAMS3
-	str r6,[r12,#FS_OAMP]
-	ldr r2,=fs_dl			@(no line's sprites known)
-	mvn r0,#0
-	str r0,[r2,#8]
-	ldr r2,=FS_SMASK		@from this line on (the lines before are drawn), cleared
-	bic r3,r11,#1			@2 lines at a time
-	add r2,r2,r3,lsl#3
-	rsb r3,r3,#144
-	mov r0,#0
-	mov r1,#0
-1:	stmia r2!,{r0,r1}
-	stmia r2!,{r0,r1}
-	subs r3,r3,#2
-	bne 1b
-	mov r5,#0
-1:	ldrb r0,[r6,r5]			@Y
-	subs r0,r0,#16			@top
-	add r1,r0,r7			@bottom
-	cmp r1,r11
-	ble 3f
-	cmp r0,#144
-	bge 3f
-	cmp r0,r11
-	movlt r0,r11
-	cmp r1,#144
-	movgt r1,#144
-	mov r8,r5,lsr#2			@OAM entry
-	ldr r2,=FS_SMASK
-	add r2,r2,r0,lsl#3
-	cmp r8,#32
-	addhs r2,r2,#4
-	and r8,r8,#31
-	mov r3,#1
-	mov r8,r3,lsl r8
-	sub r1,r1,r0
-2:	ldr r3,[r2]
-	orr r3,r3,r8
-	str r3,[r2],#8
-	subs r1,r1,#1
-	bne 2b
-3:	add r5,r5,#4
-	cmp r5,#160
-	bne 1b
+	eor r1,r1,r0			@line, bit = OAM entry), so a line only reads its own: at the
+	movs r2,r1,lsl#16		@first line drawn, and again when the OAM or the sprite
+	bne 1f				@height changes (Dragon Warrior III: 8x8 at line 0, 8x16
+	cmp r11,r1,lsr#16		@below its text box)
+	blo 0f
+1:	ldr r2,=fs_smask+1
+	mov lr,pc
+	bx r2
 0:	tst r9,#2			@sprites off on this line (the mask is built either way:
 	moveq r0,#0			@Mortal Kombat 4 turns them on at line 14)
 	ldmeqfd sp!,{pc}
@@ -2816,6 +2988,7 @@ fs_sprdraw:	@fs_sprsel's sprites onto the line, the lowest priority first. Uses 
 	and r1,r1,#3
 	mov lr,pc
 	ldr pc,=fs_spr_put
+fs_sprdraw_8:
 8:	ldr r0,fs_dl+12
 	cmp r10,r0
 	blo 1b
@@ -4241,7 +4414,6 @@ fs_rewin:	@fs_scroll_now: is the window on this line, with its LCDC now? As fs_r
 	ldrb_ r2,scanline
 	and r5,r4,#0xFF			@(WY)
 	cmp r2,r5
-	blo 1f
 	beq 0f
 	ldr r5,[r12,#FS_WINREC]
 	tst r5,#0xFF0000
@@ -4499,6 +4671,106 @@ fs_w46:	@FF46 (sprite DMA): the lines after it get the OAM as it is then (fs_rec
 	ldr pc,=FF46_W
 
 	.pushsection .text
+fs_oamband:	@the OAM as it is now for the lines from r1 on: an OAM of its own, which the lines noted from there up to line
+	@r0 - 1 take (they were noted with the one before). r0-r3,r12 = ?
+	stmfd sp!,{r4-r6,lr}
+	mov r5,r0
+	mov r6,r1
+	mov r2,r1
+	ldr r12,=FS_STATE
+	bl_long fs_oamsnap_r2
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_STAMP]
+	ldr r2,=FS_LNEW+4
+	add r2,r2,r6,lsl#3
+	subs r3,r5,r6
+	ble 0f
+	and r5,r0,#0xC00
+1:	ldr r4,[r2]
+	eor r1,r4,r0
+	movs r1,r1,lsr#12		@noted in this frame
+	biceq r4,r4,#0xC00
+	orreq r4,r4,r5
+	streq r4,[r2]
+	add r2,r2,#8
+	subs r3,r3,#1
+	bne 1b
+0:	ldmfd sp!,{r4-r6,pc}
+
+fs_oam_y:	@fs_oam_W: a sprite's Y. A frame drawn at line 144 shows line 0's OAM and from the first of these writes on the last
+	@one, so a game that uses its sprites twice in a frame lost the upper ones: NBA Jam 2001 the player at the top and the
+	@ball, Ken Griffey Jr.'s Slugfest all of its ball but the end. So if this sprite, where it was or where it goes, is on
+	@one of the lines that would show the last one so far (from FS_XS on, else OB_START), those get the OAM as it is before
+	@this write: Aladdin takes the sprites of its upper corners away while they are shown. But two lines do not count where it
+	@goes, nor where it was if it only moves a little; and if it goes on down from where it is, its old place is shown to its
+	@end, the next OAM begins there: Mia Hamm Soccer Shootout's title covers its sides with four black sprites that go down
+	@with the beam, four lines at a time.
+	@in: r0 = the new Y, r1, r2 as fs_oam_W, r12 = the old one
+	stmfd sp!,{r3-r7}
+	ldrb_ r3,scanline
+	ldr r7,=FS_XSTATE
+	ldrb r4,[r7,#FS_XS]
+	ldr r5,=oband_state
+	ldrb r5,[r5,#OB_START]
+	cmp r4,r5
+	movlo r4,r5
+	add r3,r3,#1			@the next line
+	ldrb_ r5,lcdctrl
+	and r5,r5,#4
+	rsb r5,r5,#4
+	mov r5,r5,lsl#1			@16 - its height
+	sub r6,r3,#2			@Where it goes
+	cmp r4,r6
+	bge 1f
+	add r6,r6,#16
+	cmp r0,r6			@(from its top
+	bge 1f
+	sub r6,r0,r5
+	sub r6,r6,#2
+	cmp r6,r4			@to its end)
+	bgt 2f
+1:	mov r7,#0			@Where it was
+	subs r6,r0,r12
+	rsbmi r6,r6,#0
+	add r6,r6,r5
+	cmp r6,#16
+	movle r7,#2
+	sub r6,r3,r7
+	cmp r4,r6
+	bge 9f
+	add r6,r6,#16
+	cmp r12,r6
+	bge 9f
+	sub r6,r12,r5
+	sub r6,r6,r7
+	cmp r6,r4
+	ble 9f
+2:	cmp r0,r12			@down?
+	bls 3f
+	sub r12,r12,r5
+	sub r6,r0,#16
+	cmp r6,r12
+	bgt 3f
+	cmp r12,r3
+	movgt r3,r12
+3:	ldr r7,=FS_XSTATE
+	ldr_ r12,scanlinehook		@a frame that is drawn, and there is room (one for the last OAM)
+	ldr r6,=full_line_hook
+	cmp r12,r6
+	bne 9f
+	ldrb r12,[r7]
+	cmp r12,#FS_XMAX-1
+	bhs 9f
+	strb r3,[r7,#FS_XS]
+	stmfd sp!,{r0-r2,lr}
+	ldrb_ r0,scanline
+	add r0,r0,#1
+	mov r1,r4
+	bl fs_oamband
+	ldmfd sp!,{r0-r2,lr}
+9:	ldmfd sp!,{r3-r7}
+	b 0f
+
 fs_oam_W:	@OAM_W's store (lcd.s objl_learning, objl_learn_lit) for the rest of a frame's lines after
 	@its first OAM write during them (objl_band): the next line and those below get the OAM as
 	@it is then (fs_rec_slow, fs_oamsnap). Lines drawn as they start (FS_SYNC) showed line 0's
@@ -4507,7 +4779,25 @@ fs_oam_W:	@OAM_W's store (lcd.s objl_learning, objl_learn_lit) for the rest of a
 	@in: r0 = value, r1 = the writing buffer, r2 = OAM offset. r1, r12 = ?
 	cmp r2,#0xA0
 	bxhs lr
+	tst r2,#3
+	strneb r0,[r1,r2]
+	bxne lr
+	ldrb r12,[r1,r2]
+	cmp r12,r0
+	bne fs_oam_y
+0:	strb r0,[r1,r2]
+	ldrb_ r12,scanline
+	ldr r1,=FS_OAMLAST
+	str r12,[r1]
+	bx lr
+fs_oam_Ws:	@the same for lines drawn as they start
+	cmp r2,#0xA0
+	bxhs lr
 	strb r0,[r1,r2]
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_DMAW]
+	cmp r1,#0
+	bxne lr
 fs_oam_mark:	@objl_band: the frame's first such write. r1, r12 = ?
 	ldrb_ r12,scanline
 	ldr r1,=FS_OAMLAST
@@ -4517,6 +4807,25 @@ fs_oam_mark:	@objl_band: the frame's first such write. r1, r12 = ?
 	cmp r1,#0			@has the frame's last OAM from the first write's line on,
 	bxeq lr				@fs_line144; copies taken in between would have its sprites
 	mov r1,#1			@drawn again in every frame)
+	str r1,[r12,#FS_DMAW]
+	str r12,[r12,#FS_EVT]
+	ldr r12,=objl_learning		@(objl_learn_lit)
+	ldr r1,=fs_oam_Ws
+	str r1,[r12,#12]
+	bx lr
+fs_oam_late:	@objl_learning's store from line 0's copy of the OAM on (fs_oamcheck, in line 153 or 0) until line0_work, and in line 0
+	@after that (objl_learn_W): the copy is made again (fs_line0, FS_DMAW), or the lines from 1 on get another one (fs_oamsnap).
+	@Aladdin's VBlank ends there, and the lower half of the face in the upper left corner was missing
+	cmp r2,#0xA0
+	bxhs lr
+	strb r0,[r1,r2]
+fs_oam_late0:
+	ldr_ r1,scanlinehook		@(a frame that is drawn)
+	ldr r12,=full_line_hook
+	cmp r1,r12
+	bxne lr
+	ldr r12,=FS_STATE
+	mov r1,#1
 	str r1,[r12,#FS_DMAW]
 	str r12,[r12,#FS_EVT]
 	bx lr
@@ -4577,6 +4886,9 @@ vbl_display:	@vblank: the display, normal or full screen
 	bl_long consume_recent_tiles
 	bl_long oaml0_vbl		@(Lucky Luke: the dirty tiles wait for the OAM copied for them)
 	bl_long consume_dirty_tiles
+	ldrb_ r0,sgbmode
+	cmp r0,#0
+	blne_long sgb_cells		@(Super Game Boy: sprites on cells with different palettes)
 	bl_long force_ui_at_top
 	mov r1,#REG_BASE		@A new page can take longer than the vblank (300 tiles and more): line 7 is over, and the
 	ldrb r0,[r1,#REG_VCOUNT]	@whole picture had the registers of its first line (The Powerpuff Girls' menu was full of
@@ -5014,14 +5326,20 @@ fs_present:	@fs_burst, interrupts off: the palettes of the frame it draws. Uses 
 	ldrb r3,[r12,#OPL_MASK]
 	cmp r3,#0
 	beq 2f
-	ldrb r3,[r12,#OPL_NEXT]
-	and r3,r3,#0x0F
-	add r12,r12,#OPL_GBA
+	ldr r3,[r12,#OPL_FSUSE]
+	ldr r1,[r12,#OPL_FSOLD]
+	orr r3,r3,r1
+	add r12,r12,#OPL_FGBA
 	ldr r0,=AGB_PALETTE+0x1C0
-1:	subs r3,r3,#1
-	ldmplia r12!,{r1,r2}
-	stmplia r0!,{r1,r2}
-	bpl 1b
+	mov r4,#8
+1:	movs r3,r3,lsr#1
+	ldmia r12!,{r1,r2}
+	stmcsia r0,{r1,r2}
+	add r0,r0,#8
+	subs r4,r4,#1
+	ldreq r0,=AGB_PALETTE
+	cmp r3,#0
+	bne 1b
 2:
 	ldr r12,=FS_STATE		@per-line palettes (fs_palrec): the frame's entries for the
 	mov r0,#0			@HBlank interrupts, with the GBA line of their GB line
@@ -5380,84 +5698,171 @@ fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
 	streq r1,[r0,#0x55*4]
 	bx lr
 
-fs_sgbcell:	@fs_sprsel, SGB: r2 = OBP0/OBP1 -> palette 2n/2n+1 of the cell under the sprite's centre (as
-	@sgb_attr_sprites). r0 = the OAM entry, r9 = LCDC. r5 = 0 again, r11,lr = ?
-	str lr,[sp,#-4]!
-	and r11,r0,#0xFF
-	sub r11,r11,#12
-	tst r9,#4
-	addne r11,r11,#4
-	bic r11,r11,r11,asr#31		@(below 0: 0)
-	cmp r11,#143
-	movgt r11,#143
-	mov r11,r11,lsr#3
-	add r11,r11,r11,lsl#2
-	mov r11,r11,lsl#2
-	mov r5,r0,lsl#16
-	mov r5,r5,lsr#24
-	subs r5,r5,#4
-	movlt r5,#0
-	cmp r5,#159
-	movgt r5,#159
-	add r11,r11,r5,lsr#3
-	ldr r5,=SGB_ATTRIBUTES
-	ldrb r11,[r5,r11]
-	add r2,r2,r11,lsl#1
+fs_sgbcell:	@fs_sprsel, SGB: r2 = OBP0/OBP1 -> palette 2n/2n+1 of the cells the sprite is on (as lcd.s
+	@sgb_attr_sprites), r5 = 0. If they have different ones r2 as it is and r5 = SGB_ATTRIBUTES: fs_sgbdraw.
+	@r0 = the OAM entry, r9 = LCDC. r11,lr = ?
 	mov r5,#0
-	ldr pc,[sp],#4
+	ldr r11,=sgb_attr_used
+	ldrb r11,[r11]
+	cmp r11,#0
+	bxeq lr
+	stmfd sp!,{r0,r2-r4,r6-r8,lr}
+	mov r6,r0,lsl#16
+	mov r6,r6,lsr#24
+	sub r6,r6,#8			@x, y
+	and r4,r0,#0xFF
+	sub r4,r4,#16
+	tst r9,#4
+	moveq r7,#7
+	movne r7,#15
+	ldr r8,=SGB_ATTRIBUTES
+	ldr r0,=sc_cells
+	mov lr,pc
+	bx r0
+	sub r0,r5,#1
+	tst r0,r5
+	mov r5,#0
+	movne r5,r8
+	mov r11,r4
+	ldmfd sp!,{r0,r2-r4,r6-r8,lr}
+	addeq r2,r2,r11,lsl#1
+	bx lr
 	.ltorg
+fs_sgbdraw:	@fs_opl, a sprite on cells with different palettes, on every line (what it is asked for never is as on the last
+	@one): its row as fs_sprdraw has it, with the number of the cell's palette in bits 3 and 4 of each pixel, onto the
+	@line. The columns of cells start with a word. in: r0,r1,r3,r5 as there, r8 = SGB_ATTRIBUTES, r7, r10 kept
+	adr r4,1f+1
+	bx r4
+	.thumb
+	.align 2
+1:	mov r9,r5
+	lsr r4,r3,#3			@the cell of the first word: row * 20 + column
+	lsl r2,r4,#2
+	add r4,r2
+	lsl r4,r4,#2
+	add r4,r8
+	lsl r2,r1,#24
+	lsr r2,r2,#27
+	add r4,r2
+	sub r4,#1
+	mov r12,r4
+	lsl r3,r3,#1			@its row on this line
+	lsr r2,r0,#1
+	bcs 2f
+	ldrh r2,[r0,r3]
+	b 3f
+2:	sub r0,r0,r3
+	sub r0,#1
+	ldrh r2,[r0]
+3:	cmp r2,#0
+	bne 4f
+	ldr r0,=fs_sprdraw_8
+	bx r0
+4:	ldr r3,=fs_tab
+	cmp r1,#0
+	bpl 5f
+	mov r4,#2048>>8
+	lsl r4,r4,#8
+	add r3,r4
+5:	lsr r4,r2,#8
+	lsl r4,r4,#3
+	add r4,r3
+	lsl r2,r2,#24
+	lsr r2,r2,#21
+	add r2,r3
+	ldr r6,[r4,#4]
+	ldr r4,[r4]
+	ldr r3,[r2,#4]
+	ldr r2,[r2]
+	lsl r4,r4,#1
+	orr r2,r4			@pixels 0-3
+	lsl r6,r6,#1
+	orr r3,r6			@pixels 4-7
+	mov r6,#0
+	lsl r4,r1,#19
+	lsr r4,r4,#27
+	beq 6f
+	mov r0,#32
+	sub r0,r4
+	mov r6,r3
+	lsr r6,r0
+	lsl r3,r4
+	mov r5,r2
+	lsr r5,r0
+	orr r3,r5
+	lsl r2,r4
+6:	mov r0,r12
+	ldrb r5,[r0,#1]			@the palettes of the first cell and the next
+	ldrb r0,[r0]
+	lsr r4,r2,#1
+	orr r4,r2
+	and r4,r7			@1 for each pixel that is not 0
+	mul r4,r0
+	lsl r4,r4,#3
+	orr r2,r4
+	lsr r4,r1,#3			@(the first word is the cell's second half: the others are in the next)
+	bcc 7f
+	mov r0,r5
+7:	lsr r4,r3,#1
+	orr r4,r3
+	and r4,r7
+	mul r4,r0
+	lsl r4,r4,#3
+	orr r3,r4
+	mov r11,r3
+	lsr r4,r6,#1
+	orr r4,r6
+	and r4,r7
+	mul r4,r5
+	lsl r4,r4,#3
+	orr r6,r4
+	mov r5,r9
+	mov r9,r6
+	ldr r0,=FS_STATE+FS_DST
+	ldr r6,[r0]
+	lsl r0,r1,#24
+	lsr r0,r0,#24
+	add r6,r0
+	sub r6,#8
+	lsl r1,r1,#14
+	lsr r1,r1,#30
+	ldr r0,=fs_sprdraw_8
+	mov lr,r0
+	ldr r0,=fs_spr_put
+	bx r0
+	.align 2
+	.ltorg
+	.arm
 fs_opl:	@fs_sprdraw, a sprite whose palette has other colours on some lines (r1 = its word 2, r10 = behind its place in
 	@fs_dl), on the first line and where they change: r4 = what lcd.s' rows (opl_frame_end) say for this one: 0 its
-	@own colours, entries 4-7 of bank 8 + palette, or 1 + the entry whose colours it has: entries 12-15 of the bank
-	@8 + n that holds them (n: the GBA OBJ palette 8 + n of the normal picture). Out: r5 = its colour base, kept in
-	@fs_dl. Test Drive Le Mans' instruments and car, Wacky Races' driver and numbers had one set a frame here.
-	@r0,r1,r3,r12 kept, r4,r8,r11 = ?
-	stmfd sp!,{r0,r1,r3,r6,r12,lr}
+	@own colours, $C0 + palette * 4 on, or 1 + the entry whose colours it has: those of its set (OPL_SLOT, opl_fsset). Out:
+	@r5 = its colour base, kept in fs_dl. Test Drive Le Mans' instruments and car, Wacky Races' driver and numbers had one
+	@set a frame here. r4,r11 = ?
+	ldr r11,=SGB_ATTRIBUTES		@(Super Game Boy: fs_sgbcell)
+	cmp r8,r11
+	beq fs_sgbdraw
 	str r4,[r10,#-4]
+	cmp r4,#0
+	bne 1f
 	mov r5,r1,lsr#24
 	and r5,r5,#7
-	add r5,r5,#0x30			@(* 4: $C0 + palette * 4)
-	ldr r12,=opl_state
-	ldrb r8,[r12,#OPL_NEXT]
-	tst r8,#0xC0
-	beq 1f
-	tst r8,#0x40			@all free again: the bitmap may hold their entries, every
-	beq 0f				@line is drawn again
-	ldr r0,=oaml0_on		@(Obi-Wan, hack_obiwan, has more than eight sets in every frame: only
-	ldrb r0,[r0]			@the lines with sprites, the others have none of these entries)
-	tst r0,#0x20
-	ldreq r0,=FS_VCHG_ADDR
-	ldrne r0,=FS_PKTB
-	mvn r1,#0
-	str r1,[r0]
-0:	str r5,[sp,#-4]!
-	bl_long opl_newslots
-	ldr r5,[sp],#4
-1:	cmp r4,#0
-	beq 9f
-	add r8,r12,#OPL_SLOT
-	ldrb r8,[r8,r4]
-	cmp r8,#0
-	bne 2f
-	mov r1,r4
-	str r10,[sp,#-4]!
-	ldr globalptr,=GLOBAL_PTR_BASE	@(opl_conv reads _gammavalue: Chiki Chiki Machine Mou Race's driver, "POS")
-	bl_long opl_assign
-	ldr r10,[sp],#4
-	mov r8,r0
-	sub r0,r0,#8			@its colours to the palette now: the lines are drawn after
-	add r1,r12,#OPL_GBA		@fs_present
-	add r1,r1,r0,lsl#3
-	ldr r6,=AGB_PALETTE+0x1C0
-	add r6,r6,r0,lsl#3
-	ldmia r1,{r0,r1}
-	stmia r6,{r0,r1}
-2:	add r5,r8,#0x30			@(* 4: $E0 + (n - 8) * 4)
-9:	mov r5,r5,lsl#2
-	orr r5,r5,r5,lsl#8
+	add r5,r5,#0x30
+	mov r5,r5,lsl#2
+	b 2f
+1:	ldr r11,=opl_state+OPL_SLOT
+	ldrb r5,[r11,r4]
+	cmp r5,#0
+	beq 3f
+2:	orr r5,r5,r5,lsl#8
 	orr r5,r5,r5,lsl#16
 	str r5,[r10,#-12]
-	ldmfd sp!,{r0,r1,r3,r6,r12,pc}
+	bx lr
+3:	stmfd sp!,{r0-r3,r6,r7,r10,r12,lr}
+	ldr r12,=opl_state
+	ldr globalptr,=GLOBAL_PTR_BASE	@(opl_conv reads _gammavalue: Chiki Chiki Machine Mou Race's driver, "POS")
+	bl_long opl_fsset
+	ldmfd sp!,{r0-r3,r6,r7,r10,r12,lr}
+	b 2b
 	.ltorg
 fs_opl_patch:	@opl_frame_end, new rows: fs_sprsel makes its list anew, whose sprites ask them again. out: ne if the full
 	@screen is not on. r0-r2 = ?
@@ -5470,11 +5875,7 @@ fs_opl_patch:	@opl_frame_end, new rows: fs_sprsel makes its list anew, whose spr
 	ldrb r2,[r12,#OPL_MASK]		@A palette has no row any more: what the bitmap has of its sprites in other
 	ldr lr,[r1,#fs_dlmask-fs_dl]	@entries is drawn again, or keeps those colours (Dukes of Hazzard's map)
 	str r2,[r1,#fs_dlmask-fs_dl]
-	bic lr,lr,r2
-	ldrb_ r1,gbcmode		@A Game Boy game's rows (opl_dmg) move over sprites that stand still: the picture
-	cmp r1,#0			@opens or closes line by line (RoboCop versus The Terminator)
-	moveq lr,#1
-	cmp lr,#0
+	bics lr,lr,r2
 	ldrne r1,=FS_PKTB
 	strne r0,[r1]
 	cmp r0,r0			@(eq)
@@ -6607,8 +7008,11 @@ fs_beamline:	@the same line as in fs_burst's loop, but drawn aside
 	and r0,r0,#3
 	orr r5,r5,r0,lsl#8
 	ldr r0,[r12,#FS_SMH]
-	cmp r0,r5
+	eor r0,r0,r5
+	movs r5,r0,lsl#16
 	bne 4f
+	cmp r1,r0,lsr#16
+	bhs 4f
 	ldr r2,=FS_SMASK
 	add r2,r2,r1,lsl#3
 	ldmia r2,{r0,r2}

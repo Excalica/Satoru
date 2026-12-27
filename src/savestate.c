@@ -367,6 +367,10 @@ int SaveBorder(u8 *dest, int level)
 	}
 	memcpy32(dest, BORDER_TILES, 0x2000);
 	memcpy32(dest + 0x2000, BORDER_MAP, 0x700);
+	for (i = 5; i < 23; i++)	//its middle, the game's picture, is empty: what is there is made anew (lcd.s sb_cells), and
+	{				//versions without that showed it over the game's picture
+		memset32(dest + 0x2000 + (i * 32 + 6) * 2, 0, 20 * 2);
+	}
 	memcpy32(dest + 0x2700, BORDER_PAL, 128);
 	memset32(used, 0, 256);
 	for (i = 0; i < 32 * 28; i++)
@@ -383,6 +387,7 @@ int SaveBorder(u8 *dest, int level)
 	return BORDER_SIZE;
 }
 
+extern u8 sgb_attr_applied;
 bool LoadBorder(u8 *src, int size)	//as draw_sgb_border (sgb.s), when the game sends one
 {
 	if (sgb_mode && size == BORDER_SIZE)
@@ -393,6 +398,7 @@ bool LoadBorder(u8 *src, int size)	//as draw_sgb_border (sgb.s), when the game s
 		g_satoru_border &= ~2;
 		ui_border_visible |= 2;
 		g_update_border_palette = 1;
+		sgb_attr_applied = (sgb_attr_applied & 1) | 0x80;	//the cells in its middle (lcd.s sb_cells) are those of the state
 		move_ui();
 	}
 	return true;

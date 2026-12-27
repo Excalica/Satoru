@@ -15,7 +15,7 @@
 
 EWRAM_BSS u32 sgb_attr_key;	//view the maps were last set for; ~0: the attributes changed
 EWRAM_BSS u8 sgb_attr_used;	//some cell uses a palette other than 0 (read by sgb_attr_sprites)
-EWRAM_BSS u8 sgb_attr_applied;	//the maps may hold palettes other than 0
+EWRAM_BSS u8 sgb_attr_applied;	//bit 0: the maps may hold palettes other than 0. Bits 6, 7: the cells' colour 0 in the border's map (lcd.s sb_cells)
 EWRAM_BSS u8 stime;			//ui.c: the autosleep time. Here, where a byte is free: .sbss must not grow
 EWRAM_BSS u8 game_flags;	//gamespecific.s: bits 0, 1: fullscreen.s fs_behind does not wait, at a fixed rate of 60, else; 2: hack_slugfest; 3: fs_ontime (hack_torn4). (As stime)
 
@@ -194,6 +194,8 @@ static const u32 *fs_line(int l)	//(not noted: as it was drawn before)
 	return (r[1] ^ fs_stamp) >> 12 ? fs_lreg + l * 2 : r;
 }
 
+extern u32 fs_pktb;	//the full screen: lines whose sprites are drawn again with the next frame, a bit for 8
+
 //the window's line on the centre line of cell row y, | FS_WIN if it is on there. w: that of the row above
 static __attribute__((noinline)) int fs_wline(int y, int w)
 {
@@ -349,7 +351,10 @@ int sgb_attr_changed(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
 			any |= w[x];
 		}
 		sgb_attr_used = any != 0;
-		if (!sgb_attr_used && sgb_attr_applied)	//back to palette 0 everywhere: both maps redrawn
+		sgb_attr_applied &= ~0x40;	//the border's cells with their colour 0 are to be made anew
+		if (lines && FULL(lines)) fs_pktb = ~0u;	//the bitmap's sprites have the cells' palettes: they stayed as they were
+								//where the BG did not change (NBA Live 96's logo was grey)
+		if (!sgb_attr_used && (sgb_attr_applied & 1))	//back to palette 0 everywhere: both maps redrawn
 		{
 			u32 *w = (u32*)ATTR_MAPS;
 			for (x = 0; x < 0x800 / 4; x++)
@@ -357,11 +362,12 @@ int sgb_attr_changed(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
 				w[x] &= ~0x07070707;
 			}
 			memset(dirty_map_words, 0xFF, 64);
-			sgb_attr_applied = 0;
+			sgb_attr_applied &= ~1;
 		}
 	}
 	sgb_attr_key = key;
-	return sgb_attr_applied = sgb_attr_used;
+	sgb_attr_applied |= sgb_attr_used;	//(it is 0 when the palettes are)
+	return sgb_attr_used;
 }
 
 static __attribute__((noinline)) int edge_row(const u32 *done, u32 c, int y)	//its offset, or -1: it has a cell's centre

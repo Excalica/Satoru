@@ -17,6 +17,7 @@
 //for the cell's palette, the tiles (LZ77)
 extern const u8 borders_bin[];
 
+extern u8 sgb_attr_applied;	//sgbattr.c: the cells are gone with the border's map
 extern u32 bd_state;	//lcd.s bd_look: 0: the colours of a window that were in the map are gone
 
 //into the SGB border's own tiles, map and palette (VRAM: 16/32-bit writes only)
@@ -50,6 +51,7 @@ void satoru_border_load(void)
 		}
 	}
 	bd_state = 0;
+	sgb_attr_applied &= 1;
 	for (i = 0; i < 64; i++) p[i] = i & 15 ? *c++ : 0;
 	g_update_border_palette = 1;
 	ui_border_visible |= 2;
@@ -66,6 +68,7 @@ void satoru_border_clear(void)
 	volatile u16 *m = (u16 *)AGB_SGB_MAP;
 	for (i = 0; i < 32 * 28; i++) m[i] = INNER(i & 31, i >> 5) ? 0 : BASE_CELL;
 	bd_state = 0;
+	sgb_attr_applied &= 1;
 	((volatile u16 *)BORDER_PALETTE)[1] = 0;
 	g_update_border_palette = 1;
 }

@@ -977,7 +977,7 @@ hack_table:
 	.word hack_bandline		@godzilla - the series - monster wars (e)
 	.word hack_bandline		@godzilla - the series (u)
 	.word hack_bandline		@godzilla - the series (e)
-	.word hack_bandline		@ken griffey jr.'s slugfest (u)
+	.word hack_slugfest		@ken griffey jr.'s slugfest (u)
 	.word hack_bandline		@aladdin
 	.word hack_bandline		@test drive cycles (u)
 	.word hack_bandline		@nascar racers (u)
@@ -1311,6 +1311,10 @@ hack_spriteline:	@Wedding Peach: lcd.s FF40_W_rare, fullscreen.s fs_w40t
 hack_nowait:	@NBA Jam 2001: fullscreen.s fs_lateask, fs_w40win
 	mov r0,#0x40
 	b 0f
+hack_slugfest:	@Ken Griffey Jr.'s Slugfest: lcd.s objl_batch_W, fullscreen.s fs_oam_mark; and hack_bandline
+	ldr r1,=game_flags
+	mov r0,#4
+	strb r0,[r1]
 hack_bandline:	@Godzilla and others: fullscreen.s fs_bandline. It is no use to the others, and NBA Jam 2001 lost sprites by it
 	mov r0,#0x20
 	b 0f

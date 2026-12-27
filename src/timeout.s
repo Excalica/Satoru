@@ -910,13 +910,15 @@ line0_work:	@from line0, every frame. r0,r1 = ?
 	cmpne r0,r1
 	ldrne r2,=OBJL_LEARN_ON
 0:	ldr r1,=objl_learn_W		@(objl_learn_lit: full screen has fs_oam_W there for the rest of
-	cmp r0,#1			@a frame with OAM writes during its lines, objl_band)
+	.if OBJL_ONE			@a frame with OAM writes during its lines, objl_band)
+	cmp r0,#1
 	bne 0f
 	ldr r0,=objl_src		@tracking, and this frame is sampled: its first write only
 	ldr r0,[r0]
 	cmp r0,#0
 	ldrne r2,=OBJL_LEARN_ON
 	ldrne r1,=objl_first_W
+	.endif
 0:	ldr r0,=objl_learning
 	str r2,[r0]
 	str r1,[r0,#12]

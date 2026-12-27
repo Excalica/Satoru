@@ -185,7 +185,7 @@ RECENT_TILENUM_SIZE = 128
  SQ_STATE = Next - 8		@sound.s _FF14W_again: when channels 1 and 2 were started last ((frame << 8 | line) << 2, + how often). Anything may be there
  Next = SQ_STATE
  WIN_STATE = Next - 8		@lcd.s win_look: byte 0: a window from the middle of a line in this frame, byte 1: 1: BG2 is only the window's. Byte 2: 1: the last frame had one,
-				@word 1: where the window was on the screen (lcd.s bd_look), even: not known
+				@byte 3: the line in which a write met WY, + 1 (newmode_above), word 1: where the window was on the screen (lcd.s bd_look), even: not known
  Next = WIN_STATE
 
  @what lies in the fast RAM for this game, and where its translated code is (layout.c, which declares these). Above both
@@ -200,8 +200,18 @@ RECENT_TILENUM_SIZE = 128
  layout_want = LAYOUT_STATE + 24
  layout_now = LAYOUT_STATE + 25
  layout_voll = LAYOUT_STATE + 26
+ wp_show = LAYOUT_STATE + 27	@(lcd.s win_prio: BG2 only shows in the window in the frame on the screen)
  idle_lines = LAYOUT_STATE + 28	@GBA lines spent waiting for the VBlank (waitframe2) since the last page (fullscreen.s FS_PAGE)
  Next = LAYOUT_STATE
+
+ @What the interrupts have of the OBJ palettes that the display changes by itself (lcd.s oph_state). Above both canaries too:
+ @they write it at any time, also while a save is packed below, and would write into that
+ OPH_HEAD = Next - 128
+ Next = OPH_HEAD
+ @Its lists, three for the lines 0-74 and three for the others: only a CGB game in the normal picture has any, which has no
+ @use for the SGB's tables. (The full screen's FS_HS and FS_ROWSE are there too, FS_HS before the second three)
+ OPH_LISTA = SGB_PALS - 3*864
+ OPH_LISTB = SGB_PALS + 4096 - 3*800
 
  @the palettes copied at line 75 while those of the frame before wait for the vblank (lcd.s copy_gbc_palette_75)
  PAL_NEXT = Next - 128
@@ -245,9 +255,17 @@ RECENT_TILENUM_SIZE = 128
 
 @OBJ palettes changed during the lines (lcd.s opl_state). Save code may run over it: only display
 @data, cleared by bgp_reset
- OPL_STATE_SIZE = 2376
+ OPL_STATE_SIZE = 2468 + 16*19 + 16 + 16 + 768
  OPL_STATE = Next - OPL_STATE_SIZE
  Next = OPL_STATE
+
+OBJL_ONE = 0	@1: a sprite that is moved on every line and has another number in every frame is tracked, too (lcd.s objl_first_W:
+				@Spider-Man's thread. No picture of 2639 to 2642 was better for it, with four sets of keys)
+
+@The full screen's OAMs after the 4th sprite DMA during a frame's lines and the ones behind it (fullscreen.s fs_oamx)
+ FS_XMAX = 10
+ FS_XSTATE = Next - 16 - FS_XMAX*160
+ Next = FS_XSTATE
 
 @GBC colour correction (lcd.s copy_gbc_palette): the CGB palettes last converted. Save code may
 @run over it: cleanup_ewram marks it stale (colorcorrect = 1)
@@ -285,7 +303,7 @@ RECENT_TILENUM_SIZE = 128
 @The sprite bands (lcd.s oband_state): up to 80 sprites besides the 40 of the OAM, of the frame being drawn and of the
 @one on screen. Save code may run over them: the first word is OPL_MAGIC while they are intact, as OPL_STATE's. Above
 @GG_BANK: a state is unpacked from ewram_start + 64 KB on, and cleanup_ewram clears this while it is still there
- OBAND_STATE_SIZE = 4 + 24 + 2*80*4
+ OBAND_STATE_SIZE = 4 + 24 + 2*80*4 + 84
  OBAND_STATE = Next - OBAND_STATE_SIZE
  Next = OBAND_STATE
 

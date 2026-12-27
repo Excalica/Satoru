@@ -756,6 +756,10 @@ draw_sgb_border:
 	add r6,r6,#(32-20)*2
 	subs r7,r7,#1
 	bne 1b
+	ldr r6,=sgb_attr_applied	@(but for the cells' colour 0: lcd.s sb_cells)
+	ldrb r0,[r6]
+	and r0,r0,#1
+	strb r0,[r6]
 	
 	mov r0,#1
 	strb_ r0,update_border_palette
