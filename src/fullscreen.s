@@ -253,7 +253,7 @@
 	.endif
  FS_VCHG_ADDR	= FS_STATE + FS_VCHG
  FS_READY_ADDR	= FS_STATE + FS_READY
-	.global fs_lnew, fs_lreg, fs_stamp, fs_winrec	@sgbattr.c
+	.global fs_lnew, fs_lreg, fs_stamp, fs_winrec, fs_gen	@sgbattr.c
  fs_lnew	= FS_LNEW
  fs_lreg	= 0x06008800		@(FS_LREG, below)
  fs_stamp	= FS_STATE + FS_STAMP
@@ -271,6 +271,7 @@
  FS_CWIN	= FS_CBG + 264	@words (address and flips, colour base), key at -8 (map row and
 				@tile addressing, FS_GEN)
  FS_GEN		= 124		@maps written: the tile row caches are stale
+ fs_gen		= FS_STATE + FS_GEN
  FS_SMASK	= FS_CWIN + 264	@sprites on each line (fs_render, line 0): 144 x 2 words
  FS_OAMS	= FS_SMASK + 1152	@the OAM after the frame's first sprite DMA (160 bytes)
  FS_PALS	= FS_OAMS + 160	@the palettes fs_present showed last (gbc_palette2, 128 bytes)

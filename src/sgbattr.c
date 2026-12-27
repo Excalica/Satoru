@@ -185,6 +185,7 @@ static void put_row(u8 *maps, int row, int mx, const u8 *attr, int n)
 extern const u32 fs_lnew[], fs_lreg[];	//LCDC | SCX << 8 | SCY << 16 | WX << 24, WY | FS_WIN | frame << 12
 extern u32 fs_stamp;			//the frame noted last << 12
 extern u32 fs_winrec;			//how many of its lines had the window on them << 16
+extern u32 fs_gen;			//counts: what is kept of the maps' rows is old
 #define FS_WIN 0x100			//the window is on the line
 
 static const u32 *fs_line(int l)	//(not noted: as it was drawn before)
@@ -369,10 +370,70 @@ static __attribute__((noinline)) int edge_row(const u32 *done, u32 c, int y)	//i
 	return (done[c >> 10 & 1] >> row) & 1 ? -1 : (int)(c & 0x400) + row * 32;
 }
 
+//is line l shown with the scroll and the map of line k, without the window?
+static __attribute__((noinline)) int goes_on(const u32 *lines, int l, int k)
+{
+	const u32 *a = lines + l * LINE_WORDS, *b = lines + k * LINE_WORDS;
+	if (FULL(lines))
+	{
+		a = fs_line(l);
+		b = fs_line(k);
+		return !((a[0] ^ b[0]) & 0x00FFFF08) && !((a[1] | b[1]) & FS_WIN);
+	}
+	return a[2] == b[2] && a[0] == b[0];
+}
+
+//Full screen: a line drawn as it starts (FS_SYNC) has the colours of the frame drawn before, and the BG can have moved by
+//then: the next two map rows above and below each part of the screen, which are not on it, have the colours of the cell row
+//next to them (Kirby's Dream Land 2). done: the rows that are, bits as in sgb_attr_rows. Not marked as written: that would
+//count as the game's doing during the lines, and the frame was not drawn (fullscreen.s fs_line144; Gameboy Gallery 2)
+static __attribute__((noinline)) void unseen_row(u32 *done, u32 c, int y, const u8 *from)
+{
+	int row = MAP_ROW(c, y), map = c >> 10 & 1;
+	u8 *dirty = dirty_map_words + map * 32 + row, was = *dirty;
+	if ((done[map] | done[map + 2]) >> row & 1)
+	{
+		return;
+	}
+	*dirty = 0;
+	put_row(ATTR_MAPS, (map * 32 + row) * 32, c & 31, from, 20);
+	fs_gen += *dirty & 1;
+	*dirty = was;
+}
+
+static __attribute__((noinline)) void unseen_rows(u32 *done, u32 scroll, const u8 *attr, const u32 *lines)
+{
+	int y, wline = 0;
+	u32 last = 0;
+	for (y = 0; y <= 18; y++)
+	{
+		u32 c = ~last;
+		if (y < 18)
+		{
+			wline = fs_wline(y, wline);
+			c = row_cell(y, scroll, lines, wline);
+		}
+		if (!y || (c ^ last) & 0x7E0)
+		{
+			if (y)
+			{
+				unseen_row(done, last, y, &CELL(0, y - 1));
+				unseen_row(done, last, y + 1, &CELL(0, y - 1));
+			}
+			if (y < 18)
+			{
+				unseen_row(done, c, y - 1, &CELL(0, y));
+				unseen_row(done, c, y - 2, &CELL(0, y));
+			}
+		}
+		last = c;
+	}
+}
+
 const u32 *sgb_attr_rows(u32 scroll, u32 win, const u8 *attr, const u32 *lines)	//then the maps. Returns lines
 {
 	int y, row, wline = 0;
-	u32 last = 0, done[2] = { 0, 0 };	//map rows with a cell's centre on them
+	u32 last = 0, done[4] = { 0, 0, 0, 0 };	//map rows with a cell's centre on them, and those that show at an edge
 	//BG: the map entry under each cell's centre, with the scroll and map of the cell row's lines. And the map rows that show
 	//only at the edge of a cell row, with no cell's centre on them: at the top and the bottom of the screen, and where a
 	//status bar begins (Kirby's Dream Land 2)
@@ -386,13 +447,18 @@ const u32 *sgb_attr_rows(u32 scroll, u32 win, const u8 *attr, const u32 *lines)	
 		}
 		if (!y || (c ^ last) & 0x7E0)
 		{
-			if (y && (last & BELOW) && (row = edge_row(done, last, y)) >= 0)
+			//(Or a part goes on for some lines into the next cell row, or begins that early: then its map row there has the
+			//colours of that one. SD Hiryuu no Ken Gaiden changes to the next part in lines 32 and 128)
+			int on = y && y < 18 && lines && goes_on(lines, y * 8, y * 8 - 4), early = y && y < 18 && lines && goes_on(lines, y * 8 - 1, y * 8 + 4);
+			if (y && (on || (last & BELOW)) && (row = edge_row(done, last, y)) >= 0)
 			{
-				put_row(ATTR_MAPS, row, last & 31, &CELL(0, y - 1), 20);
+				put_row(ATTR_MAPS, row, last & 31, &CELL(0, y - !on), 20);
+				done[2 + (row >> 10)] |= 1u << (row >> 5 & 31);
 			}
-			if (y < 18 && (c & ABOVE) && (row = edge_row(done, c, y - 1)) >= 0)
+			if (y < 18 && (early || (c & ABOVE)) && (row = edge_row(done, c, y - 1)) >= 0)
 			{
-				put_row(ATTR_MAPS, row, c & 31, &CELL(0, y), 20);
+				put_row(ATTR_MAPS, row, c & 31, &CELL(0, y - early), 20);
+				done[2 + (row >> 10)] |= 1u << (row >> 5 & 31);
 			}
 		}
 		if (y < 18)
@@ -407,8 +473,17 @@ const u32 *sgb_attr_rows(u32 scroll, u32 win, const u8 *attr, const u32 *lines)	
 			{
 				put_row(ATTR_MAPS, (c & 0x400) + row * 32, c & 31, &CELL(0, y), 20);
 			}
+			if (FULL(lines))
+			{
+				u32 w = split_cell(y, scroll, win, lines, wline);	//(the window's: sgb_attr_window)
+				if (w) done[2 + (w >> 13)] |= 1u << (w >> 8 & 31);
+			}
 		}
 		last = c;
+	}
+	if (FULL(lines))
+	{
+		unseen_rows(done, scroll, attr, lines);
 	}
 	return lines;
 }
