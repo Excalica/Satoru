@@ -1304,8 +1304,8 @@ fs_oamsnap:	@a sprite DMA since the last line (r1). If it started a band (ob_dma
 	mov r0,#0			@OAM as it is now for the lines from this one on, as a band of
 	str r0,[r12,#FS_DMAW]		@its own)
 	cmp r2,#1
-	moveq r2,r1
-	ldrne r2,=oband_state
+	orreq r2,r1,#0x100		@(bit 8: written by the CPU. Hoyle Card Games does it from line 0 to line 27: what it
+	ldrne r2,=oband_state		@wrote after line 1 was missing, fs_line144 took the band for a DMA's)
 	ldrneb r2,[r2,#OB_START]
 fs_oamsnap_r2:	@fs_line144: r2 = the band's first line (ob_frame has already reset OB_START)
 	ldr r0,[r12,#FS_DMAL]
