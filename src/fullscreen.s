@@ -96,6 +96,7 @@
  FS_WINBUF	= FS_STATE + 136	@window tiles (192 bytes; fs_tiles_line writes up to 8 bytes before them)
 
  FS_LATE	= 196		@fs_burst: from this GBA line on
+ FS_LATEROWS	= 176		@with palettes by the line that are new
  FS_LATELINES	= 100		@so many lines to draw take longer than the display
  FS_ROW		= 240		@bitmap row length
  FS_LPSIZE	= 68		@per-line palette entry, at most: GB line, mask of the palettes
@@ -1988,10 +1989,33 @@ fs_burst_pal:	mov r2,#REG_BASE	@the palettes now, in the GBA's vblank. If the ga
 	sub r0,r0,#160			@(full_vblank, FS_READY 2), so per-line palettes are not
 	cmp r0,#66			@started again in the middle of the picture
 	bhs_long fs_behind_disp		@(FS_READY 2, and back at fs_burst_go)
+	cmp r0,#FS_LATEROWS-160
+	blo 9f
 	cmp r0,#FS_LATE-160		@Late in the vblank, with a new page to draw: the display overtakes it and showed
 	ldrhs r1,[r12,#FS_PALCHG]	@the old one in the new colours for a frame (Dogz, The Jungle Book). At the next
 	cmphs r1,#1			@one, too
+	bhs 8f
+	ldr r1,[r12,#FS_ANY]		@Sooner with palettes by the line that are not those on screen, if it is overtaken for sure:
+	cmp r1,#0			@The Jungle Book's film (Color), a page every 4th frame in other colours for each line
+	ldrne r1,[r12,#FS_NREC]
+	cmpne r1,#1
+	bls 9f
+	ldr r1,=FS_PAGET
+	ldr r1,[r1]
+	add r1,r1,r0
+	cmp r1,#FS_PAGEOVER
+	bls 9f
+	bl fs_noted
+	cmp r4,#FS_LATELINES
 	blo 9f
+	ldr r2,[r12,#FS_NREC]
+	ldr r4,[r12,#FS_NSHOW]
+	bl fs_rowsnew
+	cmp r7,#0
+	mov r2,#REG_BASE
+	beq 9f
+	b_long fs_behind
+8:
 	ldr r1,=oaml0_on		@(not Obi-Wan's Adventures, hack_obiwan: fs_behind does not wait with it, and its
 	ldrb r1,[r1]			@photos fading out had 80 lines in the palettes of the picture before)
 	tst r1,#0x10
@@ -5891,6 +5915,10 @@ fs_behind:	@fs_burst, the game is behind real time and the GBA is in the middle 
 	ldr r12,=FS_STATE
 	mov r0,#2
 	str r0,[r12,#FS_READY]
+	mov r2,#REG_BASE		@(late in the vblank: the display first, at line 0, else it shows the lines drawn before
+0:	ldrh r0,[r2,#REG_VCOUNT]	@that in the old colours)
+	cmp r0,#160
+	bhs 0b
 fs_behind_wait:
 	ldr r0,=oaml0_on		@not for Obi-Wan's Adventures (hack_obiwan): 5 % slower for nothing
 	ldrb r0,[r0]
