@@ -284,8 +284,9 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	beq 0f
 	ldrb r0,[r3,#0x149]	@get ram size.
 	cmp r0,#5		@64KB (MBC30, Japanese Pokemon Crystal): kept as 32KB, banks 0-3 (mappers.s
-	moveq r0,#3		@mbc30_map; value 5 is MBC2's and MBC7's 512 bytes here, which made a
-	movhi r0,#0		@512-byte save of it and lost the game's)
+	movhi r0,#0		@mbc30_map; value 5 is MBC2's and MBC7's 512 bytes here, which made a
+	cmp r0,#4		@512-byte save of it and lost the game's). So are 128KB (4: Chou Gals!, Game Boy
+	movhs r0,#3		@Wars 3, Mobile Golf): the menu did not pack them, and unpacked an empty save over them
 0:	ldrb r1,[r3,#0x147]
 	cmp r1,#0xFD		@TAMA5: its 32 bytes of RAM and the clock are kept as 2KB of cart RAM (tama5.c)
 	moveq r0,#1
