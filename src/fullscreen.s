@@ -3986,7 +3986,7 @@ fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map (bits 4, 3), before
 	ldrb_ r1,lcdctrl		@(FF40W_entry takes the old value in r1)
 	eor r2,r1,r0
 	bics r2,r2,#0x1A
-	ldrne pc,=FF40W_entry
+	bne fs_w40win
 	ldr r2,[r12,#FS_SYNC]		@lines drawn as they start are drawn again for it (fs_scroll_now):
 	cmp r2,#0			@only for the tile data. Logical (U) switches the BG map on every
 	ble 1f				@second line, 60 times a frame, and writes HDMA all the while:
@@ -3999,11 +3999,65 @@ fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map (bits 4, 3), before
 	addeq r2,r2,r2,lsr#2		@(the sprites alone: lcd.s FF40_W_rare)
 	cmp cycles,r2
 	ldrmi pc,=FF40W_entry
-	adr r1,0f
+	adr r1,fs_w40old
 	mov r2,#0
 	b fs_scroll_now
-0:	ldrb_ r1,lcdctrl
+fs_w40old:	ldrb_ r1,lcdctrl
 	ldr pc,=FF40W_entry
+fs_w40win:	@The window on or off, or its map, too (bits 5, 6): it counts for this line if its first pixel is still to come (dot
+	@84 + WX - 7), else from the next one on. Atlantis - The Lost Empire turns its bar on at LY 128, the line of its WY, by
+	@LYC interrupt: the whole bar was a line too low. The normal picture has it so (tobuffer). r2 = the bits but 1, 3 and 4
+	bics r2,r2,#0x60
+	ldrne pc,=FF40W_entry
+	ldrb_ r2,windowX
+	subs r2,r2,#7
+	movmi r2,#0
+	rsb r2,r2,#456-84
+	mov r2,r2,lsl#4			@CYCLE
+	ldr_ r12,scanline_oam_position
+	tst r12,#0x1000			@(double speed)
+	movne r2,r2,lsl#1
+	cmp r12,#0			@(a line split for its HBlank interrupt: cycles end there)
+	cmpne cycles,r2
+	ldrle pc,=FF40W_entry
+	ldr r12,=FS_STATE
+	adr r1,fs_w40old
+	mov r2,#0x100			@(shifts by 0, too)
+	b fs_scroll_now
+fs_rewin:	@fs_scroll_now: is the window on this line, with its LCDC now? As fs_rec2 notes it. r1 = its entry of FS_LNEW, r3 =
+	@its registers. r4,r5 = ?
+	stmfd sp!,{r0,r2,lr}
+	ldr r4,[r1,#4]
+	ldr r2,[r12,#FS_WMASK]
+	and r5,r3,r2
+	cmp r5,r2
+	bne 1f
+	ldrb_ r2,scanline
+	and r5,r4,#0xFF			@(WY)
+	cmp r2,r5
+	blo 1f
+	beq 0f
+	ldr r5,[r12,#FS_WINREC]
+	tst r5,#0xFF0000
+	ldreqb_ r5,wy_met
+	cmpeq r5,#0
+	beq 1f
+0:	cmp r3,#0xA7000000
+	bhs 1f
+	tst r4,#0x100			@yes
+	orreq r4,r4,#0x100
+	moveq r2,#0x10000
+	b 2f
+1:	eor r2,r4,#0x100		@no
+	tst r2,#0x100
+	biceq r4,r4,#0x100
+	moveq r2,#0x10000
+	rsbeq r2,r2,#0
+2:	ldreq r5,[r12,#FS_WINREC]
+	addeq r5,r5,r2
+	streq r5,[r12,#FS_WINREC]
+	streq r4,[r1,#4]
+	ldmfd sp!,{r0,r2,pc}
 fs_w4at:	@WY changed (fs_w4a), WX (fs_w4b)
 	str lr,[sp,#-4]!
 	bl fs_wy
@@ -4114,7 +4168,12 @@ fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to 
 	bic r3,r3,r4,lsl r2
 	orr r3,r3,r0,lsl r2
 	str r3,[r1]
-	ldr r4,[r12,#FS_SYNC]
+	tst r2,#0x100
+	beq 2f
+	str lr,[sp,#-4]!
+	bl fs_rewin
+	ldr lr,[sp],#4
+2:	ldr r4,[r12,#FS_SYNC]
 	cmp r4,#0
 	beq fs_asdrawn
 	stmfd sp!,{r0-r2,r6-r9,r11,r12,lr}	@(Frommer's Travel Guide writes a map row during the
