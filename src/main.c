@@ -39,7 +39,7 @@ EWRAM_BSS char pogoshell_romname[32];	//keep track of rom name (for state saving
 EWRAM_BSS char pogoshell=0;
 #endif
 #if RTCSUPPORT
-EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: white_seen (ui.h)
+EWRAM_BSS char rtc=0;	//bit 0: the cart has a clock, bit 1: not used for the games' clocks (ui.c), bit 2: white_seen (ui.h), bits 4 and 5: Satoru border 0-2 (ui.h BORDER_NOW)
 #endif
 EWRAM_BSS char gameboyplayer=0;
 EWRAM_BSS char gbaversion;
@@ -344,13 +344,20 @@ int rom_fast(void)
 {
 	return (REG_WAITCNT & ROM_WAIT_BITS) == ROM_WAIT_FAST;
 }
+//The Satoru borders, the title pictures and the tiles' plates are left out: only pictures, but
+//290 KB, and the start would take 7 frames longer. n: the bytes in front of them, m: behind them
+static u32 rom_sums(u32 (*sum)(u32 address, u32 bytes), u32 n, u32 behind, u32 m)
+{
+	return sum(0x08000000, n) + sum(behind, m);
+}
 void rom_speed(int fast)
 {
 	extern const u32 romsum[], romsum_end[];
+	extern const u8 borders_bin[], plates_bin_end[];	//(next to each other: Makefile DATA2)
 	extern u8 __rom_end__[];
 	u32 code[24];
 	u32 (*sum)(u32 address, u32 bytes) = (u32 (*)(u32, u32))code;
-	u32 n, slow;
+	u32 n, m, behind, slow;
 	u16 old = REG_WAITCNT;
 	if (!fast)
 	{
@@ -361,11 +368,13 @@ void rom_speed(int fast)
 	{
 		return;
 	}
-	n = ((u32)__rom_end__ - 0x08000000) & ~31;
+	n = ((u32)borders_bin - 0x08000000) & ~31;
+	behind = ((u32)plates_bin_end + 31) & ~31;
+	m = ((u32)__rom_end__ - behind) & ~31;
 	memcpy(code, romsum, (u8*)romsum_end - (u8*)romsum);
-	slow = sum(0x08000000, n);
+	slow = rom_sums(sum, n, behind, m);
 	REG_WAITCNT = (old & ~ROM_WAIT_BITS) | ROM_WAIT_FAST;
-	if (sum(0x08000000, n) != slow || sum(0x08000000, n) != slow)
+	if (rom_sums(sum, n, behind, m) != slow || rom_sums(sum, n, behind, m) != slow)
 	{
 		REG_WAITCNT = old;
 	}

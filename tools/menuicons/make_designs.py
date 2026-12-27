@@ -62,9 +62,9 @@ DESIGNS = [
     # the white one (ui.h DESIGN_WHITE): the menu's
     # background is white (lcd.s brightens what is behind it instead of darkening it), the text dark,
     # the tiles silver and the chosen one gold
-    ("White", dict(white=True, text=(0, 0, 8), accent=(120, 72, 0), chosen=(176, 124, 16),
-        hues=[(124, 128, 138), (108, 112, 122), (134, 138, 148), (100, 104, 114), (116, 120, 130), (92, 96, 106)],
-        tiles=[(168, 116, 16), (84, 86, 94), (150, 100, 8), (110, 112, 120), (180, 128, 24), (64, 66, 74)],
+    ("White", dict(white=True, text=(56, 36, 8), accent=(152, 96, 0), chosen=(184, 130, 26),
+        hues=[(214, 176, 96), (200, 158, 74), (224, 188, 112), (190, 146, 62), (208, 168, 86), (182, 138, 56)],
+        tiles=[(216, 164, 58), (138, 92, 18), (184, 130, 26), (208, 160, 58), (160, 108, 16), (122, 82, 16)],
         logo=[(226, 228, 232), (196, 152, 56)])),
     # red, fir green and gold; ui.c puts snow on its tiles (colour 15) and lets some fall
     # (DESIGN_XMAS). In the list before the white one, but its number is the later one: saves have it

@@ -3,6 +3,8 @@
 
     python3 tools/menuicons/make_logo3d.py [--preview out.png]
 
+It is not in the ROM any more (the pictures are titles.bin and xmas.bin now), but make_designs.py still reads the files.
+
 The logo's 3x5 blocks (docs/satoru_logo.png: light blue above, dark blue below) as cubes seen
 a little from above and the right, with their reflection on the floor below. 64x128 pixels,
 one 16-colour palette (colour 0 transparent). Written to src/:

@@ -66,6 +66,8 @@ extern u32 ui_sound;	//the game's NR50 and NR51 while the menu has the sound off
 #define DESIGN_XMAS 11	//"Christmas": snow (ui.c). In the list it comes before the white one, the last one there:
 #define DESIGN_ROW(d) ((d) >= DESIGN_WHITE ? DESIGN_WHITE + DESIGN_XMAS - (d) : (d))	//design <-> its line in the list
 #define DESIGN_NOW ((g_satoru_border >> 3) & 15)	//the menu's design: bits 3-6 of satoru_border (equates.h)
+#define BORDER_NOW (((rtc >> 4) & 3) % 3)	//which of the design's three Satoru borders (satoruborder.c): bits 4 and 5 of rtc (main.c), kept in the config
+#define BORDER_SET(n) (rtc = (rtc & ~0x30) | (n) << 4)
 #define DESIGN_SET(d) (g_satoru_border = (g_satoru_border & 0x87) | (d) << 3)
 //R+Select saves a state (n = 0), R+Start loads it (n = 1): only if switched on in the Save / Load menu
 //(sram.c). Bits 2 and 7 of satoru_border, off in a new config

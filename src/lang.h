@@ -16,6 +16,7 @@ typedef struct {
 	const char *half[5];		//a game that needs more cart RAM than there is, at its start, and go on (sram.c half_save)
 	const char *noload, *nostate[2];	//no room to load a state; or to save one, for it is kept for the games' cart RAM
 	const char *autosaveoff[4];	//other settings, with the auto save off: some games are only saved when the menu opens
+	const char *greeting[3];	//the Christmas design's picture (ui.c greeting_run), and how to go on
 	const char *onoff[3];
 	const char *yesno[2];
 	const char *vsyncv[3];

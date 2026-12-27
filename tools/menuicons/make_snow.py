@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The snow on the tiles of Satoru's icon menu, for the Christmas design (ui.c icon_picture).
+"""The snow on the tiles of Satoru's icon menu, for the Christmas design (ui.c icon_pictures).
 
     python3 tools/menuicons/make_snow.py         (after make_icons.py)
 

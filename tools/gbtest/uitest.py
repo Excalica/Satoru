@@ -35,6 +35,43 @@ ICON_BYTES, PAGE = 1152, 8
 ROMS = ("cgb-acid2/cgb-acid2.gbc", "dmg-acid2/dmg-acid2.gb")
 
 
+def tile_pictures(design):
+    """The 18 tiles as ui.c icon_pictures makes them: the design's plate and the pictogram on it (src/plates.bin). Christmas (11) has the pictures of menuicons.bin, with snow on them."""
+    src = os.path.join(HERE, "..", "..", "src")
+    if design == 11:
+        raw = open(os.path.join(src, "menuicons.bin"), "rb").read(); out = []
+        for i in range(18):
+            t = bytearray(raw[i * ICON_BYTES:(i + 1) * ICON_BYTES]); w = raw[18 * ICON_BYTES + i * 384:][:384]
+            t[:256] = w[:256]; t[512:640] = w[256:]; out.append(bytes(t))
+        return out
+    raw = open(os.path.join(src, "plates.bin"), "rb").read()
+    at = struct.unpack_from("<I", raw, 18 * 576 + 4 * design)[0] + 64
+    size, p, plate = struct.unpack_from("<I", raw, at)[0] >> 8, at + 4, bytearray()
+    while len(plate) < size:                # LZ77 as the GBA's BIOS has it
+        flags = raw[p]; p += 1
+        for bit in range(7, -1, -1):
+            if len(plate) >= size: break
+            if flags >> bit & 1:
+                n, d = (raw[p] >> 4) + 3, ((raw[p] & 15) << 8 | raw[p + 1]) + 1; p += 2
+                for _ in range(n): plate.append(plate[-d])
+            else:
+                plate.append(raw[p]); p += 1
+    pos = [(x0 + x, y0 + y) for x0, y0, w, h in ((0, 0, 4, 4), (4, 0, 2, 4), (0, 4, 4, 2), (4, 4, 2, 2)) for y in range(h) for x in range(w)]
+    out = []
+    for i in range(18):
+        t = bytearray(plate)
+        for c, (cx, cy) in enumerate(pos):
+            for y in range(8):
+                bits = struct.unpack_from("<H", raw, i * 576 + (c * 8 + y) * 2)[0]
+                for x in range(8):
+                    v = bits >> 2 * x & 3
+                    if v:
+                        colour = {1: 10, 2: 12 if 22 * (8 * cx + x) + 28 * (8 * cy + y) < 1444 else 11, 3: 13}[v]
+                        b = c * 32 + y * 4 + x // 2; t[b] = t[b] & 0x0F | colour << 4 if x & 1 else t[b] & 0xF0 | colour
+        out.append(bytes(t))
+    return out
+
+
 class UI:
     def __init__(self, emu, elf, rom, out, name):
         self.out, self.name, self.shots = out, name, 0
@@ -44,7 +81,7 @@ class UI:
         self.h = Harness(self.img)
         self.s = Satoru(self.h, self.sy)
         self.s.boot()
-        self.icons = open(os.path.join(HERE, "..", "..", "src", "menuicons.bin"), "rb").read()
+        self.icons = {}
 
     def close(self): self.h.close()
 
@@ -78,11 +115,11 @@ class UI:
 
     def page_tiles(self):
         """The tile ids whose pictures the sprite cells hold, in the order of the page."""
-        v = self.obj_cells(); ids = []
+        v = self.obj_cells(); ids = []; design = self.u8("g_satoru_border") >> 3 & 15
+        if design not in self.icons: self.icons[design] = tile_pictures(design)
         for k in range(PAGE):
             cell = v[k * ICON_BYTES:(k + 1) * ICON_BYTES]
-            ids.append(next((i for i in range(len(self.icons) // ICON_BYTES)
-                             if self.icons[i * ICON_BYTES:(i + 1) * ICON_BYTES] == cell), None))
+            ids.append(next((i for i, t in enumerate(self.icons[design]) if t == cell), None))
         return ids
 
     def tile_sprites(self):

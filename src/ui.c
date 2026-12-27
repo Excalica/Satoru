@@ -144,7 +144,7 @@ static const u8 vals2[]={3,2,4,2,2,2,
 0,
 #endif
 2};
-static const u8 vals3[]={0,5,2,4,5,2,4,2,0};
+static const u8 vals3[]={0,5,2,4,5,2,4,4,0};
 static const u8 vals4[]={
 #if SPEEDHACKS_OLD
 0,
@@ -350,14 +350,96 @@ static void icons_take(void)		//the sprites for the menu: the game's kept (icons
 //falls behind them and the texts. Only while tiles show; nothing of it is kept anywhere.
 #define SNOWED_BYTES 384			//behind the pictures: the 12 upper cells of each with the snow on them
 #define SNOWED(id) (menuicons_bin + (T_CHEATS + 1) * ICON_BYTES + (id) * SNOWED_BYTES)	//(tools/menuicons/make_snow.py)
-static void icon_picture(int k, int id)		//tile id's picture into cells k
+//Each design but Christmas has a plate for its tiles, and all have the same pictograms, laid over it (plates.bin):
+//18 pictograms of 2 bits a pixel, an offset for each design, there its 2 palettes and the
+//plate (LZ77)
+extern const u8 plates_bin[];
+#define PICTO_BYTES 576
+static const u8 *icon_plate(void)
 {
-	u8 *to = ICON_VRAM + k * ICON_BYTES;
-	memcpy32(to, menuicons_bin + id * ICON_BYTES, ICON_BYTES);
-	if (DESIGN_NOW == DESIGN_XMAS)
+	return plates_bin + ((const u32*)(plates_bin + (T_CHEATS + 1) * PICTO_BYTES))[DESIGN_NOW < DESIGN_XMAS ? DESIGN_NOW : 0];
+}
+static const u8 *icon_colours(void)		//the icon tiles' 2 palettes
+{
+	return DESIGN_NOW == DESIGN_XMAS ? design_colours() : icon_plate();
+}
+static void icon_pictogram(u32 *v, int id)	//tile id's onto the plate at v
+{
+	static const u8 cells[4][4] = { { 0, 0, 2, 16 }, { 4, 0, 1, 8 }, { 0, 4, 2, 8 }, { 4, 4, 1, 4 } };	//the sprites: x, y, log2 of the width, cells
+	const u16 *m = (const u16*)(plates_bin + id * PICTO_BYTES);
+	int s, c, y;
+	for (s = 0; s < 4; s++)
 	{
-		memcpy32(to, SNOWED(id), 256);						//(8 cells of the 32x32 sprite,
-		memcpy32(to + 16 * 32, SNOWED(id) + 256, 128);		//4 of the 16x32 one)
+		for (c = 0; c < cells[s][3]; c++)
+		{
+			int left = 8 * (cells[s][0] + (c & ((1 << cells[s][2]) - 1))), top = 8 * (cells[s][1] + (c >> cells[s][2]));
+			for (y = 0; y < 8; y++, v++)
+			{
+				u32 bits = *m++, one, two, three;
+				if (!bits)
+				{
+					continue;
+				}
+				bits = (bits | bits << 8) & 0x00FF00FF;		//4 bits a pixel
+				bits = (bits | bits << 4) & 0x0F0F0F0F;
+				bits = (bits | bits << 2) & 0x33333333;
+				one = bits & 0x11111111;
+				two = bits >> 1 & 0x11111111;
+				three = one & two;
+				bits = (one | two) * 15;
+				one ^= three;
+				two ^= three;
+				one = one * 10 + two * 11 + three * 13;
+				if (two)		//the inside: 11, but 12 as long as 22x + 28y < 1444
+				{
+					int n = ((1465 - 28 * (top + y)) * 745 >> 14) - left;	//(745 >> 14: / 22)
+					one += n >= 8 ? two : n > 0 ? two & ((1 << 4 * n) - 1) : 0;
+				}
+				*v = (*v & ~bits) | one;
+			}
+		}
+	}
+}
+static void icon_pictures(int n, const u8 *id)	//the pictures of n tiles into the cells
+{
+	u8 *to = ICON_VRAM + n * ICON_BYTES;
+	if (DESIGN_NOW != DESIGN_XMAS)
+	{
+		LZ77UnCompVram(icon_plate() + 64, (u16*)ICON_VRAM);
+	}
+	while (--n >= 0)
+	{
+		to -= ICON_BYTES;
+		if (DESIGN_NOW == DESIGN_XMAS)
+		{
+			memcpy32(to, menuicons_bin + id[n] * ICON_BYTES, ICON_BYTES);
+			memcpy32(to, SNOWED(id[n]), 256);						//(8 cells of the 32x32 sprite,
+			memcpy32(to + 16 * 32, SNOWED(id[n]) + 256, 128);		//4 of the 16x32 one)
+			continue;
+		}
+		if (n)
+		{
+			memcpy32(to, ICON_VRAM, ICON_BYTES);	//(the first tile's cells have the plate until the end)
+		}
+		icon_pictogram((u32*)to, id[n]);
+	}
+}
+static void glitter_draw(int t)			//the white design: gold sparks that flash up here and there
+{
+	static const u32 spark[SNOW_BYTES / 4] = {
+		0x00000000, 0x00000000, 0x00004000, 0x00043400, 0x00004000, 0, 0, 0,
+		0x00000000, 0x00004000, 0x00003000, 0x00432340, 0x00003000, 0x00004000, 0, 0,
+		0x00004000, 0x00003000, 0x00402040, 0x04322234, 0x00402040, 0x00003000, 0x00004000, 0 };
+	static const u8 size[8] = { 0, 1, 2, 2, 1, 0, 3, 3 };	//(3: none)
+	int i;
+	memcpy32(SNOW_VRAM, spark, SNOW_BYTES);
+	for (i = 0; i < SNOW_FLAKES; i++)
+	{
+		u16 *o = AGB_OAM16 + (SNOW_OAM + i) * 4;
+		int s = t + i * 29, k = size[(s >> 3) & 7], n = (s >> 6) * 7 + i;	//another place each time
+		o[1] = (n * 97 + 13) % 236;
+		o[2] = (SNOW_CELL + (k & 3) % 3) | 1 << 10 | 14 << 12;
+		o[0] = k == 3 ? 0x02A0 : ((n * 57 + 5) % 154) | 0x0400;
 	}
 }
 static void snow_fall(int t)			//every frame t the tiles show (after icons_take)
@@ -367,6 +449,10 @@ static void snow_fall(int t)			//every frame t the tiles show (after icons_take)
 		0x00000000, 0x00011000, 0x00011000, 0x00000000, 0, 0, 0, 0,
 		0x00010000, 0x01010100, 0x00111000, 0x11111110, 0x00111000, 0x01010100, 0x00010000, 0 };
 	int i;
+	if (DESIGN_NOW == DESIGN_WHITE)
+	{
+		glitter_draw(t);
+	}
 	if (DESIGN_NOW != DESIGN_XMAS)
 	{
 		return;
@@ -395,12 +481,8 @@ static void snow_none(void)
 static void icons_load(int page)	//the pictures of a page's tiles (after icons_take)
 {
 	u8 id[TILES_PAGE];
-	int k, n = grid_ids(page * TILES_PAGE, TILES_PAGE, id);
-	for (k = 0; k < n; k++)
-	{
-		icon_picture(k, id[k]);
-	}
-	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);
+	icon_pictures(grid_ids(page * TILES_PAGE, TILES_PAGE, id), id);
+	memcpy32((u16*)0x05000200 + 14 * 16, icon_colours(), 64);
 }
 static void icon_at(int k, int x, int y, int pal)	//the tile in cells k at x, y in sprite palette pal
 {
@@ -462,9 +544,9 @@ static void design_icons(void)
 	static const u8 shown[4] = { T_SAVE, T_DISPLAY, T_OPTIONS, T_LANG };
 	int k;
 	icons_blank();
+	icon_pictures(4, shown);
 	for (k = 0; k < 4; k++)
 	{
-		icon_picture(k, shown[k]);
 		icon_at(k, 124 + 60 * (k & 1), 24 + 64 * (k >> 1), k == 1 ? 15 : 14);
 	}
 }
@@ -474,12 +556,12 @@ static void draw_design_list(void)
 	int k;
 	int was = DESIGN_NOW;
 	DESIGN_SET(DESIGN_ROW(selected));
-	if ((was == DESIGN_XMAS) != (DESIGN_NOW == DESIGN_XMAS))
+	if (was != DESIGN_NOW)
 	{
-		design_icons();		//with snow on them or without
+		design_icons();		//that design's own
 	}
 	loadfontpal();
-	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);
+	memcpy32((u16*)0x05000200 + 14 * 16, icon_colours(), 64);
 	cls(2);
 	strcpy(head, L->design);
 	for (k = 0; head[k] && head[k] != ':'; k++);
@@ -506,7 +588,7 @@ void designset(void)
 		{
 			selected = (selected + (key & UP ? count - 1 : 1)) % count;
 			draw_design_list();
-			if (DESIGN_NOW != DESIGN_XMAS)
+			if (DESIGN_NOW < DESIGN_WHITE)
 			{
 				snow_none();
 			}
@@ -519,7 +601,7 @@ void designset(void)
 	}
 	icons_hide();
 	if ((g_satoru_border & 3) == 3)
-		satoru_border_colours();	//the Satoru border, if it shows, in the design's colours
+		satoru_border_load();	//the Satoru border, if it shows: the design's own
 	while (key & (B_BTN + L_BTN + R_BTN))
 	{
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
@@ -527,31 +609,72 @@ void designset(void)
 	}
 }
 
-//The icon menu's hidden picture (R L R L R L R L): the Satoru logo in 3D (tools/menuicons/
-//make_logo3d.py), two 64x64 sprites in the tiles' place, gently bobbing, and a line below it,
-//until a key is pressed. The caller puts the tiles back (icons_load: their cells and palettes).
-extern const u8 logo3d_bin[], logo3dpal_bin[];
-static void logo3d(void)
+//The icon menu's title picture, one for each design (titles.bin): 240x128 in 120 sprites
+//of 16x16, in 4 palettes no game uses. 72 of them are in the tiles' cells, the others behind the flakes' cells, where the
+//game's sprite tiles are put back here, as icons_hide does it with the rest. It fades in and sparks flash up on it, until a
+//key is pressed.
+#define TITLE_FIRST 72
+#define TITLE_AT (TILES_PAGE * ICON_BYTES + 0x300)	//(behind ICON_KEEP and the flakes)
+#define TITLE_BYTES ((120 - TITLE_FIRST) * 128)
+#define TITLE_PAL 9
+#define TITLE_SPARKS 8
+static void title_colours(const u16 *c, int fade)	//fade: 0 (black, the white design: white) to 16
 {
-	static const s8 bob[16] = { 0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0, -1, -1, -2, -1, -1 };
-	u16 *o = AGB_OAM16 + 96 * 4;
-	int t;
+	u16 *p = (u16*)0x05000200 + TITLE_PAL * 16;
+	int i, k, from = DESIGN_NOW == DESIGN_WHITE ? 31 : 0;
+	for (i = 0; i < 64; i++)
+	{
+		int v = 0;
+		if (i & 15)
+		{
+			for (k = 0; k < 15; k += 5)
+			{
+				v |= (from + (((*c >> k & 31) - from) * fade >> 4)) << k;
+			}
+			c++;
+		}
+		p[i] = v;
+	}
+}
+static void title_show(void)
+{
+	extern const u8 titles_bin[];
+	static const u32 spark[SNOW_BYTES / 4] = {
+		0x00000000, 0x00000000, 0x0000E000, 0x000EFE00, 0x0000E000, 0, 0, 0,
+		0x00000000, 0x0000E000, 0x0000F000, 0x00EFFFE0, 0x0000F000, 0x0000E000, 0, 0,
+		0x0000E000, 0x0000F000, 0x00E0F0E0, 0x0EFFFFFE, 0x00E0F0E0, 0x0000F000, 0x0000E000, 0 };
+	static const u8 size[4] = { 0, 1, 2, 1 };
+	const u8 *b = titles_bin + ((const u32*)titles_bin)[DESIGN_NOW < DESIGN_XMAS ? DESIGN_NOW : 0], *pal = b + 120;
+	u16 *o = AGB_OAM16 + TITLE_SPARKS * 4;	//(the sparks' sprites are in front)
+	int t, i;
 	icons_take();
-	memcpy32(ICON_VRAM, logo3d_bin, 4096);
-	memcpy32((u16*)0x05000200 + 15 * 16, design_colours() + 128, 32);
 	cls(1);
-	drawtext(16, "     Ad nova per vetera!", 1);	//in the design's highlight colour, as the logo
-	(SCREENBASE)[16 * 32] = 0x5000;	//(without the cursor drawtext puts before it)
+	LZ77UnCompVram(b + 156, (u16*)ICON_VRAM);
+	LZ77UnCompVram(b + 156 + *(const u32*)(b + 152), (u16*)(ICON_VRAM + TITLE_AT));
+	memcpy32(SNOW_VRAM, spark, SNOW_BYTES);
+	waitframe();
+	title_colours((const u16*)b, 0);
+	for (i = 0; i < 120; i++, o += 4)
+	{
+		o[1] = 16 * (i % 15) | 0x4000;
+		o[2] = (ICON_CELL + i * 4 + (i < TITLE_FIRST ? 0 : TITLE_AT / 32 - TITLE_FIRST * 4)) | (TITLE_PAL + (pal[i >> 2] >> (i & 3) * 2 & 3)) << 12;
+		o[0] = (16 + 16 * (i / 15)) | 0x0400;
+	}
 	for (t = 0; ; t++)
 	{
 		u32 before = oldkey;
-		int y = 4 + bob[(t >> 3) & 15];
-		o[0] = y | 0x0400;		//64x64, semi-transparent as the tiles (the menu darkens the rest)
-		o[1] = 88 | 0xC000;
-		o[2] = ICON_CELL | 15 << 12;
-		o[4] = (y + 64) | 0x0400;
-		o[5] = 88 | 0xC000;
-		o[6] = (ICON_CELL + 64) | 15 << 12;
+		if (t <= 32)
+		{
+			title_colours((const u16*)b, t >> 1);
+		}
+		for (i = 0; t > 32 && i < TITLE_SPARKS; i++)
+		{
+			int s = t + i * 37, k = s >> 2 & 31, n = (s >> 7) * 5 + i;	//another place each time
+			o = AGB_OAM16 + i * 4;
+			o[1] = (n * 97 + 13) % 230;
+			o[2] = (SNOW_CELL + size[k & 3]) | (TITLE_PAL + 3) << 12;
+			o[0] = k > 3 ? 0x02A0 : (18 + (n * 57 + 5) % 116) | 0x0400;
+		}
 		getmenuinput(0);
 		if (oldkey & ~before)
 		{
@@ -559,6 +682,170 @@ static void logo3d(void)
 		}
 	}
 	icons_blank();
+	memcpy32(ICON_VRAM + TITLE_AT, (u8*)0x06000000 + TITLE_AT, TITLE_BYTES);
+	memset32((u16*)0x05000200 + TITLE_PAL * 16, 0, 128);
+}
+//The Christmas design's picture, in place of the tiles until a key is pressed: "Merry Christmas" with snow on it, a tree whose lights blink with the music, a snowman and presents
+//(tools/menuicons/make_xmas.py), falling snow, two lines in the menu's language, and Jingle Bells (James Pierpont, 1857) on
+//the GB's own four channels. The game's sound registers are kept meanwhile and put back (state.s)
+extern const u8 xmas_bin[], xmaspal_bin[];
+void SaveSound(u8 *io);
+void LoadSound(u8 *io);
+#define SNDREG(a) (*(vu8*)(0x04000000 + (a)))	//(by the byte, as the GB)
+#define JB_EIGHTH 10			//frames
+enum { nZ, nD4, nDs4, nE4, nF4, nFs4, nG4, nGs4, nA4, nAs4, nB4, nC5, nCs5, nD5, nDs5, nE5, nF5, nFs5, nG5, nGs5, nA5, nAs5, nB5, nC6, nCs6, nD6, nDs6, nE6 };
+static const u16 jb_freq[] = { 0, 1602, 1627, 1650, 1673, 1694, 1714, 1732, 1750, 1767, 1783, 1798, 1812, 1825, 1837, 1849, 1860,
+	1871, 1881, 1890, 1899, 1907, 1915, 1923, 1930, 1936, 1943, 1949 };	//(channel 3 sounds an octave lower)
+//each voice: note, eighths; 0, 0 is the end. The chorus, then a verse, 16 bars each
+static const u8 jb_melody[] = {
+	nB5,2,nB5,2,nB5,4, nB5,2,nB5,2,nB5,4, nB5,2,nD6,2,nG5,3,nA5,1, nB5,8,
+	nC6,2,nC6,2,nC6,3,nC6,1, nC6,2,nB5,2,nB5,2,nB5,1,nB5,1, nB5,2,nA5,2,nA5,2,nB5,2, nA5,4,nD6,4,
+	nB5,2,nB5,2,nB5,4, nB5,2,nB5,2,nB5,4, nB5,2,nD6,2,nG5,3,nA5,1, nB5,8,
+	nC6,2,nC6,2,nC6,3,nC6,1, nC6,2,nB5,2,nB5,2,nB5,1,nB5,1, nD6,2,nD6,2,nC6,2,nA5,2, nG5,8,
+	nD5,2,nB5,2,nA5,2,nG5,2, nD5,6,nD5,1,nD5,1, nD5,2,nB5,2,nA5,2,nG5,2, nE5,8,
+	nE5,2,nC6,2,nB5,2,nA5,2, nFs5,8, nD6,2,nD6,2,nC6,2,nA5,2, nB5,8,
+	nD5,2,nB5,2,nA5,2,nG5,2, nD5,8, nD5,2,nB5,2,nA5,2,nG5,2, nE5,6,nE5,2,
+	nE5,2,nC6,2,nB5,2,nA5,2, nD6,2,nD6,2,nD6,2,nD6,2, nE6,2,nD6,2,nC6,2,nA5,2, nG5,4,nD6,4, 0,0 };
+static const u8 jb_second[] = {
+	nG5,2,nG5,2,nG5,4, nG5,2,nG5,2,nG5,4, nG5,2,nB5,2,nD5,3,nFs5,1, nG5,4,nD5,4,
+	nE5,2,nE5,2,nE5,3,nE5,1, nE5,2,nD5,2,nD5,2,nD5,1,nD5,1, nCs5,2,nCs5,2,nCs5,2,nCs5,2, nFs5,4,nFs5,4,
+	nG5,2,nG5,2,nG5,4, nG5,2,nG5,2,nG5,4, nG5,2,nB5,2,nD5,3,nFs5,1, nG5,4,nD5,4,
+	nE5,2,nE5,2,nE5,3,nE5,1, nE5,2,nD5,2,nD5,2,nD5,1,nD5,1, nFs5,2,nFs5,2,nFs5,2,nFs5,2, nB4,8,
+	nZ,2,nB4,2,nZ,2,nD5,2, nZ,2,nB4,2,nZ,2,nB4,2, nZ,2,nB4,2,nZ,2,nD5,2, nZ,2,nC5,2,nZ,2,nG4,2,
+	nZ,2,nC5,2,nZ,2,nE5,2, nZ,2,nC5,2,nZ,2,nA4,2, nZ,2,nFs5,2,nZ,2,nFs5,2, nZ,2,nD5,2,nZ,2,nG5,2,
+	nZ,2,nB4,2,nZ,2,nD5,2, nZ,2,nB4,2,nZ,2,nB4,2, nZ,2,nB4,2,nZ,2,nD5,2, nZ,2,nC5,2,nZ,2,nG4,2,
+	nZ,2,nC5,2,nZ,2,nE5,2, nZ,2,nFs5,2,nZ,2,nA5,2, nZ,2,nFs5,2,nZ,2,nFs5,2, nB4,4,nFs5,4, 0,0 };
+#define JB_BAR(a,b) a,2,nZ,2,b,2,nZ,2
+static const u8 jb_bass[] = {
+	JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nC5,nG4), JB_BAR(nG4,nD4), JB_BAR(nA4,nE4), JB_BAR(nD4,nFs4),
+	JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nC5,nG4), JB_BAR(nG4,nD4), JB_BAR(nD4,nA4), nG4,2,nD4,2,nG4,2,nZ,2,
+	JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nC5,nG4), JB_BAR(nA4,nE4), JB_BAR(nD4,nA4), JB_BAR(nD4,nFs4), JB_BAR(nG4,nD4),
+	JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nG4,nD4), JB_BAR(nC5,nG4), JB_BAR(nA4,nE4), JB_BAR(nD4,nA4), JB_BAR(nD4,nFs4), JB_BAR(nG4,nD4), 0,0 };
+static const u8 *const jb_voice[3] = { jb_melody, jb_second, jb_bass };
+
+static void jingle_note(int v, int note, int eighths)	//voice v goes on with that note (0: none)
+{
+	int x = jb_freq[note];
+	if (v == 0)
+	{
+		SNDREG(0x60) = 8;
+		SNDREG(0x62) = 0x80;
+		SNDREG(0x63) = 0xB0 | (eighths > 2 ? 6 : 3);	//a bell: loud at once, and it falls
+		SNDREG(0x64) = x;
+		SNDREG(0x65) = x >> 8 | 0x80;
+	}
+	else if (v == 1)
+	{
+		SNDREG(0x68) = 0x40;
+		SNDREG(0x69) = note ? 0x70 | (eighths > 2 ? 5 : 3) : 0;
+		SNDREG(0x6C) = x;
+		SNDREG(0x6D) = x >> 8 | 0x80;
+	}
+	else
+	{
+		SNDREG(0x73) = note ? 0x20 : 0;
+		SNDREG(0x74) = x;
+		SNDREG(0x75) = x >> 8 | 0x80;
+	}
+}
+static int greeting_run(u32 unused)
+{
+	static const u8 wave[16] __attribute__((aligned(4))) = { 0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF, 0xFE, 0xDC, 0xBA, 0x98, 0x76, 0x54, 0x32, 0x10 };
+	static const struct { u8 x, y; u16 size, cell; } part[] = {	//xmas.bin's sprites (size: bits 14, 15 of OAM's first halfword, >> 8, and of its second)
+		{ 8, 6, 0x40C0, 0 }, { 72, 6, 0x40C0, 32 }, { 136, 6, 0x40C0, 64 }, { 200, 6, 0x0080, 96 },
+		{ 8, 38, 0x4080, 112 }, { 40, 38, 0x4080, 120 }, { 72, 38, 0x4080, 128 }, { 104, 38, 0x4080, 136 }, { 136, 38, 0x4080, 144 },
+		{ 168, 38, 0x4080, 152 }, { 200, 38, 0x4080, 160 },
+		{ 88, 56, 0x00C0, 168 }, { 44, 88, 0x0080, 232 }, { 184, 104, 0x4080, 248 }, { 154, 104, 0x4080, 256 } };
+	const u16 *lights = (const u16*)xmaspal_bin + 16 + 10;
+	u8 saved[64], ours[64];
+	const u8 *at[3];
+	int left[3] = { 1, 1, 1 }, t, i;
+
+	icons_take();
+	memcpy32(ICON_VRAM, xmas_bin, 264 * 32);
+	memcpy32((u16*)0x05000200 + 14 * 16, xmaspal_bin, 64);
+	cls(1);
+	for (i = 0; i < 2; i++)
+	{
+		drawtextat(16 + i, (30 - strlen(L->greeting[i])) / 2, L->greeting[i], !i);
+	}
+	for (i = 0; i < ARRSIZE(part); i++)
+	{
+		u16 *o = AGB_OAM16 + (96 + i) * 4;
+		o[1] = part[i].x | (part[i].size & 0xFF) << 8;
+		o[2] = (ICON_CELL + part[i].cell) | (part[i].cell < 168 ? 14 : 15) << 12;
+		o[0] = part[i].y | 0x0400 | (part[i].size & 0xFF00);
+	}
+
+	REG_SGCNT0_L = ui_sound;	//(ui has the sound off: not into what is kept)
+	SaveSound(saved);
+	REG_SGCNT0_L = 0;
+	memset(ours, 0, 64);
+	ours[0x1A] = ours[0x26] = 0x80;
+	memcpy(ours + 0x30, wave, 16);
+	LoadSound(ours);
+	SNDREG(0x70) = 0;		//channel 3 plays the other bank of its wave (sound.s _FF1AW)
+	memcpy32((u32*)0x04000090, wave, 16);
+	SNDREG(0x70) = 0xC0;
+	SNDREG(0x80) = 0x66;
+	SNDREG(0x81) = 0xFF;
+	memcpy(at, jb_voice, sizeof(at));
+
+	oldkey = ~REG_P1;		//the keys that opened the menu do not count
+	for (t = 0; ; t++)
+	{
+		u32 before = oldkey;
+		int beat = t / (2 * JB_EIGHTH);
+		for (i = 0; i < 3; i++)
+		{
+			if (--left[i] == 0)
+			{
+				if (!at[i][1])
+				{
+					at[i] = jb_voice[i];
+				}
+				jingle_note(i, at[i][0], at[i][1]);
+				left[i] = at[i][1] * JB_EIGHTH;
+				at[i] += 2;
+			}
+		}
+		if (t % JB_EIGHTH == 0)		//sleigh bells, louder on the quarters
+		{
+			SNDREG(0x79) = t % (2 * JB_EIGHTH) ? 0x31 : 0x61;
+			SNDREG(0x7C) = 0x10;
+			SNDREG(0x7D) = 0x80;
+		}
+		for (i = 0; i < 4; i++)		//two colours of lights on, two dark, in turn
+		{
+			((u16*)0x05000200)[15 * 16 + 10 + i] = (i ^ beat) & 1 ? lights[i] >> 2 & 0x1CE7 : lights[i];
+		}
+		if (t == 150)
+		{
+			drawtextat(19, (30 - strlen(L->greeting[2])) / 2, L->greeting[2], 0);
+		}
+		snow_fall(t);
+		getmenuinput(0);
+		if (oldkey & ~before)
+		{
+			break;
+		}
+	}
+	REG_SGCNT0_L = 0;
+	LoadSound(saved);
+	REG_SGCNT0_L = 0;		//(until the menu closes)
+	icons_blank();
+	return 0;
+}
+static void __attribute__((noinline)) title_picture(void)	//the caller puts the tiles back. (Not in ui(): see tile_step)
+{
+	if (DESIGN_NOW == DESIGN_XMAS)
+	{
+		menu_stack(greeting_run, 0);
+	}
+	else
+	{
+		title_show();
+	}
 }
 //Tile sel is the selected one now. getmenuinput has waited for the vblank: this has to be done before the screen comes to
 //it. (All was cleared and drawn again here, too late for the header's time and, on a slow cart, the upper tiles.) Not in
@@ -674,7 +961,7 @@ void ui()
 			if(turns==8) {
 				turns=pend=0;
 				rtc|=4;		//white_seen
-				logo3d();
+				title_picture();
 				drawui1();
 				icons_show(selected);
 			} else if(pend && --pend==0) {
@@ -1147,7 +1434,7 @@ void drawui3()
 	print_2(L->fsrate,fsratetxt[fs_rate]);
 	print_2(L->fslinepal,L->onoff[!fs_linepal_off]);
 	print_2(L->sgbpalnum,palnumtxt[sgb_palette_number]);
-	print_2(L->satoruborder,L->onoff[g_satoru_border&1]);
+	print_2(L->satoruborder,g_satoru_border&1 ? palnumtxt[BORDER_NOW+1] : L->onoff[0]);
 	print_2(L->design,design_names[DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0]);
 }
 
@@ -1975,13 +2262,15 @@ void changeautoborder()
 {
 	auto_border=!auto_border;
 }
-//Satoru border (satoruborder.c) around the picture of games without an SGB border of their own: on
-//shows it at once (the menu's way out moves it in), off empties it if it is the one shown
+//Satoru border (satoruborder.c) around the picture of games without an SGB border of their own: off or
+//one of the design's three. On shows it at once (the menu's way out moves it in), off empties it if it is the one shown
 void satoruborderset()
 {
-	g_satoru_border ^= 1;
-	if (g_satoru_border & 1)
+	int n = ((g_satoru_border & 1 ? BORDER_NOW + 1 : 0) + 1) & 3;	//(0 off, 1-3)
+	g_satoru_border = (g_satoru_border & ~1) | (n != 0);
+	if (n)
 	{
+		BORDER_SET(n - 1);
 		if (!(ui_border_visible & 2) || (g_satoru_border & 2))	//no border, or ours (emptied)
 			satoru_border_load();
 	}
