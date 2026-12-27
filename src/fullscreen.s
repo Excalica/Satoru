@@ -5465,7 +5465,7 @@ vbl_display:	@vblank: the display, normal or full screen
 	bl fs_hooked			@set up (renderer in VRAM, hook on)? A game reset
 	beq 0f				@unhooks it: then again. But not while save code has its data in the EWRAM that this clears
 	ldr r0,=OBAND_STATE		@(bgp_reset; the words before its blocks are gone then): a packed save had zeros in it. The
-	ldr r0,[r0]			@normal display as long as that takes
+	bl fs_palwait			@normal display as long as that takes (r0 = the first word, or 0: the colours are not there yet)
 	ldr r1,=OPL_STATE
 	ldr r1,[r1]
 	cmp r0,r1

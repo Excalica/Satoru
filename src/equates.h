@@ -638,7 +638,8 @@ OBJL_ONE = 0	@1: a sprite that is moved on every line and has another number in 
  _m_ joy3state,1
  _m_ joy0serial,1
  _m_ serialdata,1	@SB ($FF01), zeroed with joy0serial by IO_reset
-	_m_ ,2
+ _m_ palwait,1	@fs_palwait (late.s): how many vblanks full screen has waited for the colours, zeroed there, too
+	_m_ ,1
 
 			@sgb.s (wram_globals4)
  _m_ packetcursor,4

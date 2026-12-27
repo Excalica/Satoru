@@ -317,7 +317,15 @@ SECTIONS
 	}>vramfs = 0xff
 	ASSERT(__vramfs_end <= fs_blink_odd, "the full screen renderer (.vramfs) runs into the OAM that fs_blink keeps (fullscreen.s)")
 
-	__pad_lma = __vramfs_lma + SIZEOF(.vramfs);
+	/* .late (late.s, prism.s): runs where it is, behind everything else: no other address moves for it */
+	__late_lma = ALIGN(__vramfs_lma + SIZEOF(.vramfs), 4);
+	.late __late_lma : AT (__late_lma)
+	{
+		*(.late)
+		. = ALIGN(4);
+	} = 0xff
+
+	__pad_lma = __late_lma + SIZEOF(.late);
 
 	/* old line: __pad_lma = __ewram_lma + SIZEOF(.ewram);  */
 

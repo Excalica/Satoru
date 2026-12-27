@@ -33,6 +33,7 @@
 	#include "gbpalettes.s"
 	#include "state.s"
 	#include "fullscreen.s"
+	#include "late.s"
 
 	.section .rodata		@layout.c: magic, how many layouts, where they are (behind the games): put in by the PC tool
 	.align 4
