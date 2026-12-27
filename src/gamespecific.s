@@ -1054,7 +1054,7 @@ hack_game_names:
 	.asciz "MS PAC-MAN"
 	.asciz "CROC"
 	.asciz "ROAD RASH"
-	.asciz "THORNBERRYS"
+	.asciz "THORNBERRYSBWTE"
 	.asciz "GODZILLA-TSBGDE"		@moves sprites down the screen while it is drawn (fullscreen.s fs_bandline)
 	.asciz "GODZILLA-TSBGDP"
 	.asciz "GODZILLA:TSAZIE"
