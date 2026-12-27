@@ -4405,11 +4405,15 @@ fs_w40win:	@The window on or off, or its map, too (bits 5, 6): it counts for thi
 	movne r2,r2,lsl#1
 	cmp r12,#0			@(a line split for its HBlank interrupt: cycles end there)
 	cmpne cycles,r2
-	ldrle pc,=FF40W_entry
 	ldr r12,=FS_STATE
 	adr r1,fs_w40old
 	mov r2,#0x100			@(shifts by 0, too)
-	b fs_scroll_now
+	bgt fs_scroll_now
+	ldrne_ r1,scanline_oam_position	@too late for the window. But if SCY or SCX, just written, has counted for this line, it counts
+	cmpne cycles,r1			@as well: the new scrolling with the old map is on no Game Boy's screen (Darkman writes SCX, SCY and
+	adr r1,fs_w40old		@LCDC at LY 112, by LYC interrupt, and has the line black meanwhile: the first row of its bar was
+	bpl fs_scroll_half		@a row of the playfield, garbled). Only the lines' first two thirds
+	bx r1
 fs_rewin:	@fs_scroll_now: is the window on this line, with its LCDC now? As fs_rec2 notes it. r1 = its entry of FS_LNEW, r3 =
 	@its registers. r4,r5 = ?
 	stmfd sp!,{r0,r2,lr}
