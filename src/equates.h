@@ -186,7 +186,8 @@ RECENT_TILENUM_SIZE = 128
  Next = SQ_STATE
  WIN_STATE = Next - 8		@lcd.s win_look: byte 0: a window from the middle of a line in this frame, byte 1: 1: BG2 is only the window's. Byte 2: 1: the last frame had one,
 				@byte 3: LCDC as it began, byte 4: the palette it has most (lcd.s bd_colour), 255: not known, byte 5: its WX, byte 6: the
-				@middle one of its lines
+				@middle one of its lines, byte 7: which cells
+				@are looked at (bits 0-4), bit 6: some of them show colour 0, bit 7: only every 8th frame
  Next = WIN_STATE
 
  @what lies in the fast RAM for this game, and where its translated code is (layout.c, which declares these). Above both

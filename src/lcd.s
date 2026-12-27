@@ -2713,7 +2713,9 @@ bd_colour:	@r3 = the backdrop with a border on screen: colour 0 of the first pal
 	@has no such pixels, but BG3 is the border's: the window's colour 0 has no layer if it begins in the middle of a line
 	@(mode 2), the backdrop shows there. A GBC game's window has a palette of its own, often: Tom and Jerry's time was
 	@black on black. So then colour 0 of the palette that most of the window's cells have, of 15 looked at, every 8th
-	@frame: of those in which colour 0 can be seen (Dance Dance Revolution GB 2), if there are any. Uses r0-r9
+	@frame: of those in which colour 0 can be seen (Dance Dance Revolution GB 2). If there are none, 15 others in the next
+	@frame, until all have been looked at (Pac-Man Special Color Edition: only the lives left, 2 of 108 cells, show it),
+	@and then of the 15 as they are. Uses r0-r9
 	ldr r1,=PALETTE_BASE+0x100
 	ldrh r3,[r1]
 	ldrb_ r0,gbcmode
@@ -2732,7 +2734,12 @@ bd_colour:	@r3 = the backdrop with a border on screen: colour 0 of the first pal
 	bxne lr
 	ldrb r8,[r7,#4]
 	cmp r8,#8
+	movhs r0,#0
+	strhsb r0,[r7,#7]
 	bhs 1f				@(not known)
+	ldrb r0,[r7,#7]
+	tst r0,#0x80
+	beq 1f				@(looking for one)
 	ldr_ r0,frame
 	tst r0,#7
 	bne 9f
@@ -2780,10 +2787,21 @@ bd_colour:	@r3 = the backdrop with a border on screen: colour 0 of the first pal
 	tst r3,#0x10
 	addeq r11,r11,#0x1000
 	addeq r11,r11,#1		@(bit 0: from -128 on)
-	mov r0,#0
+	ldrb r0,[r7,#7]
+	and r0,r0,#0x1F
+	rsb r0,r0,r0,lsl#4		@row by row downwards, 5 columns on in each, 1 more in each round
+	mov r7,#0
+7:	cmp r0,r4
+	subhs r0,r0,r4
+	addhs r7,r7,#1
+	bhs 7b
+	add r8,r0,r0,lsl#2
+	add r8,r8,r7
+7:	cmp r8,r5
+	subhs r8,r8,r5
+	bhs 7b
 	mov r12,#0			@4 bits for each palette: all cells
 	mov r6,#0			@and those that show colour 0
-	mov r8,#0
 	mov r9,#15
 2:	add r3,r8,r0,lsl#5
 	add r3,r3,r2
@@ -2827,18 +2845,44 @@ bd_colour:	@r3 = the backdrop with a border on screen: colour 0 of the first pal
 	movhs r1,#1
 	addhs r6,r6,r1,lsl r10
 	add r0,r0,#1
+	add r8,r8,#5
 	cmp r0,r4
 	movhs r0,#0
-	add r8,r8,#5
+	addhs r7,r7,#1
+	movhs r8,r7
 3:	cmp r8,r5
 	subhs r8,r8,r5
 	bhs 3b
 	subs r9,r9,#1
 	bne 2b
+	ldr r7,=WIN_STATE
+	ldrb r8,[r7,#4]
+	ldrb r0,[r7,#7]
 	cmp r6,#0
-	moveq r6,r12
+	orrne r0,r0,#0xC0
+	bne 11f
+	tst r0,#0x40			@none here, but there were some: now all the others
+	movne r0,#0
+	bne 11f
+	ands r3,r0,#0x1F
+	bne 10f
+	tst r0,#0x80			@none anywhere, or the window is new: these as they are
+	movne r6,r12
+	cmp r8,#8
+	movhs r6,r12
+10:	add r3,r3,#1
+	rsb r1,r3,r3,lsl#4
+	mul lr,r4,r5
+	cmp r1,lr
+	and r0,r0,#0x80
+	movhs r3,#0
+	movhs r0,#0x80
+	orr r0,r0,r3
+11:	strb r0,[r7,#7]
 	ldmfd sp!,{r10-r12,lr}
 	ldr r1,=PALETTE_BASE+0x100
+	cmp r6,#0
+	beq 9f				@(as it was)
 	mov r0,#0			@The one with the most cells, those of all palettes with the same colour 0 together (Medarot 5)
 	mov r8,#0
 4:	mov r2,r0,lsl#2
