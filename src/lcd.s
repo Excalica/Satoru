@@ -5890,6 +5890,18 @@ sgb_cells:	@after consume_dirty_tiles in the VBlank, or at line 144 as newframe_
 	ldrne r11,[r12,#SC_N-SC_LIST]
 	cmpne r11,#0
 	beq 9f
+	bl sgb_cellpal
+	ldr r9,=SC_TILES
+	.if RESIZABLE
+	ldr_ r8,sgb_attributes
+	.else
+	ldr r8,=SGB_ATTRIBUTES
+	.endif
+	adr r0,sc_make+1
+	mov lr,pc
+	bx r0
+9:	ldmfd sp!,{globalptr,pc}
+sgb_cellpal:	@r0-r4 = ?
 	ldr r0,=PALETTE_BASE+0x200	@palettes 2n, 2n+1 -> 0, 1 from colour 4n on
 	add r1,r0,#2*32
 	add r0,r0,#8
@@ -5904,16 +5916,7 @@ sgb_cells:	@after consume_dirty_tiles in the VBlank, or at line 144 as newframe_
 	add r0,r0,#8
 	subs r2,r2,#1
 	bne 1b
-	ldr r9,=SC_TILES
-	.if RESIZABLE
-	ldr_ r8,sgb_attributes
-	.else
-	ldr r8,=SGB_ATTRIBUTES
-	.endif
-	adr r0,sc_make+1
-	mov lr,pc
-	bx r0
-9:	ldmfd sp!,{globalptr,pc}
+	bx lr
 	.ltorg
 	.thumb
 	.thumb_func
@@ -11056,6 +11059,7 @@ objl_off:
  OPH_FSM	= 49	@not 0: the full screen (opl_vfirst): rows
  OPH_IDLE	= 50	@frames in a row with OCPS writes in the lines, but none that a sprite can show
  OPH_LATE	= 51	@a bit for each of the last 8 frames: 1: behind real time. (Only then writes are not looked at for a while: oph_frame)
+ OPH_CELLS	= 58	@not 0: sprites on two of the SGB's cells (sgb_cells)
  OPH_AFT	= 64	@8 palettes: what the colours are below an entry
  OPH_SIZE	= OPH_AFT + 64
 				@OPH_LISTA: three lists. Changes of 12 bytes: line, palette, 4 colours as the GBA has them. The last
@@ -11078,6 +11082,9 @@ objl_off:
 	.endif
 	.if OPL_SIZE + 4 > OPL_STATE_SIZE
 	.error "opl_state does not fit OPL_STATE_SIZE"
+	.endif
+	.if OPH_LISTA + OPH_GREY < GBC_EXRAM || OPH_LISTB + 3*OPHB_SIZE + OPH_GREY > GBC_EXRAM + 0x6000
+	.error "OPH_GREY: the lists of a Game Boy game are not in GBC_EXRAM"
 	.endif
 	.if OPH_SIZE > 128 || OPH_LISTA + 3*OPHA_SIZE > SGB_PALS || OPH_LISTA < SGB_ATFS || OPH_LISTB + 3*OPHB_SIZE > SGB_PALS + 4096
 	.error "the lists of OBJ palette changes do not fit"
@@ -12405,11 +12412,20 @@ opl_ocpd:	@FF6B_W of a game like that: at the first byte of each palette, during
 opl_dmg:	@FF48_W_, FF49_W_: a Game Boy game's OBP0 (r0 = 0) or OBP1 (8) gets another value now. During the lines that
 	@is a palette with other colours on some lines, as above: McDonaldland, RoboCop versus The Terminator and the Winter
 	@Games open their picture from black between two lines, with the sprites black outside. They were seen there, all of
-	@them had the colours of line 75. (Not with the Super Game Boy's colours, whose sprites have eight.) r0-r2,addy = ?
+	@them had the colours of line 75. r0-r2,addy = ?
 	ldrb_ r1,gbcmode
-	ldrb_ r2,sgbmode
-	orrs r1,r1,r2
+	cmp r1,#0
 	bxne lr
+	ldrb_ r1,sgbmode
+	cmp r1,#0
+	beq 6f
+	ldr_ r1,scanlinehook		@The Super Game Boy's colours: not in the full screen, whose rows are for eight palettes in all
+	ldr r2,=full_line_hook
+	cmp r1,r2
+	ldrne r2,=fs_idle_hook
+	cmpne r1,r2
+	bxeq lr
+6:
 	tst cycles,#CYC_LCD_ENABLED
 	bxeq lr
 	ldr r12,=opl_state
@@ -12432,8 +12448,35 @@ opl_dmg:	@FF48_W_, FF49_W_: a Game Boy game's OBP0 (r0 = 0) or OBP1 (8) gets ano
 	cmp r1,#75
 	subhs r1,r1,#75
 	addlo r1,r1,#79			@key (line 144: 69)
-	b opl_add
-1:
+	ldrb r2,[r12,#OPL_N]
+	cmp r2,#0
+	beq 4f
+5:	ldrb_ r2,sgbmode
+	cmp r2,#0
+	beq opl_add
+	stmfd sp!,{r0,r1,lr}		@The Super Game Boy's: the sprites have four of each, one for every palette of its cells
+2:	ldr r12,=opl_state
+	ldrb r2,[r12,#OPL_N]
+	cmp r2,#OPL_MAXN
+	bhs 3f
+	ldmia sp,{r0,r1}
+	bl opl_add
+	ldr r0,[sp]
+	add r0,r0,#16
+	str r0,[sp]
+	cmp r0,#64
+	blo 2b
+3:	ldmfd sp!,{r0,r1,pc}
+4:	stmfd sp!,{r0,r1,lr}		@the round's first one. In the normal picture the display has a list of them (oph_frame)
+	bl_long fs_hooked
+	ldrne r1,=oph_any
+	movne r0,#20
+	strneb r0,[r1]
+	ldmfd sp!,{r0,r1,lr}
+	b 5b
+1:	ldrb_ r1,sgbmode
+	cmp r1,#0
+	bxne lr
 opl_vadd:	@in the VBlank: one per palette, the lines from 75 on had the colours before (key 69). opl_frame_end leaves
 	@them out if there are no others. r0 = OCPS, r2 = OPL_N, r12 = opl_state
 	stmfd sp!,{r3-r5}
@@ -12864,6 +12907,10 @@ opl_frame_end:	@copy_gbc_palette, OCPS having been written in this round's lines
 	ldrb_ r1,gbcmode		@A Game Boy game whose rounds alternate: none. Rows come a frame late, so Taz-Mania's
 	cmp r1,#0			@water, which darkens the lines below it in every other frame, had them always in the
 	bne 3f				@wrong one. (The sums of the last two rounds are in OPL_CACHE, which only GBC games use)
+	mov r6,r0			@(the normal picture has no rows)
+	bl_long fs_hooked
+	mov r0,r6
+	bne 3f
 	ldr r1,[r12,#OPL_CACHE]
 	ldr r2,[r12,#OPL_CACHE+4]
 	str r0,[r12,#OPL_CACHE]
@@ -13153,9 +13200,6 @@ oph_make:	@opl_frame_end, new entries or colours: in the normal picture of a GBC
 	ldr r7,=oph_state
 	mov r0,#0
 	strb r0,[r7,#OPH_LP]
-	ldrb_ r0,gbcmode
-	cmp r0,#0
-	ldreq pc,[sp],#4
 	bl_long fs_hooked
 	ldreq pc,[sp],#4		@(full screen: fs_opl)
 	stmfd sp!,{r10,r11}
@@ -13163,7 +13207,10 @@ oph_make:	@opl_frame_end, new entries or colours: in the normal picture of a GBC
 	strb r0,[r7,#OPH_NEW]
 	ldr r1,=OPHA_SIZE
 	mul r2,r0,r1
+	ldrb_ r1,gbcmode
 	ldr r10,=OPH_LISTA
+	cmp r1,#0
+	addeq r10,r10,#OPH_GREY
 	add r10,r10,r2
 	add r5,r10,#OPHA_END & 0xFF00
 	add r5,r5,#OPHA_END & 0xFF
@@ -13186,8 +13233,11 @@ oph_make:	@opl_frame_end, new entries or colours: in the normal picture of a GBC
 	cmp r9,#1
 	bne 0f
 	ldmfd sp!,{r10,r11,pc}
-0:
-	add r5,r10,#OPHA_L0		@now r7+OPH_AFT has the colours at line 0
+0:	bl oph_top
+	ldmfd sp!,{r10,r11,pc}
+oph_top:	@r10 = a list of the first lines: r7+OPH_AFT has the colours at line 0. r0-r6 = ?
+	str lr,[sp,#-4]!
+	add r5,r10,#OPHA_L0
 	mov r4,#8
 	add r6,r7,#OPH_AFT
 1:	ldmia r6!,{r0,r1}
@@ -13197,7 +13247,7 @@ oph_make:	@opl_frame_end, new entries or colours: in the normal picture of a GBC
 	bne 1b
 	mov r0,#1
 	strb r0,[r7,#OPH_LP]
-	ldmfd sp!,{r10,r11,pc}
+	ldr pc,[sp],#4
 
 oph_free:	@r0 = the list of three that is not on screen, nor the next there. in: r7 = OPH_NEW or OPH_B+OPH_NEW. r1,r2 = ?
 	ldrb r1,[r7,#OPH_NEXT]
@@ -13214,6 +13264,16 @@ oph_begin:	@r5 = the end of a list: r0 = its last line; OPH_AFT = the colours no
 	ldr r7,=oph_state
 	mov r0,#1
 	strb r0,[r7,#OPH_NEWL]
+	mov r4,globalptr
+	ldr globalptr,=GLOBAL_PTR_BASE
+	ldrb_ r0,sgbmode
+	mov globalptr,r4
+	cmp r0,#0
+	ldrne r0,=SC_N
+	ldrne r0,[r0]
+	cmp r0,#0
+	movne r0,#1
+	strb r0,[r7,#OPH_CELLS]
 	add r4,r7,#OPH_AFT
 	ldr r2,=gbc_palette+64
 	mov r3,#8
@@ -13233,7 +13293,7 @@ oph_list:	@From entry r4-1 back to the first one, or to the last with a key belo
 	cmp r3,r6
 	ldrlo pc,[sp],#4
 	ldrb lr,[r1,#OPL_P]
-	add r3,r3,lr,lsl#8		@key | palette << 8
+	add r3,r3,lr,lsl#10		@key | where (its number of 4 colours) << 8
 	add r1,r12,#OPL_COL
 	add r1,r1,r4,lsl#3
 	ldmia r1,{r1,r2}		@the colours above it
@@ -13247,12 +13307,32 @@ oph_list:	@From entry r4-1 back to the first one, or to the last with a key belo
 	stmia lr,{r1,r2}
 	and r2,r3,#0xFF
 	cmp r2,#69			@its line
+	beq 2b				@(144: behind the last one, a write in line 143's HBlank. Micro Machines)
 	addlo r3,r3,#75
 	subhs r3,r3,#79
 	sub r5,r5,#12
 	str r3,[r5]
 	mov r1,r11
 	bl oph_conv
+	str r0,[r5,#4]
+	str r1,[r5,#8]
+	ldrb r2,[r7,#OPH_CELLS]
+	cmp r2,#0
+	beq 2b
+	ldr r3,[r5]			@Palette 2n or 2n + 1: the same for colours 4n on of palette 0 or 1 (sgb_cells), if there is room for that
+	movs r2,r3,lsr#11		@and all the others
+	beq 2b
+	add r11,r4,r4,lsl#1
+	sub r11,r5,r11,lsl#2
+	sub r11,r11,#OPHA_L0+64+12
+	cmp r11,r10
+	blo 2b
+	and r11,r3,#4<<8
+	orr r11,r11,r2,lsl#8
+	and r3,r3,#0xFF
+	orr r3,r3,r11
+	sub r5,r5,#12
+	str r3,[r5]
 	str r0,[r5,#4]
 	str r1,[r5,#8]
 	b 2b
@@ -13296,7 +13376,7 @@ oph_frame:	@dirty_map_latch, line 144: the frame is done. The list of its lines 
 0:	strb r2,[r1]
 	ldrb_ r3,gbcmode
 	cmp r3,#0
-	bxeq lr
+	beq 4f				@(a Game Boy game: opl_dmg)
 	ldrb_ r3,vblank_happened
 	ldrb r2,[r12,#OPH_LATE]
 	cmp r3,#0
@@ -13309,11 +13389,16 @@ oph_frame:	@dirty_map_latch, line 144: the frame is done. The list of its lines 
 	subs r0,r0,#8
 	movmi r0,#0
 	strb r0,[r12,#OPH_ALL]
-4:	ldrb r0,[r12,#OPH_LP]
+4:	ldr_ r1,lcd_fresh		@(the frame the LCD was turned on in is blank, white_palette: none)
+	ldrb r0,[r12,#OPH_LP]
+	ands r1,r1,#0x80
+	movne r0,#0
 	cmp r0,#0
 	ldrneb r0,[r12,#OPH_NEW]
 	moveq r0,#0xFF
 	strb r0,[r12,#OPH_NEXT]
+	cmp r1,#0
+	bne oph_fnone
 	ldr r12,=opl_state
 	ldrb r0,[r12,#OPL_N]
 	subs r0,r0,#1
@@ -13321,6 +13406,7 @@ oph_frame:	@dirty_map_latch, line 144: the frame is done. The list of its lines 
 	ldrlob r0,[r12,#OPL_OFF]
 	cmplo r0,#1
 	blo 1f
+oph_fnone:
 	ldr r12,=oph_state		@none
 	mvn r0,#0
 	strb r0,[r12,#OPH_B+OPH_NEXT]
@@ -13384,9 +13470,6 @@ oph_frame:	@dirty_map_latch, line 144: the frame is done. The list of its lines 
 	ldr r12,=oph_state
 	b 4b
 1:	stmfd sp!,{r1-r9,lr}
-	ldrb_ r0,gbcmode
-	cmp r0,#0
-	beq 8f
 	bl_long fs_hooked
 	beq 8f
 	ldr r9,[r12,#OPL_RSUM]		@the same as in the last frame?
@@ -13417,7 +13500,10 @@ oph_frame:	@dirty_map_latch, line 144: the frame is done. The list of its lines 
 	sub r7,r7,#OPH_B
 	ldr r1,=OPHB_SIZE
 	mul r2,r0,r1
+	ldrb_ r1,gbcmode
 	ldr r10,=OPH_LISTB
+	cmp r1,#0
+	addeq r10,r10,#OPH_GREY
 	add r10,r10,r2
 	add r5,r10,#OPHB_END & 0xFF00
 	add r5,r5,#OPHB_END & 0xFF
@@ -13428,7 +13514,30 @@ oph_frame:	@dirty_map_latch, line 144: the frame is done. The list of its lines 
 	bl oph_list
 	str r5,[r10,#OPHB_FIRST]
 	ldrb r1,[r5]
-	ldmfd sp!,{r10,r11}
+	cmp r1,#0xFF
+	ldrneb r0,[r7,#OPH_LP]		@Changes, the first ones since line 75: then there is no list for the lines above, which would have the
+	cmpne r0,#1			@new colours already, in this frame (oph_make sees them at the next line 75). One without changes
+	beq 3f
+	stmfd sp!,{r1}
+	bl oph_free
+	strb r0,[r7,#OPH_NEW]
+	strb r0,[r7,#OPH_NEXT]
+	ldr r1,=OPHA_SIZE
+	mul r2,r0,r1
+	ldr globalptr,=GLOBAL_PTR_BASE
+	ldrb_ r1,gbcmode
+	ldr r10,=OPH_LISTA
+	cmp r1,#0
+	addeq r10,r10,#OPH_GREY
+	add r10,r10,r2
+	add r5,r10,#OPHA_END & 0xFF00
+	add r5,r5,#OPHA_END & 0xFF
+	mov r0,#0xFE
+	strb r0,[r5]
+	str r5,[r10,#OPHA_FIRST]
+	bl oph_top
+	ldmfd sp!,{r1}
+3:	ldmfd sp!,{r10,r11}
 	cmp r1,#0xFF
 	movne r0,#1
 	moveq r0,#2			@(none)
@@ -13462,29 +13571,40 @@ opl_line7:	@do_gba_hdma, line 7: WININ, WINOUT, and the OBJ palettes with a list
 	cmp lr,#0xFF
 	ldr lr,=hblankfptr
 	stmfd sp!,{r4,r5}
-	ldreq r4,=hblank_palette
-	ldrne r4,=opl_hblank
-	str r4,[lr]
 	bne 3f
+	ldr r4,=hblank_palette
+	str r4,[lr]
 	ldr r4,=oph_any			@none, and none in the last 20 frames
 	ldrb r5,[r4]
 	cmp r5,#1
 	moveq r5,#0
 	streqb r5,[r4]
 	ldmfd sp!,{r4,r5,pc}
-3:
+3:	ldrb_ r4,gbcmode
+	ldrb_ r5,sgbmode		@(an SGB game's BG colours are in a table of line palettes, too)
+	orrs r4,r4,r5
+	ldrne r4,=opl_hblank
+	ldreq r4,=opl_hblank_g
+	str r4,[lr]
 	cmp r1,#2			@the lines from 75 on
-	ldrls r4,=OPHB_SIZE
-	mulls r5,r4,r1
-	ldrls r4,=OPH_LISTB
-	ldrls r5,[r5,r4]
 	ldrhi r5,=oph_none
-	str r5,[r3,#OPH_PTRB]
+	bhi 7f
+	ldr r4,=OPHB_SIZE
+	mul r5,r4,r1
+	ldrb_ r1,gbcmode
+	ldr r4,=OPH_LISTB
+	cmp r1,#0
+	addeq r4,r4,#OPH_GREY
+	ldr r5,[r5,r4]
+7:	str r5,[r3,#OPH_PTRB]
 	cmp r0,#2
 	bhi 2f
 	ldr r4,=OPHA_SIZE
 	mul r5,r4,r0
+	ldrb_ r0,gbcmode
 	ldr lr,=OPH_LISTA
+	cmp r0,#0
+	addeq lr,lr,#OPH_GREY
 	add r5,r5,lr
 	ldr lr,[r5],#OPHA_L0
 	stmfd sp!,{lr}
@@ -13495,19 +13615,35 @@ opl_line7:	@do_gba_hdma, line 7: WININ, WINOUT, and the OBJ palettes with a list
 	str r1,[lr,#4-32]
 	subs r4,r4,#1
 	bne 1b
-	ldmfd sp!,{r5}
+	ldrb r4,[r3,#OPH_CELLS]
+	cmp r4,#0
+	beq 6f
+	stmfd sp!,{r2,r3}
+	bl sgb_cellpal
+	ldmfd sp!,{r2,r3}
+6:	ldmfd sp!,{r5}
 	ldrb r4,[r5]
 	cmp r4,#0xFE
 2:	ldrhs r5,[r3,#OPH_PTRB]
 	ldrhsb r4,[r5]
 	str r5,[r3,#OPH_PTR]
-	ldr r0,=cgbp_state		@the BG's first change
-	ldr r1,[r0,#CP_SHOW]
-	cmp r1,#0
+	ldr r1,=hblankfptr
+	ldr r1,[r1]
+	ldr r0,=opl_hblank_g
+	cmp r1,r0
+	ldreq r0,=bgp_state		@the BG's first change: of BGP,
+	ldreq r1,[r0,#BGP_SHOW]
+	ldrne r0,=cgbp_state		@or in the table
+	ldrne r1,[r0,#CP_SHOW]
 	ldr r0,=hbl_state
-	adreq r1,oph_none		@(none: opl_hblank looks at HB_NEXT only)
-	streq r1,[r0,#HB_NEXT]
-	ldr r1,[r0,#HB_NEXT]
+	beq 4f
+	cmp r1,#0
+	ldrne r1,[r0,#HB_NEXT]
+	b 5f
+4:	cmp r1,#0
+	addne r1,r1,#144		@(bgp_line7)
+5:	adreq r1,oph_none		@(none: opl_hblank looks at HB_NEXT only)
+	str r1,[r0,#HB_NEXT]
 	ldrb r1,[r1]
 	cmp r1,r4
 	movlo r4,r1
@@ -13539,7 +13675,7 @@ opl_hblank:	@hblank_palette, with a list of OBJ palettes: IRQ mode, IRQs off, r0
 	cmp r1,r6
 	bhi 5f
 3:	ldrb r2,[r7,#1]			@the OBJ palettes
-	lsl r2,r2,#5
+	lsl r2,r2,#3
 	ldr r3,=PALETTE_BASE+0x200
 	add r3,r3,r2
 	ldr r0,[r7,#4]
@@ -13576,7 +13712,9 @@ opl_hblank:	@hblank_palette, with a list of OBJ palettes: IRQ mode, IRQs off, r0
 6:	cmp r0,r6			@r1 = the line set, r0, r6 = the next ones
 	bls 8f
 	mov r0,r6
-8:	mov r2,r0
+8:
+opl_hbl_end:
+	mov r2,r0
 	add r0,r1,#1
 	mov r1,r2
 	pop {r4-r7}
@@ -13589,7 +13727,64 @@ opl_hbl_r0:
 	bx r0
 	.align 2
 	.ltorg
+1:	ldr r4,=hbl_state		@opl_hblank_g
+	ldr r5,=oph_state
+	ldr r0,[r4,#HB_NEXT]
+	ldrb r6,[r0]			@the line of the BG's next change
+	ldr r7,[r5,#OPH_PTR]
+	ldrb r1,[r7]			@and of the sprites'
+	cmp r6,r1
+	bhi 5f
+	ldr r3,[r4,#HB_SHOW]		@as hblank_palette: BGP
+	ldrb r3,[r3,r6]
+	lsl r3,r3,#3
+	ldr r2,=bgp_state+BGP_COLTAB
+	add r3,r3,r2
+	ldr r2,[r3]
+	ldr r3,[r3,#4]
+	ldr r4,=PALETTE_BASE+0xF0
+	strh r2,[r4]			@(colour 0 copy used by the colour-0 tiles)
+	add r4,#0x10
+	str r2,[r4]
+	str r3,[r4,#4]
+	ldr r4,=hbl_state
+	add r0,#1
+	str r0,[r4,#HB_NEXT]
+	ldrb r4,[r0]			@its next one
+	cmp r1,r6
+	beq 3f
+	mov r0,r1
+	mov r1,r6
+	b 6f
+5:	mov r4,r6
+3:	ldrb r2,[r7,#1]			@the OBJ palettes
+	lsl r2,r2,#3
+	ldr r3,=PALETTE_BASE+0x200
+	add r3,r3,r2
+	ldr r0,[r7,#4]
+	str r0,[r3]
+	ldr r0,[r7,#8]
+	str r0,[r3,#4]
+	add r7,#12
+	ldrb r0,[r7]
+	cmp r0,r1
+	beq 3b
+	cmp r0,#0xFE
+	bne 4f
+	ldr r7,[r5,#OPH_PTRB]
+	ldrb r0,[r7]
+4:	str r7,[r5,#OPH_PTR]
+6:	cmp r0,r4			@r1 = the line set, r0, r4 = the next ones
+	bls opl_hbl_end
+	mov r0,r4
+	b opl_hbl_end
+	.align 2
+	.ltorg
 	.arm
+opl_hblank_g:	@the same for a Game Boy game: BGP by the line (bgp_line7), and OBP0, OBP1
+	stmfd sp!,{r4-r7,lr}
+	adr r0,1b+1
+	bx r0
 
 opl_nah:	@r1,r2 = 4 colours, r0 = where 4 others are. eq: none of their channels differs by more than 4 (of 31). r0 = ?
 	stmfd sp!,{r1,r3-r9,lr}

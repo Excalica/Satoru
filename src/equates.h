@@ -211,8 +211,10 @@ RECENT_TILENUM_SIZE = 128
  @they write it at any time, also while a save is packed below, and would write into that
  OPH_HEAD = Next - 128
  Next = OPH_HEAD
- @Its lists, three for the lines 0-74 and three for the others: only a CGB game in the normal picture has any, which has no
- @use for the SGB's tables. (The full screen's FS_HS and FS_ROWSE are there too, FS_HS before the second three)
+ @Its lists, three for the lines 0-74 and three for the others, in the normal picture. A CGB game has no use for the SGB's
+ @tables. (The full screen's FS_HS and FS_ROWSE are there too, FS_HS before the second three.) A Game Boy game has them so
+ @many bytes behind that, in GBC_EXRAM, which only CGB games have
+ OPH_GREY = 0x2000
  OPH_LISTA = SGB_PALS - 3*864
  OPH_LISTB = SGB_PALS + 4096 - 3*800
 
