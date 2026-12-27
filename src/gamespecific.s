@@ -891,120 +891,127 @@ game_specific_hacks_reset:
 	str r0,[r1]
 	
 	bl hack_get_game_number
-	ldrpl pc,[pc,r0,lsl#2]
-	b hack_countwait
-hack_table:
-	.word wayforward_hacks	@shantae
-	.word wayforward_hacks	@wendy
-	.word wayforward_hacks	@spooked
-	.word wayforward_hacks	@betrayal
-	.word wayforward_hacks	@zapped
-	.word hack_done			@xtremesport
-	.word hack_dw3			@dw 3
-	.word hack_drymouth		@drymouth
-	.word hack_lcd			@alice
-	@.word hack_lcd			@wario land 2
-	@.word hack_lcd			@scooby doo
-	.word hack_lcd_high		@megaman x2
-	.word hack_balloon		@balloon gb
-	.word hack_conker		@conker
-	@.word hack_done			@donkey kong land
-	.word hack_bionic
-	.word hack_rampoll		@die maus
-	.word hack_cphlpoll		@evel knievel
-	.word hack_heroes		@heroes of might and magic
-	.word hack_popeye		@popeye (j)
-	.word hack_obiwan_e		@star wars episode i - obi-wan's adventures (e)
-	.word hack_mode3_bands		@pocket love 2
-	.word hack_dw3			@dragon quest 3 (j): the same RNG code at the same addresses
-	.word hack_harobots		@gb harobots (j)
-	.word hack_handsoftime		@hands of time (ue)
-	.word hack_konami3		@konami gb collection vol.3 (e)
-	.word hack_kokings		@knockout kings (ue)
-	.word hack_doki			@doki x doki sasete!! (j)
-	.word hack_doki			@bouken! dondoko-tou (j)
-	.word hack_doki			@sylvanian families 3 (j)
-	.word hack_bmmax		@bomberman max: ain version (j)
-	.word hack_bmmax		@blue champion (u)
-	.word hack_bmmax		@hikari no yuusha (j)
-	.word hack_bmmax		@red challenger (u)
-	.word hack_bmmax		@yami no senshi (j)
-	.word hack_missile		@missile command (e) (cgb)
-	.word hack_qix			@qix adventure (e)
-	.word hack_gta			@grand theft auto (e)
-	.word hack_andpoll		@konami winter games (e)
-	.word hack_crndiv		@cruis'n exotica (u)
-	.word hack_crndiv		@david beckham soccer (e)
-	.word hack_elmo			@elmo in grouchland (e)
-	.word hack_elmo			@elmo in grouchland (u)
-	.word hack_flint		@flintstones - burgertime in bedrock (e)
-	.word hack_flint		@flintstones - burgertime in bedrock (u)
-	.word hack_cphlpoll		@golden goal (g)
-	.word hack_cphlpoll		@golden goal (e)
-	.word hack_ntnew		@digimon 2 (unl)
-	.word hack_ntnew		@digimon 4 (unl)
-	.word hack_chongwu		@chong wu xiao jing ling (unl)
-	.word hack_nodelay		@shengui diguo zhi emo cheng (unl)
-	.word hack_oaml0		@lucky luke (gb, gbc e/u)
-	.word hack_oaml0		@smurfs' nightmare (gb, gbc e/u)
-	.word hack_oaml0_cgb		@bugs bunny & lola bunny - operation carrot patch / carrot crazy (gbc)
-	.word hack_objsnap		@the smurfs 2 (gb)
-	.word hack_nogba		@pocket music (e)
-	.word hack_nogba		@chee-chai alien (j)
-	.word hack_qix			@qix adventure (j)
-	.word hack_mode3_bands		@tales of phantasia - narikiri dungeon (j)
-	.word hack_obiwan		@star wars episode i - obi-wan's adventures (u)
-	.word hack_oamperm		@castlevania ii - belmont's revenge (u)
-	.word hack_oamperm		@dracula densetsu ii (j)
-	.word hack_oamperm		@konami gb collection vol.4 (e)
-	.word hack_pcm			@3d pocket pool (e)
-	.word hack_ldhl			@mickey's speedway
-	.word hack_ldnn			@star wars (e, u)
-	.word hack_ldnn			@star wars (ue)
-	.word hack_toshinden		@battle arena toshinden (e, u)
-	.word hack_toshinden		@nettou toushinden (j)
-	.word hack_mode3_bands		@puzzle bobble millennium (j)
-	.word hack_phase		@boxxle (u, ue)
-	.word hack_phase		@double dragon 3 (u)
-	.word hack_phase		@ferrari - grand prix challenge (j)
-	.word hack_snaphdma		@gold and glory - the road to el dorado (e, u)
-	.word hack_winlook		@tetris dx
-	.word hack_winlook		@pac-man - special color edition (u)
-	.word hack_winlook		@pac-man - special colour edition (e)
-	.word hack_winlook		@ms. pac-man - special color edition (u)
-	.word hack_winlook		@ms. pac-man - special colour edition (e)
-	.word hack_winlook		@croc (ue), croc - 25th anniversary edition
-	.word hack_noasdrawn		@mortal kombat 3
-	.word hack_noasdrawn		@battle crusher (j)
-	.word hack_above		@the wild thornberrys - rambler (u)
-	.word hack_bandline		@godzilla - the series - monster wars (u)
-	.word hack_bandline		@godzilla - the series - monster wars (e)
-	.word hack_bandline		@godzilla - the series (u)
-	.word hack_bandline		@godzilla - the series (e)
-	.word hack_slugfest		@ken griffey jr.'s slugfest (u)
-	.word hack_bandline		@aladdin
-	.word hack_bandline		@test drive cycles (u)
-	.word hack_bandline		@nascar racers (u)
-	.word hack_bandline		@gute zeiten schlechte zeiten quiz (g)
-	.word hack_nowait		@nba jam 2001 (ue)
-	.word hack_spriteline		@wedding peach - jamapii panic (j)
-	.word hack_nobehind		@scooby-doo - classic creep capers
-	.word hack_nobehind60		@tintin in tibet
-	.word hack_nobehind60		@pocket smash out & race time (e), race time (e)
-	.word hack_mode3_bands		@fifa 2000
-	.word hack_torn4		@dance dance revolution gb 3 (j)
-	.word hack_torn4		@dance dance revolution gb 2 (j)
-	.word hack_tornok		@roger clemens' mvp baseball
-	.word hack_grinch		@the grinch
-	.word hack_rugrats		@les razmoket - voyages dans le temps (f)
-	.word hack_rugrats		@rugrats - time travelers (ue)
-	.word hack_pushram		@wizardry gaiden 3 (j)
-	.word hack_noblink		@little nicky (u)
-	.word hack_noblink		@nba hoopz (u)
-	.word hack_noblink		@zelda - oracle of seasons (e), (u), fushigi no kinomi - daichi no shou (j)
-	.word hack_noblink		@zelda - oracle of ages (e)
-	.word hack_noblink		@zelda - oracle of ages (u)
-	.word hack_noblink		@zelda no densetsu - fushigi no kinomi - jikuu no shou (j)
+hack_list:
+	bmi hack_countwait
+	adr r12,hack_table
+	add lr,r12,r0,lsl#1
+	ldrsh lr,[lr]
+	add pc,r12,lr
+hack_table:	@halfwords: how far each one is from here
+	.hword wayforward_hacks-hack_table	@shantae
+	.hword wayforward_hacks-hack_table	@wendy
+	.hword wayforward_hacks-hack_table	@spooked
+	.hword wayforward_hacks-hack_table	@betrayal
+	.hword wayforward_hacks-hack_table	@zapped
+	.hword hack_done-hack_table			@xtremesport
+	.hword hack_dw3-hack_table			@dw 3
+	.hword hack_drymouth-hack_table		@drymouth
+	.hword hack_lcd-hack_table			@alice
+	@.hword hack_lcd-hack_table			@wario land 2
+	@.hword hack_lcd-hack_table			@scooby doo
+	.hword hack_lcd_high-hack_table		@megaman x2
+	.hword hack_balloon_far-hack_table		@balloon gb
+	.hword hack_conker-hack_table		@conker
+	@.hword hack_done-hack_table			@donkey kong land
+	.hword hack_bionic-hack_table
+	.hword hack_rampoll-hack_table		@die maus
+	.hword hack_cphlpoll-hack_table		@evel knievel
+	.hword hack_heroes-hack_table		@heroes of might and magic
+	.hword hack_popeye-hack_table		@popeye (j)
+	.hword hack_obiwan_e-hack_table		@star wars episode i - obi-wan's adventures (e)
+	.hword hack_mode3_bands-hack_table		@pocket love 2
+	.hword hack_dw3-hack_table			@dragon quest 3 (j): the same RNG code at the same addresses
+	.hword hack_harobots-hack_table		@gb harobots (j)
+	.hword hack_handsoftime-hack_table		@hands of time (ue)
+	.hword hack_konami3-hack_table		@konami gb collection vol.3 (e)
+	.hword hack_kokings-hack_table		@knockout kings (ue)
+	.hword hack_doki-hack_table			@doki x doki sasete!! (j)
+	.hword hack_doki-hack_table			@bouken! dondoko-tou (j)
+	.hword hack_doki-hack_table			@sylvanian families 3 (j)
+	.hword hack_bmmax-hack_table		@bomberman max: ain version (j)
+	.hword hack_bmmax-hack_table		@blue champion (u)
+	.hword hack_bmmax-hack_table		@hikari no yuusha (j)
+	.hword hack_bmmax-hack_table		@red challenger (u)
+	.hword hack_bmmax-hack_table		@yami no senshi (j)
+	.hword hack_missile-hack_table		@missile command (e) (cgb)
+	.hword hack_qix-hack_table			@qix adventure (e)
+	.hword hack_gta-hack_table			@grand theft auto (e)
+	.hword hack_andpoll-hack_table		@konami winter games (e)
+	.hword hack_crndiv-hack_table		@cruis'n exotica (u)
+	.hword hack_crndiv-hack_table		@david beckham soccer (e)
+	.hword hack_elmo-hack_table			@elmo in grouchland (e)
+	.hword hack_elmo-hack_table			@elmo in grouchland (u)
+	.hword hack_flint-hack_table		@flintstones - burgertime in bedrock (e)
+	.hword hack_flint-hack_table		@flintstones - burgertime in bedrock (u)
+	.hword hack_cphlpoll-hack_table		@golden goal (g)
+	.hword hack_cphlpoll-hack_table		@golden goal (e)
+	.hword hack_ntnew-hack_table		@digimon 2 (unl)
+	.hword hack_ntnew-hack_table		@digimon 4 (unl)
+	.hword hack_chongwu-hack_table		@chong wu xiao jing ling (unl)
+	.hword hack_nodelay-hack_table		@shengui diguo zhi emo cheng (unl)
+	.hword hack_oaml0-hack_table		@lucky luke (gb, gbc e/u)
+	.hword hack_oaml0-hack_table		@smurfs' nightmare (gb, gbc e/u)
+	.hword hack_oaml0_cgb-hack_table		@bugs bunny & lola bunny - operation carrot patch / carrot crazy (gbc)
+	.hword hack_objsnap-hack_table		@the smurfs 2 (gb)
+	.hword hack_nogba_far-hack_table		@pocket music (e)
+	.hword hack_nogba_far-hack_table		@chee-chai alien (j)
+	.hword hack_qix-hack_table			@qix adventure (j)
+	.hword hack_mode3_bands-hack_table		@tales of phantasia - narikiri dungeon (j)
+	.hword hack_obiwan-hack_table		@star wars episode i - obi-wan's adventures (u)
+	.hword hack_oamperm-hack_table		@castlevania ii - belmont's revenge (u)
+	.hword hack_oamperm-hack_table		@dracula densetsu ii (j)
+	.hword hack_oamperm-hack_table		@konami gb collection vol.4 (e)
+	.hword hack_pcm-hack_table			@3d pocket pool (e)
+	.hword hack_ldhl-hack_table			@mickey's speedway
+	.hword hack_ldnn-hack_table			@star wars (e, u)
+	.hword hack_ldnn-hack_table			@star wars (ue)
+	.hword hack_toshinden-hack_table		@battle arena toshinden (e, u)
+	.hword hack_toshinden-hack_table		@nettou toushinden (j)
+	.hword hack_mode3_bands-hack_table		@puzzle bobble millennium (j)
+	.hword hack_phase-hack_table		@boxxle (u, ue)
+	.hword hack_phase-hack_table		@double dragon 3 (u)
+	.hword hack_phase-hack_table		@ferrari - grand prix challenge (j)
+	.hword hack_snaphdma-hack_table		@gold and glory - the road to el dorado (e, u)
+	.hword hack_winlook-hack_table		@tetris dx
+	.hword hack_winlook-hack_table		@pac-man - special color edition (u)
+	.hword hack_winlook-hack_table		@pac-man - special colour edition (e)
+	.hword hack_winlook-hack_table		@ms. pac-man - special color edition (u)
+	.hword hack_winlook-hack_table		@ms. pac-man - special colour edition (e)
+	.hword hack_winlook-hack_table		@croc (ue), croc - 25th anniversary edition
+	.hword hack_noasdrawn-hack_table		@mortal kombat 3
+	.hword hack_noasdrawn-hack_table		@battle crusher (j)
+	.hword hack_above-hack_table		@the wild thornberrys - rambler (u)
+	.hword hack_bandline-hack_table		@godzilla - the series - monster wars (u)
+	.hword hack_bandline-hack_table		@godzilla - the series - monster wars (e)
+	.hword hack_bandline-hack_table		@godzilla - the series (u)
+	.hword hack_bandline-hack_table		@godzilla - the series (e)
+	.hword hack_slugfest-hack_table		@ken griffey jr.'s slugfest (u)
+	.hword hack_bandline-hack_table		@aladdin
+	.hword hack_bandline-hack_table		@test drive cycles (u)
+	.hword hack_bandline-hack_table		@nascar racers (u)
+	.hword hack_bandline-hack_table		@gute zeiten schlechte zeiten quiz (g)
+	.hword hack_nowait-hack_table		@nba jam 2001 (ue)
+	.hword hack_spriteline-hack_table		@wedding peach - jamapii panic (j)
+	.hword hack_nobehind_far-hack_table		@scooby-doo - classic creep capers
+	.hword hack_nobehind60_far-hack_table		@tintin in tibet
+	.hword hack_nobehind60_far-hack_table		@pocket smash out & race time (e), race time (e)
+	.hword hack_mode3_bands-hack_table		@fifa 2000
+	.hword hack_torn4_far-hack_table		@dance dance revolution gb 3 (j)
+	.hword hack_torn4_far-hack_table		@dance dance revolution gb 2 (j)
+	.hword hack_tornok_far-hack_table		@roger clemens' mvp baseball
+	.hword hack_grinch_far-hack_table		@the grinch
+	.hword hack_rugrats_far-hack_table		@les razmoket - voyages dans le temps (f)
+	.hword hack_rugrats_far-hack_table		@rugrats - time travelers (ue)
+	.hword hack_pushram-hack_table		@wizardry gaiden 3 (j)
+	.hword hack_noblink-hack_table		@little nicky (u)
+	.hword hack_noblink-hack_table		@nba hoopz (u)
+	.hword hack_noblink-hack_table		@zelda - oracle of seasons (e), (u), fushigi no kinomi - daichi no shou (j)
+	.hword hack_noblink-hack_table		@zelda - oracle of ages (e)
+	.hword hack_noblink-hack_table		@zelda - oracle of ages (u)
+	.hword hack_noblink-hack_table		@zelda no densetsu - fushigi no kinomi - jikuu no shou (j)
+	.hword hack_nodelay2-hack_table		@airaki
+	.hword hack_dmaread-hack_table		@super connard
+	.hword hack_over4000-hack_table		@grub glide
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1118,9 +1125,49 @@ hack_game_names:
 	.asciz "ZELDA NAYRUAZ8P"
 	.asciz "ZELDA NAYRUAZ8E"
 	.asciz "ZELDA NAYRUAZ8J"
+	.asciz "AIRAKI1     "	@adds up its own ROM at the start: nothing is replaced in bank 0 (hack_nodelay2)
+	.asciz "SUPERCONNARD"		@the same (hack_dmaread)
+	.asciz "MAIN"			@Grub Glide (hack_over4000)
 	.byte 0
 	.align 2
-	
+hack_dmaread:	@Super Connard: while its sprite DMA runs it reads work RAM (0402 ld a,($DF00) / cp $A0 / jr nz), which
+	@the CPU cannot on the GB, and stops with a message if it gets the byte. Satoru's DMA is done at once: the
+	@jr nz (0407) becomes a jr, as it goes on the GB, and a free byte (3FA2-3FFF are 0) takes what that changes
+	@in the sum of its ROM
+	ldr_ r1,memmap_tbl+0
+	add r1,r1,#0x400
+	ldrh r0,[r1,#6]
+	mov r2,r0,lsr#8
+	cmp r2,#0x20
+	subeq r0,r0,#0x0800
+	streqh r0,[r1,#6]
+	addeq r1,r1,#0x3BC0
+	moveq r0,#0x0008
+	streqh r0,[r1]
+	b hack_nodelay2
+hack_over4000:	@Grub Glide runs on from $3FFF into the second bank, for 700 bytes. Behind the copy of the first in VRAM
+	@are only 512 bytes of it (cache.c CRAP_AMOUNT), then come the sprite tiles. Its first instruction there that
+	@does not begin in the first bank (4002) becomes $FD, which sees where it is and goes on in the second bank
+	@itself (gbz80.s _lockup, jr_wrapped)
+	ldr_ r1,memmap_tbl+0
+	add r1,r1,#0x4000
+	ldr r0,[r1]
+	ldr r2,0f
+	cmp r0,r2
+	moveq r0,r0,lsr#16
+	addeq r0,r0,#0xFD-0x11
+	streqh r0,[r1,#2]
+	b hack_countwait
+0:	.word 0x96111280
+hack_balloon_far:	b hack_balloon
+hack_nogba_far:	b hack_nogba
+hack_nobehind_far:	b hack_nobehind
+hack_nobehind60_far:	b hack_nobehind60
+hack_torn4_far:	b hack_torn4
+hack_tornok_far:	b hack_tornok
+hack_grinch_far:	b hack_grinch
+hack_rugrats_far:	b hack_rugrats
+	.org hack_list+0x70C		@(so what follows stays where it was)
 hack_pcm:	@3D Pocket Pool plays 4-bit samples of the ROM through channel 3: its timer interrupt, every 2 ms, mutes
 	@the sound, stops the channel, writes 16 bytes of wave RAM and starts it again. That hums at 480 Hz, and
 	@here the writes do not come at their time either: the emulator runs ahead of the GBA's sound and then
@@ -2065,6 +2112,7 @@ hack_nodelay:	@Shengui Diguo Zhi Emo Cheng (Unl): sums $0200-$3FFF at the start 
 	cmp r0,#0x0B
 	cmpeq r2,#0x0B
 	bne hack_countwait
+hack_nodelay2:	@Airaki: adds up its whole ROM at the start, "CHECKSUM ERROR" with a byte replaced
 	adr r1,_F4_nodelay
 	str r1,[r10,#0xF4*4]
 	b hack_countwait
