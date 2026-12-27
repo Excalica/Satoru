@@ -6081,8 +6081,9 @@ sgb_attr_bufferfinish:	@newframe_vblank: SGB colour attributes of the BG and win
 	bne 2f
 	ldr r3,=sgb_attr_key
 	ldr r3,[r3]
-	adds r3,r3,#1			@(~0)
-	ldmnefd sp!,{pc}
+	cmp r3,#0x80000000		@(sgbattr.c CELLS_COPIED: they are the ones copied last)
+	ldmeqfd sp!,{pc}
+	ldr r3,=FS_LNEW
 2:	ldmfd sp!,{lr}
 sgb_attr_frame:	@sgbattr.c: is there something to do, then the BG, then the window. r3 = the lines
 	stmfd sp!,{r3,lr}

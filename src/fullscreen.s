@@ -658,7 +658,7 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	cmp r0,#0
 	bne 7f
 	stmfd sp!,{r3-r9,r11,lr}	@a frame to draw: anything new since the last one checked?
-	bl_long fs_basecheck			@(r0 = FS_BASECHG | FS_REGW)
+	bl_long fs_basecheck1			@(r0 = FS_BASECHG | FS_REGW)
 	ldr r12,=FS_STATE
 	ldr r2,=FS_PKTB			@and the sprites that show tiles of packets changed since
 	ldr r1,[r2]			@(fs_pkttiles)
@@ -3055,7 +3055,8 @@ fs_head:	@a line's state for fs_bg, fs_sprsel, fs_sprdraw. in: r1 = line, FS_RA,
 	movne r5,#1			@CGB
 	bne 0f
 	cmp r2,#0
-	movne r5,#2			@SGB
+	bne fs_sgbhead			@SGB
+fs_headed:
 0:
 	tst r9,#0x10
 	orreq r5,r5,#0x10
@@ -3080,6 +3081,21 @@ fs_head:	@a line's state for fs_bg, fs_sprsel, fs_sprdraw. in: r1 = line, FS_RA,
 	bx lr
 
 @----------------------------------------------------------------------------
+fs_sgbhead:	@Super Game Boy: the tile row caches have the palettes of some rows of cells that are alike (fs_sgbrun: their first
+	@line, how many lines << 8). Another one? r5 = 2, r0,r2 = ?
+	ldr r2,fs_sgbrun
+	mov r5,#2
+	sub r0,r1,r2
+	and r0,r0,#0xFF
+	cmp r0,r2,lsr#8
+	blo fs_headed
+	ldr pc,[pc,#-4]
+	.word fs_sgbnew
+	.global fs_sgbrun
+fs_sgbrun:	.word 0
+fs_sgbv:	ldr pc,[pc,#-4]			@(fs_call_tiles, fs_sgbon)
+	.word fs_sgbrow
+
 fs_bg:	@the line's BG and window. in: r1,r5,r9,r12 as fs_head leaves them. Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
 	stmfd sp!,{lr}
@@ -4311,7 +4327,7 @@ fs_call_tiles:	@a row of tiles. in: r0 = map row, r1 = first column, r2 = words 
 	movne r2,#0x80
 	moveq r2,#0
 	ldr r12,=XGB_VRAM
-	add r3,r0,#0x2000		@attributes
+fs_sgba:	add r3,r0,#0x2000		@attributes (SGB: bl fs_sgbv, fs_sgbon)
 	ldr r11,=fs_attrbase
 	mov r4,#22
 	mov r10,r7
@@ -4323,7 +4339,7 @@ fs_call_tiles:	@a row of tiles. in: r0 = map row, r1 = first column, r2 = words 
 	mov r9,r6
 	tst r5,#3
 	beq 0f
-	ldrb lr,[r3,r1]			@CGB/SGB: attributes (SGB: palettes in bank 1, sgbattr.c)
+fs_sgbb:	ldrb lr,[r3,r1]			@CGB/SGB: attributes (SGB: ldrb lr,[r3,-r4])
 	tst lr,#0x08
 	addne r8,r8,#0x2000		@VRAM bank 1
 	tst lr,#0x20
@@ -5454,7 +5470,13 @@ vbl_display:	@vblank: the display, normal or full screen
 	ldreq r1,=OPL_MAGIC
 	cmpeq r0,r1
 	bne 1f
-	bl full_enter
+	bl_long disable_gba_vblank	@This takes most of a frame, on a slow cart it can take more: the next vblank, not seeing the mode set up,
+	bl full_enter			@began it again, each one on the stack of the last (SuperChis)
+	mov r0,#REG_BASE
+	add r0,r0,#REG_IE
+	mov r1,#1
+	strh r1,[r0,#2]			@(IF: one that came meanwhile is over)
+	bl_long reenable_gba_vblank
 0:	bl full_vblank
 	ldr r0,=fs_vcount		@VCOUNT interrupt: per-line palettes
 	ldmfd sp!,{pc}
@@ -5554,6 +5576,72 @@ fps_sprites:	@from showfps_ (lcd.s), r0-r3 free: in full screen the 8 characters
 	blo 1b
 	bx lr
 
+fs_sgbon:	@full_enter, a Super Game Boy game: fs_call_tiles gets the palettes from the cells, not from the map. The copy of the cells is
+	@made before the first frame is drawn (fs_basecheck1): this is the vblank interrupt, and it takes 0.2 to 0.4 frames
+	adr r1,fs_sgbcode
+	ldmia r1,{r1,r2}
+	ldr r0,=fs_sgba
+	str r1,[r0]
+	ldr r0,=fs_sgbb
+	str r2,[r0]
+	ldr r0,=sgb_attr_key
+	mvn r1,#0
+	str r1,[r0]
+	bx lr
+fs_sgbcode:	.word 0xEB000000 + (((fs_sgbv - fs_sgba - 8) >> 2) & 0xFFFFFF)	@bl fs_sgbv, there
+	ldrb lr,[r3,-r4]
+	.ltorg
+fs_basecheck1:	@fs_line0, a frame to draw: fs_basecheck. In a Super Game Boy game the copy of the cells before it, if it is not the one of now
+	@(sgbattr.c CELLS_COPIED): the full screen has just come on
+	ldrb_ r0,sgbmode
+	cmp r0,#0
+	ldrne r0,=sgb_attr_key
+	ldrne r0,[r0]
+	cmpne r0,#0x80000000
+	ldreq pc,=fs_basecheck
+	mov r6,sp			@(the stack in video RAM, no line's sprites known: as fs_blink)
+	ldr sp,=FS_PTMP
+	stmfd sp!,{r6,lr}
+	ldr r3,=FS_LNEW
+	bl_long sgb_attr_frame
+	ldmfd sp!,{r6,lr}
+	mov sp,r6
+	ldr r1,=fs_dl
+	mvn r2,#0
+	str r2,[r1,#8]
+	ldr pc,=fs_basecheck
+	.ltorg
+fs_sgbnew:	@fs_sgbhead: line r1 is on other cells than the lines the caches are for: the rows alike it is on (sgbattr.c sgb_linecells), and
+	@the caches anew. r0,r2 = ?
+	ldr r2,=SGB_RUNS
+	mov r0,r1,lsr#3
+	mov r0,r0,lsl#1
+	ldrh r0,[r2,r0]
+	ldr r2,=fs_sgbrun
+	str r0,[r2]
+	mov r0,#0
+	ldr r2,=FS_CBG-8
+	str r0,[r2]
+	ldr r2,=FS_CWIN-8
+	str r0,[r2]
+	ldr pc,=fs_headed
+fs_sgbrow:	@fs_call_tiles (r7 = its cache), instead of r3 = the attributes of the map's row: the palette of the cell under the centre of
+	@the first tile on line FS_N, + 22. r4,r8,r9 = ?
+	ldr r4,=FS_STATE
+	ldr r3,[r4,#FS_N]
+	ldr r8,=FS_CWIN
+	cmp r7,r8
+	ldreq r8,[r4,#FS_WX0]		@the window's first column
+	ldrne r8,[r4,#FS_FINE]
+	rsbne r8,r8,#0
+	add r8,r8,#4
+	ldr r9,=SGB_CELLS+1+22
+	mov r3,r3,lsr#3
+	add r3,r9,r3,lsl#5
+	add r3,r3,r8,asr#3
+	bx lr
+	.ltorg
+
 full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	stmfd sp!,{r4,lr}
 	mov r0,#2
@@ -5595,6 +5683,10 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	ldr r2,=__vramfs_end
 	sub r2,r2,r0
 	bl_long memcpy32
+	ldr r0,=_sgbmode
+	ldrb r0,[r0]
+	cmp r0,#0
+	blne fs_sgbon
 	mov r0,#0x06000000
 	mov r1,#0
 	ldr r2,=FS_ROW*160
@@ -6684,6 +6776,13 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	mov r0,#1			@banks 0-7 may hold BG palettes (fs_palset): the SGB
 	strb_ r0,update_border_palette	@border's and the menu font's back
 	bl_long transfer_palette
+	ldrb_ r0,sgbmode		@(the maps' attributes: sgb_linecells had its cells there)
+	cmp r0,#0
+	ldrne r0,=SGB_CELLS
+	movne r1,#0
+	movne r2,#0x800
+	blne_long memset32
+	bl_long sgb_attr_now
 	bl_long render_dirty_tiles	@these destroy r10
 	mov r4,#0			@(the rows in dirty_map_words)
 	bl_long render_dirty_bg

@@ -285,17 +285,70 @@ static __attribute__((noinline)) u32 split_cell(int y, u32 scroll, u32 win, cons
 	return (wx + 1) | (wline >> 3 & 31) << 8 | m << 13;
 }
 
+//Full screen: the lines take the palettes from the row of cells they are on when they are drawn (fullscreen.s fs_sgbrow), not from
+//the maps. The cells as they are now (at line 144: a packet does not change them in the middle of a frame), one row in 32 bytes, its
+//first cell and its last one more often; and for each row the first line of all the rows next to it that are alike, and how many
+//lines << 8. The lines on cells that changed are to be drawn again: the map rows there count as written. lines 0: they all are
+extern u32 fs_sgbrun;
+void sgb_linecells(const u8 *attr, const u32 *lines)
+{
+	u8 *const cells = (u8*)ATTR_MAPS;
+	u16 *const runs = (u16*)(cells + 19 * 32);
+	int x, y, from = 0;
+	for (y = 0; y < 18; y++)
+	{
+		u8 *to = cells + y * 32;
+		u32 changed = 0, other = 0;
+		for (x = 0; x < 32; x++)
+		{
+			const u32 v = attr[x < 1 ? 0 : x > 20 ? 19 : x - 1];
+			changed |= to[x] ^ v;
+			other |= y ? to[x - 32] ^ v : 1;
+			to[x] = v;
+		}
+		attr += 20;
+		if (other) from = y;
+		for (x = from; x <= y; x++) runs[x] = from * 8 | (y + 1 - from) << 11;
+		if (changed && lines)
+		{
+			for (x = 0; x < 8; x += 7)
+			{
+				const u32 *f = fs_line(y * 8 + x);
+				dirty_map_words[(f[0] >> 3 & 1) * 32 + (((f[0] >> 16) + y * 8 + x) >> 3 & 31)] = 0xFF;
+				if (f[1] & FS_WIN) memset(dirty_map_words + (f[0] >> 6 & 1) * 32, 0xFF, 32);
+			}
+		}
+	}
+	fs_sgbrun = 0;
+}
+
 //(Three functions, called one after the other (lcd.s sgb_attr_frame): little stack, the GBA's VBlank interrupt may come on
 //top. With a table of the rows' cells there were 16 bytes left.) First: is there something to do?
+//Full screen: the key while the copy of the cells is right. The normal display never writes this one. Its rows are written where the
+//copy is, and the full screen may be switched on (in the vblank interrupt) in the middle of that: Momotarou Collection 2's title
+#define CELLS_COPIED 0x80000000u
 int sgb_attr_changed(u32 scroll, u32 win, const u8 *attr, const u32 *lines)
 {
 	int x, y;
 	u32 key = 1;
+	if (lines && FULL(lines))
+	{
+		fs_sgbrun = 0;	//(the caches are for one frame: the window can have moved)
+		if (sgb_attr_key != CELLS_COPIED)
+		{
+			sgb_attr_key = CELLS_COPIED;
+			sgb_attr_used = 0;
+			for (x = 0; x < 360; x++) sgb_attr_used |= attr[x];
+			fs_pktb = ~0u;	//the bitmap's sprites have the cells' palettes: they stayed as they were where the BG did not change
+			sgb_linecells(attr, lines);	//(NBA Live 96's logo was grey)
+		}
+		return 0;
+	}
 	if (!sgb_attr_used && sgb_attr_key != ~0u)	//palette 0 everywhere, and in the maps
 	{
 		return 0;
 	}
-	if (lines && FULL(lines))
+	if (0)
 	{
 		const u32 *r = fs_lnew + 4 * 2;
 		u32 last = 0, now = fs_stamp;
