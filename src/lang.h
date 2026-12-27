@@ -13,6 +13,7 @@ typedef struct {
 	const char *nostates[2];	//a game whose save takes all of GBA SRAM has no saved states (sram.c no_states)
 	const char *sure[5];	//before an entry is deleted, or a state replaced: that twice, no, and yes twice (sram.c ask_entry)
 	const char *othersave[6];	//the state to be loaded at the start would replace another save: that, keep it, load (sram.c ask_load)
+	const char *half[5];		//a game that needs more cart RAM than there is, at its start, and go on (sram.c half_save)
 	const char *noload, *nostate[2];	//no room to load a state; or to save one, for it is kept for the games' cart RAM
 	const char *autosaveoff[4];	//other settings, with the auto save off: some games are only saved when the menu opens
 	const char *onoff[3];

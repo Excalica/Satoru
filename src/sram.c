@@ -3590,7 +3590,7 @@ static int entry_game(u32 unused)	//the game's key and title into its new entry 
 //B is it, too. Keys pressed before, held, or pressed in the first half second do not count. 1: the other one
 typedef struct
 {
-	const char *text[4], *keep, *go;
+	const char *text[4], *keep, *go;	//go: 0, only something to be read
 	int slide;	//1: from the game, the page slides in. 0: from a menu, on the page its list is on
 } question;
 
@@ -3616,12 +3616,15 @@ static int ask_run(u32 arg)
 	do
 	{
 		chipline(32 + 12, q->keep, selected == 0);
-		chipline(32 + 14, q->go, selected == 1);
+		if (q->go)
+		{
+			chipline(32 + 14, q->go, selected == 1);
+		}
 		if (i == -30 && q->slide)
 		{
 			scrolll(0);
 		}
-		key = getmenuinput(2);
+		key = getmenuinput(q->go ? 2 : 1);
 		if (i < 0)
 		{
 			i++;
@@ -4251,8 +4254,27 @@ void quickload(void)
 	quickload_run(0);
 }
 
+//Game Boy Wars 3 has 128KB of cart RAM, and Satoru keeps 32KB of them: the enemy's first turn runs over the save
+//in them. It is told so at each start, translated or not
+static int ask_in_game(const question *q);
+static void half_save(void)
+{
+	const u8 *rom = findrom(romnum);
+	const char *const *text = LANG->half;
+	question q = { { text[0], text[1], text[2], text[3] }, text[4], 0, 1 };
+	if (rom[0x149] != 4 || strncmp((const char*)rom + 0x134, "GB WARS3", 8))
+	{
+		return;
+	}
+	ui_border_visible |= 1;	//(as quickload_run)
+	full_leave();
+	ask_in_game(&q);
+	make_ui_invisible();
+}
+
 void autoload(void)	//"Autoload state", at the start of a game
 {
+	half_save();
 	if (autostate & 1)
 	{
 		quickload_run(1);
@@ -5880,24 +5902,12 @@ static int save_differs(u32 args)
 		&& (size != p.sram_size || !cart_ram_same(findrom(w[0]), a, b, size));
 }
 
-//A state replaces the game's save, and what the player has saved in the game since he made it was gone without a word when the GBA
-//was switched on ("Autoload state"), or with R+Start and in the menu: if it is not the same he is asked. 1: load the state.
-//rom, running: as save_differs. slide: as in question
-static __attribute__((noinline)) int load_sure(int rom, const stateheader *sh, int running, int slide)
+//A question over the running game, or at its start: it stands still, dark and without its sound. The answer
+static __attribute__((noinline)) int ask_in_game(const question *q)
 {
-	extern u8 LOAD_STACK[];
 	extern int main_ui_selection;
-	const char *const *text = LANG->othersave;
-	question q = { { text[0], text[1], text[2], text[3] }, text[4], text[5], slide };
-	u32 args[3] = { rom, (u32)sh, running }, sound;
 	int load, dark = darkness, menu = main_ui_selection;
-	bgp_reset();	//(as loadstate2)
-	load = !on_stack(save_differs, LOAD_STACK, (u32)args);
-	bgp_reset();
-	if (load)
-	{
-		return 1;
-	}
+	u32 sound;
 	sound = REG_SGCNT0_L;
 	REG_SGCNT0_L = 0;	//(the game stands still, and a tone went on)
 	setdarkness(16);
@@ -5906,7 +5916,7 @@ static __attribute__((noinline)) int load_sure(int rom, const stateheader *sh, i
 		main_ui_selection = 0;	//(the lines' chips are glyphs that only Satoru's menu has)
 	}
 	getsram();
-	load = menu_stack(ask_run, (u32)&q);
+	load = menu_stack(ask_run, (u32)q);
 	main_ui_selection = menu;
 	if (menu < 0)
 	{
@@ -5920,6 +5930,26 @@ static __attribute__((noinline)) int load_sure(int rom, const stateheader *sh, i
 		cleanup_ewram();
 	}
 	return load;
+}
+
+//A state replaces the game's save, and what the player has saved in the game since he made it was gone without a word when the GBA
+//was switched on ("Autoload state"), or with R+Start and in the menu: if it is not the same he is asked. 1: load the state.
+//rom, running: as save_differs. slide: as in question
+static __attribute__((noinline)) int load_sure(int rom, const stateheader *sh, int running, int slide)
+{
+	extern u8 LOAD_STACK[];
+	const char *const *text = LANG->othersave;
+	question q = { { text[0], text[1], text[2], text[3] }, text[4], text[5], slide };
+	u32 args[3] = { rom, (u32)sh, running };
+	int load;
+	bgp_reset();	//(as loadstate2)
+	load = !on_stack(save_differs, LOAD_STACK, (u32)args);
+	bgp_reset();
+	if (load)
+	{
+		return 1;
+	}
+	return ask_in_game(&q);
 }
 
 //From the menu the stack in IWRAM is too short for this: the running game's cart RAM is packed, the player may be asked for
