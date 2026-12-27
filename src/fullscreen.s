@@ -195,6 +195,9 @@
  FS_ONTHOLD	= FS_PAGE + 116		@1: a line is not to be drawn before the display is past it (fs_beam), 2: it waited for that
  FS_ONTD	= FS_PAGE + 120		@the frame drawn last << 12 | how many lines that took (the last word before Next)
  FS_ONTMAX	= 256
+ FS_ONTR	= ONT_STATE	@(equates.h) fs_ontjudge: the frame that would have been torn last << 12, bit 0: it was the second within
+ FS_ONTRISS	= 128		@so many: fs_ontime looks from then on, until there was none for
+ FS_ONTRUHE	= 256		@so many
  FS_PAGENEW	= 90		@so many lines more for one with new colours
  FS_PAGETOP	= 3		@GBA lines between which a page is begun: behind the display, and done before the
  FS_PAGELAST	= 123		@display is through the next picture
@@ -1814,7 +1817,8 @@ fs_burst_timed:	@fs_burst, and how long a page took (FS_PAGET), for the next one
 	ldrh r0,[r1,#REG_VCOUNT]
 	ldr r1,[r12,#FS_VBL]
 	orr r0,r0,r1,lsl#8
-	stmfd sp!,{r0}
+	ldr r1,[r12,#FS_OAMCHG]		@(fs_ontjudge)
+	stmfd sp!,{r0,r1}
 	bl fs_burst
 	mov r1,#REG_BASE
 	ldrh r0,[r1,#REG_VCOUNT]
@@ -1828,10 +1832,11 @@ fs_burst_timed:	@fs_burst, and how long a page took (FS_PAGET), for the next one
 	str r3,[r1,#FS_PAGEW-FS_PAGE+4]
 	ldr r2,=idle_lines
 	str r3,[r2]
-	ldmfd sp!,{r2}			@begun
+	ldr r2,[sp]			@begun
 	ldr r3,[r1,#FS_PAGEAT-FS_PAGE]	@(after the wait)
 	cmp r3,#0
 	movne r2,r3
+	str r2,[sp]
 	mov r3,#0
 	strne r3,[r1,#FS_PAGEAT-FS_PAGE]
 	and r3,r0,#0xFF			@GBA lines from the one to the other
@@ -1860,6 +1865,7 @@ fs_burst_timed:	@fs_burst, and how long a page took (FS_PAGET), for the next one
 	cmp lr,#2			@(it waited for the display: nothing to learn from that)
 	moveq r2,#0
 	moveq r3,#0
+	streq r3,[sp]			@(fs_ontjudge)
 	mov r0,r3,lsl#10
 	mov r2,r2,ror#20		@(some lines of it aside, and copied: half a GBA line each)
 	and lr,r2,#0xFF
@@ -1877,7 +1883,8 @@ fs_burst_timed:	@fs_burst, and how long a page took (FS_PAGET), for the next one
 	subhs r0,r0,r0,lsr#5
 	sublo r0,r0,r0,lsr#2
 	sublo r0,r0,r0,lsr#4
-6:
+6:	bl fs_ontjudge
+	add sp,sp,#8
 	cmp r2,#480
 	blo 7f
 	stmfd sp!,{r1,r3}
@@ -6327,6 +6334,128 @@ fs_waitshown:	@fs_burst_timed: the frame before this one still waits in the back
 	ldr r12,=FS_STATE
 	ldmfd sp!,{pc}
 	.ltorg
+fs_ontjudge:	@fs_burst_timed: this frame, drawn straight to the screen, would it have been torn? As fs_ontime, but by the time it took. r0: that
+	@(1/1024 of a GBA line). [sp]: when it was begun (FS_VBL << 8, VCOUNT), 0: it waited for the display. [sp,#4]: FS_OAMCHG then.
+	@Keeps r0, r1 and r3. r2: FS_ONT, or if that is 0 (fs_ontime did not look) what it would have been. Two frames in FS_ONTRISS: FS_ONTR
+	stmfd sp!,{r0,r1,r3-r11,lr}	@(12)
+	ldr r1,=fs_rate			@(automatic only, and not in fast mode: as fs_ontime)
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldreq r1,=novblankwait
+	ldreqb r1,[r1]
+	eoreq r1,r1,#1
+	cmpeq r1,#0
+	ldmeqfd sp!,{r0,r1,r3-r11,pc}
+	ldr r1,=fs_rate
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldmnefd sp!,{r0,r1,r3-r11,pc}
+	ldr r12,=FS_STATE
+	ldr r1,[r12,#FS_STAMP]
+	mov r1,r1,lsr#12		@this frame
+	ldr r7,=FS_ONTR
+	ldr r6,[r7]
+	sub r5,r1,r6,lsr#12
+	mov r5,r5,lsl#12		@r5: since the last one that would have been, << 12
+	tst r6,#1			@(looked at, and it was not long ago: later is soon enough)
+	beq 1f
+	cmp r5,#(FS_ONTRUHE/4)<<12
+	ldmlofd sp!,{r0,r1,r3-r11,pc}
+1:	ldr r11,[sp,#48]
+	cmp r11,#0
+	beq 8f				@(it waited, else it would have been)
+	mov r10,r0
+	ldr r8,[sp,#52]
+	sub sp,sp,#72			@the middle of every 8 lines, as fs_ontime counts them, or -1
+	mov r9,sp
+	str r2,[sp,#-4]!
+	ldr r2,=FS_LNEW+4+2*8		@lines 2 and 6 of every 8
+	ldr lr,=FS_LREG-FS_LNEW
+	mov r4,#0
+	mov r12,#18
+1:	ldr r0,[r2],#4*8
+	ldr r3,[r2],#4*8
+	cmp r1,r0,lsr#12
+	cmpne r1,r3,lsr#12
+	add r3,r2,lr
+	beq 3f				@noted
+	mov r0,#0
+	tst r8,#1
+	beq 4f				@nothing drawn
+	ldr r0,[r3,#-64]
+	ldr r3,[r3,#-32]
+	and r0,r0,#0xC00
+	and r3,r3,#0xC00
+	add r0,r0,r3
+	add r3,r0,r0,lsl#2
+	add r3,r3,r0,lsl#4
+	movs r0,r3,lsr#8
+	b 4f
+3:	ldr r3,[r3,#-32]
+	tst r3,#0xC00
+	moveq r0,#180
+	movne r0,#244
+4:	cmp r0,#0
+	mvneq r3,#0
+	addne r3,r4,r0,lsr#1
+	add r4,r4,r0
+	str r3,[r9],#4
+	mov r8,r8,lsr#1
+	subs r12,r12,#1
+	bne 1b
+	ldr r2,[sp],#4
+	cmp r2,#0
+	addeq r2,r4,#304		@(FS_ONT)
+	cmp r4,#480			@too little to know, or to see
+	blo 7f
+	mov r8,r1
+	mov r0,r10
+	mov r1,r4
+	swi 0x060000			@r0: how long 1/16 of a line that was counted took
+	mov r1,r8
+	and r11,r11,#0xFF
+	subs r11,r11,#160
+	addmi r11,r11,#228		@begun so many lines after the vblank
+	mov r12,#(68+4)*1024		@the display is in the middle of the first 8
+	sub r12,r12,r11,lsl#10
+	mov r9,sp
+	mov r3,#0			@drawn before the display is there
+	mov r8,#0			@behind it, seen one picture later
+	mov r10,#0			@and two
+	mov r11,#18
+1:	ldr r4,[r9],#4
+	cmn r4,#1
+	beq 2f
+	mul lr,r4,r0
+	cmp lr,r12
+	addlt r3,r3,#1			@(signed: r12 is below 0 for lines that the display was past already)
+	blt 2f
+	sub lr,lr,r12
+	cmp lr,#228*1024
+	addlo r8,r8,#1
+	addhs r10,r10,#1
+2:	add r12,r12,#9088		@(8.9 GBA lines)
+	subs r11,r11,#1
+	bne 1b
+	mov r0,#0
+	cmp r3,#2
+	addhs r0,r0,#1
+	cmp r8,#2
+	addhs r0,r0,#1
+	cmp r10,#2
+	addhs r0,r0,#1
+	cmp r0,#2
+7:	add sp,sp,#72
+	ldmlofd sp!,{r0,r1,r3-r11,pc}	@in one piece
+8:	tst r6,#1			@torn: the second one within FS_ONTRISS, or fs_ontime looks already
+	moveq r0,#FS_ONTRISS<<12
+	movne r0,#FS_ONTRUHE<<12
+	cmp r5,r0
+	mov r1,r1,lsl#12
+	orrlo r1,r1,#1
+	str r1,[r7]
+	ldmfd sp!,{r0,r1,r3-r11,pc}
+	.ltorg
 fs_ontime:	@fs_burst, begun now: does every picture of the display show the lines that are drawn as they were, all of them, or all new?
 	@Z set: yes (or nobody sees it), from now on: it may have waited. Z clear: drawn aside, then. Every 8 lines count as much
 	@as they take at least (304 for what a frame takes besides, 180 for 8 lines of BG, 64 more with sprites, 84 or 168 for 4
@@ -6337,6 +6466,16 @@ fs_ontime:	@fs_burst, begun now: does every picture of the display show the line
 	ldr r1,=FS_ONTHOLD
 	mov r0,#0
 	str r0,[r1]
+	ldr r1,=FS_ONTR			@Only where frames are torn (fs_ontjudge): it takes them for longer than they are, to be safe, and a game
+	ldr r1,[r1]			@that is just in time showed its frames less evenly (a third of the sports games: 2851 Tennis)
+	tst r1,#1
+	beq 8f
+	ldr r0,[r12,#FS_STAMP]
+	mov r0,r0,lsr#12
+	sub r0,r0,r1,lsr#12
+	mov r0,r0,lsl#12
+	cmp r0,#FS_ONTRUHE<<12
+	bhs 8f
 	ldr r0,[r12,#FS_STALE]		@(white: the game's LCD was off)
 	cmp r0,#0
 	bne 8f

@@ -217,6 +217,8 @@ RECENT_TILENUM_SIZE = 128
  OPH_LISTB = SGB_PALS + 4096 - 3*800
 
  @the palettes copied at line 75 while those of the frame before wait for the vblank (lcd.s copy_gbc_palette_75)
+ ONT_STATE = Next - 4		@fullscreen.s fs_ontjudge: FS_ONTR
+ Next = ONT_STATE
  PAL_NEXT = Next - 128
  Next = PAL_NEXT
 
