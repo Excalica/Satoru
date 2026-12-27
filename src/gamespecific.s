@@ -902,7 +902,7 @@ hack_table:
 	@.word hack_lcd			@wario land 2
 	@.word hack_lcd			@scooby doo
 	.word hack_lcd_high		@megaman x2
-	.word hack_done			@balloon gb
+	.word hack_balloon		@balloon gb
 	.word hack_conker		@conker
 	@.word hack_done			@donkey kong land
 	.word hack_bionic
@@ -1301,6 +1301,11 @@ hack_torn4:	@Dance Dance Revolution GB 3: with 16 lines for every frame it lost 
 hack_tornok:	@Roger Clemens' MVP Baseball: its frames are hardly ever torn, but shown less evenly if they wait for the display
 	mov r0,#0x20
 	b 1f
+hack_balloon:	@Balloon Fight GB: as the next ones, and no loop hacks
+	mov r0,#1
+	ldr r1,=game_flags
+	strb r0,[r1]
+	b hack_done
 hack_nobehind60:	@Tintin in Tibet, Pocket Smash Out & Race Time: at a fixed rate of 60 only
 	mov r0,#1
 1:	ldr r1,=game_flags
