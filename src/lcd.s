@@ -14418,7 +14418,19 @@ opl_fsset:	@fs_opl: r4 = an entry + 1 that has no set yet. It gets one with the 
 3:	movs r1,r1,lsr#1
 	addcc r0,r0,#1
 	bcc 3b
+	cmp r0,#24			@Not many left? One that is nearly the same as one in use (0-23 at least) shares it: Test Drive Le Mans
+	blo 4f				@needs 34, its tank has 13 steps, and none was left for the words below it ("POS" was orange)
+	stmfd sp!,{r0}
+	mov r3,r0
 	add r5,r12,#OPL_FRAW
+	bl opl_near_n
+	ldmfd sp!,{r1}
+	sub r0,r0,#8
+	cmp r0,#8			@(the backdrop's place)
+	cmpne r3,#9+1
+	blo 5f
+	mov r0,r1
+4:	add r5,r12,#OPL_FRAW
 	add r5,r5,r0,lsl#3
 	stmia r5,{r6,r7}
 	add r5,r5,#OPL_FGBA-OPL_FRAW
@@ -14549,12 +14561,14 @@ opl_assign:	@opl_sprites: r1 = an entry + 1 that has no GBA palette yet. out: r0
 	and r1,r1,#31
 	mov lr,\b,lsr#\sh
 	and lr,lr,#31
-	subs r1,r1,lr
-	rsbmi r1,r1,#0
-	add r0,r0,r1
+	sub r1,r1,lr
+	mul lr,r1,r1
+	add r0,r0,lr
 	.endm
 opl_near:	@opl_assign: r6,r7 = 4 colours. out: r0 = the GBA palette of the eight (OPL_VRAW) that
-	@differs least from them (sum over red, green and blue). r2,r3,r5 = ?
+	@differs least from them: the squares of the differences in red, green and blue (one that is far off is worse than some
+	@that are a bit. Test Drive Le Mans' "POS" was orange instead of light red), without colour 0, which does not show.
+	@r2,r3,r5 = ?
 	add r5,r12,#OPL_VRAW
 	mov r3,#8
 opl_near_n:	@of r3 ones from r5 on
@@ -14566,7 +14580,9 @@ opl_near_n:	@of r3 ones from r5 on
 1:	ldmia r5!,{r2,r3}
 	mov r0,#0
 	.irp sh,0,5,10,16,21,26
+	.if \sh >= 16
 	opl_cmp r2,r6,\sh
+	.endif
 	opl_cmp r3,r7,\sh
 	cmp r0,r9
 	bhs 2f				@(not nearer than the nearest so far)
@@ -14577,6 +14593,7 @@ opl_near_n:	@of r3 ones from r5 on
 	cmp r4,r12
 	blt 1b
 	add r0,r8,#8
+	mov r3,r9			@(how far it is)
 	ldmfd sp!,{r1,r4,r8,r9,r12,pc}
 opl_conv:	@r5 = 4 GBC colours (kept) -> as transfer_palette_ shows them: the GBC's LCD, gamma. r0-r2,r6,r7 = ?
 	stmfd sp!,{r3,r4,r8,r9,lr}
