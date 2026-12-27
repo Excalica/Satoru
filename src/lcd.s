@@ -9324,7 +9324,9 @@ FF47_W_:
 	bhs 1f
 	add r2,r2,#1
 	str r2,[\ptr,#8]
-	and r2,r2,#7			@(the first recorded frame of 8, then every 8th)
+	cmp r2,#64			@(the first 64 recorded frames, then every 8th: a fade before the first picture must not cost it its try)
+	blo 1f
+	and r2,r2,#7
 	cmp r2,#1
 	ldrne r2,=_D1
 	bne 0f
@@ -9339,7 +9341,9 @@ FF47_W_:
 	bhs 1f
 	add r2,r2,#1
 	str r2,[\ptr,#56]
-	and r2,r2,#7			@(the first recorded frame of 8, then every 8th)
+	cmp r2,#64			@(the first 64 recorded frames, then every 8th: a fade before the first picture must not cost it its try)
+	blo 1f
+	and r2,r2,#7
 	cmp r2,#1
 	ldrne r2,=_C1
 	bne 0f
@@ -9354,7 +9358,9 @@ FF47_W_:
 	bhs 1f
 	add r2,r2,#1
 	str r2,[\ptr,#60]
-	and r2,r2,#7			@(the first recorded frame of 8, then every 8th)
+	cmp r2,#64			@(the first 64 recorded frames, then every 8th: a fade before the first picture must not cost it its try)
+	blo 1f
+	and r2,r2,#7
 	cmp r2,#1
 	ldrne r2,=_36
 	bne 0f
