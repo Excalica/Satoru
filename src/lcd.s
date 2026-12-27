@@ -13273,12 +13273,17 @@ oph_frame:	@dirty_map_latch, line 144: the frame is done. The list of its lines 
 	ldrb r2,[r1]
 	movne r2,#20
 	bne 0f
-	cmp r2,#1			@(at 1 opl_line7 makes it 0)
-	subhi r2,r2,#1
+	cmp r2,#1			@(at 1 opl_line7 makes it 0. There is none in the full screen: 0 here, and bgp_reset comes before the
+	subhi r2,r2,#1			@next normal picture)
+	bhi 0f
+	stmfd sp!,{r0,r1,lr}
+	bl_long fs_hooked
+	ldmfd sp!,{r0,r1,lr}
+	moveq r2,#0
 0:	strb r2,[r1]
 	ldrb_ r3,gbcmode
 	cmp r3,#0
-	bxeq lr				@(in the full screen there is no opl_line7 to make it 0)
+	bxeq lr
 	ldrb_ r3,vblank_happened
 	ldrb r2,[r12,#OPH_LATE]
 	cmp r3,#0
