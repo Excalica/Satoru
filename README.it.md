@@ -4,29 +4,24 @@
 <h1 align="center">Satoru</h1>
 <p align="center">
   <b>Emulatore di Game Boy e Game Boy Color per Game Boy Advance</b><br>
-  Versione 1.26 XMas Edition · gira su hardware reale da qualsiasi flashcart
+  Versione 2.0 · gira su hardware reale da qualsiasi flashcart
 </p>
 <p align="center">
   <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Download</b></a> ·
   <a href="https://satoru-emu.org/it/">Sito web</a> ·
   <a href="https://satoru-emu.org/it/games/">Elenco giochi</a> ·
   <a href="RELEASE_NOTES.md#italiano">Note di rilascio</a> ·
-  <a href="https://www.youtube.com/watch?v=dOjiHWQjnL0">Video della XMas Edition (YouTube, 13 min)</a>
+  <a href="https://youtu.be/r56jp-irHPw">Video della v2.0 (YouTube, 26 min)</a>
 </p>
 <p align="center">
   <a href="README.md">English</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <b>Italiano</b>
 </p>
 
-<p align="center">
-  <img src="docs/satoru_xmas.png" alt="Satoru XMas Edition: il saluto e il menu natalizio" width="720"><br>
-  🎄 <b>Buon Natale!</b> La prima volta che apri il menu dopo l'accensione, Satoru ti saluta con un albero, la neve e Jingle Bells. 🎄
-</p>
+> [!CAUTION]
+> **Satoru-Multi-Patcher v2.0 va con Satoru v2.0.** D'ora in poi i due hanno sempre lo stesso numero di versione, e una correzione porta una lettera in più (v2.0a). Per v1.26 XMas conserva Multi-Patcher 1.61, per v1.20 e precedenti l'1.51. Il traduttore accetta solo i file dell'emulatore della v2.0, quindi crea di nuovo i giochi tradotti.
 
 > [!CAUTION]
-> **Satoru-Multi-Patcher 1.61 è compatibile solo con Satoru v1.26 XMas o successivo.** Non usarlo con versioni precedenti: per v1.20 e precedenti conserva Multi-Patcher 1.51. Il traduttore accetta solo i file dell'emulatore della v1.26 XMas. Come versione il menu mostra solo «Xmas».
-
-> [!CAUTION]
-> **EverDrive GBA Pro:** attiva Tilt per Satoru nell'EverDrive solo con il build sperimentale `satoru_v1.26XMas_everdrive_pro_tilt_experimental.gba`. Con ogni altro build danneggerebbe i salvataggi.
+> **EverDrive GBA Pro:** attiva Tilt per Satoru nell'EverDrive solo con il build sperimentale `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Con ogni altro build danneggerebbe i salvataggi.
 
 > [!CAUTION]
 > **Aggiornamento da v1.1 o precedente: fai prima una copia del salvataggio del GBA (.sav).** Da v1.11 Satoru memorizza il salvataggio di ogni gioco con una nuova chiave, così i giochi con gli stessi primi 16 KB (Pokémon Oro/Argento, Rosso/Blu, Medarot Kabuto/Kuwagata …) hanno salvataggi propri. Un salvataggio esistente viene ripreso al primo avvio del suo gioco. Se due di questi giochi condividevano un salvataggio in v1.1 (multi-ROM o Pogoshell), va al gioco il cui titolo vi è registrato; l'altro parte senza salvataggio. Dopo il primo avvio con v1.11 o successiva, v1.1 o precedente non trova più questi salvataggi, quindi non tornare indietro. Per importare o esportare salvataggi usa Satoru-Multi-Patcher 1.4 o successivo (1.3 non trova i salvataggi di v1.11 o successiva).
@@ -35,10 +30,10 @@ L'obiettivo è un'alta compatibilità senza rallentare il GBA: ogni modifica vie
 Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba
 (vedi [Crediti](#crediti-e-licenza)); la pagina [Famiglia Goomba](https://satoru-emu.org/it/goomba-family/) confronta tutti e cinque.
 
-**Indice:** [Avvio rapido](#avvio-rapido) · [In evidenza](#in-evidenza) · [Comandi e menu](#comandi-e-menu) · [Funzioni](#funzioni-in-dettaglio) · [Compatibilità](#compatibilità) · [Compilazione](#compilazione) · [Crediti e licenza](#crediti-e-licenza)
+**Indice:** [Avvio rapido](#avvio-rapido) · [In evidenza](#in-evidenza) · [Comandi e menu](#comandi-e-menu) · [Salvataggio](#salvataggio) · [Funzioni](#funzioni-in-dettaglio) · [Compatibilità](#compatibilità) · [Compilazione](#compilazione) · [Crediti e licenza](#crediti-e-licenza)
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=dOjiHWQjnL0"><img src="docs/satoru_xmas_video.jpg" alt="Il video di Satoru XMas Edition (13 minuti): guardalo su YouTube" width="480"></a>
+  <a href="https://youtu.be/r56jp-irHPw"><img src="docs/satoru_v2.0_video.jpg" alt="Il video di Satoru v2.0 (26 minuti): guardalo su YouTube" width="480"></a>
 </p>
 
 ## Avvio rapido
@@ -47,37 +42,40 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
 
    | File | Per |
    |---|---|
-   | `satoru_v1.26XMas.gba` | tutte le flashcart |
-   | `satoru_v1.26XMas_everdrive.gba` | EverDrive GBA |
-   | `satoru_v1.26XMas_everdrive_pro_tilt_experimental.gba` | EverDrive GBA Pro con il suo sensore di inclinazione per Kirby Tilt 'n' Tumble e Command Master, **sperimentale**: non provato su hardware |
-   | `satoru_v1.26XMas_ezo.gba` | EZ-Flash Omega |
-   | `satoru_v1.26XMas_ezode.gba` | EZ-Flash Omega Definitive Edition (vibrazione tramite la cartuccia) |
-   | `satoru_v1.26XMas_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
-   | `satoru_v1.26XMas_batteryless_carts.gba` | cartucce repro con SRAM ma senza batteria |
-   | `satoru_v1.26XMas_superchis.gba` | SuperChis / SuperCard (SuperFW), build di test |
-   | `satoru-multi-patcher_1.61_windows.zip`, `…_linux_x64`, `…_linux_arm64`, `…_macos_arm`, `…_macos_intel` (`.tar.gz`) | Satoru-Multi-Patcher per Windows, Linux e macOS, **solo per v1.26 XMas e successivi** |
-   | `Translator_Games.txt` | i 445 giochi con traduzione, con la velocità prima e dopo (in inglese) |
+   | `satoru_v2.0.gba` | tutte le flashcart |
+   | `satoru_v2.0_everdrive.gba` | EverDrive GBA |
+   | `satoru_v2.0_everdrive_pro_tilt_experimental.gba` | EverDrive GBA Pro con il suo sensore di inclinazione per Kirby Tilt 'n' Tumble e Command Master, **sperimentale**: non provato su hardware |
+   | `satoru_v2.0_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v2.0_ezode.gba` | EZ-Flash Omega Definitive Edition (vibrazione tramite la cartuccia) |
+   | `satoru_v2.0_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+   | `satoru_v2.0_batteryless_carts.gba` | cartucce repro con SRAM ma senza batteria |
+   | `satoru_v2.0_superchis.gba` | SuperChis / SuperCard (SuperFW), build di test |
+   | `satoru-multi-patcher_2.0_windows.zip`, `…_linux_x64`, `…_linux_arm64`, `…_macos_arm`, `…_macos_intel` (`.tar.gz`) | Satoru-Multi-Patcher per Windows, Linux e macOS, **per v2.0** |
+   | `Translator_Games.txt` | i 440 giochi con traduzione, con la velocità prima e dopo (in inglese) |
+   | `Save_Times.txt` | quanto ci mette il salvataggio di ogni gioco ad arrivare sulla cartuccia (in inglese e tedesco) |
 
 2. **Aggiungi il tuo gioco.** Satoru-Multi-Patcher (Windows, Linux, macOS; tra i download della versione) crea la
-   ROM giocabile, anche con più giochi e un menu di selezione con i nomi che scegli. Oppure aggiungi il gioco da te:
+   ROM giocabile, anche con più giochi e un menu di selezione con i nomi che scegli. Di una cartella intera con tutte le sue
+   sottocartelle fa una ROM a sé per ogni gioco. Oppure aggiungi il gioco da te:
    `copy /b satoru.gba + game.gbc game.gba` (Windows) o `cat satoru.gba game.gbc > game.gba`. Solo il Multi-Patcher può aggiungere una [traduzione](docs/Translator_Games.txt) che rende più veloce un gioco.
-3. **Gioca.** L+R apre il menu.
+3. **Gioca.** L+R apre il menu. Salva nel gioco come sempre, e leggi [Salvataggio](#salvataggio) prima di spegnere per la prima volta.
 
 <p align="center">
-  <img src="docs/multipatcher_build.png" alt="Satoru-Multi-Patcher: crea ROM" width="260">
-  <img src="docs/multipatcher_patch.png" alt="Satoru-Multi-Patcher: patch ROM" width="260">
-  <img src="docs/multipatcher_saves.png" alt="Satoru-Multi-Patcher: salvataggi" width="260">
+  <img src="docs/multipatcher_build.png" alt="Satoru-Multi-Patcher: crea ROM" width="200">
+  <img src="docs/multipatcher_folder.png" alt="Satoru-Multi-Patcher: una cartella intera" width="200">
+  <img src="docs/multipatcher_patch.png" alt="Satoru-Multi-Patcher: patch ROM" width="200">
+  <img src="docs/multipatcher_saves.png" alt="Satoru-Multi-Patcher: salvataggi" width="200">
 </p>
 
 ## In evidenza
 
-- **Traduttore** (nuovo): Satoru-Multi-Patcher trasforma in istruzioni per GBA le parti di un gioco eseguite più spesso, a partire dalla tua ROM.
-  Sono supportati [445 giochi](docs/Translator_Games.txt); in media passano dal 91 al 97 % a schermo intero e dal 94 al 99 % con l'immagine normale.
+- **Traduttore**: Satoru-Multi-Patcher trasforma in istruzioni per GBA le parti di un gioco eseguite più spesso, a partire dalla tua ROM.
+  Sono supportati [440 giochi](docs/Translator_Games.txt); in media passano dal 87 al 97 % a schermo intero e dal 92 al 99 % con l'immagine normale.
 - **Schermo intero** in tre formati (240x160, 4:3, 10:9), con doppio buffer, disegnando solo le linee cambiate.
 - **Colori automatici** per i giochi Game Boy, scelti per gioco come su un Super Game Boy; tutte le palette SGB,
   le palette dei giochi del GBC e tre personali con un editor.
-- **Super Game Boy**: bordi e aree di colore; un bordo Satoru per i giochi che non ne hanno uno.
-- **I salvataggi sopravvivono allo spegnimento**: la RAM della cartuccia viene scritta direttamente nella SRAM del GBA;
+- **Super Game Boy**: bordi e aree di colore; tre bordi Satoru in ogni design del menu per i giochi che non ne hanno uno.
+- **I salvataggi sopravvivono allo spegnimento**: Satoru li mette da solo sulla cartuccia ([quanto ci mette](#salvataggio));
   salvataggi di stato; i salvataggi passano da e verso altri emulatori e flashcart.
 - **Orologi**: orologio MBC3 completo (Pokémon Oro, Argento, Cristallo), HuC-3 e TAMA5, con un menu dell'orologio.
 - **Cartucce speciali**: MBC6, giochi a inclinazione MBC7 (Kirby Tilt 'n' Tumble), multicartucce Sachen, vibrazione.
@@ -111,7 +109,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 
 | Tessera | Funzione |
 |---|---|
-| Salva, Carica | salvataggi di stato (più d'uno per gioco, nel salvataggio GBA) |
+| Salva, Carica | salvataggi di stato (più d'uno per gioco, nel salvataggio GBA). Satoru chiede prima che uno stato sostituisca un salvataggio che non è il suo, e prima di cancellare o sostituire uno stato |
 | Schermo | immagine, colori e palette, vedi sotto |
 | Colori | l'elenco delle palette, aperto direttamente |
 | Tasti | fuoco automatico per A e B (sempre o solo tenendo premuto R), scambiare A e B; i tasti che aprono il menu (L+R o L+Select) |
@@ -136,7 +134,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 | Intera, fps: Auto / 60 / 30 / 20 / 15 | ogni quanto lo schermo intero disegna un fotogramma; Auto: uno ogni 2, uno ogni 4 quando il gioco è in ritardo |
 | Intera, pal./riga: SI / NO | palette che cambiano da una linea all'altra, anche a schermo intero (immagini ad alto colore) |
 | Tavolozza SGB n.: 0-3 | solo giochi SGB: 1-3 mettono la palette SGB 1-3 al posto della palette 0 |
-| Bordo Satoru: SI / NO | un bordo con il logo Satoru per i giochi senza bordo SGB (schermo normale), nei colori del design del menu |
+| Bordo Satoru: NO / 1 / 2 / 3 | uno di tre bordi per i giochi senza bordo SGB (schermo normale), disegnato per ogni design del menu |
 | Design | i colori del menu: Satoru, Berry, Indigo, Glacier, Arctic, Lime, Sunset, Onyx, Gold, Classic, Christmas (con la neve) |
 
 | Opzioni | Funzione |
@@ -145,6 +143,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 | Contatore FPS | fotogrammi al secondo sullo schermo |
 | Sospensione auto: 5min / 10min / 30min / NO | riposo dopo quel tempo senza input (predefinito NO; lascialo su NO con schermo IPS o modifica LED) |
 | Carica stato auto | caricare l'ultimo salvataggio di stato all'avvio del gioco |
+| Chiedi prima di caricare: SI / NO | chiedere prima che uno stato caricato nel menu o con R+Start sostituisca un salvataggio che non è il suo. All'avvio con *Carica stato auto* Satoru chiede sempre |
 | Bordo SGB auto | mostrare il bordo Super Game Boy del gioco |
 | Salvataggio auto: SI / NO | *NO*: i giochi il cui salvataggio non viene scritto direttamente vengono salvati solo aprendo il menu, senza la breve pausa nel gioco; i giochi Pokémon vengono salvati subito comunque |
 
@@ -161,12 +160,56 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 | Accesso ROM: Normale / Veloce | cicli di attesa più veloci per la cartuccia (2-10 % più veloce); *Veloce* fin dall'avvio sulle cartucce che superano un test di lettura; non viene salvato |
 
 <p align="center">
-  <img src="docs/satoru_designs.png" alt="I dieci design del menu di Satoru" width="800">
+  <img src="docs/satoru_designs.png" alt="Gli undici design del menu di Satoru" width="800">
 </p>
 
 <p align="center">
   <img src="docs/satoru_languages.png" alt="Menu di Satoru in inglese, tedesco, spagnolo, francese e italiano" width="720">
 </p>
+
+</details>
+
+## Salvataggio
+
+> [!IMPORTANT]
+> **Satoru salva da solo, per questo non ti serve il menu.** Salva nel gioco come sempre. Dove c'è spazio, Satoru scrive direttamente sulla cartuccia. Altrimenti ci pensa il *Salvataggio auto* (*Opzioni*, attivo di serie), in alcuni giochi con un ritardo.
+>
+> **Se vuoi spegnere subito o non sei sicuro, aspetta che il gioco abbia finito di salvare e poi apri una volta il menu di Satoru (L+R).** Appena vedi le tessere, il salvataggio è sulla cartuccia. Se lo spazio non basta, Satoru te lo chiede.
+
+Quanto ci mette un salvataggio ad arrivare sulla cartuccia dipende dal gioco e dallo spazio:
+
+| Gioco | Cartuccia da 64 KB, meno di 28 KB occupati | Cartuccia da 64 KB da 28 KB in su e ogni cartuccia da 32 KB, Salvataggio auto **attivo** | le stesse cartucce, Salvataggio auto **disattivato** |
+|---|---|---|---|
+| Salvataggio fino a 8 KB (la maggior parte dei giochi) | subito | subito | subito |
+| Edizioni di Pokémon e Trading Card Game | subito | dopo 0,5 secondi al massimo | uguale |
+| 151 giochi in ritardo, in cima a [`Save_Times.txt`](docs/Save_Times.txt) | subito | di solito dopo circa 5 secondi, **aspetta 30 secondi** | **solo dal menu** |
+| Tutti gli altri con un salvataggio da 32 KB | subito | entro un secondo | **solo dal menu** |
+
+- **[`Save_Times.txt`](docs/Save_Times.txt) elenca ogni gioco della raccolta provata:** con il tempo misurato, come salvato subito oppure senza un salvataggio proprio.
+- **Occupato** significa: tutti i salvataggi e gli stati insieme. Con circa quattro stati si arriva ai 28 KB. Oltre, manca lo spazio per scrivere 32 KB direttamente. Cancellando degli stati lo spazio torna.
+- **Hai aperto il menu troppo presto?** Se il gioco stava ancora salvando, lascialo finire e apri il menu un'altra volta.
+- **Non fidarti del messaggio nel gioco.** Survival Kids e Wario Land 3 dicono che la partita è salvata prima che sia sulla cartuccia.
+- **EverDrive GBA Pro con il sensore di inclinazione attivo** conta come cartuccia da 32 KB.
+- **Gli stati** sono sulla cartuccia appena il menu ha finito di salvarli.
+
+<details>
+<summary><b>Eccezioni, e cartucce che richiedono un altro passaggio</b></summary>
+
+**Eccezioni**
+
+- **Giochi che usano di continuo la loro memoria:** Arle no Bouken, Bakuten Shoot Beyblade, Data-Navi Pro Yakyuu, Hunter X Hunter - Hunter no Keifu, Power Pro GB (Rev 1), Robot Ponkottsu - Sun Version, Sangokushi 2, Yu-Gi-Oh! Monster Capsule GB e Zhong Zhuan Qi Bing. Qui il salvataggio può arrivare qualche secondo più tardi nonostante il menu. Chiudi il menu, gioca altri dieci secondi e riaprilo prima di spegnere.
+- Arle no Bouken: senza il menu può volerci più di un minuto. Bakuten Shoot Beyblade e Sangokushi 2 hanno bisogno di quasi 30 secondi nel caso peggiore.
+- Pokémon Rosso, Verde e Blu (Giappone) su cartucce da 32 KB, e Pokémon Verde (USA) su cartucce da 32 e 64 KB: spegni solo quando il messaggio di salvataggio è **scomparso**.
+- Pokémon Puzzle Challenge e Pokémon de Panepon: una partita interrotta è sulla cartuccia dopo circa un secondo, anche con il Salvataggio auto disattivato.
+- Pokémon Cristallo (Giappone) ha bisogno di una cartuccia da 64 KB tutta per sé e non ha stati.
+- Game Boy Wars 3: il salvataggio va perso dopo il primo turno del nemico. Neanche il menu lo evita.
+- Chou Gals!: un messaggio salvato nel gioco cancella parti del tuo profilo.
+
+**La tua cartuccia richiede un altro passaggio?**
+
+- EZ-Flash Omega DE: aspetta altri dieci secondi prima di spegnere.
+- SuperChis e SuperCard (SuperFW): il salvataggio arriva sulla scheda SD con *Save to SD* o *Direct-Save*.
+- Cartucce repro senza batteria: Satoru chiede se deve salvare quando il menu si apre e si chiude. Rispondi con A.
 
 </details>
 
@@ -176,7 +219,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 <summary><b>Schermo</b></summary>
 
 - **Schermo intero** (*Intera*, *Intera 4:3*, *Intera 10:9*) viene disegnato via software in una bitmap, con doppio buffer
-  (niente tearing); solo le linee cambiate vengono ridisegnate. Velocità per gioco:
+  (con la frequenza automatica quasi nessuna immagine spezzata); solo le linee cambiate vengono ridisegnate. Velocità per gioco:
   [satoru-emu.org/it/games](https://satoru-emu.org/it/games/).
 - **Colori automatici per i giochi Game Boy**, come su un vero Super Game Boy: la palette propria del SGB per il gioco
   (26 titoli, riconosciuti dal titolo nell'intestazione, quindi tutte le versioni e regioni), altrimenti quella consigliata
@@ -193,13 +236,14 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
 </details>
 
 <details>
-<summary><b>Salvataggio</b></summary>
+<summary><b>Come funziona il salvataggio</b></summary>
 
 - **I salvataggi sopravvivono allo spegnimento**: la RAM della cartuccia del gioco in esecuzione viene scritta
   direttamente nella SRAM del GBA (sempre fino a 8 KB, 32 KB con 64 KB di SRAM GBA). Altrimenti un salvataggio automatico
   comprime il salvataggio non appena il gioco disattiva la RAM della cartuccia dopo averci scritto, come fa Pokémon dopo aver salvato.
   Anche un gioco che scrive di continuo (Telefang sulla mappa) o non la disattiva mai (Survival Kids) viene salvato,
-  di solito entro 10 secondi; i dati che cambiano sempre, ogni 30-60 secondi.
+  di solito dopo circa 5 secondi; i dati che cambiano sempre, ogni 30-60 secondi. Che cosa vuol dire per te:
+  [Salvataggio](#salvataggio).
 - Tutto viene tenuto nel salvataggio GBA: salvataggi di stato e la RAM della cartuccia di ogni gioco, compressi con LZO e
   riconosciuti tramite un checksum dei primi 16 KB della ROM e del suo titolo nell'header, così i giochi che differiscono
   solo più avanti (Pokémon Oro e Argento) mantengono i propri salvataggi. I menu dei salvataggi mostrano ogni voce
@@ -209,7 +253,7 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
   | RAM della cartuccia del gioco | SRAM GBA da 64 KB | SRAM GBA da 32 KB |
   |---|---|---|
   | fino a 8 KB | scritta direttamente | scritta direttamente |
-  | 32 KB | scritta direttamente, se i salvataggi di stato e gli altri salvataggi stanno nei primi 32 KB | compressa all'apertura del menu e dal salvataggio automatico |
+  | 32 KB | scritta direttamente, finché stati e salvataggi insieme non occupano più di circa 28 KB; altrimenti dal salvataggio automatico | compressa all'apertura del menu e dal salvataggio automatico |
   | 64 KB (MBC30) | modalità propria, vedi sotto | non supportato |
 
 - **Pokémon Cristallo giapponese** (MBC30, 64 KB di RAM della cartuccia) usa la SRAM GBA da 64 KB stessa: solo se è
@@ -226,8 +270,6 @@ impostazioni vengono conservate nel salvataggio. Il font del menu non ha dieresi
       python3 tools/satorusave.py export SATORU.sav GAME.gbc GAME.sav
       python3 tools/satorusave.py import SATORU.sav GAME.gbc GAME.sav [--delete-states]
 
-- **EZ-Flash Omega DE**: salva in FRAM; aspetta circa dieci secondi dopo aver salvato prima di spegnere.
-  **SuperChis / SuperCard**: SuperFW scrive il salvataggio sulla scheda SD con *Save to SD* o *Direct-Save*.
 - **mGBA** dà ai giochi GBA 32 KB di SRAM. Per 64 KB: Tools -> Game Overrides -> tipo di salvataggio "SRAM 64kB
   (bootlegs only)", oppure `[override.SATR]` `savetype=SRAM512` in `~/.config/mgba/config.ini`.
 
@@ -271,7 +313,7 @@ al core Game Boy di mGBA. I risultati per ogni gioco, a schermo normale e intero
 **[satoru-emu.org/it/games](https://satoru-emu.org/it/games/)**.
 
 **ROM di test** ([c-sp/game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms) v7.0, senza interfaccia in
-mGBA): **213/916** con v1.1. Blargg cpu_instrs e halt_bug vengono superati; la maggior parte degli altri test richiede
+mGBA): **214/916** con v2.0. Blargg cpu_instrs e halt_bug vengono superati; la maggior parte degli altri test richiede
 una temporizzazione esatta al ciclo all'interno di una linea, che Satoru tralascia a favore della velocità.
 
 
@@ -284,7 +326,7 @@ una temporizzazione esatta al ciclo all'interno di una linea, che Satoru tralasc
 | Mooneye | 48/112 |
 | Mooneye (wilbertpol) | 17/116 |
 | GBMicrotest | 138/513 |
-| SameSuite | 4/78 |
+| SameSuite | 5/78 |
 | AGE | 1/47 |
 | Mealybug | 1/35 |
 | acid2 | 0/2 |
@@ -296,38 +338,15 @@ una temporizzazione esatta al ciclo all'interno di una linea, che Satoru tralasc
 ### Problemi noti
 
 <details>
-<summary><b>Tutti i difetti noti della v1.26 XMas (anche quelli trovati dopo la sua fine)</b></summary>
+<summary><b>Tutti i difetti noti della v2.0</b></summary>
 
-«Nuovo» vuol dire: non presente in v1.20.
-
-- *Stati*: in rari casi un gioco Game Boy si blocca dopo il caricamento di uno stato, per esempio Bubsy II, Legend of Prince Valiant (Europa), WWF Superstars 2, The Jungle Book (USA), Spirou (USA), Game & Watch Gallery 2 (Giappone), Mogu Mogu Gombo (Giappone) e Nokia 3310 (5 giochi su 270 in un test, come in v1.20). Lo stato in sé non è danneggiato; la correzione è prevista per la prossima versione. Fino ad allora salva anche dentro il gioco, dove è possibile.
-- *Salvataggio*:
-  - Con cartucce da 32 KB e Pokémon Rosso, Verde e Blu (Giappone), Pokémon Verde (USA) e Polished Crystal: spegni solo quando il messaggio di salvataggio è scomparso.
-  - Chou Gals!, Game Boy Wars 3 e Mobile Golf: i salvataggi fatti dentro questi giochi non vengono conservati, e nemmeno i salvataggi di stato aiutano. Aprire il menu di Satoru addirittura li annulla. La correzione è prevista per la v1.30. GB Harobots e Bouken! Dondoko-tou (Giappone): aprilo una volta dopo il primo avvio, perché il salvataggio automatico non si accorge che preparano la loro memoria.
-  - Con *Salvataggio auto* spento, i giochi diversi da Pokémon vengono salvati solo aprendo il menu di Satoru.
-  - Pokémon Cristallo (Giappone) da solo su una cartuccia vuota da 64 KB non ha stati, e Satoru non lo dice.
-  - Prima di tornare a v1.20 con una cartuccia quasi piena, libera spazio. Aggiornando da v1.1 o precedente, due giochi gemelli come Pokémon Oro e Argento possono avere i salvataggi scambiati: controllali entrambi prima di iniziare una nuova partita.
-- *Bordo di Satoru*: se è attivo, alcuni giochi Game Boy Color mostrano colori sbagliati con l'immagine normale, e in pochi casi un menu o un indicatore non si legge, per esempio in Tom and Jerry, Razor Freestyle Scooter e Dejiko no Mahjong Party (come in v1.20). Spegni il bordo, che è l'impostazione predefinita, o usa lo schermo intero.
-- *Immagine normale*:
-  - Singoli colori sbagliati nei giochi con un bordo proprio: Tetris DX, Madden NFL 2000, Chase H.Q. - Secret Police, Dear Daniel no Sweet Adventure, Hello Kitty no Sweet Adventure, J.League Big Wave Soccer.
-  - Sprite davanti a una finestra invece che dietro: Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey (Giappone), Croc (ModRetro), Warau Inu no Bouken. In George Foreman's KO Boxing il tuo pugile sta dietro l'avversario.
-  - Gold and Glory - The Road to El Dorado (Europa): la figura è a pezzi per un solo fotogramma quando atterra. Marie no Atelier GB: il bordo superiore del riquadro di testo salta.
-  - The Wild Thornberrys - Rambler: un minuscolo cuore sopra la barra di stato (nuovo).
-- *Immagine normale e schermo intero*:
-  - Road Rash: lo specchietto ha colori sbagliati nella versione Game Boy Color; nella versione Game Boy manca la «m» dopo la distanza. ECW Hardcore Revolution: il volto a sinistra ha macchie scure.
-  - European Super League: mancano singoli sprite. Mia Hamm Soccer Shootout: strisce colorate sul bordo dell'immagine del titolo.
-  - Super Black Bass Pocket e Nettou Garou 2 (Giappone) su Super Game Boy: all'avvio lo schermo è color crema invece che bianco per circa un secondo (nuovo).
-  - Pokémon Giallo (Europa, Germania): premere Start mentre Pikachu fa surf nell'introduzione può richiedere fino a 15 secondi.
-  - Boxxle, Double Dragon 3 e Ferrari - Grand Prix Challenge (Giappone) girano con un ritmo leggermente diverso da quello di un Game Boy.
-- *Schermo intero*:
-  - Il Re Leone (Germania, Francia): trattini colorati sopra la barra di stato, meno spesso che in v1.20. Godzilla - The Series - Monster Wars: una linea gialla attraverso una gamba, più spesso che in v1.20.
-  - Con la frequenza fissa a 60 alcuni giochi sono fino al 12 % più lenti che in v1.20 (nuovo), per esempio The Wild Thornberrys - Rambler, Ren & Stimpy, Chicken Run, Pocket Bomberman, Jeff Gordon XS Racing, Army Men 2, Rocky and Bullwinkle (Game Boy) e Return of the Ninja. La frequenza automatica, quella predefinita, non è interessata.
-  - Quando un gioco cambia insieme tile e colori, per un istante si può vedere un'immagine spezzata; più di rado con la frequenza automatica. Catz (Europa): al cambio di pagina, raramente un fotogramma con i colori vecchi.
-  - Pac-Panic (Giappone): un breve pezzo di una riga in alto nel campo può sfarfallare (nuovo). Moorhuhn 3: la riga più bassa è in parte nera. NASCAR Challenge: singole righe della barra di stato possono essere spostate.
-  - Madden '95: un'immagine disegnata a metà per circa 0,3 secondi al cambio di menu (nuovo). Super Chinese Land 1.2.3 Dash (Giappone): la vecchia immagine di selezione resta fino a un secondo al posto del nero (nuovo).
-  - Lo schermo intero disegna al massimo 10 sprite per riga, come un vero Game Boy: nei giochi sportivi i giocatori uno accanto all'altro possono sfarfallare o perdere parti. L'immagine normale li mostra tutti.
-- *Suono*: i suoni registrati possono essere quasi muti, a seconda dell'istante in cui il gioco parte, in Gauntlet II (nuovo), Ren & Stimpy: Veediots!, Medarot da 3 a 5, Yakouchuu, Cardcaptor Sakura (Giappone) e Gensan Quiz. Riavviare il gioco aiuta. Kirby Tilt 'n' Tumble: la voce suona spezzettata.
-- *Giochi tradotti*: al cambio di scena può comparire un'immagine sbagliata per un solo fotogramma. Nel complesso è un po' più raro che senza traduzione, ma in alcuni giochi è più frequente (nuovo).
+- *Salvataggio*: in 151 giochi ci vogliono alcuni secondi prima che un salvataggio sia sulla cartuccia, come in v1.26. Che cosa puoi fare e quali eccezioni ci sono lo trovi più sopra, in [Salvataggio](#salvataggio), e il tempo di ogni gioco in `Save_Times.txt`.
+- *Schermo intero*: alcuni giochi mostrano ancora immagini spezzate nei movimenti veloci, più spesso con la frequenza fissa a 60 che con quella automatica. In NBA Hoopz gli sprite che lampeggiano mancano ancora per brevi momenti. In Lucky Luke l'eroe è a pezzi per un istante dopo un colpo, in Alien vs Predator il Predator quando cambia posizione. Dracula Densetsu II e Puyo Wars mostrano parti dello sfondo (le montagne, le carte blu) solo un fotogramma sì e uno no: con la frequenza automatica mancano, con la frequenza fissa a 60 ci sono.
+- *Immagine normale*: Cross Country Racing e It's a World Rally: la strada ha delle strisce (a schermo intero è corretta). V-Rally: di rado l'auto è spezzata per uno o due fotogrammi.
+- *Super Game Boy con l'immagine normale*: le aree di colore possono essere spostate fino a sette pixel mentre l'immagine scorre (a schermo intero sono corrette). Si nota di più in Animaniacs (una riga verde in basso nel livello), Captain Tsubasa, Real Bout Special, Nintama Rantarou, Super Chinese Land 1.2.3 Dash, Super Chinese Land 3, Slam Dunk 2 e nel logo di FIFA International Soccer.
+- *Altri colori*: Taz-Mania a schermo intero: la figura sotto la linea dell'acqua. Logical: colori che cambiano nel corso dell'immagine.
+- *Suono*: Kirby Tilt 'n' Tumble: la voce suona spezzettata.
+- *Blocchi*: Space Invasion (Rocket Games, anche nelle due cartucce doppie) si ferma su «GET READY!» prima dello stage 1, come in v1.20 e v1.26.
 
 </details>
 
@@ -369,7 +388,7 @@ produce `satoru.gba` e `satoru.elf` (con i simboli di debug).
 menu di selezione. Ogni ROM viene riempita o tagliata alla dimensione indicata nella sua intestazione (l'intestazione
 di 512 byte di un copiatore viene riconosciuta); il risultato deve stare in 32 MB.
 
-I file della v1.26 XMas si possono compilare identici byte per byte senza devkitPro: `sh tools/toolchain/build_release.sh out`, vedi
+I file della v2.0 si possono compilare identici byte per byte senza devkitPro: `sh tools/toolchain/build_release.sh out`, vedi
 [BUILDING.md](BUILDING.md) (in inglese). Il traduttore del Multi-Patcher accetta solo quei file.
 
 Ogni build ha il titolo d'intestazione `SATORU` e il codice gioco `SATR`. `make GAMECODE=XXXX` imposta un altro codice;

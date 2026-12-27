@@ -8,6 +8,110 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v2.0 (2026-12-28)
+
+This release corrects what the XMas Edition still got wrong. Loading a State no longer hangs a game, saves are safer, full screen tears far less, and almost every picture error on the last list of known bugs is gone. The menu has new tiles, and each design has three borders of its own.
+
+▶ **Video:** [Satoru v2.0 on YouTube](https://youtu.be/r56jp-irHPw) (26 minutes)
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher v2.0 belongs to Satoru v2.0.** From now on the two always have the same version number, and a correction gets a letter behind it: v2.0a, v2.0b. The translator accepts only the emulator files of this release, so create translated games again.
+>
+> **Back up your GBA save (`.sav`) before the first start** and keep your previous version.
+>
+> **EverDrive GBA Pro:** switch on Tilt for Satoru in the EverDrive only with `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. With any other build it would damage saves.
+>
+> **Updating from v1.1 or older:** also read the notes of v1.11 below (new save key).
+
+**New**
+- **Satoru asks before a State replaces a save**: if the save on the cart is not the one in the State, it asks before loading it, also at the start with *Autoload state*. It also asks before it deletes or replaces a State. *Ask before loading* under *Options* switches the question off for loading by hand, in the menu and with R+Start. R+Select saves without a question. (Both keys are off until you switch them on in the last line of the *Save* and *Load* menus.)
+- **Menu**: new tiles, with a plate of its own for each design, the Christmas design included, and three Satoru borders for each design (*Display*, *Satoru border*).
+- **The greeting is gone** that came when you opened the menu for the first time. The Christmas design is still in the list; a new installation starts with the design "Satoru".
+- **Game Boy Wars 3** needs 128 KB for its save, and Satoru has 32 KB for it. It warns you at every start.
+- **A whole folder at once**: Satoru-Multi-Patcher makes a ROM of its own from every game in a folder and all folders below it, with its translation if there is one. Choose *Whole folder* under *Create ROM*. You can stop it and go on later, and a list tells you what became of each game. Unpack ZIP files first. Its window has the new look of Satoru's menu.
+
+**Saving**
+- **Loading a State no longer hangs a game.** Bubsy II, Legend of Prince Valiant, WWF Superstars 2, The Jungle Book, Spirou, Game & Watch Gallery 2, Mogu Mogu Gombo and Nokia 3310 are fixed. In a test with more than 200 games and 200 loads each in the middle of the game, none of them hung.
+- Chou Gals! and Mobile Golf keep their saves. GB Harobots and Bouken! Dondoko-tou keep them from the first start on, without opening the menu.
+- With a nearly full cart, a State is only made if it can also be loaded later. If not, Satoru says so.
+- With a full cart, Satoru could hang while saving by itself, and in full screen the picture was gone after the question for space. Both are fixed.
+- The saves of Pokémon hacks are on the cart before the hack says that the game is saved.
+- Pokémon Puzzle Challenge and Pokémon de Panepon: a game you break off is on the cart after about a second, even with *Autosave* off.
+- Pokémon Crystal (Japan) alone on a 64 KB cart has no States; the menu now says so.
+- Wizardry Gaiden 3 clears its save memory on the cart, too, when it starts for the first time.
+- *Exit* no longer leads to an empty screen in some games, and "Saving..." no longer stays on the screen.
+
+**Cheats**
+- 13 cheats wrote two values to one place, and only one of them worked. They are two entries now, (A) and (B): Pokémon Silver, Final Fantasy Legend II and III, Mega Man Xtreme. If you had one of them switched on, please choose it again. The same goes for "Max Score" in Austin Powers - Welcome to My Underground Lair! and "Infinite Slingshots" in Conker's Pocket Tales.
+
+**Picture**
+- **Full screen: far fewer torn frames, and a more even motion in games that used to tear.**
+- **Full screen: sprites that blink in every second frame are shown in full,** the title of Choplifter II for example, the ticker of Mario Tennis, your opponent in Top Ranking Tennis or Link in the introduction of Zelda - Oracle of Seasons and Oracle of Ages. In SWIV, Return of the Ninja, Spider-Man 2 and Powerpuff Girls - Paint the Townsville Green, blinking figures no longer disappear for seconds.
+- **Full screen: Super Game Boy colours follow the picture line by line,** also while it scrolls: Animaniacs, Dragon Ball Z, Real Bout Special, Battle Arena Toshinden and many others.
+- Full screen: when a game fades its colours, the picture no longer stays half in the old and half in the new ones: Driver, Test Drive 2001, Pro Pool, Power Pro Kun Pocket 2.
+- Game Boy games that change the colours of their sprites during the picture show the right ones in the normal screen: Taz-Mania, McDonaldland, RoboCop versus The Terminator, Roger Clemens' MVP Baseball. In Test Drive Le Mans, Super Battletank and Medarot 5, colours and sprites are right as well.
+- **Missing sprites are back** in European Super League, Mia Hamm Soccer Shootout and more than 35 other games.
+- **Satoru border**: the wrong colours in Game Boy Color games are gone (Tom and Jerry, Razor Freestyle Scooter, Dejiko no Mahjong Party and others). Games with a border of their own show the right colours too.
+- Sprites are behind a window where they belong: Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey, Croc, Warau Inu no Bouken, George Foreman's KO Boxing.
+- Road Rash: the mirror has the right colours, and the "m" behind the distance is there. Also fixed: ECW Hardcore Revolution, The Lion King, Godzilla - The Series - Monster Wars, Pac-Panic, Moorhuhn 3, Madden '95, Super Chinese Land 1.2.3 Dash, The Wild Thornberrys - Rambler, Gold and Glory, Marie no Atelier GB, Darkman, Titus the Fox, The Grinch, Hoyle Card Games and Spider-Man - The Sinister Six in full screen, The Mummy (the hero was in pieces). Exodus, Joshua and the Bible games of Wisdom Tree show the whole notice under the logo.
+- Super Black Bass Pocket and Nettou Garou 2 are white at the start, not cream.
+- Game Boy Color games with a translation run without it when *GB mode* is set to *Gameboy Classic* or *Super Game Boy*. Rugrats - Time Travelers had hardly any background there.
+
+**Speed and sound**
+- **Translator**: 440 games have a translation, all of them made anew for v2.0. On average they run at 97 % of full speed in full screen (87 % without it) and at 99 % in the normal screen (92 %). The list with every game is `Translator_Games.txt`. The speeds that Satoru-Multi-Patcher shows for a game were measured at other points in the game and can differ from this list and the homepage, for single games by a lot.
+- The games that ran up to 12 % slower than in v1.20 with the frame rate fixed at 60 are back to full pace, for example The Wild Thornberrys - Rambler, Chicken Run and Pocket Bomberman.
+- Rugrats - Time Travelers and its French version Les Razmoket show more frames in full screen than in v1.26.
+- **Pokémon Prism:** walking hardly stutters any more, doors stay white for half as long, battles begin at full speed on the normal screen, and full screen tears far less often.
+- Vegas Stakes no longer crashes shortly after a game is started. Star Wars no longer stops after Select, and FIFA 2000 no longer at the kick-off.
+- Pokémon Yellow (Europe): pressing Start in the surfing scene leads to the title within a second.
+- Recorded sounds always play at their full volume: Gauntlet II, Ren & Stimpy: Veediots!, Medarot 3 to 5, Yakouchuu, Cardcaptor Sakura, Gensan Quiz.
+
+**Saving: when is your save on the cart?**
+
+> [!IMPORTANT]
+> **Satoru saves by itself, you do not need the menu for it.** Save in the game as usual. Where there is room, Satoru writes straight to the cart. Otherwise *Autosave* (*Options*, on by default) does it, in some games with a delay.
+>
+> **If you want to switch off right away, or if you are not sure, wait until the game has finished saving, then open the Satoru menu (L+R) once.** As soon as you see the tiles, the save is on the cart. If there is not enough room, Satoru asks you.
+
+How soon a save is on the cart depends on the game and on the room:
+
+| Game | 64 KB cart, less than 28 KB in use | 64 KB cart from 28 KB on, and every 32 KB cart, Autosave **on** | the same carts, Autosave **off** |
+|---|---|---|---|
+| Save of up to 8 KB (most games) | at once | at once | at once |
+| Pokémon editions and Trading Card Game | at once | after 0.5 seconds at most | the same |
+| 151 late games, at the top of `Save_Times.txt` | at once | mostly after about 5 seconds, **wait 30 seconds** | **only through the menu** |
+| All others with a 32 KB save | at once | within a second | **only through the menu** |
+
+- **`Save_Times.txt` lists every game of the tested collection:** with its measured time, as saved at once, or without a save of its own.
+- **In use** means all saves and States together. About four States reach the 28 KB. Beyond that there is no room to write 32 KB straight to the cart. Deleting States makes room again.
+- **Opened the menu too early?** If the game was still saving, let it finish, then open the menu once more.
+- **Do not rely on the message in the game.** Survival Kids and Wario Land 3 say that the game is saved before it is on the cart.
+- **EverDrive GBA Pro with the tilt sensor switched on** counts as a 32 KB cart.
+- **States** are on the cart as soon as the menu has finished saving them.
+
+**Exceptions**
+- **Games that use their save memory all the time:** Arle no Bouken, Bakuten Shoot Beyblade, Data-Navi Pro Yakyuu, Hunter X Hunter - Hunter no Keifu, Power Pro GB (Rev 1), Robot Ponkottsu - Sun Version, Sangokushi 2, Yu-Gi-Oh! Monster Capsule GB and Zhong Zhuan Qi Bing. Here the save can arrive a few seconds later in spite of the menu. Close the menu, play on for ten seconds and open it once more before you switch off.
+- Arle no Bouken: without the menu it can take more than a minute. Bakuten Shoot Beyblade and Sangokushi 2 need almost 30 seconds in the worst case.
+- Pokémon Red, Green and Blue (Japan) with 32 KB carts, and Pokémon Green (USA) with 32 and 64 KB carts: switch off only once the save message has **disappeared**.
+- Pokémon Puzzle Challenge and Pokémon de Panepon: a game you break off is on the cart after about a second, even with Autosave off.
+- Pokémon Crystal (Japan) needs a 64 KB cart all to itself and has no States.
+- Game Boy Wars 3: the save is lost after the enemy's first turn. The menu does not help either.
+- Chou Gals!: a mail saved in the game erases parts of your profile.
+
+**Does your cart need one more step?**
+- EZ-Flash Omega DE: wait another ten seconds before you switch off.
+- SuperChis and SuperCard (SuperFW): *Save to SD* or *Direct-Save* puts the save on the SD card.
+- Repro carts without a battery: Satoru asks whether to save when the menu opens and closes. Answer with A.
+
+**Known bugs**
+- *Saving*: with 151 games it takes some seconds until a save is on the cart, as in v1.26. What to do, the exceptions and the time of each game are above under "Saving: when is your save on the cart?" and in `Save_Times.txt`.
+- *Full screen*: single games still tear in fast motion, more often with the frame rate fixed at 60 than with the automatic one. In NBA Hoopz, blinking sprites are missing for short moments. In Lucky Luke, the hero is in pieces for a moment after a hit, in Alien vs Predator the Predator when he changes his pose. Dracula Densetsu II and Puyo Wars show parts of the background (the mountains, the blue cards) in every second frame only: they are missing at the automatic frame rate, and there with the rate fixed at 60.
+- *Normal screen*: Cross Country Racing and It's a World Rally: the road has stripes (right in full screen). V-Rally: at rare moments the car is torn for a frame or two.
+- *Super Game Boy, normal screen*: colour fields can be up to seven pixels off while the picture scrolls (right in full screen). That is most visible in Animaniacs (a green line at the bottom of the level), Captain Tsubasa, Real Bout Special, Nintama Rantarou, Super Chinese Land 1.2.3 Dash, Super Chinese Land 3, Slam Dunk 2 and the logo of FIFA International Soccer.
+- *Other colours*: Taz-Mania in full screen: the figure below the water line. Logical: colours that change during the picture.
+- *Sound*: Kirby Tilt 'n' Tumble: the voice sounds choppy.
+- *Hangs*: Space Invasion (Rocket Games, also in the two double cartridges) stops at "GET READY!" before stage 1, as in v1.20 and v1.26.
+
 ### Satoru v1.26 XMas Edition (2026-12-25)
 
 The Christmas release: a translator that makes 445 games faster, built-in cheats, safer saving, and many picture and sound fixes. The first time you open the menu after switching on, it greets you with a tree, snow and Jingle Bells. The menu shows only "Xmas" as the version.
@@ -52,7 +156,7 @@ The Christmas release: a translator that makes 445 games faster, built-in cheats
 - *States*: in rare cases a Game Boy game hangs after you load a State, for example Bubsy II, Legend of Prince Valiant (Europe), WWF Superstars 2, The Jungle Book (USA), Spirou (USA), Game & Watch Gallery 2 (Japan), Mogu Mogu Gombo (Japan) and Nokia 3310 (5 of 270 games in one test, the same as in v1.20). The State itself is not damaged, a fix is planned for the next version. Until then, also save inside the game where it offers that.
 - *Saving*:
   - With 32 KB carts and Pokémon Red, Green and Blue (Japan), Pokémon Green (USA) and Polished Crystal: switch off only once the save message has disappeared.
-  - Chou Gals!, Game Boy Wars 3 and Mobile Golf: saves made inside these games are not kept, and save states do not help. Opening the Satoru menu even undoes them. A fix is planned for v1.30. GB Harobots and Bouken! Dondoko-tou (Japan): open it once after their first start, the auto-save misses it when they set up their save memory.
+  - Chou Gals!, Game Boy Wars 3 and Mobile Golf: saves made inside these games are not kept, and save states do not help. Opening the Satoru menu even undoes them. Fixed in v2.0, except for Game Boy Wars 3. GB Harobots and Bouken! Dondoko-tou (Japan): open it once after their first start, the auto-save misses it when they set up their save memory.
   - With *Autosave* off, games other than Pokémon are saved only when the Satoru menu is opened.
   - Pokémon Crystal (Japan) alone on an empty 64 KB cart has no states, and Satoru does not say so.
   - Before going back to v1.20 with a nearly full cart, free up space first. When updating from v1.1 or older, two sister games such as Pokémon Gold and Silver may have swapped saves: check both before starting a new game.
@@ -269,7 +373,6 @@ The first stable release: full screen draws only what changed, a faster CPU core
 - `IF` keeps only its five interrupt bits (blargg's halt_bug).
 - GB code that runs past $FFFF goes on at $0000.
 - The grey hash marks at the top left on SuperChis Prime and EZ-Flash Omega DE with the DSSMM plugin (Pokémon Trading Card Game), reported by Merkin.
-- The hidden picture's line below the logo now takes the menu design's colour.
 
 **Known issues**
 - In a few games full screen costs more GBA time per frame than in v0.99-rc1 while still running at full speed: Galaga & Galaxian, Choplifter III, Tiger Woods PGA Tour 2000. Antz Racing loses about 1 % of speed.
@@ -811,6 +914,110 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
 
+### Satoru v2.0 (28.12.2026)
+
+Diese Version behebt, was in der XMas Edition noch falsch war. Beim Laden eines States hängt kein Spiel mehr, Speichern ist sicherer, das Vollbild reißt deutlich seltener, und fast alle Bildfehler aus der letzten Liste der bekannten Fehler sind weg. Das Menü hat neue Kacheln, und jedes Design hat drei eigene Rahmen.
+
+▶ **Video:** [Satoru v2.0 auf YouTube](https://youtu.be/r56jp-irHPw) (26 Minuten, englisch)
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher v2.0 gehört zu Satoru v2.0.** Ab jetzt haben beide immer dieselbe Versionsnummer, Korrekturen bekommen einen Buchstaben dahinter: v2.0a, v2.0b. Der Translator nimmt nur die Emulatordateien dieser Version an, erzeuge übersetzte Spiele also neu.
+>
+> **Sichere deinen GBA-Spielstand (`.sav`) vor dem ersten Start** und behalte deine bisherige Version.
+>
+> **EverDrive GBA Pro:** Schalte Tilt für Satoru im EverDrive nur mit `satoru_v2.0_everdrive_pro_tilt_experimental.gba` ein. Mit jeder anderen Datei würde es Spielstände beschädigen.
+>
+> **Umstieg von v1.1 oder älter:** Lies auch die Hinweise zu v1.11 weiter unten (neuer Schlüssel der Spielstände).
+
+**Neu**
+- **Satoru fragt, bevor ein State einen Spielstand ersetzt**: Ist der Spielstand auf der Karte nicht der aus dem State, fragt es vor dem Laden, auch beim Start mit *Zustand autom. laden*. Es fragt auch, bevor es einen State löscht oder ersetzt. Mit *Vor dem Laden fragen* unter *Option* schaltest du die Frage beim Laden von Hand ab, im Menü und mit R+Start. R+Select speichert ohne Frage. (Beide Tasten sind aus, bis du sie in der letzten Zeile der Menüs *Sichern* und *Laden* einschaltest.)
+- **Menü**: neue Kacheln, für jedes Design mit eigener Platte, auch für das Weihnachtsdesign, und je Design drei Satoru-Rahmen (*Anzeige*, *Satoru-Rahmen*).
+- **Der Weihnachtsgruß ist weg,** der beim ersten Öffnen des Menüs kam. Das Weihnachtsdesign bleibt in der Liste, neu eingerichtet startet v2.0 mit dem Design „Satoru“.
+- **Game Boy Wars 3** braucht 128 KB für seinen Spielstand, Satoru hat 32 KB dafür. Es warnt dich bei jedem Start.
+- **Ganze Ordner auf einmal**: Der Satoru-Multi-Patcher macht aus jedem Spiel in einem Ordner und allen Unterordnern eine eigene ROM, mit Übersetzung, wenn es eine gibt. Wähle dafür unter *ROM erstellen* den Punkt *Ganzer Ordner*. Du kannst abbrechen und später weitermachen, und eine Liste sagt dir, was aus jedem Spiel geworden ist. ZIP-Dateien musst du vorher entpacken. Sein Fenster sieht jetzt aus wie Satorus neues Menü.
+
+**Speichern**
+- **Beim Laden eines States hängt kein Spiel mehr.** Bubsy II, Legend of Prince Valiant, WWF Superstars 2, The Jungle Book, Spirou, Game & Watch Gallery 2, Mogu Mogu Gombo und Nokia 3310 sind behoben. In einem Test mit mehr als 200 Spielen und je 200 Ladeversuchen mitten im Spiel blieb keines hängen.
+- Chou Gals! und Mobile Golf behalten ihre Spielstände. GB Harobots und Bouken! Dondoko-tou behalten sie ab dem ersten Start, ohne dass du das Menü öffnest.
+- Bei fast voller Karte entsteht ein State nur noch, wenn er sich später auch laden lässt. Sonst sagt Satoru es.
+- Bei voller Karte konnte Satoru beim automatischen Sichern hängen bleiben, und im Vollbild war nach der Frage nach Platz das Bild weg. Beides ist behoben.
+- Die Spielstände von Pokémon-Hacks sind auf der Karte, bevor das Spiel meldet, dass gespeichert ist.
+- Pokémon Puzzle Challenge und Pokémon de Panepon: Eine unterbrochene Partie ist nach etwa einer Sekunde auf der Karte, auch bei ausgeschaltetem *Autosave*.
+- Pokémon Kristall (Japan) allein auf einer 64-KB-Karte hat keine States, das Menü sagt es jetzt.
+- Wizardry Gaiden 3 löscht seinen Speicher beim ersten Start jetzt auch auf der Karte.
+- *Ende* führt bei einigen Spielen nicht mehr zu einem leeren Bild, und „Speichere...“ bleibt nicht mehr stehen.
+
+**Cheats**
+- 13 Cheats schrieben zwei Werte an eine Stelle, nur einer davon wirkte. Es sind jetzt zwei Einträge, (A) und (B): Pokémon Silver, Final Fantasy Legend II und III, Mega Man Xtreme. Hattest du einen davon eingeschaltet, wähle ihn bitte neu. Dasselbe gilt für „Max Score“ in Austin Powers - Welcome to My Underground Lair! und „Infinite Slingshots“ in Conker's Pocket Tales.
+
+**Bild**
+- **Im Vollbild deutlich weniger zerrissene Bilder und ein gleichmäßigerer Lauf in Spielen, die bisher gerissen sind.**
+- **Im Vollbild sind Figuren, die in jedem zweiten Bild blinken, ganz zu sehen,** zum Beispiel der Titel von Choplifter II, die Laufschrift in Mario Tennis, dein Gegner in Top Ranking Tennis oder Link im Vorspann von Zelda - Oracle of Seasons und Oracle of Ages. In SWIV, Return of the Ninja, Spider-Man 2 und Powerpuff Girls - Paint the Townsville Green verschwinden blinkende Figuren nicht mehr sekundenlang.
+- **Im Vollbild folgen die Super-Game-Boy-Farben dem Bild Zeile für Zeile,** auch wenn es rollt: Animaniacs, Dragon Ball Z, Real Bout Special, Battle Arena Toshinden und viele andere.
+- Im Vollbild bleibt das Bild beim Auf- und Abblenden nicht mehr halb in den alten und halb in den neuen Farben stehen: Driver, Test Drive 2001, Pro Pool, Power Pro Kun Pocket 2.
+- Game-Boy-Spiele, die ihre Figurenfarben im Bild wechseln, zeigen sie im Normalbild jetzt richtig: Taz-Mania, McDonaldland, RoboCop versus The Terminator, Roger Clemens' MVP Baseball. Auch in Test Drive Le Mans, Super Battletank und Medarot 5 stimmen Farben und Figuren.
+- **Fehlende Figuren sind zurück** in European Super League, Mia Hamm Soccer Shootout und mehr als 35 weiteren Spielen.
+- **Satoru-Rahmen**: Die falschen Farben in Game-Boy-Color-Spielen sind weg (Tom and Jerry, Razor Freestyle Scooter, Dejiko no Mahjong Party und andere). Auch Spiele mit eigenem Rahmen zeigen die richtigen Farben.
+- Figuren stehen hinter dem Fenster, wo sie hingehören: Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey, Croc, Warau Inu no Bouken, George Foreman's KO Boxing.
+- Road Rash: Der Rückspiegel hat die richtigen Farben, und das „m“ hinter der Strecke ist da. Ebenfalls behoben: ECW Hardcore Revolution, König der Löwen, Godzilla - Monster Wars, Pac-Panic, Moorhuhn 3, Madden '95, Super Chinese Land 1.2.3 Dash, The Wild Thornberrys - Rambler, Gold and Glory, Marie no Atelier GB, Darkman, Titus the Fox, The Grinch, im Vollbild Hoyle Card Games und Spider-Man - The Sinister Six, The Mummy (der Held war in Stücken). Exodus, Joshua und die Bibelspiele von Wisdom Tree zeigen den ganzen Hinweis unter dem Logo.
+- Super Black Bass Pocket und Nettou Garou 2 sind beim Start weiß statt creme.
+- Game-Boy-Color-Spiele mit Übersetzung laufen ohne sie, wenn der *GB-Modus* auf *Gameboy Classic* oder *Super Game Boy* steht. Rugrats - Time Travelers hatte dort kaum Hintergrund.
+
+**Tempo und Ton**
+- **Translator**: 440 Spiele haben eine Übersetzung, alle sind für v2.0 neu gemacht. Im Mittel laufen sie damit im Vollbild mit 97 % des vollen Tempos (ohne 87 %), im Normalbild mit 99 % (ohne 92 %). Alle Spiele stehen in `Uebersetzer_Spiele.txt`. Die Tempoangaben im Multi-Patcher wurden an anderen Stellen im Spiel gemessen und können von dieser Liste und der Homepage abweichen, bei einzelnen Spielen deutlich.
+- Die Spiele, die mit fester Bildrate 60 bis zu 12 % langsamer liefen als in v1.20, sind wieder so schnell wie dort, zum Beispiel The Wild Thornberrys - Rambler, Chicken Run und Pocket Bomberman.
+- Rugrats - Time Travelers und die französische Fassung Les Razmoket zeigen im Vollbild mehr Bilder als in v1.26.
+- **Pokémon Prism:** Beim Laufen ruckelt es kaum noch, an Türen ist das Bild nur noch halb so lang weiß, Kämpfe beginnen im Normalbild mit vollem Tempo, und im Vollbild reißt das Bild viel seltener.
+- Vegas Stakes stürzt kurz nach dem Spielstart nicht mehr ab. Star Wars bleibt nach Select nicht mehr stehen, FIFA 2000 nicht mehr beim Anstoß.
+- Pokémon Gelb (Europa): Start in der Surfszene führt innerhalb einer Sekunde zum Titelbild.
+- Aufgenommene Klänge kommen immer in voller Lautstärke: Gauntlet II, Ren & Stimpy: Veediots!, Medarot 3 bis 5, Yakouchuu, Cardcaptor Sakura, Gensan Quiz.
+
+**Speichern: wann liegt dein Stand auf der Karte?**
+
+> [!IMPORTANT]
+> **Satoru sichert von selbst, das Menü brauchst du dafür nicht.** Speichere im Spiel wie gewohnt. Wo Platz ist, schreibt Satoru direkt auf die Karte, sonst übernimmt *Autosave* (*Option*, eingeschaltet ab Werk), bei einigen Spielen mit Verzögerung.
+>
+> **Willst du gleich ausschalten oder bist du unsicher, warte, bis das Spiel fertig gespeichert hat, und öffne dann einmal das Satoru-Menü (L+R).** Sobald die Kacheln zu sehen sind, liegt der Stand auf der Karte. Reicht der Platz nicht, fragt Satoru nach.
+
+Wie schnell ein Stand auf der Karte liegt, hängt vom Spiel und vom Platz ab:
+
+| Spiel | 64-KB-Karte, unter 28 KB belegt | 64-KB-Karte ab 28 KB und jede 32-KB-Karte, Autosave **an** | dieselben Karten, Autosave **aus** |
+|---|---|---|---|
+| Spielstand bis 8 KB (die meisten Spiele) | sofort | sofort | sofort |
+| Pokémon-Editionen und Trading Card Game | sofort | nach höchstens 0,5 Sekunden | genauso |
+| 151 verzögerte Spiele, oben in `Save_Times.txt` | sofort | meist nach etwa 5 Sekunden, **warte 30 Sekunden** | **nur über das Menü** |
+| Alle anderen mit 32 KB Spielstand | sofort | innerhalb einer Sekunde | **nur über das Menü** |
+
+- **`Save_Times.txt` führt jedes Spiel der getesteten Sammlung auf:** mit gemessener Zeit, als sofort gesichert oder ohne eigenen Spielstand.
+- **Belegt** heißt: alle Spielstände und States zusammen. Die 28 KB sind ab etwa vier States erreicht. Darüber fehlt der Platz, um 32 KB direkt mitzuschreiben. States zu löschen schafft ihn wieder.
+- **Menü zu früh geöffnet?** Hat das Spiel da noch gespeichert, lass es fertig speichern und öffne das Menü danach noch einmal.
+- **Verlass dich nicht auf die Meldung im Spiel.** Survival Kids und Wario Land 3 melden den Stand als gespeichert, bevor er auf der Karte liegt.
+- **EverDrive GBA Pro mit eingeschaltetem Neigungssensor** zählt als 32-KB-Karte.
+- **States** liegen auf der Karte, sobald das Menü das Speichern beendet hat.
+
+**Ausnahmen**
+- **Spiele, die ihren Speicher ständig benutzen:** Arle no Bouken, Bakuten Shoot Beyblade, Data-Navi Pro Yakyuu, Hunter X Hunter - Hunter no Keifu, Power Pro GB (Rev 1), Robot Ponkottsu - Sun Version, Sangokushi 2, Yu-Gi-Oh! Monster Capsule GB und Zhong Zhuan Qi Bing. Hier kann der Stand trotz Menü einige Sekunden später ankommen. Schließe das Menü, spiele zehn Sekunden weiter und öffne es noch einmal, bevor du ausschaltest.
+- Arle no Bouken: Ohne das Menü kann es über eine Minute dauern. Bakuten Shoot Beyblade und Sangokushi 2 brauchen im ungünstigsten Fall fast 30 Sekunden.
+- Pokémon Rot, Grün und Blau (Japan) auf 32-KB-Karten und Pokémon Grün (USA) auf 32- und 64-KB-Karten: Schalte erst aus, wenn die Speichermeldung **verschwunden** ist.
+- Pokémon Puzzle Challenge und Pokémon de Panepon: Eine unterbrochene Partie ist nach etwa einer Sekunde auf der Karte, auch mit Autosave aus.
+- Pokémon Kristall (Japan) braucht eine 64-KB-Karte ganz für sich und hat keine States.
+- Game Boy Wars 3: Der Spielstand geht nach dem ersten Zug des Gegners verloren. Dagegen hilft auch das Menü nicht.
+- Chou Gals!: Eine gespeicherte Mail löscht Teile des eigenen Profils.
+
+**Deine Karte braucht danach noch einen Schritt?**
+- EZ-Flash Omega DE: Warte noch zehn Sekunden, bevor du ausschaltest.
+- SuperChis und SuperCard (SuperFW): Der Stand kommt mit *Save to SD* oder *Direct-Save* auf die SD-Karte.
+- Repro-Module ohne Batterie: Satoru fragt beim Öffnen und Schließen des Menüs, ob es sichern soll. Antworte mit A.
+
+**Bekannte Fehler**
+- *Speichern*: Bei 151 Spielen dauert es einige Sekunden, bis ein Spielstand auf der Karte liegt, wie in v1.26. Was du tun kannst und welche Ausnahmen es gibt, steht oben unter „Speichern: wann liegt dein Stand auf der Karte?“, die Zeit jedes Spiels in `Save_Times.txt`.
+- *Vollbild*: Einzelne Spiele reißen bei schneller Bewegung noch, bei fester Bildrate 60 öfter als mit der automatischen. In NBA Hoopz fehlen blinkende Figuren noch für kurze Augenblicke. In Lucky Luke ist der Held nach einem Treffer kurz in Stücken, in Alien vs Predator der Predator, wenn er seine Haltung wechselt. Dracula Densetsu II und Puyo Wars zeigen Teile des Hintergrunds (die Berge, die blauen Karten) nur in jedem zweiten Bild: Mit der automatischen Bildrate fehlen sie, mit fester Bildrate 60 sind sie da.
+- *Normalbild*: Cross Country Racing und It's a World Rally: Die Straße hat Streifen (im Vollbild ist sie richtig). V-Rally: Das Auto ist selten für ein, zwei Bilder zerrissen.
+- *Super Game Boy im Normalbild*: Farbfelder können um bis zu sieben Punkte versetzt sein, während das Bild rollt (im Vollbild stimmen sie). Am ehesten fällt das auf in Animaniacs (eine grüne Zeile unten im Level), Captain Tsubasa, Real Bout Special, Nintama Rantarou, Super Chinese Land 1.2.3 Dash, Super Chinese Land 3, Slam Dunk 2 und beim Logo von FIFA International Soccer.
+- *Andere Farben*: Taz-Mania im Vollbild: die Figur unter der Wasserlinie. Logical: Farben, die sich während des Bildes ändern.
+- *Ton*: Kirby Tilt 'n' Tumble: Die Stimme klingt abgehackt.
+- *Hänger*: Space Invasion (Rocket Games, auch in den zwei Doppelmodulen) bleibt vor Stage 1 bei „GET READY!“ stehen, wie in v1.20 und v1.26.
+
 ### Satoru v1.26 XMas Edition (25.12.2026)
 
 Die Weihnachtsfassung: ein Translator, der 445 Spiele schneller macht, eingebaute Cheats, sichereres Speichern und viele Korrekturen an Bild und Ton. Beim ersten Öffnen des Menüs nach dem Einschalten begrüßt es dich mit Baum, Schnee und Jingle Bells. Als Version steht im Menü nur „Xmas“.
@@ -855,7 +1062,7 @@ Die Weihnachtsfassung: ein Translator, der 445 Spiele schneller macht, eingebaut
 - *States*: In seltenen Fällen bleibt ein Game-Boy-Spiel nach dem Laden eines States stehen, zum Beispiel Bubsy II, Legend of Prince Valiant (Europa), WWF Superstars 2, The Jungle Book (USA), Spirou (USA), Game & Watch Gallery 2 (Japan), Mogu Mogu Gombo (Japan) und Nokia 3310 (5 von 270 Spielen in einem Test, wie in v1.20). Der State selbst ist nicht beschädigt, eine Korrektur ist für die nächste Version geplant. Bis dahin bitte zusätzlich im Spiel speichern, wo es das anbietet.
 - *Speichern*:
   - Mit 32-KB-Karten und Pokémon Rot, Grün und Blau (Japan), Pokémon Grün (USA) und Polished Crystal: erst ausschalten, wenn die Speichermeldung verschwunden ist.
-  - Chou Gals!, Game Boy Wars 3 und Mobile Golf: Im Spiel gespeicherte Stände bleiben nicht erhalten, und auch Savestates helfen nicht. Das Satoru-Menü zu öffnen macht sie sogar rückgängig. Eine Korrektur ist für v1.30 geplant. GB Harobots und Bouken! Dondoko-tou (Japan): es nach dem ersten Start einmal öffnen, denn das Einrichten ihres Speichers bemerkt Autosave nicht.
+  - Chou Gals!, Game Boy Wars 3 und Mobile Golf: Im Spiel gespeicherte Stände bleiben nicht erhalten, und auch Savestates helfen nicht. Das Satoru-Menü zu öffnen macht sie sogar rückgängig. In v2.0 behoben, außer bei Game Boy Wars 3. GB Harobots und Bouken! Dondoko-tou (Japan): es nach dem ersten Start einmal öffnen, denn das Einrichten ihres Speichers bemerkt Autosave nicht.
   - Ist *Autosave* aus, werden andere Spiele als Pokémon nur beim Öffnen des Satoru-Menüs gesichert.
   - Pokémon Kristall (Japan) allein auf einer leeren 64-KB-Karte hat keine States, und Satoru sagt das nicht.
   - Vor der Rückkehr zu v1.20 mit einer fast vollen Karte zuerst Platz schaffen. Beim Update von v1.1 oder älter können zwei Schwesterspiele wie Pokémon Gold und Silber ihre Stände vertauscht haben: beide prüfen, bevor du ein neues Spiel beginnst.
@@ -1072,7 +1279,6 @@ Die erste stabile Version: Das Vollbild zeichnet nur noch, was sich geändert ha
 - `IF` behält nur seine fünf Interrupt-Bits (blargg halt_bug).
 - GB-Code, der über $FFFF hinausläuft, geht bei $0000 weiter.
 - Die grauen Strichmarken oben links auf SuperChis Prime und EZ-Flash Omega DE mit dem DSSMM-Plugin (Pokémon Trading Card Game), gemeldet von Merkin.
-- Die Linie unter dem Logo im versteckten Bild nimmt jetzt die Farbe des Menü-Designs an.
 
 **Bekannte Probleme**
 - In einigen Spielen kostet das Vollbild je Bild mehr GBA-Zeit als in v0.99-rc1, läuft aber weiter mit vollem Tempo: Galaga & Galaxian, Choplifter III, Tiger Woods PGA Tour 2000. Antz Racing verliert etwa 1 % Tempo.
@@ -1614,6 +1820,110 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v2.0 (2026-12-28)
+
+Esta versión corrige lo que aún fallaba en la XMas Edition. Cargar un estado ya no cuelga ningún juego, el guardado es más seguro, la pantalla completa muestra muchas menos imágenes partidas y casi todos los fallos de imagen de la última lista de fallos conocidos han desaparecido. El menú tiene casillas nuevas y cada diseño tiene tres bordes propios.
+
+▶ **Vídeo:** [Satoru v2.0 en YouTube](https://youtu.be/r56jp-irHPw) (26 minutos, en inglés)
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher v2.0 va con Satoru v2.0.** Desde ahora los dos tienen siempre el mismo número de versión, y una corrección lleva una letra detrás: v2.0a, v2.0b. El traductor solo acepta los archivos del emulador de esta versión, así que crea de nuevo los juegos traducidos.
+>
+> **Haz una copia de tu partida del GBA (`.sav`) antes del primer arranque** y conserva la versión anterior.
+>
+> **EverDrive GBA Pro:** activa Tilt para Satoru en el EverDrive solo con `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Con cualquier otro build dañaría las partidas guardadas.
+>
+> **Si actualizas desde v1.1 o anterior:** lee también las notas de v1.11 más abajo (nueva clave de las partidas).
+
+**Nuevo**
+- **Satoru pregunta antes de que un estado sustituya una partida**: si la partida del cartucho no es la del estado, pregunta antes de cargarlo, también al arrancar con *Cargar estado auto*. También pregunta antes de borrar o sustituir un estado. *Preguntar al cargar*, en *Opción*, desactiva la pregunta al cargar a mano, en el menú y con R+Start. R+Select guarda sin preguntar. (Las dos combinaciones están desactivadas hasta que las actives en la última línea de los menús *Guardar* y *Cargar*.)
+- **Menú**: casillas nuevas, con una placa propia para cada diseño, también para el navideño, y tres bordes Satoru por diseño (*Imagen*, *Borde Satoru*).
+- **Ya no aparece el saludo** que salía al abrir el menú por primera vez. El diseño navideño sigue en la lista; una instalación nueva empieza con el diseño «Satoru».
+- **Game Boy Wars 3** necesita 128 KB para su partida y Satoru tiene 32 KB para ella. Te avisa en cada arranque.
+- **Una carpeta entera de una vez**: Satoru-Multi-Patcher hace una ROM propia de cada juego de una carpeta y de todas sus subcarpetas, con su traducción si la hay. Elige *Carpeta entera* en *Crear ROM*. Puedes pararlo y seguir más tarde, y una lista te dice qué ha sido de cada juego. Descomprime antes los archivos ZIP. Su ventana tiene el nuevo aspecto del menú de Satoru.
+
+**Guardado**
+- **Cargar un estado ya no cuelga ningún juego.** Están corregidos Bubsy II, Legend of Prince Valiant, WWF Superstars 2, The Jungle Book, Spirou, Game & Watch Gallery 2, Mogu Mogu Gombo y Nokia 3310. En una prueba con más de 200 juegos y 200 cargas en cada uno en plena partida no se colgó ninguno.
+- Chou Gals! y Mobile Golf conservan sus partidas. GB Harobots y Bouken! Dondoko-tou las conservan desde el primer arranque, sin abrir el menú.
+- Con el cartucho casi lleno, un estado solo se crea si después también se puede cargar. Si no, Satoru lo dice.
+- Con el cartucho lleno, Satoru podía colgarse al guardar por sí solo, y en pantalla completa la imagen desaparecía después de la pregunta por el espacio. Las dos cosas están corregidas.
+- Las partidas de los hacks de Pokémon están en el cartucho antes de que el juego diga que ha guardado.
+- Pokémon Puzzle Challenge y Pokémon de Panepon: una partida interrumpida está en el cartucho tras un segundo más o menos, también con el *Autoguardado* desactivado.
+- Pokémon Cristal (Japón), solo en un cartucho de 64 KB, no tiene estados; ahora el menú lo dice.
+- Wizardry Gaiden 3 borra ahora su memoria también en el cartucho cuando arranca por primera vez.
+- *Salir* ya no lleva a una pantalla vacía en algunos juegos, y «Guardando...» ya no se queda en pantalla.
+
+**Trucos**
+- 13 trucos escribían dos valores en un mismo sitio, y solo funcionaba uno de ellos. Ahora son dos entradas, (A) y (B): Pokémon Silver, Final Fantasy Legend II y III, Mega Man Xtreme. Si tenías activado alguno de ellos, elígelo otra vez. Lo mismo vale para «Max Score» en Austin Powers - Welcome to My Underground Lair! y para «Infinite Slingshots» en Conker's Pocket Tales.
+
+**Imagen**
+- **Pantalla completa: muchas menos imágenes partidas y un movimiento más uniforme en los juegos en los que antes se partían.**
+- **Pantalla completa: los sprites que parpadean en uno de cada dos fotogramas se ven enteros,** por ejemplo el título de Choplifter II, el texto que corre en Mario Tennis, tu rival en Top Ranking Tennis o Link en la introducción de Zelda - Oracle of Seasons y Oracle of Ages. En SWIV, Return of the Ninja, Spider-Man 2 y Powerpuff Girls - Paint the Townsville Green, las figuras que parpadean ya no desaparecen durante segundos.
+- **Pantalla completa: los colores de Super Game Boy siguen la imagen línea por línea,** también cuando se desplaza: Animaniacs, Dragon Ball Z, Real Bout Special, Battle Arena Toshinden y muchos más.
+- Pantalla completa: cuando un juego hace un fundido, la imagen ya no se queda a medias entre los colores viejos y los nuevos: Driver, Test Drive 2001, Pro Pool, Power Pro Kun Pocket 2.
+- Los juegos de Game Boy que cambian los colores de sus sprites dentro de la imagen los muestran bien en la imagen normal: Taz-Mania, McDonaldland, RoboCop versus The Terminator, Roger Clemens' MVP Baseball. También en Test Drive Le Mans, Super Battletank y Medarot 5 son correctos los colores y los sprites.
+- **Vuelven los sprites que faltaban** en European Super League, Mia Hamm Soccer Shootout y más de otros 35 juegos.
+- **Borde Satoru**: han desaparecido los colores erróneos en los juegos de Game Boy Color (Tom and Jerry, Razor Freestyle Scooter, Dejiko no Mahjong Party y otros). Los juegos con borde propio también muestran los colores correctos.
+- Los sprites están detrás de una ventana donde deben: Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey, Croc, Warau Inu no Bouken, George Foreman's KO Boxing.
+- Road Rash: el retrovisor tiene los colores correctos, y la «m» detrás de la distancia está. También corregidos: ECW Hardcore Revolution, El Rey León, Godzilla - The Series - Monster Wars, Pac-Panic, Moorhuhn 3, Madden '95, Super Chinese Land 1.2.3 Dash, The Wild Thornberrys - Rambler, Gold and Glory, Marie no Atelier GB, Darkman, Titus the Fox, The Grinch, en pantalla completa Hoyle Card Games y Spider-Man - The Sinister Six, y The Mummy (el héroe salía en pedazos). Exodus, Joshua y los juegos bíblicos de Wisdom Tree muestran entero el aviso bajo el logotipo.
+- Super Black Bass Pocket y Nettou Garou 2 empiezan en blanco, no en crema.
+- Los juegos de Game Boy Color con traducción funcionan sin ella cuando *Modo GB* está en *Gameboy Classic* o *Super Game Boy*. Rugrats - Time Travelers apenas tenía fondo ahí.
+
+**Velocidad y sonido**
+- **Traductor (Translator)**: 440 juegos tienen traducción, todas hechas de nuevo para v2.0. De media van al 97 % de la velocidad completa en pantalla completa (sin ella, al 87 %) y al 99 % en imagen normal (92 %). Todos los juegos están en `Translator_Games.txt`. Las velocidades que Satoru-Multi-Patcher muestra de un juego se midieron en otros puntos del juego y pueden diferir de esta lista y de la página web, en algunos juegos bastante.
+- Los juegos que con la frecuencia fija en 60 iban hasta un 12 % más lentos que en v1.20 vuelven a ir igual de rápido que allí, por ejemplo The Wild Thornberrys - Rambler, Chicken Run y Pocket Bomberman.
+- Rugrats - Time Travelers y su versión francesa Les Razmoket muestran en pantalla completa más fotogramas que en v1.26.
+- **Pokémon Prism:** al caminar ya casi no hay tirones, en las puertas la imagen solo se queda en blanco la mitad de tiempo, los combates empiezan a velocidad completa en la imagen normal y, en pantalla completa, la imagen se parte con mucha menos frecuencia.
+- Vegas Stakes ya no se cuelga poco después de empezar a jugar. Star Wars ya no se queda parado después de Select, ni FIFA 2000 en el saque inicial.
+- Pokémon Amarillo (Europa): pulsar Start en la escena de surf lleva al título en menos de un segundo.
+- Los sonidos grabados suenan siempre a todo su volumen: Gauntlet II, Ren & Stimpy: Veediots!, Medarot 3 a 5, Yakouchuu, Cardcaptor Sakura, Gensan Quiz.
+
+**Guardado: ¿cuándo está tu partida en el cartucho?**
+
+> [!IMPORTANT]
+> **Satoru guarda por sí solo, para eso no necesitas el menú.** Guarda en el juego como siempre. Donde hay sitio, Satoru escribe directamente en el cartucho. Si no, lo hace el *Autoguardado* (*Opción*, activado de fábrica), en algunos juegos con retraso.
+>
+> **Si quieres apagar enseguida o no estás seguro, espera a que el juego haya terminado de guardar y abre entonces una vez el menú de Satoru (L+R).** En cuanto se ven las casillas, la partida está en el cartucho. Si no hay sitio suficiente, Satoru te pregunta.
+
+Cuánto tarda una partida en estar en el cartucho depende del juego y del sitio:
+
+| Juego | Cartucho de 64 KB, menos de 28 KB ocupados | Cartucho de 64 KB a partir de 28 KB y cualquier cartucho de 32 KB, Autoguardado **activado** | los mismos cartuchos, Autoguardado **desactivado** |
+|---|---|---|---|
+| Partida de hasta 8 KB (la mayoría de los juegos) | al instante | al instante | al instante |
+| Ediciones de Pokémon y Trading Card Game | al instante | en 0,5 segundos como máximo | igual |
+| 151 juegos con retraso, al principio de `Save_Times.txt` | al instante | casi siempre tras unos 5 segundos, **espera 30 segundos** | **solo con el menú** |
+| Todos los demás con partida de 32 KB | al instante | en menos de un segundo | **solo con el menú** |
+
+- **`Save_Times.txt` recoge todos los juegos de la colección probada:** con su tiempo medido, como guardados al instante o sin partida propia.
+- **Ocupado** significa: todas las partidas y todos los estados juntos. Con unos cuatro estados se llega a los 28 KB. A partir de ahí falta sitio para escribir 32 KB directamente. Si borras estados, vuelve a haber sitio.
+- **¿Has abierto el menú demasiado pronto?** Si el juego aún estaba guardando, deja que termine y abre el menú otra vez.
+- **No te fíes del mensaje del juego.** Survival Kids y Wario Land 3 dicen que la partida está guardada antes de que esté en el cartucho.
+- **EverDrive GBA Pro con el sensor de inclinación activado** cuenta como cartucho de 32 KB.
+- **Los estados** están en el cartucho en cuanto el menú ha terminado de guardarlos.
+
+**Excepciones**
+- **Juegos que usan su memoria todo el tiempo:** Arle no Bouken, Bakuten Shoot Beyblade, Data-Navi Pro Yakyuu, Hunter X Hunter - Hunter no Keifu, Power Pro GB (Rev 1), Robot Ponkottsu - Sun Version, Sangokushi 2, Yu-Gi-Oh! Monster Capsule GB y Zhong Zhuan Qi Bing. Aquí la partida puede llegar unos segundos más tarde a pesar del menú. Cierra el menú, juega diez segundos más y ábrelo otra vez antes de apagar.
+- Arle no Bouken: sin el menú puede tardar más de un minuto. Bakuten Shoot Beyblade y Sangokushi 2 necesitan casi 30 segundos en el peor de los casos.
+- Pokémon Rojo, Verde y Azul (Japón) en cartuchos de 32 KB, y Pokémon Verde (EE. UU.) en cartuchos de 32 y 64 KB: apaga solo cuando el mensaje de guardado haya **desaparecido**.
+- Pokémon Puzzle Challenge y Pokémon de Panepon: una partida interrumpida está en el cartucho tras un segundo más o menos, también con el Autoguardado desactivado.
+- Pokémon Cristal (Japón) necesita un cartucho de 64 KB para él solo y no tiene estados.
+- Game Boy Wars 3: la partida guardada se pierde tras el primer turno del enemigo. El menú tampoco lo evita.
+- Chou Gals!: un correo guardado en el juego borra partes de tu perfil.
+
+**¿Tu cartucho necesita un paso más?**
+- EZ-Flash Omega DE: espera otros diez segundos antes de apagar.
+- SuperChis y SuperCard (SuperFW): la partida llega a la tarjeta SD con *Save to SD* o *Direct-Save*.
+- Cartuchos repro sin pila: Satoru pregunta si debe guardar al abrir y al cerrar el menú. Responde con A.
+
+**Fallos conocidos**
+- *Guardado*: en 151 juegos pasan unos segundos hasta que la partida está en el cartucho, igual que en v1.26. Qué puedes hacer y qué excepciones hay está más arriba, en «Guardado: ¿cuándo está tu partida en el cartucho?», y el tiempo de cada juego en `Save_Times.txt`.
+- *Pantalla completa*: algunos juegos todavía muestran imágenes partidas en movimientos rápidos, más a menudo con la frecuencia fija en 60 que con la automática. En NBA Hoopz faltan por momentos los sprites que parpadean. En Lucky Luke el héroe sale en pedazos un instante después de un golpe, y en Alien vs Predator el Predator cuando cambia de postura. Dracula Densetsu II y Puyo Wars muestran partes del fondo (las montañas, las cartas azules) solo en uno de cada dos fotogramas: con la frecuencia automática faltan, con la frecuencia fija en 60 están.
+- *Imagen normal*: Cross Country Racing e It's a World Rally: la carretera tiene franjas (en pantalla completa es correcta). V-Rally: rara vez el coche sale partido durante uno o dos fotogramas.
+- *Super Game Boy en imagen normal*: las zonas de color pueden estar desplazadas hasta siete píxeles mientras la imagen se desplaza (en pantalla completa son correctas). Donde más se nota es en Animaniacs (una línea verde en la parte baja del nivel), Captain Tsubasa, Real Bout Special, Nintama Rantarou, Super Chinese Land 1.2.3 Dash, Super Chinese Land 3, Slam Dunk 2 y el logotipo de FIFA International Soccer.
+- *Otros colores*: Taz-Mania en pantalla completa: la figura por debajo de la línea del agua. Logical: colores que cambian durante la imagen.
+- *Sonido*: Kirby Tilt 'n' Tumble: la voz suena entrecortada.
+- *Cuelgues*: Space Invasion (Rocket Games, también en los dos cartuchos dobles) se queda parado en «GET READY!» antes de la fase 1, igual que en v1.20 y v1.26.
+
 ### Satoru v1.26 XMas Edition (25/12/2026)
 
 La edición navideña: un traductor que hace más rápidos 445 juegos, trucos integrados, guardado más seguro y muchas correcciones de imagen y sonido. La primera vez que abres el menú después de encender, te saluda con un árbol, nieve y Jingle Bells. Como versión, el menú muestra solo «Xmas».
@@ -1658,7 +1968,7 @@ La edición navideña: un traductor que hace más rápidos 445 juegos, trucos in
 - *Estados*: en casos raros un juego de Game Boy se cuelga después de cargar un estado, por ejemplo Bubsy II, Legend of Prince Valiant (Europa), WWF Superstars 2, The Jungle Book (EE. UU.), Spirou (EE. UU.), Game & Watch Gallery 2 (Japón), Mogu Mogu Gombo (Japón) y Nokia 3310 (5 de 270 juegos en una prueba, igual que en v1.20). El estado en sí no está dañado; la corrección está prevista para la próxima versión. Hasta entonces, guarda también dentro del juego si lo permite.
 - *Guardado*:
   - Con cartuchos de 32 KB y Pokémon Rojo, Verde y Azul (Japón), Pokémon Verde (EE. UU.) y Polished Crystal: apaga solo cuando haya desaparecido el mensaje de guardado.
-  - Chou Gals!, Game Boy Wars 3 y Mobile Golf: las partidas guardadas dentro de estos juegos no se conservan, y los estados guardados tampoco ayudan. Abrir el menú de Satoru incluso las deshace. La corrección está prevista para la v1.30. GB Harobots y Bouken! Dondoko-tou (Japón): ábrelo una vez después del primer arranque, porque el guardado automático no nota que preparan su memoria.
+  - Chou Gals!, Game Boy Wars 3 y Mobile Golf: las partidas guardadas dentro de estos juegos no se conservan, y los estados guardados tampoco ayudan. Abrir el menú de Satoru incluso las deshace. Corregido en v2.0, salvo en Game Boy Wars 3. GB Harobots y Bouken! Dondoko-tou (Japón): ábrelo una vez después del primer arranque, porque el guardado automático no nota que preparan su memoria.
   - Con *Autoguardado* apagado, los juegos que no son de Pokémon solo se guardan al abrir el menú de Satoru.
   - Pokémon Cristal (Japón) solo en un cartucho vacío de 64 KB no tiene estados, y Satoru no lo dice.
   - Antes de volver a v1.20 con un cartucho casi lleno, libera espacio. Al actualizar desde v1.1 o anterior, dos juegos hermanos como Pokémon Oro y Plata pueden tener las partidas cambiadas: comprueba ambos antes de empezar una partida nueva.
@@ -1875,7 +2185,6 @@ La primera versión estable: la pantalla completa solo dibuja lo que ha cambiado
 - `IF` conserva solo sus cinco bits de interrupción (halt_bug de blargg).
 - El código de GB que pasa de $FFFF continúa en $0000.
 - Las marcas grises arriba a la izquierda en SuperChis Prime y EZ-Flash Omega DE con el plugin DSSMM (Pokémon Trading Card Game), informado por Merkin.
-- La línea bajo el logo de la imagen oculta toma ahora el color del diseño del menú.
 
 **Problemas conocidos**
 - En algunos juegos la pantalla completa cuesta más tiempo de GBA por fotograma que en v0.99-rc1, aunque sigue a velocidad completa: Galaga & Galaxian, Choplifter III, Tiger Woods PGA Tour 2000. Antz Racing pierde alrededor de un 1 % de velocidad.
@@ -2417,6 +2726,110 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v2.0 (2026-12-28)
+
+Cette version corrige ce qui n'allait pas encore dans la XMas Edition. Charger un état ne bloque plus aucun jeu, les sauvegardes sont plus sûres, le plein écran montre bien moins d'images déchirées, et presque tous les défauts d'image de la dernière liste des défauts connus ont disparu. Le menu a de nouvelles tuiles, et chaque design a trois bordures à lui.
+
+▶ **Vidéo :** [Satoru v2.0 sur YouTube](https://youtu.be/r56jp-irHPw) (26 minutes, en anglais)
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher v2.0 va avec Satoru v2.0.** Désormais, les deux ont toujours le même numéro de version, et une correction porte une lettre en plus : v2.0a, v2.0b. Le traducteur n'accepte que les fichiers de l'émulateur de cette version, créez donc de nouveau vos jeux traduits.
+>
+> **Sauvegardez votre fichier de sauvegarde GBA (`.sav`) avant le premier démarrage** et gardez votre version précédente.
+>
+> **EverDrive GBA Pro :** n'activez Tilt pour Satoru dans l'EverDrive qu'avec `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Avec tout autre build, cela endommagerait les sauvegardes.
+>
+> **Mise à jour depuis v1.1 ou antérieure :** lisez aussi les notes de la v1.11 plus bas (nouvelle clé des sauvegardes).
+
+**Nouveau**
+- **Satoru demande avant qu'un état remplace une sauvegarde** : si la sauvegarde de la cartouche n'est pas celle de l'état, il demande avant de le charger, aussi au démarrage avec *Charger état auto*. Il demande aussi avant de supprimer ou de remplacer un état. *Demander au chargement*, dans *Config*, désactive la question quand vous chargez vous-même, dans le menu et avec R+Start. R+Select sauvegarde sans question. (Les deux raccourcis sont désactivés tant que vous ne les activez pas à la dernière ligne des menus *Sauver* et *Charger*.)
+- **Menu** : de nouvelles tuiles, avec une plaque propre à chaque design, celui de Noël compris, et trois bordures Satoru par design (*Écran*, *Bordure Satoru*).
+- **L'accueil a disparu,** celui qui venait à la première ouverture du menu. Le design de Noël reste dans la liste ; une nouvelle installation commence avec le design « Satoru ».
+- **Game Boy Wars 3** a besoin de 128 Ko pour sa sauvegarde, et Satoru a 32 Ko pour elle. Il vous avertit à chaque démarrage.
+- **Un dossier entier d'un coup** : Satoru-Multi-Patcher fait une ROM à part de chaque jeu d'un dossier et de tous ses sous-dossiers, avec sa traduction s'il y en a une. Choisissez *Dossier entier* dans *Créer la ROM*. Vous pouvez arrêter et reprendre plus tard, et une liste vous dit ce qu'est devenu chaque jeu. Décompressez d'abord les fichiers ZIP. Sa fenêtre a le nouvel aspect du menu de Satoru.
+
+**Sauvegarde**
+- **Charger un état ne bloque plus aucun jeu.** Bubsy II, Legend of Prince Valiant, WWF Superstars 2, The Jungle Book, Spirou, Game & Watch Gallery 2, Mogu Mogu Gombo et Nokia 3310 sont corrigés. Dans un test avec plus de 200 jeux et 200 chargements pour chacun en pleine partie, aucun ne s'est bloqué.
+- Chou Gals! et Mobile Golf gardent leurs sauvegardes. GB Harobots et Bouken! Dondoko-tou les gardent dès le premier démarrage, sans ouvrir le menu.
+- Avec une cartouche presque pleine, un état n'est créé que s'il peut aussi être chargé plus tard. Sinon, Satoru le dit.
+- Avec une cartouche pleine, Satoru pouvait se bloquer en sauvegardant de lui-même, et en plein écran l'image disparaissait après la question sur la place. Les deux sont corrigés.
+- Les sauvegardes des hacks de Pokémon sont sur la cartouche avant que le jeu dise que la partie est sauvegardée.
+- Pokémon Puzzle Challenge et Pokémon de Panepon : une partie interrompue est sur la cartouche après une seconde environ, même avec la *Sauvegarde auto* désactivée.
+- Pokémon Cristal (Japon), seul sur une cartouche de 64 Ko, n'a pas d'états ; le menu le dit maintenant.
+- Wizardry Gaiden 3 efface maintenant sa mémoire aussi sur la cartouche à son premier démarrage.
+- *Quitter* ne mène plus à un écran vide dans certains jeux, et « Sauvegarde... » ne reste plus à l'écran.
+
+**Codes de triche**
+- 13 codes écrivaient deux valeurs au même endroit, et un seul des deux agissait. Ce sont maintenant deux entrées, (A) et (B) : Pokémon Silver, Final Fantasy Legend II et III, Mega Man Xtreme. Si vous en aviez activé un, choisissez-le de nouveau. Il en va de même pour « Max Score » dans Austin Powers - Welcome to My Underground Lair! et « Infinite Slingshots » dans Conker's Pocket Tales.
+
+**Image**
+- **Plein écran : bien moins d'images déchirées et un mouvement plus régulier dans les jeux où cela arrivait.**
+- **Plein écran : les sprites qui clignotent une image sur deux sont montrés en entier,** par exemple le titre de Choplifter II, le texte défilant de Mario Tennis, votre adversaire dans Top Ranking Tennis ou Link dans l'introduction de Zelda - Oracle of Seasons et Oracle of Ages. Dans SWIV, Return of the Ninja, Spider-Man 2 et Powerpuff Girls - Paint the Townsville Green, les personnages qui clignotent ne disparaissent plus pendant des secondes.
+- **Plein écran : les couleurs Super Game Boy suivent l'image ligne par ligne,** même quand elle défile : Animaniacs, Dragon Ball Z, Real Bout Special, Battle Arena Toshinden et beaucoup d'autres.
+- Plein écran : lors d'un fondu, l'image ne reste plus à moitié dans les anciennes couleurs et à moitié dans les nouvelles : Driver, Test Drive 2001, Pro Pool, Power Pro Kun Pocket 2.
+- Les jeux Game Boy qui changent les couleurs de leurs sprites au cours de l'image montrent les bonnes en image normale : Taz-Mania, McDonaldland, RoboCop versus The Terminator, Roger Clemens' MVP Baseball. Dans Test Drive Le Mans, Super Battletank et Medarot 5 aussi, les couleurs et les sprites sont justes.
+- **Les sprites manquants sont de retour** dans European Super League, Mia Hamm Soccer Shootout et plus de 35 autres jeux.
+- **Bordure Satoru** : les fausses couleurs dans les jeux Game Boy Color ont disparu (Tom and Jerry, Razor Freestyle Scooter, Dejiko no Mahjong Party et d'autres). Les jeux qui ont leur propre bordure montrent aussi les bonnes couleurs.
+- Les sprites sont derrière une fenêtre là où il le faut : Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey, Croc, Warau Inu no Bouken, George Foreman's KO Boxing.
+- Road Rash : le rétroviseur a les bonnes couleurs, et le « m » après la distance est là. Également corrigés : ECW Hardcore Revolution, Le Roi Lion, Godzilla - The Series - Monster Wars, Pac-Panic, Moorhuhn 3, Madden '95, Super Chinese Land 1.2.3 Dash, The Wild Thornberrys - Rambler, Gold and Glory, Marie no Atelier GB, Darkman, Titus the Fox, The Grinch, en plein écran Hoyle Card Games et Spider-Man - The Sinister Six, et The Mummy (le héros était en morceaux). Exodus, Joshua et les jeux bibliques de Wisdom Tree montrent en entier l'avis sous le logo.
+- Super Black Bass Pocket et Nettou Garou 2 démarrent en blanc, et non en crème.
+- Les jeux Game Boy Color avec une traduction tournent sans elle quand *Mode GB* est réglé sur *Gameboy Classic* ou *Super Game Boy*. Rugrats - Time Travelers n'y avait presque pas de fond.
+
+**Vitesse et son**
+- **Traducteur (Translator)** : 440 jeux ont une traduction, toutes refaites pour la v2.0. En moyenne, ils tournent à 97 % de la pleine vitesse en plein écran (87 % sans elle) et à 99 % en image normale (92 %). Tous les jeux sont dans `Translator_Games.txt`. Les vitesses que Satoru-Multi-Patcher affiche pour un jeu ont été mesurées à d'autres endroits du jeu et peuvent différer de cette liste et du site, nettement pour certains jeux.
+- Les jeux qui, avec la fréquence fixée à 60, étaient jusqu'à 12 % plus lents qu'en v1.20 sont de nouveau aussi rapides qu'elle, par exemple The Wild Thornberrys - Rambler, Chicken Run et Pocket Bomberman.
+- Rugrats - Time Travelers et sa version française Les Razmoket montrent plus d'images en plein écran qu'en v1.26.
+- **Pokémon Prism :** la marche ne saccade presque plus, aux portes l'image reste blanche deux fois moins longtemps, les combats commencent à pleine vitesse en image normale, et en plein écran l'image est bien moins souvent déchirée.
+- Vegas Stakes ne plante plus peu après le début d'une partie. Star Wars ne reste plus bloqué après Select, ni FIFA 2000 au coup d'envoi.
+- Pokémon Jaune (Europe) : appuyer sur Start dans la scène de surf mène au titre en moins d'une seconde.
+- Les sons enregistrés sont toujours joués à plein volume : Gauntlet II, Ren & Stimpy: Veediots!, Medarot 3 à 5, Yakouchuu, Cardcaptor Sakura, Gensan Quiz.
+
+**Sauvegarde : quand votre partie est-elle sur la cartouche ?**
+
+> [!IMPORTANT]
+> **Satoru sauvegarde tout seul, vous n'avez pas besoin du menu pour cela.** Sauvegardez dans le jeu comme d'habitude. Là où il y a de la place, Satoru écrit directement sur la cartouche. Sinon, c'est la *Sauvegarde auto* (*Config*, activée par défaut) qui s'en charge, avec un délai dans certains jeux.
+>
+> **Si vous voulez éteindre tout de suite ou si vous n'êtes pas sûr, attendez que le jeu ait fini de sauvegarder, puis ouvrez une fois le menu de Satoru (L+R).** Dès que vous voyez les tuiles, la sauvegarde est sur la cartouche. S'il n'y a pas assez de place, Satoru vous pose la question.
+
+Le temps qu'il faut pour qu'une sauvegarde soit sur la cartouche dépend du jeu et de la place :
+
+| Jeu | Cartouche de 64 Ko, moins de 28 Ko occupés | Cartouche de 64 Ko à partir de 28 Ko et toute cartouche de 32 Ko, Sauvegarde auto **activée** | les mêmes cartouches, Sauvegarde auto **désactivée** |
+|---|---|---|---|
+| Sauvegarde jusqu'à 8 Ko (la plupart des jeux) | aussitôt | aussitôt | aussitôt |
+| Versions de Pokémon et Trading Card Game | aussitôt | après 0,5 seconde au plus | pareil |
+| 151 jeux avec un délai, en haut de `Save_Times.txt` | aussitôt | le plus souvent après 5 secondes environ, **attendez 30 secondes** | **seulement par le menu** |
+| Tous les autres avec une sauvegarde de 32 Ko | aussitôt | en moins d'une seconde | **seulement par le menu** |
+
+- **`Save_Times.txt` répertorie chaque jeu de la collection testée :** avec son temps mesuré, comme sauvegardé aussitôt ou sans sauvegarde propre.
+- **Occupé** veut dire : toutes les sauvegardes et tous les états ensemble. On atteint les 28 Ko avec quatre états environ. Au-delà, il manque la place pour écrire 32 Ko directement. Supprimer des états en libère.
+- **Menu ouvert trop tôt ?** Si le jeu était encore en train de sauvegarder, laissez-le finir et ouvrez le menu encore une fois.
+- **Ne vous fiez pas au message du jeu.** Survival Kids et Wario Land 3 annoncent que la partie est sauvegardée avant qu'elle soit sur la cartouche.
+- **L'EverDrive GBA Pro avec le capteur d'inclinaison activé** compte comme une cartouche de 32 Ko.
+- **Les états** sont sur la cartouche dès que le menu a fini de les enregistrer.
+
+**Exceptions**
+- **Jeux qui utilisent leur mémoire en permanence :** Arle no Bouken, Bakuten Shoot Beyblade, Data-Navi Pro Yakyuu, Hunter X Hunter - Hunter no Keifu, Power Pro GB (Rev 1), Robot Ponkottsu - Sun Version, Sangokushi 2, Yu-Gi-Oh! Monster Capsule GB et Zhong Zhuan Qi Bing. Ici, la sauvegarde peut arriver quelques secondes plus tard malgré le menu. Fermez le menu, jouez encore dix secondes et rouvrez-le avant d'éteindre.
+- Arle no Bouken : sans le menu, cela peut prendre plus d'une minute. Bakuten Shoot Beyblade et Sangokushi 2 ont besoin de presque 30 secondes dans le pire des cas.
+- Pokémon Rouge, Vert et Bleu (Japon) sur cartouches de 32 Ko, et Pokémon Vert (États-Unis) sur cartouches de 32 et 64 Ko : n'éteignez que lorsque le message de sauvegarde a **disparu**.
+- Pokémon Puzzle Challenge et Pokémon de Panepon : une partie interrompue est sur la cartouche après une seconde environ, même avec la Sauvegarde auto désactivée.
+- Pokémon Cristal (Japon) a besoin d'une cartouche de 64 Ko pour lui tout seul et n'a pas d'états.
+- Game Boy Wars 3 : la sauvegarde est perdue après le premier tour de l'ennemi. Le menu n'y change rien.
+- Chou Gals! : un message enregistré dans le jeu efface des parties de votre profil.
+
+**Votre cartouche demande encore une étape ?**
+- EZ-Flash Omega DE : attendez encore dix secondes avant d'éteindre.
+- SuperChis et SuperCard (SuperFW) : la sauvegarde arrive sur la carte SD avec *Save to SD* ou *Direct-Save*.
+- Cartouches repro sans pile : Satoru demande s'il doit sauvegarder à l'ouverture et à la fermeture du menu. Répondez avec A.
+
+**Défauts connus**
+- *Sauvegarde* : dans 151 jeux, il faut quelques secondes pour qu'une sauvegarde soit sur la cartouche, comme en v1.26. Ce que vous pouvez faire et les exceptions se trouvent plus haut, sous « Sauvegarde : quand votre partie est-elle sur la cartouche ? », et le temps de chaque jeu dans `Save_Times.txt`.
+- *Plein écran* : certains jeux montrent encore des images déchirées dans les mouvements rapides, plus souvent avec la fréquence fixée à 60 qu'avec la fréquence automatique. Dans NBA Hoopz, des sprites qui clignotent manquent encore par moments. Dans Lucky Luke, le héros est en morceaux un instant après un coup, et dans Alien vs Predator le Predator quand il change de posture. Dracula Densetsu II et Puyo Wars ne montrent certaines parties du fond (les montagnes, les cartes bleues) qu'une image sur deux : avec la fréquence automatique elles manquent, avec la fréquence fixée à 60 elles sont là.
+- *Image normale* : Cross Country Racing et It's a World Rally : la route a des bandes (en plein écran, elle est juste). V-Rally : la voiture est rarement déchirée pendant une ou deux images.
+- *Super Game Boy en image normale* : les zones de couleur peuvent être décalées de sept pixels au plus pendant que l'image défile (en plein écran, elles sont justes). Cela se voit surtout dans Animaniacs (une ligne verte en bas du niveau), Captain Tsubasa, Real Bout Special, Nintama Rantarou, Super Chinese Land 1.2.3 Dash, Super Chinese Land 3, Slam Dunk 2 et sur le logo de FIFA International Soccer.
+- *Autres couleurs* : Taz-Mania en plein écran : le personnage sous la ligne d'eau. Logical : des couleurs qui changent au cours de l'image.
+- *Son* : Kirby Tilt 'n' Tumble : la voix est hachée.
+- *Blocages* : Space Invasion (Rocket Games, aussi dans les deux cartouches doubles) s'arrête sur « GET READY! » avant le niveau 1, comme en v1.20 et v1.26.
+
 ### Satoru v1.26 XMas Edition (25/12/2026)
 
 L'édition de Noël : un traducteur qui accélère 445 jeux, des codes de triche intégrés, des sauvegardes plus sûres et de nombreuses corrections d'image et de son. La première fois que vous ouvrez le menu après l'allumage, il vous accueille avec un sapin, de la neige et Jingle Bells. Comme version, le menu n'affiche que « Xmas ».
@@ -2461,7 +2874,7 @@ L'édition de Noël : un traducteur qui accélère 445 jeux, des codes de triche
 - *États* : dans de rares cas, un jeu Game Boy se bloque après le chargement d'un état, par exemple Bubsy II, Legend of Prince Valiant (Europe), WWF Superstars 2, The Jungle Book (USA), Spirou (USA), Game & Watch Gallery 2 (Japon), Mogu Mogu Gombo (Japon) et Nokia 3310 (5 jeux sur 270 dans un test, comme en v1.20). L'état lui-même n'est pas endommagé, une correction est prévue pour la prochaine version. D'ici là, sauvegardez aussi dans le jeu quand il le permet.
 - *Sauvegarde* :
   - Avec des cartouches de 32 Ko et Pokémon Rouge, Vert et Bleu (Japon), Pokémon Vert (USA) et Polished Crystal : n'éteignez que lorsque le message de sauvegarde a disparu.
-  - Chou Gals!, Game Boy Wars 3 et Mobile Golf : les sauvegardes faites dans ces jeux ne sont pas conservées, et les états de sauvegarde n'y changent rien. Ouvrir le menu de Satoru les annule même. Une correction est prévue pour la v1.30. GB Harobots et Bouken! Dondoko-tou (Japon) : ouvrez-le une fois après leur premier démarrage, car la sauvegarde automatique ne remarque pas qu'ils préparent leur mémoire.
+  - Chou Gals!, Game Boy Wars 3 et Mobile Golf : les sauvegardes faites dans ces jeux ne sont pas conservées, et les états de sauvegarde n'y changent rien. Ouvrir le menu de Satoru les annule même. Corrigé en v2.0, sauf pour Game Boy Wars 3. GB Harobots et Bouken! Dondoko-tou (Japon) : ouvrez-le une fois après leur premier démarrage, car la sauvegarde automatique ne remarque pas qu'ils préparent leur mémoire.
   - Avec *Sauvegarde auto* désactivée, les jeux autres que Pokémon ne sont sauvegardés qu'à l'ouverture du menu de Satoru.
   - Pokémon Cristal (Japon) seul sur une cartouche vide de 64 Ko n'a pas d'états, et Satoru ne le dit pas.
   - Avant de revenir à la v1.20 avec une cartouche presque pleine, libérez d'abord de la place. Lors d'une mise à jour depuis v1.1 ou antérieure, deux jeux jumeaux comme Pokémon Or et Argent peuvent avoir échangé leurs sauvegardes : vérifiez les deux avant de commencer une nouvelle partie.
@@ -2678,7 +3091,6 @@ La première version stable : le plein écran ne redessine que ce qui a changé,
 - `IF` ne garde que ses cinq bits d'interruption (halt_bug de blargg).
 - Le code GB qui dépasse $FFFF continue à $0000.
 - Les traits gris en haut à gauche sur SuperChis Prime et EZ-Flash Omega DE avec le plugin DSSMM (Pokémon Trading Card Game), signalés par Merkin.
-- La ligne sous le logo de l'image cachée prend maintenant la couleur du thème du menu.
 
 **Problèmes connus**
 - Dans quelques jeux le plein écran coûte plus de temps GBA par image qu'en v0.99-rc1, tout en restant à pleine vitesse : Galaga & Galaxian, Choplifter III, Tiger Woods PGA Tour 2000. Antz Racing perd environ 1 % de vitesse.
@@ -3220,6 +3632,110 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
 
+### Satoru v2.0 (2026-12-28)
+
+Questa versione corregge ciò che nella XMas Edition ancora non andava. Caricare uno stato non blocca più nessun gioco, i salvataggi sono più sicuri, lo schermo intero mostra molte meno immagini spezzate e quasi tutti i difetti di immagine dell'ultima lista dei difetti noti sono spariti. Il menu ha tessere nuove, e ogni design ha tre bordi suoi.
+
+▶ **Video:** [Satoru v2.0 su YouTube](https://youtu.be/r56jp-irHPw) (26 minuti, in inglese)
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher v2.0 va con Satoru v2.0.** D'ora in poi i due hanno sempre lo stesso numero di versione, e una correzione porta una lettera in più: v2.0a, v2.0b. Il traduttore accetta solo i file dell'emulatore di questa versione, quindi crea di nuovo i giochi tradotti.
+>
+> **Fai una copia del salvataggio del GBA (`.sav`) prima del primo avvio** e conserva la versione precedente.
+>
+> **EverDrive GBA Pro:** attiva Tilt per Satoru nell'EverDrive solo con `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Con ogni altro build danneggerebbe i salvataggi.
+>
+> **Aggiornamento da v1.1 o precedente:** leggi anche le note di v1.11 più sotto (nuova chiave dei salvataggi).
+
+**Novità**
+- **Satoru chiede prima che uno stato sostituisca un salvataggio**: se il salvataggio sulla cartuccia non è quello dello stato, chiede prima di caricarlo, anche all'avvio con *Carica stato auto*. Chiede anche prima di cancellare o sostituire uno stato. *Chiedi prima di caricare*, in *Opzioni*, disattiva la domanda quando carichi tu, nel menu e con R+Start. R+Select salva senza domande. (Le due combinazioni sono spente finché non le attivi nell'ultima riga dei menu *Salva* e *Carica*.)
+- **Menu**: tessere nuove, con una placca propria per ogni design, anche per quello natalizio, e tre bordi Satoru per ogni design (*Schermo*, *Bordo Satoru*).
+- **Il saluto non c'è più,** quello che compariva alla prima apertura del menu. Il design natalizio resta nella lista; una nuova installazione parte con il design «Satoru».
+- **Game Boy Wars 3** ha bisogno di 128 KB per il suo salvataggio, e Satoru ha 32 KB per esso. Ti avverte a ogni avvio.
+- **Una cartella intera in una volta**: Satoru-Multi-Patcher fa una ROM a sé di ogni gioco in una cartella e in tutte le sue sottocartelle, con la traduzione se c'è. Scegli *Cartella intera* in *Crea ROM*. Puoi fermarlo e riprendere più tardi, e una lista ti dice che cosa ne è stato di ogni gioco. Estrai prima i file ZIP. La sua finestra ha il nuovo aspetto del menu di Satoru.
+
+**Salvataggio**
+- **Caricare uno stato non blocca più nessun gioco.** Bubsy II, Legend of Prince Valiant, WWF Superstars 2, The Jungle Book, Spirou, Game & Watch Gallery 2, Mogu Mogu Gombo e Nokia 3310 sono corretti. In un test con più di 200 giochi e 200 caricamenti ciascuno a metà partita non se n'è bloccato nessuno.
+- Chou Gals! e Mobile Golf conservano i loro salvataggi. GB Harobots e Bouken! Dondoko-tou li conservano dal primo avvio, senza aprire il menu.
+- Con una cartuccia quasi piena uno stato viene creato solo se dopo si può anche caricare. Altrimenti Satoru lo dice.
+- Con una cartuccia piena Satoru poteva bloccarsi mentre salvava da solo, e a schermo intero l'immagine spariva dopo la domanda sullo spazio. Entrambe le cose sono corrette.
+- I salvataggi degli hack di Pokémon sono sulla cartuccia prima che il gioco dica di aver salvato.
+- Pokémon Puzzle Challenge e Pokémon de Panepon: una partita interrotta è sulla cartuccia dopo circa un secondo, anche con il *Salvataggio auto* disattivato.
+- Pokémon Cristallo (Giappone), da solo su una cartuccia da 64 KB, non ha stati; ora il menu lo dice.
+- Wizardry Gaiden 3 cancella ora la sua memoria anche sulla cartuccia al primo avvio.
+- *Esci* non porta più a uno schermo vuoto in alcuni giochi, e «Salvataggio...» non resta più sullo schermo.
+
+**Trucchi**
+- 13 trucchi scrivevano due valori nello stesso punto, e solo uno dei due funzionava. Ora sono due voci, (A) e (B): Pokémon Silver, Final Fantasy Legend II e III, Mega Man Xtreme. Se ne avevi attivato uno, sceglilo di nuovo. Lo stesso vale per «Max Score» in Austin Powers - Welcome to My Underground Lair! e per «Infinite Slingshots» in Conker's Pocket Tales.
+
+**Immagine**
+- **Schermo intero: molte meno immagini spezzate e un movimento più regolare nei giochi in cui succedeva.**
+- **Schermo intero: gli sprite che lampeggiano un fotogramma sì e uno no si vedono interi,** per esempio il titolo di Choplifter II, il testo che scorre in Mario Tennis, il tuo avversario in Top Ranking Tennis o Link nell'introduzione di Zelda - Oracle of Seasons e Oracle of Ages. In SWIV, Return of the Ninja, Spider-Man 2 e Powerpuff Girls - Paint the Townsville Green le figure che lampeggiano non spariscono più per secondi.
+- **Schermo intero: i colori Super Game Boy seguono l'immagine riga per riga,** anche mentre scorre: Animaniacs, Dragon Ball Z, Real Bout Special, Battle Arena Toshinden e molti altri.
+- Schermo intero: durante una dissolvenza l'immagine non resta più per metà nei colori vecchi e per metà in quelli nuovi: Driver, Test Drive 2001, Pro Pool, Power Pro Kun Pocket 2.
+- I giochi Game Boy che cambiano i colori dei loro sprite nel corso dell'immagine mostrano quelli giusti con l'immagine normale: Taz-Mania, McDonaldland, RoboCop versus The Terminator, Roger Clemens' MVP Baseball. Anche in Test Drive Le Mans, Super Battletank e Medarot 5 colori e sprite sono corretti.
+- **Gli sprite mancanti sono tornati** in European Super League, Mia Hamm Soccer Shootout e più di altri 35 giochi.
+- **Bordo Satoru**: i colori sbagliati nei giochi Game Boy Color sono spariti (Tom and Jerry, Razor Freestyle Scooter, Dejiko no Mahjong Party e altri). Anche i giochi con un bordo proprio mostrano i colori giusti.
+- Gli sprite stanno dietro una finestra dove devono: Tetris DX, Pac-Man, Ms. Pac-Man, Sky Ace, Street Rider, World Ice Hockey, Croc, Warau Inu no Bouken, George Foreman's KO Boxing.
+- Road Rash: lo specchietto ha i colori giusti, e la «m» dopo la distanza c'è. Corretti anche: ECW Hardcore Revolution, Il Re Leone, Godzilla - The Series - Monster Wars, Pac-Panic, Moorhuhn 3, Madden '95, Super Chinese Land 1.2.3 Dash, The Wild Thornberrys - Rambler, Gold and Glory, Marie no Atelier GB, Darkman, Titus the Fox, The Grinch, a schermo intero Hoyle Card Games e Spider-Man - The Sinister Six, e The Mummy (l'eroe era a pezzi). Exodus, Joshua e i giochi biblici di Wisdom Tree mostrano per intero l'avviso sotto il logo.
+- Super Black Bass Pocket e Nettou Garou 2 partono in bianco, non in crema.
+- I giochi Game Boy Color con una traduzione girano senza di essa quando *Modo GB* è su *Gameboy Classic* o *Super Game Boy*. Rugrats - Time Travelers lì non aveva quasi sfondo.
+
+**Velocità e suono**
+- **Traduttore (Translator)**: 440 giochi hanno una traduzione, tutte rifatte per la v2.0. In media girano al 97 % della velocità piena a schermo intero (senza, all'87 %) e al 99 % con l'immagine normale (92 %). Tutti i giochi sono in `Translator_Games.txt`. Le velocità che Satoru-Multi-Patcher mostra per un gioco sono state misurate in altri punti del gioco e possono differire da questa lista e dalla homepage, per alcuni giochi anche di molto.
+- I giochi che con la frequenza fissa a 60 erano fino al 12 % più lenti che in v1.20 sono di nuovo veloci come lì, per esempio The Wild Thornberrys - Rambler, Chicken Run e Pocket Bomberman.
+- Rugrats - Time Travelers e la sua versione francese Les Razmoket mostrano a schermo intero più fotogrammi che in v1.26.
+- **Pokémon Prism:** camminando non va quasi più a scatti, alle porte l'immagine resta bianca solo la metà del tempo, le lotte iniziano a velocità piena con l'immagine normale e a schermo intero l'immagine si spezza molto più di rado.
+- Vegas Stakes non si blocca più poco dopo l'inizio di una partita. Star Wars non si ferma più dopo Select, né FIFA 2000 al calcio d'inizio.
+- Pokémon Giallo (Europa): premere Start nella scena del surf porta al titolo in meno di un secondo.
+- I suoni registrati si sentono sempre a pieno volume: Gauntlet II, Ren & Stimpy: Veediots!, Medarot da 3 a 5, Yakouchuu, Cardcaptor Sakura, Gensan Quiz.
+
+**Salvataggio: quando è sulla cartuccia la tua partita?**
+
+> [!IMPORTANT]
+> **Satoru salva da solo, per questo non ti serve il menu.** Salva nel gioco come sempre. Dove c'è spazio, Satoru scrive direttamente sulla cartuccia. Altrimenti ci pensa il *Salvataggio auto* (*Opzioni*, attivo di serie), in alcuni giochi con un ritardo.
+>
+> **Se vuoi spegnere subito o non sei sicuro, aspetta che il gioco abbia finito di salvare e poi apri una volta il menu di Satoru (L+R).** Appena vedi le tessere, il salvataggio è sulla cartuccia. Se lo spazio non basta, Satoru te lo chiede.
+
+Quanto ci mette un salvataggio ad arrivare sulla cartuccia dipende dal gioco e dallo spazio:
+
+| Gioco | Cartuccia da 64 KB, meno di 28 KB occupati | Cartuccia da 64 KB da 28 KB in su e ogni cartuccia da 32 KB, Salvataggio auto **attivo** | le stesse cartucce, Salvataggio auto **disattivato** |
+|---|---|---|---|
+| Salvataggio fino a 8 KB (la maggior parte dei giochi) | subito | subito | subito |
+| Edizioni di Pokémon e Trading Card Game | subito | dopo 0,5 secondi al massimo | uguale |
+| 151 giochi in ritardo, in cima a `Save_Times.txt` | subito | di solito dopo circa 5 secondi, **aspetta 30 secondi** | **solo dal menu** |
+| Tutti gli altri con un salvataggio da 32 KB | subito | entro un secondo | **solo dal menu** |
+
+- **`Save_Times.txt` elenca ogni gioco della raccolta provata:** con il tempo misurato, come salvato subito oppure senza un salvataggio proprio.
+- **Occupato** significa: tutti i salvataggi e gli stati insieme. Con circa quattro stati si arriva ai 28 KB. Oltre, manca lo spazio per scrivere 32 KB direttamente. Cancellando degli stati lo spazio torna.
+- **Hai aperto il menu troppo presto?** Se il gioco stava ancora salvando, lascialo finire e apri il menu un'altra volta.
+- **Non fidarti del messaggio nel gioco.** Survival Kids e Wario Land 3 dicono che la partita è salvata prima che sia sulla cartuccia.
+- **EverDrive GBA Pro con il sensore di inclinazione attivo** conta come cartuccia da 32 KB.
+- **Gli stati** sono sulla cartuccia appena il menu ha finito di salvarli.
+
+**Eccezioni**
+- **Giochi che usano di continuo la loro memoria:** Arle no Bouken, Bakuten Shoot Beyblade, Data-Navi Pro Yakyuu, Hunter X Hunter - Hunter no Keifu, Power Pro GB (Rev 1), Robot Ponkottsu - Sun Version, Sangokushi 2, Yu-Gi-Oh! Monster Capsule GB e Zhong Zhuan Qi Bing. Qui il salvataggio può arrivare qualche secondo più tardi nonostante il menu. Chiudi il menu, gioca altri dieci secondi e riaprilo prima di spegnere.
+- Arle no Bouken: senza il menu può volerci più di un minuto. Bakuten Shoot Beyblade e Sangokushi 2 hanno bisogno di quasi 30 secondi nel caso peggiore.
+- Pokémon Rosso, Verde e Blu (Giappone) su cartucce da 32 KB, e Pokémon Verde (USA) su cartucce da 32 e 64 KB: spegni solo quando il messaggio di salvataggio è **scomparso**.
+- Pokémon Puzzle Challenge e Pokémon de Panepon: una partita interrotta è sulla cartuccia dopo circa un secondo, anche con il Salvataggio auto disattivato.
+- Pokémon Cristallo (Giappone) ha bisogno di una cartuccia da 64 KB tutta per sé e non ha stati.
+- Game Boy Wars 3: il salvataggio va perso dopo il primo turno del nemico. Neanche il menu lo evita.
+- Chou Gals!: un messaggio salvato nel gioco cancella parti del tuo profilo.
+
+**La tua cartuccia richiede un altro passaggio?**
+- EZ-Flash Omega DE: aspetta altri dieci secondi prima di spegnere.
+- SuperChis e SuperCard (SuperFW): il salvataggio arriva sulla scheda SD con *Save to SD* o *Direct-Save*.
+- Cartucce repro senza batteria: Satoru chiede se deve salvare quando il menu si apre e si chiude. Rispondi con A.
+
+**Difetti noti**
+- *Salvataggio*: in 151 giochi ci vogliono alcuni secondi prima che un salvataggio sia sulla cartuccia, come in v1.26. Che cosa puoi fare e quali eccezioni ci sono lo trovi più sopra, in «Salvataggio: quando è sulla cartuccia la tua partita?», e il tempo di ogni gioco in `Save_Times.txt`.
+- *Schermo intero*: alcuni giochi mostrano ancora immagini spezzate nei movimenti veloci, più spesso con la frequenza fissa a 60 che con quella automatica. In NBA Hoopz gli sprite che lampeggiano mancano ancora per brevi momenti. In Lucky Luke l'eroe è a pezzi per un istante dopo un colpo, in Alien vs Predator il Predator quando cambia posizione. Dracula Densetsu II e Puyo Wars mostrano parti dello sfondo (le montagne, le carte blu) solo un fotogramma sì e uno no: con la frequenza automatica mancano, con la frequenza fissa a 60 ci sono.
+- *Immagine normale*: Cross Country Racing e It's a World Rally: la strada ha delle strisce (a schermo intero è corretta). V-Rally: di rado l'auto è spezzata per uno o due fotogrammi.
+- *Super Game Boy con l'immagine normale*: le aree di colore possono essere spostate fino a sette pixel mentre l'immagine scorre (a schermo intero sono corrette). Si nota di più in Animaniacs (una riga verde in basso nel livello), Captain Tsubasa, Real Bout Special, Nintama Rantarou, Super Chinese Land 1.2.3 Dash, Super Chinese Land 3, Slam Dunk 2 e nel logo di FIFA International Soccer.
+- *Altri colori*: Taz-Mania a schermo intero: la figura sotto la linea dell'acqua. Logical: colori che cambiano nel corso dell'immagine.
+- *Suono*: Kirby Tilt 'n' Tumble: la voce suona spezzettata.
+- *Blocchi*: Space Invasion (Rocket Games, anche nelle due cartucce doppie) si ferma su «GET READY!» prima dello stage 1, come in v1.20 e v1.26.
+
 ### Satoru v1.26 XMas Edition (25/12/2026)
 
 L'edizione di Natale: un traduttore che rende più veloci 445 giochi, trucchi integrati, salvataggi più sicuri e molte correzioni a immagine e suono. La prima volta che apri il menu dopo l'accensione ti saluta con un albero, la neve e Jingle Bells. Come versione il menu mostra solo «Xmas».
@@ -3264,7 +3780,7 @@ L'edizione di Natale: un traduttore che rende più veloci 445 giochi, trucchi in
 - *Stati*: in rari casi un gioco Game Boy si blocca dopo il caricamento di uno stato, per esempio Bubsy II, Legend of Prince Valiant (Europa), WWF Superstars 2, The Jungle Book (USA), Spirou (USA), Game & Watch Gallery 2 (Giappone), Mogu Mogu Gombo (Giappone) e Nokia 3310 (5 giochi su 270 in un test, come in v1.20). Lo stato in sé non è danneggiato; la correzione è prevista per la prossima versione. Fino ad allora salva anche dentro il gioco, dove è possibile.
 - *Salvataggio*:
   - Con cartucce da 32 KB e Pokémon Rosso, Verde e Blu (Giappone), Pokémon Verde (USA) e Polished Crystal: spegni solo quando il messaggio di salvataggio è scomparso.
-  - Chou Gals!, Game Boy Wars 3 e Mobile Golf: i salvataggi fatti dentro questi giochi non vengono conservati, e nemmeno i salvataggi di stato aiutano. Aprire il menu di Satoru addirittura li annulla. La correzione è prevista per la v1.30. GB Harobots e Bouken! Dondoko-tou (Giappone): aprilo una volta dopo il primo avvio, perché il salvataggio automatico non si accorge che preparano la loro memoria.
+  - Chou Gals!, Game Boy Wars 3 e Mobile Golf: i salvataggi fatti dentro questi giochi non vengono conservati, e nemmeno i salvataggi di stato aiutano. Aprire il menu di Satoru addirittura li annulla. Corretto nella v2.0, tranne per Game Boy Wars 3. GB Harobots e Bouken! Dondoko-tou (Giappone): aprilo una volta dopo il primo avvio, perché il salvataggio automatico non si accorge che preparano la loro memoria.
   - Con *Salvataggio auto* spento, i giochi diversi da Pokémon vengono salvati solo aprendo il menu di Satoru.
   - Pokémon Cristallo (Giappone) da solo su una cartuccia vuota da 64 KB non ha stati, e Satoru non lo dice.
   - Prima di tornare a v1.20 con una cartuccia quasi piena, libera spazio. Aggiornando da v1.1 o precedente, due giochi gemelli come Pokémon Oro e Argento possono avere i salvataggi scambiati: controllali entrambi prima di iniziare una nuova partita.
@@ -3481,7 +3997,6 @@ La prima versione stabile: lo schermo intero ridisegna solo ciò che è cambiato
 - `IF` conserva solo i suoi cinque bit di interrupt (halt_bug di blargg).
 - Il codice GB che supera $FFFF prosegue a $0000.
 - I segni grigi in alto a sinistra su SuperChis Prime ed EZ-Flash Omega DE con il plugin DSSMM (Pokémon Trading Card Game), segnalati da Merkin.
-- La linea sotto il logo dell'immagine nascosta prende ora il colore del tema del menu.
 
 **Problemi noti**
 - In alcuni giochi lo schermo intero costa più tempo GBA per fotogramma che in v0.99-rc1, pur restando a piena velocità: Galaga & Galaxian, Choplifter III, Tiger Woods PGA Tour 2000. Antz Racing perde circa l'1 % di velocità.
