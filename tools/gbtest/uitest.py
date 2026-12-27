@@ -43,14 +43,8 @@ ROMS = ("cgb-acid2/cgb-acid2.gbc", "dmg-acid2/dmg-acid2.gb")
 
 
 def tile_pictures(design):
-    """The 18 tiles as ui.c icon_pictures makes them: the design's plate and the pictogram on it (src/plates.bin). Christmas (11) has the pictures of menuicons.bin, with snow on them."""
+    """The 18 tiles as ui.c icon_pictures makes them: the design's plate and the pictogram on it (src/plates.bin)."""
     src = os.path.join(HERE, "..", "..", "src")
-    if design == 11:
-        raw = open(os.path.join(src, "menuicons.bin"), "rb").read(); out = []
-        for i in range(18):
-            t = bytearray(raw[i * ICON_BYTES:(i + 1) * ICON_BYTES]); w = raw[18 * ICON_BYTES + i * 384:][:384]
-            t[:256] = w[:256]; t[512:640] = w[256:]; out.append(bytes(t))
-        return out
     raw = open(os.path.join(src, "plates.bin"), "rb").read()
     at = struct.unpack_from("<I", raw, 18 * 576 + 4 * design)[0] + 64
     size, p, plate = struct.unpack_from("<I", raw, at)[0] >> 8, at + 4, bytearray()
