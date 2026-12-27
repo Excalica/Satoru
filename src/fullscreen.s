@@ -181,6 +181,7 @@
  FS_LN		= 16		@lines of this frame that were not known, for SCY or SCX
  FS_LFIRST	= 20		@the first line known, 255: none
  FS_LBITS	= 24		@5 words: the lines known
+ FS_LMARK	= FS_LLINE + 44	@fs_scroll_now: FS_STAMP | the line that counted a write last
  FS_PAGESPARE	= 8		@lines to spare besides those of the wait
  FS_PAGEMAX	= 300		@so many frames count at most, 2 for a line
  FS_PAGELOOK	= 16		@and so many for looking at a page
@@ -4001,11 +4002,17 @@ fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map (bits 4, 3), before
 	tst r2,#0x18
 	ldr_ r2,scanline_oam_position
 	addeq r2,r2,r2,lsr#2		@(the sprites alone: lcd.s FF40_W_rare)
+	addne r12,r2,r2,lsr#1
+	subne r12,r12,r2,lsr#4		@(as fs_w42t)
+	moveq r12,r2
 	cmp cycles,r2
 	ldrmi pc,=FF40W_entry
+	cmp cycles,r12
+	ldr r12,=FS_STATE
 	adr r1,fs_w40old
 	mov r2,#0
-	b fs_scroll_now
+	bge fs_scroll_now
+	b fs_scroll_half
 fs_w40old:	ldrb_ r1,lcdctrl
 	ldr pc,=FF40W_entry
 fs_w40win:	@The window on or off, or its map, too (bits 5, 6): it counts for this line if its first pixel is still to come (dot
@@ -4113,15 +4120,35 @@ fs_w42t:	@SCY changed (fs_w42). r0 = value, kept; r1,r2 free, r12 = FS_STATE
 	ldr_ r1,scanline_oam_position
 	cmp cycles,r1
 	bmi fs_e42			@in the HBlank: from the next line on
+	add r2,r1,r1,lsr#1
+	sub r2,r2,r1,lsr#4		@(204 dots are left at r1, 293 at r2)
+	cmp cycles,r2
 	adr r1,fs_e42
 	mov r2,#16
-	b fs_scroll_now
+	bge fs_scroll_now
+fs_scroll_half:	@as fs_scroll_now, but half of the line has been shown (80 columns), and it can only be drawn as a whole: the
+	@value counts from the next line on, unless this one has counted another (The Lion King writes SCY, SCX and LCDC).
+	@Kingyo Chuuihou! 2 writes SCY at LY 72, by LYC interrupt, with three quarters of the line shown
+	stmfd sp!,{r3,r4}
+	ldr r3,[r12,#FS_STAMP]
+	ldrb_ r4,scanline
+	orr r4,r4,r3
+	ldr r3,=FS_LMARK
+	ldr r3,[r3]
+	cmp r3,r4
+	ldmfd sp!,{r3,r4}
+	beq fs_scroll_now
+	bx r1
 fs_w43t:	@SCX changed (fs_w43)
 	ldr_ r1,scanline_oam_position
 	cmp cycles,r1
 	bmi fs_e43
+	add r2,r1,r1,lsr#1
+	sub r2,r2,r1,lsr#4
+	cmp cycles,r2
 	adr r1,fs_e43
 	mov r2,#8
+	blt fs_scroll_half
 fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to draw, before the line's HBlank (as
 	@tobuffer counts it): the line is drawn with the new value, as in the normal picture.
 	@full_line_hook noted the line's registers as it started (or kept the line as drawn).
@@ -4147,9 +4174,12 @@ fs_scroll_now:	@SCY/SCX (or LCDC, fs_w40t) written in lines 1-143 of a frame to 
 	bl fs_lateask
 	ldmfd sp!,{r0,r2,lr}
 	bne 9f
-0:	ldr r1,=FS_LNEW
+0:	ldr r4,[r12,#FS_STAMP]
+	ldr r5,=FS_LMARK
+	orr r1,r4,r3
+	str r1,[r5]
+	ldr r1,=FS_LNEW
 	add r1,r1,r3,lsl#3
-	ldr r4,[r12,#FS_STAMP]
 	ldr r5,[r1,#4]
 	eor r5,r5,r4
 	movs r5,r5,lsr#12
