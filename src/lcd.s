@@ -9213,7 +9213,10 @@ FF47_W_:
  CP_SHIFT	= 1536		@a second table in a buffer, behind a short one
  CP_SHORT	= (CP_SHIFT-CP_PALS)/64		@entries that the first has room for then,
  CP_REST	= (CP_BUFSIZE-CP_SHIFT-CP_PALS)/64	@and the second
- CP_SIZE	= CP_BUFS + 2*CP_BUFSIZE
+ CP_END		= CP_BUFS + 2*CP_BUFSIZE	@the 8 palettes at the end of the last frame recorded (cgbp_look)
+ CP_SIZE	= CP_END + 64
+ CP_SURE	= 16		@bits 0-1: not 0: the table reused was the same twice (cgbp_look); 2-6: no look until it was recorded so often; 7: this frame is
+					@recorded for cgbp_look
 
 @hbl_state (equates.h, above both canaries): what the HBlank handler writes, hblank_palette. It runs at any time, also while
 @save code packs into the EWRAM where bgp_state and cgbp_state are: its pointers were in them, and a save packed by
@@ -9604,8 +9607,12 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	ldrb_ r1,lcdctrl0frame
 	tst r1,#0x80
 	moveq r2,#1
-	subs r2,r2,#1
+	sub r2,r2,#1
 	strb r2,[r12,#CP_SKIP]
+	bne cgbp_look
+cgbp_looked:				@(r0 = 0)
+	ldrb r2,[r12,#CP_SKIP]
+	cmp r2,#0
 	bxne lr
 	ldr r1,=io_write_tbl
 	ldr r2,=FF69_W
@@ -9622,10 +9629,22 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	strb r0,[r12,#CP_LAST]
 	strb r0,[r12,#CP_MID]
 	cmp r1,#0
+	streqb r0,[r12,#CP_SURE]
 	streqb r0,[r12,#CP_N]
 	moveq r0,#CP_LATE
 	beq line_pals_end		@usual case: one palette set all frame
 	stmfd sp!,{r4-r9,lr}
+	ldrb r3,[r12,#CP_SURE]
+	bic r3,r3,#3
+	strb r3,[r12,#CP_SURE]
+	ldr r3,=gbc_palette		@what it ends with, for the frames that reuse its table (cgbp_look)
+	ldr lr,=cgbp_state+CP_END
+	ldmia r3!,{r4-r9}
+	stmia lr!,{r4-r9}
+	ldmia r3!,{r4-r9}
+	stmia lr!,{r4-r9}
+	ldmia r3!,{r4-r7}
+	stmia lr!,{r4-r7}
 	ldrh r4,[r12,#CP_REC]
 	add r4,r12,r4			@this frame's table
 	ldrb r3,[r12,#CP_N]
@@ -9652,6 +9671,7 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	cmp r1,#1			@A new one of a few parts, or the first after a frame without any: no reuse either, it may be
 	sub r1,r3,#2			@a change for good, made while the lines are drawn (Yakouchuu blacks its palettes from line
 	bne 5f				@142 on, and turns the next picture on in the next frame: that had the old colours down to
+	strb r0,[r12,#CP_SURE]
 	ldrb r5,[r12,#CP_BUSY]		@line 141. Other Life goes to white over 44 lines)
 	and r5,r5,#CP_TRIED
 	cmp r1,#3
@@ -9680,7 +9700,13 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	bcc 4f
 	strb r0,[r12,#CP_SKIP]
 	b 3f
-5:	ldrb r5,[r12,#CP_BUSY]		@The same: that one stays, and this one is recorded over. If there was a new one not long ago, it may
+5:	ldrb r5,[r12,#CP_SURE]		@(recorded for cgbp_look, for nothing: no look for the next 31 like this one, 4 frames each)
+	tst r5,#0x80
+	movne r5,#0x80
+	subs r5,r5,#4
+	movmi r5,#0
+	strb r5,[r12,#CP_SURE]
+	ldrb r5,[r12,#CP_BUSY]		@The same: that one stays, and this one is recorded over. If there was a new one not long ago, it may
 	ands r6,r5,#CP_TRIED-1		@be one step of a fade, and the next would be up to 3 frames late (Heroes of Might and Magic, whose
 	streqb r0,[r12,#CP_BUSY]	@status bar has its own colours). A few parts are recorded quickly: the next frame.
 	beq 5f
@@ -9733,6 +9759,79 @@ cgbp_frame_end:	@called at line 144 after the line buffers are swapped
 	beq cgbp_rec_next
 	b cgbp_rec_whole		@(when this one is on screen, the one before is not any more)
 0:	ldmfd sp!,{r4-r9,pc}
+
+cgbp_look:	@cgbp_frame_end, a frame that has reused the last table: does it end with the colours that the frame of the table ended
+	@with (CP_END: not the table's last ones, Looney Tunes Racing puts the first ones back after its status bar)? If not
+	@- if the lines below 75 were the only ones with others, and have those of line 75 now, the game has stopped: no table
+	@  any more (Medarot 5's text box has its own colours. It went away, and they were on the ground there for 4 frames),
+	@- else the next frame is recorded (Pop'n Music lights a column up for 4 frames: that came up to 3 late, or not at all). r12 = cgbp_state (kept), r0-r3 = ?
+	ldrb r3,[r12,#CP_SURE]
+	tst r3,#0x7C
+	bne cgbp_looked
+	ldrb r3,[r12,#CP_SKIP]		@Only for one that was the same twice (used for 3 frames): behind a new one the next frame is recorded
+	cmp r3,#0			@anyway, and colours loaded over some frames (Azure Dreams) are shown when they are there
+	strneb r3,[r12,#CP_SURE]
+	ldreqb r3,[r12,#CP_SURE]
+	cmpeq r3,#0
+	ldrne r3,[r12,#CP_DISPLAY]
+	cmpne r3,#0
+	beq cgbp_looked			@(r0 is 0)
+	stmfd sp!,{r4-r9,lr}
+	ldr r2,=cgbp_state+CP_END
+	ldr lr,=gbc_palette
+	mov r1,#0			@bits: those that are not
+	.irp p,0,2,4,6
+	ldmia lr!,{r4-r5,r8-r9}
+	ldmia r2!,{r6-r7}
+	cmp r4,r6
+	cmpeq r5,r7
+	orrne r1,r1,#1<<\p
+	ldmia r2!,{r6-r7}
+	cmp r8,r6
+	cmpeq r9,r7
+	orrne r1,r1,#2<<\p
+	.endr
+	cmp r1,#0
+	beq 9f
+	mov r0,#0x80
+	strb r0,[r12,#CP_SURE]
+	mov r0,#0
+	strb r0,[r12,#CP_SKIP]
+	ldrb r0,[r3,#1]
+	cmp r0,#75
+	bls 9f
+	ldr r0,=gbc_palette
+	ldr r2,=gbc_palette2
+	mov r1,#8
+4:	ldmia r0!,{r4,r5}
+	ldmia r2!,{r6,r7}
+	cmp r4,r6
+	cmpeq r5,r7
+	bne 9f
+	subs r1,r1,#1
+	bne 4b
+	ldrb r0,[r12,#CP_INDEX]		@(no write since: cgbp_for_good. Azure Dreams loads a colour every three lines)
+	ldrb_ r1,BCPS_index
+	cmp r0,r1
+	bne 9f
+	ldrb_ r0,lcdctrl		@Nor if the window is there still: X-Men - Wolverine's Rage writes all 64 bytes for its bar and again for
+	tst r0,#0x20			@the field, now and then before line 144: the bar had the field's colours for a frame
+	beq 8f
+	ldrb_ r0,windowX
+	cmp r0,#167
+	ldrlob_ r0,windowY
+	cmplo r0,#144
+	blo 9f
+8:	ldr r1,=io_write_tbl
+	ldr r2,=FF69_W
+	str r2,[r1,#0x69*4]
+	ldmfd sp!,{r4-r9,lr}
+	mov r0,#CP_LATE
+	b line_pals_end
+9:	mov r0,#0
+	ldmfd sp!,{r4-r9,lr}
+	b cgbp_looked
+	.ltorg
 
 cgbp_same_early:	@lines_same, a frame that has recorded a table, or shows one: is it the same as the one shown? r1 = 0 if so, else 1.
 	@Its last entry is closed for that, as cgbp_frame_end does it. (Top Gear Pocket 2: every 4th frame records the
