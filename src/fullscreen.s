@@ -1305,10 +1305,17 @@ fs_line144:	@full_line_hook at line 144, where Satoru has just waited for the GB
 	strne r12,[r12,#FS_VCHG]
 	b 9f
 2:
-	ldrb_ r3,sgb_mask		@frozen since its line 0 (fs_line0): not drawn, what came after that is not to be seen
-	cmp r3,#1			@(Madden '95 switches the BG off: half a picture for 20 frames)
-	streq r12,[r12,#FS_VCHG]
-	beq 9f
+	ldrb_ r3,sgb_mask		@frozen since its line 0 (fs_line0): what came after that is not to be seen. Not drawn if the BG
+	cmp r3,#1			@went off or on (Madden '95: half a picture for 20 frames), or tiles or maps were written (r0).
+	bne 5f				@Else it is: Pac-In-Time shows a frame or two between two freezes for each step of a fade, and
+	ldrb_ r3,lcdctrl		@the first one with its new attributes was left out (a yellow shoe for 8 frames)
+	ldrb_ r4,lcdctrl0frame
+	eor r3,r3,r4
+	tst r3,#1
+	cmpeq r0,#0
+	strne r12,[r12,#FS_VCHG]
+	bne 9f
+5:
 	ldr r3,[r12,#FS_ANY]
 	cmp r1,#0
 	bne 1f
