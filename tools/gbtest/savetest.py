@@ -4,6 +4,8 @@
 (the counter in RAM bank 3; written through to the live 32KB area while the game runs).
 "mbc5_32k_close" disables cart RAM after every access, as Pokemon does: with 32KB of GBA SRAM,
 where 32KB cart RAM can't be kept live, the auto save packs it whenever the game does that.
+"mbc5_128k_close" is that with 128KB in its header, as Chou Gals!, Game Boy Wars 3 and Mobile Golf:
+Satoru keeps 32KB of them (the menu unpacked an empty save over the running game's cart RAM).
 
 The ROM keeps a counter in cart RAM at $A000. At boot it reports the stored value, writes 1 if
 it was empty (0, or 15: new cart RAM reads $FF, as on most carts and in mGBA), and increments it
@@ -79,6 +81,8 @@ def build_rom(path, logo_source, kind, title=b"SAVETEST", sgb=False):
     Robopon does)."""
     code, labels, fixups = bytearray(), {}, []
     close = kind.endswith("_close")
+    ram_size = 4 if "128k" in kind else 3
+    kind = kind.replace("128k", "32k")
     enable = (0x3E, 0x0A, 0xEA, 0x00, 0x00)    # ld a,$0A / ld ($0000),a   enable cart RAM
     disable = (0xAF, 0xEA, 0x00, 0x00)         # xor a / ld ($0000),a      disable cart RAM
 
@@ -148,7 +152,7 @@ def build_rom(path, logo_source, kind, title=b"SAVETEST", sgb=False):
     elif kind.startswith("huc1"):
         rom[0x147], rom[0x148], rom[0x149] = 0xFF, 0x00, 0x03  # HuC-1, 32kB RAM
     else:
-        rom[0x147], rom[0x148], rom[0x149] = 0x1B, 0x00, 0x03  # MBC5 + RAM + battery, 32kB RAM
+        rom[0x147], rom[0x148], rom[0x149] = 0x1B, 0x00, ram_size  # MBC5 + RAM + battery, 32kB RAM (or 128)
     if sgb:
         rom[0x146], rom[0x14B] = 0x03, 0x33
     rom[0x14D] = (-sum(rom[0x134:0x14D]) - 25) & 0xFF      # header checksum
@@ -246,6 +250,7 @@ def run(emu, elf, out):
     # 32KB the auto save packs it as the game disables cart RAM, so every case applies there too.
     for kind, sram_kb in (("mbc2", 32), ("mbc2", 64), ("mbc5_32k", 64), ("mbc5_32k", 32),
                           ("mbc5_32k_close", 64), ("mbc5_32k_close", 32),
+                          ("mbc5_128k_close", 64), ("mbc5_128k_close", 32),
                           ("huc3_32k_close", 64), ("huc3_32k_close", 32),
                           ("huc3_32k_open", 64), ("huc3_32k_open", 32)):
         rom = os.path.join(out, "savetest_%s.gb" % kind)

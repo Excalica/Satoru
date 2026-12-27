@@ -144,7 +144,7 @@ with other keys are not seen.
 
     python3 tools/gbtest/savetest.py --emu satoru.gba --elf satoru.elf --out tools/gbtest/out/save
 
-Builds small ROMs that keep a counter in cart RAM (MBC2, and MBC5 with 32KB of RAM using bank 3), then
+Builds small ROMs that keep a counter in cart RAM (MBC2, and MBC5 with 32KB of RAM, or 128KB in the header, using bank 3), then
 runs them across simulated power cycles (each harness run is one power-on; the GBA battery save is kept
 between runs), around Satoru's quick save / quick load hotkeys (R+Select / R+Start) and around opening
 and closing the menu, with 32KB of GBA SRAM (mGBA's usual) and 64KB (like most flash carts).
