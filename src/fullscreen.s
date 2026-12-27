@@ -206,7 +206,7 @@
  FS_OAMP	= 532		@the OAM FS_SMASK was built from
  FS_DMAL	= 536		@oband_state's OB_START (line of the last sprite DMA that started
 				@a band) as of the last OAM kept
- FS_SYNC	= 540		@frames to go with the lines drawn as they start (0: fs_burst)
+ FS_SYNC	= 540		@frames to go with the lines drawn as they start (0: fs_burst). Bit 31: one waits (fs_latepend)
  FS_OAMCHG	= 548		@the OAM changed since the last frame checked (fs_basecheck,
 				@FS_SNAPCHG): sprites are drawn again. A bit for 8 lines (bit 0:
 				@lines 0-7), set for those an entry that changed has, as it was
@@ -737,6 +737,9 @@ fs_latepend:	@line r1, noted, waits. r5 = FS_LLINE, r12 = FS_STATE. r0,r2 = ?
 	tst r2,#0x100
 	subne r0,r0,#0x10000
 	str r0,[r5,#FS_LREC]
+	ldr r0,[r12,#FS_SYNC]		@(fs_w40t)
+	orr r0,r0,#0x80000000
+	str r0,[r12,#FS_SYNC]
 	bx lr
 
 fs_latenext:	@r2 = the next line known behind r1, 255: none. r5 = FS_LLINE. r3,r4 = ?
@@ -801,6 +804,9 @@ fs_latedraw:	@the line that waits. r5 = FS_LLINE, r12 = FS_STATE. r0-r9,r11,r12 
 	ldr r1,[r5,#FS_LPEND]
 	mov r0,#0
 	str r0,[r5,#FS_LPEND]
+	ldr r0,[r12,#FS_SYNC]
+	bic r0,r0,#0x80000000
+	str r0,[r12,#FS_SYNC]
 	sub r1,r1,#1
 	cmp r1,#144			@(save code may have had its data here)
 	ldrhs pc,[sp],#4
@@ -3983,10 +3989,10 @@ fs_w40t:	@LCDC changed (fs_w40): the tile data or the BG map (bits 4, 3), before
 	ldrne pc,=FF40W_entry
 	ldr r2,[r12,#FS_SYNC]		@lines drawn as they start are drawn again for it (fs_scroll_now):
 	cmp r2,#0			@only for the tile data. Logical (U) switches the BG map on every
-	beq 1f				@second line, 60 times a frame, and writes HDMA all the while:
+	ble 1f				@second line, 60 times a frame, and writes HDMA all the while:
 	eor r2,r1,r0			@60 lines drawn twice were 34k cycles a frame (71 -> 66 % of
-	tst r2,#0x10			@full speed), with nothing to see for it
-	ldreq pc,=FF40W_entry
+	tst r2,#0x10			@full speed), with nothing to see for it. (Below 0: this line waits to be drawn, for its SCY
+	ldreq pc,=FF40W_entry		@or SCX. Race Days writes LCDC behind them, and it had the new ones on the old map)
 1:	eor r2,r1,r0
 	tst r2,#0x18
 	ldr_ r2,scanline_oam_position
