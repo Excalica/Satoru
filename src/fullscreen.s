@@ -2877,6 +2877,10 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	add r5,r5,#1
 	b 0b
 3:	str r4,[r12,#FS_SELN]
+	ldr r1,=opl_state		@r7 bit 7: a palette has other colours on some lines. Looked at once, not for each sprite
+	ldrb r1,[r1,#OPL_MASK]
+	cmp r1,#0
+	orrne r7,r7,#0x80
 	@fs_dl, the lowest priority first: per sprite the address of its tile's row at line n is n * 2 further on
 	@(bit 0: flipped, n * 2 back, and 1); bits 0-7 its first column's word, 8-12 its pixels * 8 to shift, 16-17
 	@fs_spr_put's r1, 24-26 its palette, 31 flipped sideways; its colour base (4 bytes); where opl_state says for
@@ -2906,7 +2910,9 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	tst r8,#0x80			@CGB: under BG colours 1-3 of tiles with the priority bit,
 	orreq r1,r1,#0x20000		@with bit 7 under all BG colours 1-3 (never under a
 	orrne r1,r1,#0x10000		@sprite's pixel)
-4:	ldr r11,=opl_state		@a palette with other colours on some lines
+4:	tst r7,#0x80
+	beq 6f
+	ldr r11,=opl_state		@a palette with other colours on some lines
 	ldrb lr,[r11,#OPL_MASK]
 	mov lr,lr,lsr r2
 	tst lr,#1
@@ -2918,6 +2924,8 @@ fs_sprsel:	@the line's sprites (after fs_head), at most 10, lowest priority last
 	orrne r1,r1,#0x10000
 	mov r2,r8,lsr#4
 	and r2,r2,#1			@OBP0/OBP1
+	tst r7,#0x82
+	beq 6f
 	tst r7,#2
 	beq 4b				@(two values on the screen: lcd.s opl_dmg)
 	bl_long fs_sgbcell
