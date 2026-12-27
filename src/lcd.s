@@ -8915,7 +8915,7 @@ FF47_W_:
  BGP_NEWSHADES	= 24		@this frame's shade colours
  BGP_NCHG	= 32		@change lines recorded this frame
  BGP_LATE	= 33		@as CP_LATE
- BGP_CP		= 36		@next entry of the change list, for the HBlank handler
+				@36: free (the HBlank handler's pointer was here: hbl_state)
  BGP_LINES	= 40		@2 buffers: BGP per GB line (144), change lines ($FF-terminated)
  BGP_BUF	= 292
  BGP_COLTAB	= BGP_LINES + 2*BGP_BUF	@BGP -> 4 colours (8 bytes each)
@@ -8928,8 +8928,7 @@ FF47_W_:
  CP_REC		= 2		@halfword: where the table being recorded is, from cgbp_state (cgbp_rec_next)
  CP_SHOW	= 4		@buffer of the frame on screen
  CP_DISPLAY	= 8		@buffer for the next frame shown, 0 = one palette set
- CP_NEXT	= 12		@HBlank handler: start line of the current entry
- CP_PAL		= 16		@HBlank handler: its palettes
+				@12, 16: free (the HBlank handler's pointers were here: hbl_state)
  CP_SKIP	= 20		@this frame reuses the last recorded table
  CP_L0		= 21		@LCDC bits $58 at the start of the last frame recorded (FF40_W_rare)
  CP_BUSY	= 23		@so many frames with the same table are recorded all the same, after a new one
@@ -8943,6 +8942,14 @@ FF47_W_:
  CP_SHORT	= (CP_SHIFT-CP_PALS)/64		@entries that the first has room for then,
  CP_REST	= (CP_BUFSIZE-CP_SHIFT-CP_PALS)/64	@and the second
  CP_SIZE	= CP_BUFS + 2*CP_BUFSIZE
+
+@hbl_state (equates.h, above both canaries): what the HBlank handler writes, hblank_palette. It runs at any time, also while
+@save code packs into the EWRAM where bgp_state and cgbp_state are: its pointers were in them, and a save packed by
+@autosave_pack had them in the middle of its data (32 KB of cart RAM that pack to more than 12 KB)
+ HB_CP		= 0		@Game Boy games: next entry of the change list. 0: a CGB game's palettes are on (cgbp_line7)
+ HB_NEXT	= 4		@those: start line of the current entry
+ HB_PAL		= 8		@its palettes
+ HB_SHOW	= 12		@Game Boy games: BGP_SHOW, the BGP of each line
 
 bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM where this
 	@state lives: per-line palettes off. r0-r2=?
@@ -9170,7 +9177,7 @@ bgp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kept
 	@Not while save code has its data here: savestate2 packs a large state (Test Drive Le Mans':
 	@23 KB) into the EWRAM from below OPL_STATE up into bgp_state and cgbp_state, over several
 	@frames, and this interrupt took the bytes passing through for a table to show and wrote
-	@BGP_SHOW and BGP_CP (cgbp_line7: CP_SHOW, CP_NEXT, CP_PAL) into them: the state saved could
+	@BGP_SHOW (cgbp_line7: CP_SHOW) and the HBlank handler's pointers (now hbl_state) into them: the state saved could
 	@not be unpacked. OPL_MAGIC, below this state, is gone by then
 	ldr r0,=OPL_STATE
 	ldr r0,[r0]
@@ -9189,7 +9196,10 @@ bgp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kept
 	cmp r1,#0
 	bxeq lr
 	add r3,r1,#144
-	str r3,[r0,#BGP_CP]
+	ldr r2,=hbl_state
+	str r3,[r2,#HB_CP]
+	str r1,[r2,#HB_SHOW]
+	mov r2,#REG_BASE
 	ldrb r3,[r3]			@first change line
 	ldrb r1,[r1]			@line 0's BGP: set it now
 	add r0,r0,#BGP_COLTAB
@@ -9811,11 +9821,14 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
 	add r3,r1,#CP_PALS
 	ldrb r12,[r1,#CP_MASKS]
 	add r1,r1,#1
-	str r1,[r0,#CP_NEXT]		@entry 1's start line
+	ldr r0,=hbl_state
+	str r1,[r0,#HB_NEXT]		@entry 1's start line
 	bl_long cgbp_put		@entry 0: lines from 0
-	ldr r0,=cgbp_state
-	str r3,[r0,#CP_PAL]
-	ldr r1,[r0,#CP_NEXT]
+	ldr r0,=hbl_state
+	str r3,[r0,#HB_PAL]
+	mov r1,#0
+	str r1,[r0,#HB_CP]
+	ldr r1,[r0,#HB_NEXT]
 	ldrb r3,[r1]			@first change line
 	ldmfd sp!,{r2,r12,lr}
 	cmp r3,#0xFF
@@ -10935,6 +10948,7 @@ objl_off:
 
  bgp_state = perline_state	@fixed EWRAM block (equates.h), cleared by bgp_reset
  cgbp_state = perline_state + BGP_SIZE
+ hbl_state = HBL_STATE
  objl_state = cgbp_state + CP_SIZE
  OB_FIRST	= 0		@sprite bands (ob_dma): line of the frame's first DMA during the
 				@lines, 0 = none
@@ -11124,15 +11138,14 @@ bgp_record:	@in: r0=new BGP (kept). out: r1,r2,addy=?
 9:	ldmfd sp!,{r3,r4,pc}
 
 hblank_palette:	@IRQ mode, IRQs off, r0-r3,r12 free; returns to the BIOS
-	ldr r12,=cgbp_state
-	ldr r0,[r12,#CP_SHOW]
-	cmp r0,#0
-	bne cgbp_hblank
-	ldr r12,=bgp_state
-	ldr r3,[r12,#BGP_CP]
+	ldr r12,=hbl_state
+	ldr r3,[r12,#HB_CP]
+	cmp r3,#0
+	beq cgbp_hblank
 	ldrb r0,[r3],#1			@GB line about to be drawn
-	str r3,[r12,#BGP_CP]
-	ldr r1,[r12,#BGP_SHOW]
+	str r3,[r12,#HB_CP]
+	ldr r1,[r12,#HB_SHOW]
+	ldr r12,=bgp_state
 	ldrb r1,[r1,r0]
 	add r12,r12,#BGP_COLTAB
 	add r12,r12,r1,lsl#3
@@ -11165,6 +11178,7 @@ hbl_next:	@in: r0=line after the one just set, r1=next change line ($FF = none)
 	bxlo lr
 	bx r0				@that line has begun (a late HBlank interrupt): no VCOUNT
 					@interrupt will come, so run its handler now
+	nop				@(what follows stays where it was)
 
 cgbp_newline:	@first FF69 write on a scanline, entered by branch from FF69_W and returning
 	@to FF69_W_write. in: r0=value (kept), r2=line, lr=FF69_W's caller (kept)
@@ -11195,16 +11209,16 @@ cgbp_newline:	@first FF69 write on a scanline, entered by branch from FF69_W and
 9:	ldmfd sp!,{r3-r9,lr}
 	ldr pc,=FF69_W_write
 
-cgbp_hblank:	@IRQ mode, r12=cgbp_state: write the entry starting on the next line
+cgbp_hblank:	@IRQ mode, r12=hbl_state: write the entry starting on the next line
 	stmfd sp!,{r4,lr}
-	ldr r4,[r12,#CP_NEXT]
-	ldr r3,[r12,#CP_PAL]
+	ldr r4,[r12,#HB_NEXT]
+	ldr r3,[r12,#HB_PAL]
 	ldrb r12,[r4,#CP_MASKS]
 	bl cgbp_put
-	ldr r12,=cgbp_state
-	str r3,[r12,#CP_PAL]
+	ldr r12,=hbl_state
+	str r3,[r12,#HB_PAL]
 	ldrb r0,[r4],#1			@this entry's start line
-	str r4,[r12,#CP_NEXT]
+	str r4,[r12,#HB_NEXT]
 	ldrb r1,[r4]			@the next entry's
 	add r0,r0,#1
 	ldmfd sp!,{r4,lr}
@@ -13467,9 +13481,11 @@ opl_line7:	@do_gba_hdma, line 7: WININ, WINOUT, and the OBJ palettes with a list
 	ldr r0,=cgbp_state		@the BG's first change
 	ldr r1,[r0,#CP_SHOW]
 	cmp r1,#0
-	ldrne r1,[r0,#CP_NEXT]
-	ldrneb r1,[r1]
-	moveq r1,#0xFF
+	ldr r0,=hbl_state
+	adreq r1,oph_none		@(none: opl_hblank looks at HB_NEXT only)
+	streq r1,[r0,#HB_NEXT]
+	ldr r1,[r0,#HB_NEXT]
+	ldrb r1,[r1]
 	cmp r1,r4
 	movlo r4,r1
 	mov r3,r4
@@ -13491,13 +13507,9 @@ opl_hblank:	@hblank_palette, with a list of OBJ palettes: IRQ mode, IRQs off, r0
 	.ltorg
 	.thumb
 	.align 2
-1:	ldr r4,=cgbp_state
+1:	ldr r4,=hbl_state
 	ldr r5,=oph_state
-	mov r6,#0xFF
-	ldr r0,[r4,#CP_SHOW]
-	cmp r0,#0
-	beq 2f
-	ldr r0,[r4,#CP_NEXT]
+	ldr r0,[r4,#HB_NEXT]
 	ldrb r6,[r0]
 2:	ldr r7,[r5,#OPH_PTR]
 	ldrb r1,[r7]
@@ -13525,17 +13537,17 @@ opl_hblank:	@hblank_palette, with a list of OBJ palettes: IRQ mode, IRQs off, r0
 	mov r5,r0			@and the BG's
 	b 7f
 5:	mov r5,r1
-7:	ldr r7,[r4,#CP_NEXT]		@as cgbp_hblank
-	ldr r3,[r4,#CP_PAL]
+7:	ldr r7,[r4,#HB_NEXT]		@as cgbp_hblank
+	ldr r3,[r4,#HB_PAL]
 	mov r0,#CP_MASKS
 	ldrb r0,[r7,r0]
 	mov r12,r0
 	ldr r0,=cgbp_put
 	bl opl_hbl_r0
-	str r3,[r4,#CP_PAL]
+	str r3,[r4,#HB_PAL]
 	mov r1,r6
 	add r7,#1
-	str r7,[r4,#CP_NEXT]
+	str r7,[r4,#HB_NEXT]
 	ldrb r6,[r7]
 	mov r0,r5
 6:	cmp r0,r6			@r1 = the line set, r0, r6 = the next ones

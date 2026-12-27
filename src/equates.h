@@ -187,6 +187,9 @@ RECENT_TILENUM_SIZE = 128
  WIN_STATE = Next - 8		@lcd.s win_look: byte 0: a window from the middle of a line in this frame, byte 1: 1: BG2 is only the window's. Byte 2: 1: the last frame had one,
 				@byte 3: the line in which a write met WY, + 1 (newmode_above), word 1: where the window was on the screen (lcd.s bd_look), even: not known
  Next = WIN_STATE
+ HBL_STATE = Next - 16		@lcd.s hbl_state: the HBlank handler's pointers. Above both canaries: it writes them while save code packs into the
+				@EWRAM below (they were in cgbp_state: autosave_pack's data had them in the middle)
+ Next = HBL_STATE
 
  @what lies in the fast RAM for this game, and where its translated code is (layout.c, which declares these). Above both
  @canaries too: the program counter's banks go by it, also right behind a save
@@ -317,6 +320,12 @@ OBJL_ONE = 0	@1: a sprite that is moved on every line and has another number in 
 @ _FF41_PC_4 = Next - 168
 @ Next = _FF41_PC_4
 
+
+@A packed state lies from ewram_start + 64 KB on until it is on the cart, after cleanup_ewram: what that clears must not
+@be in it. No entry is longer than SAVE_START_64K (56 KB). ewram_start is behind .sbss: 0x0200021C, 0x0200022C in the batteryless build
+	.if OBAND_STATE < 0x0200022C + 0x10000 + 0xE000
+	.error "EWRAM: cleanup_ewram would clear a part of a packed state (savestate2): OBAND_STATE is too low"
+	.endif
 
  END_OF_EXRAM = Next
 
