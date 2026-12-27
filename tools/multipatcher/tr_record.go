@@ -114,7 +114,9 @@ func (p *trPacked) UnmarshalJSON(b []byte) error {
 }
 
 const (
-	trMark     = 0xFD       // the opcode the emulator takes for a mark: a translated stretch begins here (ZEICHEN)
+	trFill     = 0xFD       // an opcode the GB does not have and no game's hack takes: what lies before and behind the pages in VRAM (FUELL)
+	trBankCopy = 0x0600FE00 // the emulator's own copy of the fixed bank (KOPIE)
+	trTableAt  = 4096       // where the table of the marks can begin (TAFEL)
 	trTranslVR = 0x06010000 // 16 KB of VRAM are for translated code and pages of the fixed bank (VR)
 	trVRSize   = 16384
 	trBefore   = 128 // bytes before and behind those pages: opcodes the GB does not have, where a short jump or the way
@@ -123,6 +125,17 @@ const (
 	trMinTime  = 48  // cycles there have to be left of a line for a mark to be worth it (KN)
 	trVersions = 3   // so many versions of a stretch for flags that are described, at most (FASSUNGEN)
 )
+
+// trMarkOf: the mark, an opcode the GB does not have and the emulator has left free in this game: a translated stretch begins
+// here. $DD: the address of the byte behind it, modulo 16 KB, is its place in the table of translated code, and no two marks
+// have the same one (trNewLayout puts the copies of the banks where that is so). Where a game's hacks have all the others (the
+// WayForward games) trFill is the mark, too, and the handler has to look whose address it is (zeichen_).
+func trMarkOf(live []int, lockup int) byte {
+	if live[0xDD] == lockup {
+		return 0xDD
+	}
+	return trFill
+}
 
 // free: bytes of VRAM for translated code (vrg).
 func (c trCopy) free() int {
@@ -177,6 +190,9 @@ func trNewScene(q *trRecipe, k *trKern, emu, cart []byte) *trScene {
 		cy := k.cyc[0][c[0]]
 		if c[0] == 0xCB {
 			cy = k.cyc[1][c[1]]
+		}
+		if c[0] == 0xE8 && s.regW[0x68] != 0 && s.regW[0x68] == k.sym["FF68_W_ldhl"] {
+			cy = []int{16} // (gamespecific.s hack_ldhl: Mickey's Speedway's add sp,e; sonder)
 		}
 		if i.op.cc != "" {
 			cy = cy[:min(2, len(cy))]
@@ -234,8 +250,49 @@ type trLayout struct {
 	at    map[int]int
 }
 
-func trNewLayout(q *trRecipe, p *trPlan) *trLayout {
-	l := &trLayout{bank0: q.Basis + 4*trHeadSize + 128, at: map[int]int{}}
+// trNewLayout: marks are the marks' places, if each has to have a place of its own in the table, else none (lager).
+func trNewLayout(q *trRecipe, p *trPlan, marks []trKey) *trLayout {
+	l := &trLayout{at: map[int]int{}}
+	taken := map[int]bool{}
+	var fixed []int
+	of := map[int][]int{}
+	for _, k := range marks {
+		switch {
+		case k.bank != 0:
+			b := trBankOf(k, q.Top)
+			of[b] = append(of[b], k.a-0x4000)
+		case q.Copy.All:
+			taken[(trBankCopy+k.a+1)&16383] = true
+		case 4096*q.Copy.From <= k.a && k.a < 4096*q.Copy.To:
+			taken[(trTranslVR+q.Copy.free()+trBefore-4096*q.Copy.From+k.a+1)&16383] = true
+		default:
+			fixed = append(fixed, k.a)
+		}
+	}
+	// the first place from a on where these marks meet no other, and where no copy begins that the emulator could take for a
+	// game of its own (main.c gb_rom_size: every 32 KB, and 512 bytes behind)
+	place := func(a int, marks []int, copies ...int) int {
+	next:
+		for x := a; x < a+16384; x += 16 {
+			for _, c := range copies {
+				if y := (x + c - q.Top) & 0x7FFF; y == 0 || y == 512 {
+					continue next
+				}
+			}
+			for _, m := range marks {
+				if taken[(x+m+1)&16383] {
+					continue next
+				}
+			}
+			for _, m := range marks {
+				taken[(x+m+1)&16383] = true
+			}
+			return x
+		}
+		trPanic("no place for the marks")
+		return 0
+	}
+	l.bank0 = place(q.Basis+4*trHeadSize+128, fixed, 0, 16896)
 	a := l.bank0 + 2*16896
 	for _, k := range p.keys {
 		if b := trBankOf(k, q.Top); k.bank != 0 && !slices.Contains(l.banks, b) {
@@ -244,6 +301,7 @@ func trNewLayout(q *trRecipe, p *trPlan) *trLayout {
 	}
 	slices.Sort(l.banks)
 	for _, b := range l.banks {
+		a = place(a, of[b], 0)
 		l.at[b] = a
 		a += 16384
 	}
@@ -256,7 +314,7 @@ func trBankOf(k trKey, top int) int { return (k.bank + 0x4000 - top) >> 14 }
 func trFinalEnv(q *trRecipe, s *trScene, l *trLayout) *trEnv {
 	base0 := l.bank0
 	if q.Copy.All {
-		base0 = 0x0600FE00
+		base0 = trBankCopy
 	}
 	u := trNewEnv(s, base0)
 	u.moved, u.from = map[int]int{}, map[int]int{}
@@ -466,11 +524,17 @@ func trBytes(l []string) int {
 	return 4 * n
 }
 
-// trMarkCode, in the fast RAM: the mark's handler. r9 = behind the mark (marke).
-func trMarkCode(bits, lockup int) []string {
+// trMarkCode, in the fast RAM: the mark's handler, if every mark has its own place in the table, which lies at table (trDirect). r9 = behind the mark (marke).
+func trMarkCode(table int) []string {
+	return []string{"marke:", trF("mov r12,#%#x", table&0xFFF00000), "mov r2,r9,lsl #18", trF("add r12,r12,#%#x", table&0xFF000), trF("cmp r8,#%#x", trMinTime<<4), "ldrhs pc,[r12,r2,lsr #16]",
+		"add r12,r12,#0x10000", "ldrb r0,[r12,r2,lsr #18]", "ldr pc,[r10,r0,lsl #2]", ".ltorg"}
+}
+
+// trSearchCode: the handler that looks for its mark (trTable).
+func trSearchCode(bits, lockup int) []string {
 	return []string{"marke:", "sub r1,r9,#1", "eor r2,r1,r1,lsr #7", "ldr r12,=tabelle", trF("mov r2,r2,lsl #%d", 32-bits), trF("add r12,r12,r2,lsr #%d", 32-bits-4), "suche:", "ldmia r12!,{r0,r2,lr}",
 		"cmp r0,r1", "bne nichts", trF("cmp r8,#%#x", trMinTime<<4), "movhs pc,r2", "mov r0,lr", "ldr pc,[r10,lr,lsl #2]",
-		"nichts:", "add r12,r12,#4", "cmp r0,#0", "bne suche", trF("mov r0,#%d", trMark), trF("ldr pc,=%#x", lockup), ".ltorg"}
+		"nichts:", "add r12,r12,#4", "cmp r0,#0", "bne suche", trF("mov r0,#%d", trFill), trF("ldr pc,=%#x", lockup), ".ltorg"}
 }
 
 var trColourLabel = regexp.MustCompile(`=(farben_\d+_\d+|farbe1)$`)
@@ -542,6 +606,35 @@ type trMarked struct {
 	opcode int
 }
 
+// trDirect: 16384 words, what comes behind a mark at this address modulo 16 KB, and 16384 bytes, the opcodes that stood there (tafel_).
+func trDirect(marks []trMarked, lockup int) []string {
+	w := make([]string, 16384)
+	for i := range w {
+		w[i] = trF("%#x", lockup)
+	}
+	o := bytes.Repeat([]byte{trFill}, 16384)
+	for _, m := range marks {
+		i := (m.host + 1) & 16383
+		if o[i] != trFill || m.opcode == trFill {
+			trPanic("two marks in one place")
+		}
+		w[i], o[i] = m.label, byte(m.opcode)
+	}
+	var l []string
+	for i := 0; i < len(w); i += 32 {
+		l = append(l, ".word "+strings.Join(w[i:i+32], ","))
+	}
+	b := trWords(o)
+	for i := 0; i < len(b); i += 32 {
+		s := make([]string, 32)
+		for j := range s {
+			s[j] = trF("%#x", b[i+j])
+		}
+		l = append(l, ".word "+strings.Join(s, ","))
+	}
+	return l
+}
+
 // trTable: how many bits of an address find a mark, and the table; whoever finds his place taken stands behind it (tafel).
 func trTable(marks []trMarked) (bits int, lines []string) {
 	bits = 8
@@ -598,8 +691,9 @@ func trPlace(handler []string, fast []trFastBody, rooms [][2]int) []trPlaced {
 	return out
 }
 
-// trAllLines: the whole text for the assembler, and where its sections go (zeilen_, abschnitte).
-func trAllLines(q *trRecipe, placed []trPlaced, c *trCode, table []string) ([]string, map[string]int) {
+// trAllLines: the whole text for the assembler, and where its sections go (zeilen_, abschnitte). first: the table comes
+// first, where the handler looks for it.
+func trAllLines(q *trRecipe, placed []trPlaced, c *trCode, table []string, first bool) ([]string, map[string]int) {
 	l := []string{".syntax unified", ".arm"}
 	at := map[string]int{}
 	section := func(name string, a int, lines []string) {
@@ -616,8 +710,12 @@ func trAllLines(q *trRecipe, placed []trPlaced, c *trCode, table []string) ([]st
 	for j, p := range placed {
 		section(trF(".iw%d", j), p.at, p.lines)
 	}
-	section(".ro", q.RO, c.cart)
-	l = append(append(append(l, ".balign 16", "tabelle:"), table...), "tabende:")
+	if first {
+		section(".ro", q.RO, append(append(append([]string{trF(".balign %d", trTableAt), "tabelle:"}, table...), "tabende:"), c.cart...))
+	} else {
+		section(".ro", q.RO, c.cart)
+		l = append(append(append(l, ".balign 16", "tabelle:"), table...), "tabende:")
+	}
 	if len(c.vram) > 0 {
 		section(".vr0", trTranslVR, c.vram)
 	}
@@ -646,7 +744,7 @@ func trTrueBytes(b0 []byte, e int) int {
 }
 
 // trCopies: the copies of the game's banks with the marks in them -> the parts of a record (kopien).
-func trCopies(q *trRecipe, s *trScene, marks []trMarked, l *trLayout) map[string][]uint32 {
+func trCopies(q *trRecipe, s *trScene, marks []trMarked, mark byte, l *trLayout) map[string][]uint32 {
 	fill := func(b []byte, n int) []byte { // (what the game does not have is $FF)
 		b = slices.Clone(b)
 		for len(b) < n {
@@ -665,16 +763,16 @@ func trCopies(q *trRecipe, s *trScene, marks []trMarked, l *trLayout) map[string
 	var part []byte // the pages for VRAM
 	if e > 0 {
 		n := trTrueBytes(b0, e)
-		part = append(append(bytes.Repeat([]byte{trMark}, trBefore), b0[a:e+n]...), bytes.Repeat([]byte{trMark}, trBehind-n)...)
+		part = append(append(bytes.Repeat([]byte{trFill}, trBefore), b0[a:e+n]...), bytes.Repeat([]byte{trFill}, trBehind-n)...)
 	}
 	for _, m := range marks {
 		switch k := m.key; {
 		case k.bank != 0:
-			banks[trBankOf(k, q.Top)][k.a-0x4000] = trMark
+			banks[trBankOf(k, q.Top)][k.a-0x4000] = mark
 		case a <= k.a && k.a < e:
-			part[trBefore+k.a-a] = trMark
+			part[trBefore+k.a-a] = mark
 		default:
-			b0[k.a] = trMark
+			b0[k.a] = mark
 		}
 	}
 	parts["b0"], parts["teil"] = trWords(b0), trWords(part)
@@ -719,7 +817,16 @@ type trMade struct {
 func trMakeParts(q *trRecipe, k *trKern, emu, cart []byte, progress func(float64)) *trMade {
 	s := trNewScene(q, k, emu, cart)
 	p := trNewPlan(q, s)
-	l := trNewLayout(q, p)
+	lockup := k.name("_lockup")
+	mark := trMarkOf(q.Live, lockup)
+	direct := mark != trFill
+	var places []trKey
+	for i, key := range p.keys {
+		if direct && i < len(q.Marks) && q.Marks[i] != 0 {
+			places = append(places, key)
+		}
+	}
+	l := trNewLayout(q, p, places)
 	u := trFinalEnv(q, s, l)
 	c := trTranslateAll(u, p, progress)
 	progress(.8)
@@ -729,18 +836,24 @@ func trMakeParts(q *trRecipe, k *trKern, emu, cart []byte, progress func(float64
 			marks = append(marks, trMarked{key, u.host(key), p.label[key], u.opcode(key)})
 		}
 	}
-	bits, table := trTable(marks)
-	parts := trCopies(q, s, marks, l)
+	var table, handler []string
+	if direct {
+		table, handler = trDirect(marks, lockup), trMarkCode((q.RO+trTableAt-1)&-trTableAt)
+	} else {
+		var bits int
+		bits, table = trTable(marks)
+		handler = trSearchCode(bits, lockup)
+	}
+	parts := trCopies(q, s, marks, mark, l)
 	texts := [][]string{c.cart, c.vram}
 	for _, b := range c.fast {
 		texts = append(texts, b.lines)
 	}
-	handler := trMarkCode(bits, k.name("_lockup"))
 	if len(c.vram) > 0 {
 		handler = append(handler, trStation...)
 	}
 	placed := trPlace(append(handler, trColourCode(u, texts...)...), c.fast, q.Rooms)
-	lines, at := trAllLines(q, placed, c, table)
+	lines, at := trAllLines(q, placed, c, table, direct)
 	sections := trAssemble(lines, at)
 	parts["ro"], parts["vr"] = sections[".ro"], sections[".vr0"]
 	for j := range placed {
@@ -804,6 +917,9 @@ func trBuild(parts []trRecipe, k *trKern, emu, cart []byte, progress func(float6
 			}
 			table = rom + len(d)
 			d = append(d, make([]byte, 12*16)...)
+		}
+		for rom+len(d) < q.Basis && len(d) < 1<<25 { // (a recipe that comes from another build: its table and the copies of the banks have places that go by the address)
+			d = append(d, 0xFF)
 		}
 		base := rom + len(d)
 		if base != q.Basis {

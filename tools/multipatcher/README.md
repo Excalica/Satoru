@@ -70,19 +70,20 @@ too. Without the window:
 
 ### Translator
 
-For 445 games (442 on the SuperChis) "Create ROM" can add a translation: the parts of the game's program that run most often
+For 440 games "Create ROM" can add a translation: the parts of the game's program that run most often
 then run directly as GBA instructions instead of being emulated step by step, and the game runs faster. On average the games
-go from 91 to 97 % of full speed in full screen and from 94 to 99 % in the normal screen (measured in mGBA). The list with
-the speed of every game is [Translator_Games.txt](../../docs/Translator_Games.txt).
+go from 87 to 97 % of full speed in full screen and from 92 to 99 % in the normal screen (measured in mGBA). The list with
+the speed of every game is [Translator_Games.txt](../../docs/Translator_Games.txt). The speeds shown in the window are from
+the translator's own test, which plays other scenes than the list.
 
-- Choose the Satoru file and **one** game. If there is a translation the box is ticked, except for 41 games that would gain
+- Choose the Satoru file and **one** game. If there is a translation the box is ticked, except for 30 games that would gain
   less than one percentage point: they keep their cheats that way. It can be changed at any time.
 - The program translates the ROM you give it; it contains no game code. At the end it compares the file with the checksum of
   the one that was tested. If they differ, no file is written.
-- Only the exact version of a game that was tested, and only the released files of Satoru v1.26 XMas: standard, EverDrive,
+- Only the exact version of a game that was tested, and only the released files of Satoru v2.0: standard, EverDrive,
   EZ-Flash Omega, EZ-Flash Omega DE and SuperChis. Compilations and other builds run as before.
 - Translated games have no cheats. Their saves and save states work with and without the translation.
-- 10 games are translated for the normal screen only, 7 for full screen only.
+- 4 games are translated for the normal screen only, 4 for full screen only.
 - Behind a translated game the file has 64 KB or more of empty room, up to a multiple of 128 KB.
 
 `tr_data.bin` holds what the translator knows about each game (places in the ROM, checksums, measured speeds); the emulator's
@@ -207,7 +208,7 @@ Without a window:
     satoru-multi-patcher save export satoru.sav game.gbc out.sav [--no-clock]
     satoru-multi-patcher save import satoru.sav game.gbc in.sav [-o new.sav] [--no-clock] [--delete-states] [--new-size 32]
 
-Build (Go 1.21 or later, on any system):
+Build (Go 1.21 or later, on any system; the released programs are made with Go 1.24.7, other versions make other files):
 
     GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui -s -w" -o satoru-multi-patcher.exe .
     go test ./...
