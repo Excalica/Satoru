@@ -3301,27 +3301,25 @@ fs_selmax:	cmp r4,#10			@(FS_SELMAX in a frame with sprites from the one before 
 2:	ldr r7,[r12,#FS_FLAGS]
 	tst r7,#1
 	bne 3f
-	@DMG: the sprite with the smaller X wins, then the lower OAM entry: sort by X (stable)
-	mov r5,#1
-0:	cmp r5,r4
-	bhs 3f
-	ldr r0,[r3,r5,lsl#2]		@entry
-	add r1,r6,r0
-	ldrb r1,[r1,#1]			@its X
+	@DMG: the sprite with the smaller X wins, then the lower OAM entry: in order of X << 8 | the entry * 4
+	mov r5,r3
+	add lr,r3,r4,lsl#2
+0:	cmp r5,lr
+	beq 3f
+	ldr r0,[r5]			@the entry * 4
+	ldrh r1,[r6,r0]			@its Y, X
 	mov r2,r5
-1:	subs r2,r2,#1
-	bmi 2f
-	ldr r8,[r3,r2,lsl#2]
-	add lr,r6,r8
-	ldrb lr,[lr,#1]
-	cmp lr,r1
-	bls 2f
-	add lr,r2,#1
-	str r8,[r3,lr,lsl#2]
-	b 1b
-2:	add r2,r2,#1
-	str r0,[r3,r2,lsl#2]
-	add r5,r5,#1
+	add r5,r5,#4
+	mov r1,r1,lsr#8
+	orr r0,r0,r1,lsl#8
+1:	cmp r2,r3
+	beq 2f
+	ldr r8,[r2,#-4]!
+	cmp r8,r0
+	strhi r8,[r2,#4]
+	bhi 1b
+	add r2,r2,#4
+2:	str r0,[r2]
 	b 0b
 3:	str r4,[r12,#FS_SELN]
 	ldr r1,=opl_state		@r7 bit 7: a palette has other colours on some lines. Looked at once, not for each sprite
@@ -3335,7 +3333,7 @@ fs_selmax:	cmp r4,#10			@(FS_SELMAX in a frame with sprites from the one before 
 	ldr r12,=FS_DLS
 1:	subs r4,r4,#1
 	bmi 9f
-	ldr r0,[r3,r4,lsl#2]
+	ldrb r0,[r3,r4,lsl#2]
 	ldr r0,[r6,r0]			@Y, X, tile, attributes
 	mov r1,r0,lsl#16
 	mov r1,r1,lsr#24
@@ -5597,6 +5595,24 @@ fs_basecheck1:	@fs_line0, a frame to draw: fs_basecheck. In a Super Game Boy gam
 	@(sgbattr.c CELLS_COPIED): the full screen has just come on
 	ldrb_ r0,sgbmode
 	cmp r0,#0
+	ldrne r0,=sgb_attr_used
+	ldrneb r0,[r0]
+	cmpne r0,#0
+	beq 1f
+	ldr r0,=SGB_SPRC		@(no sprite's palette known: fs_sgbcell)
+	mov r1,#0
+	mov r2,#0
+	mov r3,#0
+	mov r4,#0
+	mov r5,#0
+	mov r6,#0
+	mov r7,#0
+	mov r8,#0
+	.rept 5
+	stmia r0!,{r1-r8}
+	.endr
+1:	ldrb_ r0,sgbmode
+	cmp r0,#0
 	ldrne r0,=sgb_attr_key
 	ldrne r0,[r0]
 	cmpne r0,#0x80000000
@@ -6493,12 +6509,21 @@ fs_iotbl_off:	@the I/O write handlers as normal. r0-r2=?
 
 fs_sgbcell:	@fs_sprsel, SGB: r2 = OBP0/OBP1 -> palette 2n/2n+1 of the cells the sprite is on (as lcd.s
 	@sgb_attr_sprites), r5 = 0. If they have different ones r2 as it is and r5 = SGB_ATTRIBUTES: fs_sgbdraw.
-	@r0 = the OAM entry, r9 = LCDC. r11,lr = ?
+	@r0 = the OAM entry, r9 = LCDC, r3 = FS_SEL, r4 = its place there. r11 = ?
 	mov r5,#0
 	ldr r11,=sgb_attr_used
 	ldrb r11,[r11]
 	cmp r11,#0
 	bxeq lr
+	ldrb r5,[r3,r4,lsl#2]		@It is asked for a sprite every time that another one begins or ends on a line. What it was the last time:
+	ldr r11,=SGB_SPRC		@Y << 16, X << 24, 256 for 16 lines, and a palette, or 128: different ones (0: none in this frame)
+	ldr r11,[r11,r5]
+	mov r5,r0,lsl#16
+	tst r9,#4
+	orrne r5,r5,#0x100
+	eor r5,r5,r11
+	cmp r5,#0x100
+	blo 2f
 	stmfd sp!,{r0,r2-r4,r6-r8,lr}
 	mov r6,r0,lsl#16
 	mov r6,r6,lsr#24
@@ -6514,11 +6539,21 @@ fs_sgbcell:	@fs_sprsel, SGB: r2 = OBP0/OBP1 -> palette 2n/2n+1 of the cells the 
 	bx r0
 	sub r0,r5,#1
 	tst r0,r5
-	mov r5,#0
-	movne r5,r8
-	mov r11,r4
-	ldmfd sp!,{r0,r2-r4,r6-r8,lr}
-	addeq r2,r2,r11,lsl#1
+	mov r5,r4
+	movne r5,#128
+	ldmfd sp!,{r0,r2-r4,r6-r8}
+	ldr r11,=SGB_SPRC
+	ldrb lr,[r3,r4,lsl#2]
+	add r11,r11,lr
+	orr lr,r5,r0,lsl#16
+	tst r9,#4
+	orrne lr,lr,#0x100
+	str lr,[r11]
+	ldr lr,[sp],#4
+2:	tst r5,#128
+	addeq r2,r2,r5,lsl#1
+	moveq r5,#0
+	ldrne r5,=SGB_ATTRIBUTES
 	bx lr
 	.ltorg
 fs_sgbdraw:	@fs_opl, a sprite on cells with different palettes, on every line (what it is asked for never is as on the last
