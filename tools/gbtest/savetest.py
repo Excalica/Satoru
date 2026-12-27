@@ -1483,6 +1483,78 @@ def run_auto_save_off(emu, elf, logo, out):
     want = {k: [1, 2, 2, 2 if k not in ("POKEPON", "POKEMONPC", "POKEBOM") else 1] for k in seen if k != "full"}
     res["Pokemon"] = dict(seen=seen, ok=seen["full"] == "ask" and all(seen[k][0] in (0, 15) and seen[k][1:] == want[k] for k in want))
 
+    # The Pokemon puzzle games write on and on, but a game broken off (they tell the player to switch off then) is packed at once. Here
+    # the test writes the cart RAM as they do: 12 frames, $AB36 of bank 1 = 2 first of all, its checksum at $A684 in the middle. 16 times,
+    # each time a frame later, and in between the player goes on with it ($AB36 = 0), which is not to be packed. What is on the cart must
+    # always be one of the games broken off, never half of one, and a second later the last one
+    PARTS = ((0, 0x2B36, 0x600), (1, 0x3136, 0xD2E), (4, 0x2684, 2), (5, 0x2669, 1), (6, 0x0A00, 0x627), (6, 0x4000, 0x684), (11, 0x6000, 0x400))
+    broken = {}
+    for title, on in ((b"POKEPON", False), (b"POKEPON", True), (b"POKEMONPC", False), (b"POKEBOM", False)):
+        s = start(title=title)
+        s.report(); s.report()
+        if not on:
+            switch(s)
+        ram, dirty, rnd = s.elf_symbols["XGB_SRAM"], s.elf_symbols["sram_dirty_flag"], random.Random(7)
+
+        def put(at, data):
+            for i in range(0, len(data), 128):
+                s.h.write(ram + at + i, data[i:i + 128])
+            s.h.write(dirty, b"\1")
+
+        def parts(of):
+            return [of[at:at + n] for _, at, n in PARTS]
+
+        def played():                                  # one frame of the game: it stands still while Satoru packs, so until it runs again
+            now = s.g.gb_frame()
+            while s.g.gb_frame() == now:
+                s.h.frames(1)
+            s.h.until(s.g.opcode_handler(0xF0), 60)
+        for _ in range(60):                            # (its own save at the start)
+            played()
+        states, half, late = [parts(s.h.read(ram, 0x8000))], 0, 0
+        for again in range(16):
+            states.append([rnd.randbytes(n) for _, _, n in PARTS])
+            states[-1][0], states[-1][2], states[-1][3] = b"\2" + states[-1][0][1:], b"\x12\x64", b"\1"    # (the same sum each time)
+            for frame in range(80):
+                for (when, at, n), data in zip(PARTS, states[-1]):
+                    if when == frame:
+                        put(at, data)
+                played()
+                if frame % 2 and frame > 8:
+                    have = packed(s)
+                    half += have is not None and parts(have) not in states
+            late += parts(packed(s) or bytes(0x8000)) != states[-1]
+            for frame in range(33):                    # he goes on with it: a byte in some frames, and two of the block with the checksum
+                if frame == 1:
+                    put(0x2B36, b"\0"); put(0x2684, b"\x10")
+                if frame in (5, 14):
+                    put(0x252C, rnd.randbytes(1))
+                played()
+        broken["%s %s" % (title.decode(), "on" if on else "off")] = [half, late]; s.close()
+    res["broken off"] = dict(half_and_late=broken, ok=broken == {"POKEPON off": [0, 0], "POKEPON on": [0, 0], "POKEMONPC off": [0, 0],
+                                                                 "POKEBOM off": [0, 16]})
+
+    # The same with no room for it: that is asked each time one is broken off, however soon after the last question
+    s = start(title=b"POKEPON")
+    s.report(); s.report(); switch(s); s.h.frames(60); s.close()
+    sv = satorusave.SatoruSave(open(sav, "rb").read()); sv.settle()
+    fill_up(sv, 60)
+    open(sav, "wb").write(sv.write().ljust(0x8000, b"\0"))
+    s = Session(gba, elf, sav, 32); s.report(); s.h.frames(120)
+    ram, dirty, rnd, shown = s.elf_symbols["XGB_SRAM"], s.elf_symbols["sram_dirty_flag"], random.Random(8), []
+    for again in range(3):
+        for at, data in ((0x2B36, b"\2"), (0x2C00, rnd.randbytes(128)), (0x3000, rnd.randbytes(128))) + tuple(
+                (0x3400 + i, rnd.randbytes(128)) for i in range(0, 0xA00, 128)):
+            s.h.write(ram + at, data)
+        s.h.write(dirty, b"\1"); s.h.frames(300)
+        shown.append(on_screen(s))
+        if shown[-1]:                                  # "Go on without saving"
+            s.press(KEY_B, after=120); s.press(DOWN, after=20); s.press(KEY_A, after=60)
+        shown.append(on_screen(s))
+        s.h.write(ram + 0x2B36, b"\0"); s.h.write(dirty, b"\1"); s.h.frames(60)
+    s.close()
+    res["broken off, full"] = dict(shown=shown, ok=shown == ["ask", None] * 3)
+
     s = start(half_save_code(1, 1, 3))                 # $A001 counts in every frame
     s.h.frames(1200); switch(s); s.h.frames(900)       # (what is work data has to be known first)
     s.press(KEY_A, after=900)
