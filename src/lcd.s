@@ -12997,8 +12997,8 @@ opl_ocpd:	@FF6B_W of a game like that: at the first byte of each palette, during
 	@(the palette OCPS selected has one already: then it makes none)
 	ldrb_ r1,OCPS_index
 	tst r1,#7
-	movne r2,#144
-	ldreqb_ r2,scanline
+	ldrne pc,=FF6B_W
+	ldrb_ r2,scanline
 	cmp r2,#144
 	bhs 1f
 	ldr r2,=opl_state		@(off, as FF6A_W: opl_frame_end)
@@ -14621,18 +14621,24 @@ opl_fsset:	@fs_opl: r4 = an entry + 1 that has no set yet. It gets one with the 
 	ldr r1,[r12,#OPL_FSOLD]
 	orr r3,r0,r1
 	add r5,r12,#OPL_FRAW
-	mov r0,#0
 	movs r1,r3
 	beq 2f
-1:	movs r1,r1,lsr#1
-	ldmia r5!,{r2,lr}
-	bcc 0f
+1:	ldr r2,[r5],#8
 	cmp r2,r6
-	cmpeq lr,r7
-	beq 5f
-0:	add r0,r0,#1
-	cmp r1,#0
+	beq 8f
+0:	movs r1,r1,lsr#1
 	bne 1b
+	b 2f
+8:	tst r1,#1			@(in use?)
+	beq 0b
+	ldr lr,[r5,#-4]			@(and its other two colours)
+	cmp lr,r7
+	bne 0b
+	add r0,r12,#OPL_FRAW
+	sub r0,r5,r0
+	mov r0,r0,lsr#3
+	sub r0,r0,#1
+	b 5f
 2:	orr r3,r3,#0x100		@(the backdrop's place)
 	ldr r1,=fs_linepal_off		@(or there is a second set of BG palettes: fs_present)
 	ldrb r1,[r1]
@@ -14642,10 +14648,21 @@ opl_fsset:	@fs_opl: r4 = an entry + 1 that has no set yet. It gets one with the 
 	orrne r3,r3,#0xFF000000
 	mvns r1,r3
 	beq 6f
-	mov r0,#0
-3:	movs r1,r1,lsr#1
-	addcc r0,r0,#1
-	bcc 3b
+	mov r0,#0			@the first bit set
+	movs r2,r1,lsl#16
+	moveq r1,r1,lsr#16
+	addeq r0,r0,#16
+	tst r1,#0xFF
+	moveq r1,r1,lsr#8
+	addeq r0,r0,#8
+	tst r1,#0xF
+	moveq r1,r1,lsr#4
+	addeq r0,r0,#4
+	tst r1,#3
+	moveq r1,r1,lsr#2
+	addeq r0,r0,#2
+	tst r1,#1
+	addeq r0,r0,#1
 	cmp r0,#24			@Not many left? One that is nearly the same as one in use (0-23 at least) shares it: Test Drive Le Mans
 	blo 4f				@needs 34, its tank has 13 steps, and none was left for the words below it ("POS" was orange)
 	stmfd sp!,{r0}
@@ -14718,30 +14735,42 @@ opl_fill:	@r5 = a palette's row, r3 = what its lines with keys r0 to r1-1 get. r
 	bxle lr
 	add r0,r0,r5
 	add r0,r0,#75
-1:	strb r3,[r0],#1
-	subs r2,r2,#1
-	bne 1b
-	bx lr
+	b opl_fillb
 3:	cmp r0,#79
 	bhs 4f
 	stmfd sp!,{r1,lr}
 	mov r1,#69
 	subs r2,r1,r0
 	ble 2f
-	add lr,r5,#75
-	add lr,lr,r0
-1:	strb r3,[lr],#1
-	subs r2,r2,#1
-	bne 1b
+	add r0,r0,r5
+	add r0,r0,#75
+	bl opl_fillb
 2:	ldmfd sp!,{r1,lr}
 	mov r0,#79			@keys 79-153: lines 0-74
 4:	subs r2,r1,r0
 	bxle lr
 	add r0,r5,r0
 	sub r0,r0,#79
-1:	strb r3,[r0],#1
+opl_fillb:	@r2 (not 0) bytes r3 from r0 on. r0,r2 = ?
+	tst r0,#3
+	beq 1f
+	strb r3,[r0],#1
 	subs r2,r2,#1
-	bne 1b
+	bne opl_fillb
+	bx lr
+1:	subs r2,r2,#4
+	blo 3f
+	orr r3,r3,r3,lsl#8
+	orr r3,r3,r3,lsl#16
+2:	str r3,[r0],#4
+	subs r2,r2,#4
+	bhs 2b
+	and r3,r3,#0xFF
+3:	adds r2,r2,#4
+	bxeq lr
+4:	strb r3,[r0],#1
+	subs r2,r2,#1
+	bne 4b
 	bx lr
 opl_assign:	@opl_sprites: r1 = an entry + 1 that has no GBA palette yet. out: r0 = its palette (one
 	@that has the same colours already, or the next; all eight taken: the one whose colours are
