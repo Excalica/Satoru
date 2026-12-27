@@ -1117,6 +1117,28 @@ FF55_W:	@HDMA5
     ldrb_ r1,dma_blocks_total
     cmp r1,#0
     beq general_dma
+	@An HDMA runs. In the HBlank of a visible line hardware has moved this line's block by now, which comes at the line's end here
+	@(tick_hdma): now, as FF55_R does it. If that was the last one this is no stop, but the next blocks at once: The Mummy loads the
+	@tiles of its figures that way, one block in the HBlank and one right behind it. Both were lost, and the hero was in pieces
+	tst cycles,#CYC_LCD_ENABLED
+	beq cancel_hdma
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bhs cancel_hdma
+	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
+	bge cancel_hdma
+	ldr r2,=hdma_early
+	ldrb r2,[r2]
+	sub r2,r2,#1
+	cmp r2,r1
+	beq cancel_hdma			@(it has)
+	stmfd sp!,{r0,lr}
+	bl_long FF55_hblank
+	ldmfd sp!,{r0,lr}
+	ldrb_ r1,dma_blocks_total
+	cmp r1,#0
+	beq general_dma
 cancel_hdma:
     stmfd sp!,{r0-r12,lr}
     ldrb_ r0,dma_blocks_total
