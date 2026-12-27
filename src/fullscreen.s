@@ -3095,6 +3095,7 @@ fs_sgbhead:	@Super Game Boy: the tile row caches have the palettes of some rows 
 fs_sgbrun:	.word 0
 fs_sgbv:	ldr pc,[pc,#-4]			@(fs_call_tiles, fs_sgbon)
 	.word fs_sgbrow
+fs_sgbca:	.word fs_sgbedge
 
 fs_bg:	@the line's BG and window. in: r1,r5,r9,r12 as fs_head leaves them. Uses r0-r9,r11,r12
 @----------------------------------------------------------------------------
@@ -3143,13 +3144,14 @@ fs_bg:	@the line's BG and window. in: r1,r5,r9,r12 as fs_head leaves them. Uses 
 	ldr r6,=0x80808080
 	ldr r7,=FS_CBG
 	bl fs_call_tiles
-	b 6f
+fs_sgbc:	b 6f				@(SGB, cells side by side with other palettes: ldr pc,fs_sgbca, fs_sgbnew)
 5:	ldr r2,[r12,#FS_DST]
 	ldr r0,=0x80808080
 	mov r3,#40
 0:	str r0,[r2],#4
 	subs r3,r3,#1
 	bne 0b
+fs_bg6:
 6:
 	@--- window
 	ldr r12,=FS_STATE
@@ -5624,7 +5626,59 @@ fs_sgbnew:	@fs_sgbhead: line r1 is on other cells than the lines the caches are 
 	str r0,[r2]
 	ldr r2,=FS_CWIN-8
 	str r0,[r2]
+	ldr r2,=SGB_EDGES
+	mov r0,r1,lsr#3
+	ldr r0,[r2,r0,lsl#2]
+	cmp r0,#0
+	ldreq r0,=0xEA000000 + (((fs_bg6 - fs_sgbc - 8) >> 2) & 0xFFFFFF)		@b 6f
+	ldrne r0,=0xE51FF000 + (fs_sgbc + 8 - fs_sgbca)		@ldr pc,fs_sgbca
+	ldr r2,=fs_sgbc
+	str r0,[r2]
 	ldr pc,=fs_headed
+fs_sgbedge:	@fs_bg, the line's BG is drawn, r0-r9,r11,r12,lr = ?
+	ldr r12,=FS_STATE
+	ldr r0,[r12,#FS_FINE]
+	cmp r0,#0
+	ldreq pc,=fs_bg6
+	ldr r1,[r12,#FS_N]
+	mov r1,r1,lsr#3
+	ldr r3,=SGB_CELLS
+	add r2,r3,r1,lsl#2
+	ldr r2,[r2,#SGB_EDGES-SGB_CELLS]	@where its cells differ (sgbattr.c edge_list): the cells x - 1 and x, 5 bits for each x
+	add r3,r3,r1,lsl#5
+	ldr r4,[r12,#FS_DST]
+	adr r5,fs_sgbedget
+	ldr r5,[r5,r0,lsl#2]
+	and r9,r5,r5,lsr#1		@palette 1 in those pixels
+	cmp r0,#4			@SCX & 7 = 1-4: the last so many pixels of cell x - 1 have the next one's
+	suble r4,r4,#4
+	addgt r3,r3,#1			@5-7: the first 8 - so many of cell x have the one's before
+	cmp r2,#0
+	bmi 2f
+1:	and r8,r2,#31
+	movs r2,r2,lsr#5
+	ldrb r6,[r3,r8]
+	ldr r7,[r4,r8,lsl#3]
+	mul r6,r9,r6
+	bic r7,r7,r5
+	orr r7,r7,r6
+	str r7,[r4,r8,lsl#3]
+	bne 1b
+	ldr pc,=fs_bg6
+2:	bic r2,r2,#0x80000000		@more than six: bit x - 1 for each
+3:	add r3,r3,#1
+	add r4,r4,#8
+	movs r2,r2,lsr#1
+	bcc 4f
+	ldrb r6,[r3]
+	ldr r7,[r4]
+	mul r6,r9,r6
+	bic r7,r7,r5
+	orr r7,r7,r6
+	str r7,[r4]
+4:	bne 3b
+	ldr pc,=fs_bg6
+fs_sgbedget:	.word 0,0x0C000000,0x0C0C0000,0x0C0C0C00,0x0C0C0C0C,0x000C0C0C,0x00000C0C,0x0000000C	@SCX & 7: the palette's bits (in the colour numbers) of the pixels with a wrong one
 fs_sgbrow:	@fs_call_tiles (r7 = its cache), instead of r3 = the attributes of the map's row: the palette of the cell under the centre of
 	@the first tile on line FS_N, + 22. r4,r8,r9 = ?
 	ldr r4,=FS_STATE

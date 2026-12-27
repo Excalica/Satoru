@@ -150,6 +150,7 @@ RECENT_TILENUM_SIZE = 128
  SGB_ATTRIBUTES = SGB_PACKET-360
  SGB_CELLS	= XGB_VRAM+0x3800	@full screen, a Super Game Boy game: the cells as of the last frame's end, 32 bytes a row (sgbattr.c sgb_linecells)
  SGB_RUNS	= SGB_CELLS+19*32	@and which rows are alike
+ SGB_EDGES	= SGB_RUNS+64		@and where cells side by side differ
 
  Next	= SGB_ATTRIBUTES
 	.endif

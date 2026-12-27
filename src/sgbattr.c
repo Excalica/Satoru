@@ -290,22 +290,40 @@ static __attribute__((noinline)) u32 split_cell(int y, u32 scroll, u32 win, cons
 //first cell and its last one more often; and for each row the first line of all the rows next to it that are alike, and how many
 //lines << 8. The lines on cells that changed are to be drawn again: the map rows there count as written. lines 0: they all are
 extern u32 fs_sgbrun;
+//A row's edges for fs_sgbedge. Up to six (nearly always): x + 1 for each, 5 bits. More: bit 31 and the bits as they are
+static u32 edge_list(u32 edge)
+{
+	u32 list = 0, rest = edge;
+	int x, n = 0;
+	for (x = 1; rest; x++, rest >>= 1)
+	{
+		if (rest & 1)
+		{
+			list = list << 5 | x;
+			n++;
+		}
+	}
+	return n > 6 ? edge | 0x80000000u : list;
+}
 void sgb_linecells(const u8 *attr, const u32 *lines)
 {
 	u8 *const cells = (u8*)ATTR_MAPS;
 	u16 *const runs = (u16*)(cells + 19 * 32);
+	u32 *const edges = (u32*)(runs + 32);	//bit x: cells x and x + 1 of the row have different palettes
 	int x, y, from = 0;
 	for (y = 0; y < 18; y++)
 	{
 		u8 *to = cells + y * 32;
-		u32 changed = 0, other = 0;
+		u32 changed = 0, other = 0, edge = 0;
 		for (x = 0; x < 32; x++)
 		{
-			const u32 v = attr[x < 1 ? 0 : x > 20 ? 19 : x - 1];
+			const u32 v = attr[x < 1 ? 0 : x > 20 ? 19 : x - 1] & 3;
 			changed |= to[x] ^ v;
 			other |= y ? to[x - 32] ^ v : 1;
 			to[x] = v;
+			if (x > 1 && x < 21 && to[x - 1] != v) edge |= 1u << (x - 2);	//bit x: cells x and x + 1
 		}
+		edges[y] = edge_list(edge);
 		attr += 20;
 		if (other) from = y;
 		for (x = from; x <= y; x++) runs[x] = from * 8 | (y + 1 - from) << 11;
