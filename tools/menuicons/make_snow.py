@@ -5,7 +5,9 @@
 
 Puts behind the 18 tiles in src/menuicons.bin, for each, the 12 cells of its upper 16 lines with snow
 on its upper edge, 384 bytes: 8 cells of its 32x32 sprite, 4 of the 16x32 one right of it. Ready in the
-ROM, as drawing it when a page of tiles shows took longer than a frame."""
+ROM, as drawing it when a page of tiles shows took longer than a frame.
+
+What goes into the ROM is src/snowicons.bin: the tiles with their snow, each packed (LZ77), behind 18 offsets."""
 import os
 
 TILES, TILE = 18, 1152
@@ -35,4 +37,16 @@ for k in range(TILES):
             n, y = n - 1, y + 1
     out += t[:256] + t[16 * 32:16 * 32 + 128]
 open(name, "wb").write(out)
-print(TILES, "tiles,", len(out), "bytes")
+
+pack = {}
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "titles", "tpack.py")).read().split("BLOCKS=")[0], pack)
+table, packed = b"", b""
+for k in range(TILES):
+    t, s = bytearray(out[k * TILE:(k + 1) * TILE]), out[TILES * TILE + k * 384:TILES * TILE + (k + 1) * 384]
+    t[:256], t[16 * 32:16 * 32 + 128] = s[:256], s[256:]
+    z = pack["lz77"](bytes(t))
+    assert pack["unlz"](z) == bytes(t) and len(z) % 4 == 0
+    table += (4 * TILES + len(packed)).to_bytes(4, "little")
+    packed += z
+open(os.path.join(os.path.dirname(name), "snowicons.bin"), "wb").write(table + packed)
+print(TILES, "tiles,", len(out), "bytes, packed", len(table + packed))

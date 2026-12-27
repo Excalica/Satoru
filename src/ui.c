@@ -217,7 +217,7 @@ u32 getmenuinput(int menuitems)
 //tiles are semi-transparent sprites with BLDALPHA 16:0, which the menu's darkening leaves
 //alone (lcd.s _add_ui_border_2). The names are text (L->tile). A tile runs a function of the
 //menus below or opens one of them.
-extern const u8 menuicons_bin[], menuiconspal_bin[];
+extern const u8 snowicons_bin[], menuiconspal_bin[];
 extern u32 ui_icons;
 enum { T_SAVE, T_LOAD, T_DISPLAY, T_PALETTE, T_BUTTONS, T_OPTIONS, T_SPEED, T_LANG,
 	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK, T_GBMODE, T_CHEATS };	//(make_icons.py's order)
@@ -346,10 +346,8 @@ static void icons_take(void)		//the sprites for the menu: the game's kept (icons
 	}
 	ui_icons = 2;
 }
-//The Christmas design: snow lies on the icon tiles (drawn over their pictures, in colour 15) and
-//falls behind them and the texts. Only while tiles show; nothing of it is kept anywhere.
-#define SNOWED_BYTES 384			//behind the pictures: the 12 upper cells of each with the snow on them
-#define SNOWED(id) (menuicons_bin + (T_CHEATS + 1) * ICON_BYTES + (id) * SNOWED_BYTES)	//(tools/menuicons/make_snow.py)
+//The Christmas design: snow lies on the icon tiles (drawn over their pictures, in colour 15: snowicons.bin, each tile
+//LZ77, tools/menuicons/make_snow.py) and falls behind them and the texts. Only while tiles show; nothing of it is kept anywhere.
 //Each design but Christmas has a plate for its tiles, and all have the same pictograms, laid over it (plates.bin):
 //18 pictograms of 2 bits a pixel, an offset for each design, there its 2 palettes and the
 //plate (LZ77)
@@ -412,9 +410,7 @@ static void icon_pictures(int n, const u8 *id)	//the pictures of n tiles into th
 		to -= ICON_BYTES;
 		if (DESIGN_NOW == DESIGN_XMAS)
 		{
-			memcpy32(to, menuicons_bin + id[n] * ICON_BYTES, ICON_BYTES);
-			memcpy32(to, SNOWED(id[n]), 256);						//(8 cells of the 32x32 sprite,
-			memcpy32(to + 16 * 32, SNOWED(id[n]) + 256, 128);		//4 of the 16x32 one)
+			LZ77UnCompVram(snowicons_bin + ((const u32*)snowicons_bin)[id[n]], (u16*)to);
 			continue;
 		}
 		if (n)
