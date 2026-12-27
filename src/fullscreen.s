@@ -196,6 +196,8 @@
  FS_ONTD	= FS_PAGE + 120		@the frame drawn last << 12 | how many lines that took (the last word before Next)
  FS_ONTMAX	= 256
  FS_ONTR	= ONT_STATE	@(equates.h) fs_ontjudge: the frame that would have been torn last << 12, bit 0: it was the second within
+ FS_ONTK	= OPH_HEAD + 52		@(free there) fs_ontjudge, the last frame it looked at, in one piece: how many GBA lines it had to spare, | the
+				@line after the vblank it was begun in << 8 | how many it took << 16 | so many more like it are not looked at << 28
  FS_ONTRISS	= 128		@so many: fs_ontime looks from then on, until there was none for
  FS_ONTRUHE	= 256		@so many
  FS_PAGENEW	= 90		@so many lines more for one with new colours
@@ -6367,20 +6369,43 @@ fs_waitshown:	@fs_burst_timed: the frame before this one still waits in the back
 fs_ontjudge:	@fs_burst_timed: this frame, drawn straight to the screen, would it have been torn? As fs_ontime, but by the time it took. r0: that
 	@(1/1024 of a GBA line). [sp]: when it was begun (FS_VBL << 8, VCOUNT), 0: it waited for the display. [sp,#4]: FS_OAMCHG then.
 	@Keeps r0, r1 and r3. r2: FS_ONT, or if that is 0 (fs_ontime did not look) what it would have been. Two frames in FS_ONTRISS: FS_ONTR
+	@It takes 3,000 cycles, and a game that is just behind time gets further behind with that, until the display overtakes the drawing
+	@(Titus the Fox): FS_ONTK
 	stmfd sp!,{r0,r1,r3-r11,lr}	@(12)
 	ldr r1,=fs_rate			@(automatic only, and not in fast mode: as fs_ontime)
 	ldrb r1,[r1]
 	cmp r1,#0
-	ldreq r1,=novblankwait
-	ldreqb r1,[r1]
-	eoreq r1,r1,#1
-	cmpeq r1,#0
-	ldmeqfd sp!,{r0,r1,r3-r11,pc}
-	ldr r1,=fs_rate
-	ldrb r1,[r1]
-	cmp r1,#0
 	ldmnefd sp!,{r0,r1,r3-r11,pc}
-	ldr r1,=game_flags		@(hack_tornok)
+	ldr r1,=novblankwait
+	ldrb r1,[r1]
+	cmp r1,#1
+	ldmeqfd sp!,{r0,r1,r3-r11,pc}
+	ldr r11,[sp,#48]
+	cmp r11,#0
+	beq 1f
+	and r11,r11,#0xFF
+	subs r11,r11,#160
+	addmi r11,r11,#228		@begun so many lines after the vblank,
+	mov r10,r0,lsr#10		@and it took so many
+	add r8,r11,r10
+	cmp r8,#68
+	ldmlofd sp!,{r0,r1,r3-r11,pc}	@done before the display was there
+	ldr r4,=FS_ONTK
+	ldr r3,[r4]
+	mov r8,r3,lsl#16
+	subs r8,r11,r8,lsr#24
+	rsbmi r8,r8,#0
+	mov r5,r3,lsl#4
+	subs r5,r10,r5,lsr#20
+	rsbmi r5,r5,#0
+	add r8,r8,r5			@no line of it is further from where it was then, against the display
+	and r5,r3,#0xFF
+	cmp r8,r5
+	bhs 1f
+	subs r3,r3,#1<<28
+	strhs r3,[r4]
+	ldmhsfd sp!,{r0,r1,r3-r11,pc}
+1:	ldr r1,=game_flags		@(hack_tornok)
 	ldrb r1,[r1]
 	tst r1,#0x20
 	ldmnefd sp!,{r0,r1,r3-r11,pc}
@@ -6442,6 +6467,7 @@ fs_ontjudge:	@fs_burst_timed: this frame, drawn straight to the screen, would it
 	addeq r2,r4,#304		@(FS_ONT)
 	cmp r4,#480			@too little to know, or to see
 	blo 7f
+	mov r7,#255*1024		@how near one of them is to being seen a picture earlier or later (1/1024 of a GBA line)
 	mov r8,r1
 	mov r0,r10
 	mov r1,r4
@@ -6461,13 +6487,18 @@ fs_ontjudge:	@fs_burst_timed: this frame, drawn straight to the screen, would it
 	cmn r4,#1
 	beq 2f
 	mul lr,r4,r0
-	cmp lr,r12
+	subs lr,lr,r12
 	addlt r3,r3,#1			@(signed: r12 is below 0 for lines that the display was past already)
-	blt 2f
-	sub lr,lr,r12
-	cmp lr,#228*1024
+	rsblt lr,lr,#0
+	blt 5f
+	subs r4,lr,#228*1024
 	addlo r8,r8,#1
 	addhs r10,r10,#1
+	rsblo r4,r4,#0
+	cmp r4,lr
+	movlo lr,r4
+5:	cmp lr,r7
+	movlo r7,lr
 2:	add r12,r12,#9088		@(8.9 GBA lines)
 	subs r11,r11,#1
 	bne 1b
@@ -6479,8 +6510,30 @@ fs_ontjudge:	@fs_burst_timed: this frame, drawn straight to the screen, would it
 	cmp r10,#2
 	addhs r0,r0,#1
 	cmp r0,#2
+	bhs 6f
+	add sp,sp,#72
+	ldmia sp,{r0}			@in one piece
+	ldr r11,[sp,#48]
+	and r11,r11,#0xFF
+	subs r11,r11,#160
+	addmi r11,r11,#228
+	mov r7,r7,lsr#10
+	subs r7,r7,#2			@(whole lines, all of them)
+	movmi r7,#0
+	orr r7,r7,r11,lsl#8
+	mov r0,r0,lsr#10
+	orr r7,r7,r0,lsl#16
+	orr r7,r7,#7<<28
+	ldr r4,=FS_ONTK
+	str r7,[r4]
+	ldmfd sp!,{r0,r1,r3-r11,pc}
 7:	add sp,sp,#72
-	ldmlofd sp!,{r0,r1,r3-r11,pc}	@in one piece
+	ldmfd sp!,{r0,r1,r3-r11,pc}
+6:	add sp,sp,#72
+	mov r0,#0
+	ldr r4,=FS_ONTK
+	str r0,[r4]
+	ldr r7,=FS_ONTR
 8:	tst r6,#1			@torn: the second one within FS_ONTRISS, or fs_ontime looks already
 	moveq r0,#FS_ONTRISS<<12
 	movne r0,#FS_ONTRUHE<<12
