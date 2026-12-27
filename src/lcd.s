@@ -2812,14 +2812,28 @@ bd_cells:	@BG3 is the border's, so the colour 0 of a window that begins within t
 	@own, and a GBC game's window has a palette for each cell: Tom and Jerry's time was black on black, half of the picture of
 	@Wacky Races in one colour. But the border's map has nothing where the game's picture is (an SGB border neither,
 	@sgb.s). There go the entries that BG3
-	@has without a border (display_bg makes them all the same), cell by cell, in step with the window's if it begins at a
-	@multiple of 8, else the nearest. Its tiles are the same ones, counted from the border's.
+	@has without a border (display_bg makes them all the same), cell by cell. Its tiles are the same ones, counted from
+	@the border's. If the window does not begin at a multiple of 8, a cell can have two of the window's rows or columns, or
+	@four of its cells: then it has a tile with their colours (bd_tile).
 	@r8 = the rows of the window's map to do, in fours (bd_look). r0-r9,r11,r12 = ?
 	cmp r8,#0
 	bxeq lr
-	str r10,[sp,#-4]!
+	stmfd sp!,{r10,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
-	ldr_ r0,bigbufferbase2
+	cmn r8,#1			@All of it: bd_tile's tiles are free again
+	bne 2f
+	ldrb_ r0,satoru_border
+	tst r0,#2
+	beq 2f
+	ldr r0,=BD_TILES
+	mov r1,#0
+	mov r2,#0
+	mov r3,#0
+	mov r4,#0
+1:	stmia r0!,{r1-r4}
+	tst r0,#0x1E0
+	bne 1b
+2:	ldr_ r0,bigbufferbase2
 	add r0,r0,#4*24+4
 	ldr r9,=AGB_SGB_MAP+(5*32+6)*2
 	ldr r12,=0x02000200
@@ -2842,19 +2856,32 @@ bd_cells:	@BG3 is the border's, so the colour 0 of a window that begins within t
 	ldr r4,[r7,#12]
 	cmp r3,r4
 	beq 4f
-2:	add r1,r10,r4,asr#16		@the window's line there, the row of its map
-	mov r1,r1,lsl#24
-	mov r1,r1,lsr#27
-	mov r3,r1,lsr#2
-	mov r3,r8,lsr r3
+2:	add r1,r11,#SCREEN_Y_START
+	cmp r10,r1			@(eq: only above)
+	add r1,r1,r4,asr#16		@the window's line at the top of the cell row,
+	and r1,r1,#0xFF
+	and r10,r1,#7			@so many lines below are the next row's
+	mov r5,r1,lsr#3			@the row of its map
+	add r6,r5,#1
+	and r6,r6,#31			@and the next one
+	moveq r6,r5
+	cmp r10,#0
+	moveq r6,r5
+	cmpne r5,#31			@(the window begins here)
+	moveq r5,r6
+	mov r1,r5,lsr#2
+	mov r3,r8,lsr r1
+	mov r1,r6,lsr#2
+	orr r3,r3,r8,lsr r1
 	tst r3,#1
 	beq 4f
-	ldrh r5,[r7]
-	and r5,r5,#0x1F00
-	mov r5,r5,lsl#3			@* 2048
-	add r5,r5,r1,lsl#6
-	add r5,r5,#VRAM_BASE
-	add r5,r5,#0x800
+	ldrh r3,[r7]
+	and r3,r3,#0x1F00
+	mov r3,r3,lsl#3			@* 2048
+	add r3,r3,#VRAM_BASE
+	add r3,r3,#0x800
+	add r5,r3,r5,lsl#6
+	add r6,r3,r6,lsl#6
 	mov r4,r4,lsl#16		@WX - 7
 	rsb r4,r4,#0
 	mov r4,r4,lsr#16
@@ -2864,12 +2891,9 @@ bd_cells:	@BG3 is the border's, so the colour 0 of a window that begins within t
 	mov r1,r4,lsr#3
 	add r2,r9,r1,lsl#1
 	rsb r1,r1,#20
-	and r4,r4,#7
-	cmp r4,#4
-	ldrhih r3,[r5]			@less than half of the first cell is the window's
-	bichi r3,r3,#0x200
-	strhih r3,[r2],#2
-	subhi r1,r1,#1
+	ands r4,r4,#7			@so many columns on the left are those of the cell before
+	cmpeq r5,r6
+	bne bd_two
 	tst r2,#2
 	ldrneh r3,[r5],#2
 	bicne r3,r3,#0x200
@@ -2887,7 +2911,118 @@ bd_cells:	@BG3 is the border's, so the colour 0 of a window that begins within t
 	add r11,r11,#8
 	cmp r11,#144
 	blo 1b
-	ldr r10,[sp],#4
+	ldmfd sp!,{r10,pc}
+
+bd_two:	@r1 cells to r2, whose upper lines are in the row at r5, the lower r10 ones in that at r6; r4 of the columns on the
+	@left in the cell before
+	cmp r5,r6
+	moveq r10,#4
+	stmfd sp!,{r0,r8,r9,r11}
+	mov r4,r4,lsl#2
+	mvn r8,#0
+	mvn r8,r8,lsl r4		@those columns in a line of a tile
+	ldrh r9,[r5]			@(nothing of the window is left of the first one)
+	ldrh r11,[r6]
+5:	cmp r8,#0			@two at once, if both rows have the same
+	tsteq r2,#2
+	bne 6f
+	ldr r3,[r5]
+	ldr r4,[r6]
+	cmp r3,r4
+	bne 6f
+	add r5,r5,#4
+	add r6,r6,#4
+	bic r3,r3,r12
+	str r3,[r2],#4
+	subs r1,r1,#2
+	bhi 5b
+	b 8f
+6:	ldrh r3,[r5],#2
+	ldrh r4,[r6],#2
+	cmp r8,#0
+	moveq r9,r3
+	moveq r11,r4
+	cmp r3,r4
+	cmpeq r3,r9
+	cmpeq r3,r11
+	bic r0,r3,#0x200
+	blne bd_tile
+	strh r0,[r2],#2
+	mov r9,r3
+	mov r11,r4
+	subs r1,r1,#1
+	bhi 5b
+8:	ldmfd sp!,{r0,r8,r9,r11}
+	b 4b
+
+ BD_TILES	= AGB_SGB_VRAM+241*32	@to 0x0600E1FF, behind the Satoru border's (satoruborder.c)
+bd_tile:	@The entry for a cell with the colour 0 of the entries r9 (upper left), r3, r11 (lower left) and r4: r8 = the
+	@pixels in a line that are on the left, r10 = lines below. With the Satoru border 15 tiles are free for that, an SGB
+	@border can need all: then the nearest. Out: r0. r7,r9,r11 = ?
+	and r0,r9,#15			@a line above
+	and r7,r3,#15
+	orr r0,r0,r0,lsl#4
+	orr r7,r7,r7,lsl#4
+	orr r0,r0,r0,lsl#8
+	orr r7,r7,r7,lsl#8
+	orr r0,r0,r0,lsl#16
+	orr r7,r7,r7,lsl#16
+	and r0,r0,r8
+	bic r7,r7,r8
+	orr r0,r0,r7
+	and r9,r11,#15			@and one below
+	and r7,r4,#15
+	orr r9,r9,r9,lsl#4
+	orr r7,r7,r7,lsl#4
+	orr r9,r9,r9,lsl#8
+	orr r7,r7,r7,lsl#8
+	orr r9,r9,r9,lsl#16
+	orr r7,r7,r7,lsl#16
+	and r9,r9,r8
+	bic r7,r7,r8
+	orr r7,r7,r9
+	ldr r9,=g_satoru_border
+	ldrb r9,[r9]
+	tst r9,#2
+	beq 9f
+	ldr r12,=BD_TILES-32+7*4
+	sub r12,r12,r10,lsl#2		@(the last line above, and the one below that)
+1:	ldr r9,[r12,#32]!
+	cmp r9,r0
+	ldreq r11,[r12,#4]
+	cmpeq r11,r7
+	beq 3f
+	cmp r9,#0
+	beq 2f
+	add r9,r12,r10,lsl#2
+	add r9,r9,#4
+	tst r9,#0x1E0			@the last one?
+	bne 1b
+	ldr r9,[sp,#4]			@No more. If this was not all of it, all of it the next time
+	cmn r9,#1
+	ldrne r9,=bd_state
+	movne r11,#0
+	strne r11,[r9]
+9:	cmp r10,#4
+	movhs r0,r7
+	cmp r8,#0x10000
+	movlo r0,r0,lsr#28
+	andhs r0,r0,#15
+	orr r0,r0,#0x7000
+	ldr r12,=0x02000200
+	bx lr
+2:	add r9,r12,r10,lsl#2		@a new one
+	sub r9,r9,#7*4
+	mov r11,#7
+1:	cmp r11,r10
+	strhs r0,[r9],#4
+	strlo r7,[r9],#4
+	subs r11,r11,#1
+	bpl 1b
+3:	mov r0,r12,lsl#18		@(from 0x0600C000 on)
+	mov r0,r0,lsr#23
+	orr r0,r0,#0x7000
+	ldr r12,=0x02000200
 	bx lr
 	.ltorg
 
