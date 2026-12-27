@@ -993,6 +993,7 @@ hack_table:
 	.word hack_nobehind60		@pocket smash out & race time (e), race time (e)
 	.word hack_mode3_bands		@fifa 2000
 	.word hack_torn4		@dance dance revolution gb 3 (j)
+	.word hack_torn4		@dance dance revolution gb 2 (j)
 	.word hack_tornok		@roger clemens' mvp baseball
 	.word hack_grinch		@the grinch
 	.word hack_rugrats		@les razmoket - voyages dans le temps (f)
@@ -1099,6 +1100,7 @@ hack_game_names:
 	.asciz "04"
 	.asciz "FIFA 2000"		@2EFE: waits for mode 0 between two looks at STAT, 15 cycles a pass, and it came 150 after the start of every line
 	.asciz "DDR GB3"		@fullscreen.s fs_ontime: less time to wait for the display
+	.asciz "DDR GB2"
 	.asciz "CLEMENS BASEBAL"	@fullscreen.s fs_ontjudge: drawn as they come
 	.asciz "THE GRINCH"		@tiles in front of its sprites, and a window on the right of every line (hack_grinch)
 	.asciz "LESRAZMOKETBRTF"	@fullscreen.s fs_w463
@@ -1307,7 +1309,7 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 hack_nobehind:	@Scooby-Doo, The Flintstones (hack_flint): slower in full screen with the wait of fs_behind, and no better to look at
 	mov r0,#3
 	b 1f
-hack_torn4:	@Dance Dance Revolution GB 3: with 16 lines for every frame it lost a tenth of those it shows, and halves of its arrows
+hack_torn4:	@Dance Dance Revolution GB 2 and 3: with 16 lines for every frame it lost a tenth of those it shows, and halves of its arrows
 	mov r0,#8
 	b 1f
 hack_tornok:	@Roger Clemens' MVP Baseball: its frames are hardly ever torn, but shown less evenly if they wait for the display
