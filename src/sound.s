@@ -109,14 +109,18 @@ _FF12W:@		NR12 - Channel 1 Volume Envelope
 @----------------------------------------------------------------------------
 _FF13W:@		NR13 - Channel 1 Frequency lo
 @----------------------------------------------------------------------------
+	.macro sq_to nr,to		@r1 = io_write_tbl
+	ldr r2,=\to
+	str r2,[r1,#0x\nr*4]
+	.endm
 	mov addy,#REG_BASE
 	strb r0,[addy,#REG_SG1CNT_X]
 	strb_ r0,sound_shadow+1
 	cmp r0,#0xFF
 	movne pc,lr
 	ldr r1,=io_write_tbl		@131 kHz, if NR14 has 7 or gets it next (_FF14W_7FF)
-	ldr r2,=_FF14W_7FF
-	str r2,[r1,#0x14*4]
+	sq_to 13,_FF13W_7FF
+	sq_to 14,_FF14W_7FF
 	ldrb_ r1,sound_shadow+2
 	and r1,r1,#7
 	cmp r1,#7
@@ -153,8 +157,8 @@ _FF18W:@		NR23 - Channel 2 Frequency lo
 	cmp r0,#0xFF
 	movne pc,lr
 	ldr r1,=io_write_tbl		@(as _FF13W)
-	ldr r2,=_FF19W_7FF
-	str r2,[r1,#0x19*4]
+	sq_to 18,_FF18W_7FF
+	sq_to 19,_FF19W_7FF
 	ldrb_ r1,sound_shadow+5
 	and r1,r1,#7
 	cmp r1,#7
@@ -179,18 +183,23 @@ _FF19W:@		NR24 - Channel 2 Frequency hi
 	@Here it stood anywhere, and often the two channels cancelled out. So, behind such a run: the third start in a row with
 	@the same frequency, none more than two lines after the one before: held, and the GBA goes on with the 65 kHz and the 75 %,
 	@until NR13 or NR14 has another value or the sound is switched off.
-	@The entries of io_write_tbl are the state: _7FF, _pre (it runs), _first (NR13 is another one), _again (started with
+	@The entries of io_write_tbl are the state: _7FF (NR13 is $FF, nothing yet), _pre (it runs), _first (NR13 is another one), _again (started with
 	@that), _held. r0-r2,addy = ?
-	.macro sq_to nr,to		@r1 = io_write_tbl
-	ldr r2,=\to
-	str r2,[r1,#0x\nr*4]
-	.endm
 	.macro sq_handlers c,a,b,rf,rd,sd,sl,sh
+_FF\a\()W_7FF:
+	cmp r0,#0xFF
+	moveq pc,lr			@(Medarot 4 writes it for every sample)
+	ldr r1,=io_write_tbl
+	sq_to \a,_FF\a\()W
+	sq_to \b,_FF\b\()W
+	b _FF\a\()W
 _FF\b\()W_7FF:
 	mov addy,#REG_BASE
 	and r1,r0,#0x47			@(with the length counter, bit 6, it is a tone that goes off: music. NR11 would load the
 	cmp r1,#7			@counter anew)
-	bne 8f				@(another one: no more)
+	movne r1,#0xFF			@as ever then, but NR13 stays $FF, and a 7 can still come: Yakouchuu starts with $FF
+	strneb r1,[addy,#\rf]		@once and goes on with $87
+	bne _FF\b\()W
 	mov r1,#0xFE
 	strb r1,[addy,#\rf]
 	ldrb_ r1,sound_shadow+\sd
@@ -230,7 +239,8 @@ _FF\b\()W_first:
 	beq 8f
 	ldr_ r1,frame
 	ldrb_ r2,scanline
-	orr r1,r2,r1,lsl#8
+	mov addy,#154			@(line 0 comes after line 153: Medarot 4 starts its sounds in the VBlank)
+	mla r1,addy,r1,r2
 	mov r1,r1,lsl#2			@SQ_STATE: when it was started, and how often since then
 	ldr r2,=SQ_STATE+(\c-1)*4
 	str r1,[r2]
@@ -244,13 +254,14 @@ _FF\b\()W_again:
 	bne 8f
 	ldr_ r1,frame
 	ldrb_ r2,scanline
-	orr r1,r2,r1,lsl#8
+	mov addy,#154
+	mla r1,addy,r1,r2
 	ldr r2,=SQ_STATE+(\c-1)*4
 	ldr addy,[r2]
 	rsb addy,addy,r1,lsl#2		@lines * 4 - starts
 	add addy,addy,#3
 	cmp addy,#12
-	bhs 8f
+	bhs _FF\b\()W_first		@(too late: from here on)
 	ldr addy,[r2]
 	and addy,addy,#3
 	add addy,addy,#1
@@ -278,14 +289,15 @@ _FF\b\()W_held:
 8:	mov addy,#REG_BASE		@(it is anything here)
 	ldrb_ r1,sound_shadow+\sl	@as ever. NR13 is $FF (it was not written now): perhaps the next run
 	strb r1,[addy,#\rf]
-	and r2,r0,#0x47
 	cmp r1,#0xFF
-	cmpeq r2,#7
-	beq _FF\b\()W_7FF
 	ldr r1,=io_write_tbl
-	sq_to \a,_FF\a\()W
-	sq_to \b,_FF\b\()W
-	b _FF\b\()W
+	ldreq r2,=_FF\a\()W_7FF
+	ldrne r2,=_FF\a\()W
+	str r2,[r1,#0x\a*4]
+	ldreq r2,=_FF\b\()W_7FF
+	ldrne r2,=_FF\b\()W
+	str r2,[r1,#0x\b*4]
+	mov pc,r2
 _FF\a\()W_again:	@(and held)
 	ldrb_ r1,sound_shadow+\sl
 	cmp r1,r0
