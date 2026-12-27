@@ -6090,9 +6090,14 @@ fs_ontime:	@fs_burst, begun now: does every picture of the display show the line
 	sub r3,r3,r2
 	ldr r2,[r12,#FS_BASE]
 	sub r3,r3,r2
+	ldr r0,=game_flags		@(hack_torn4)
+	ldrb r0,[r0]
+	tst r0,#8
+	moveq r0,r7,lsr#4
+	movne r0,r7,lsr#2
 	cmp r3,#6
 	movgt r3,r7
-	movle r3,r7,lsr#4
+	movle r3,r0
 	ldr r0,=FS_ONTLEFT
 	ldr r2,[r0]
 	sub r2,r1,r2			@(r1: the frame)

@@ -988,6 +988,7 @@ hack_table:
 	.word hack_nobehind60		@tintin in tibet
 	.word hack_nobehind60		@pocket smash out & race time (e), race time (e)
 	.word hack_mode3_bands		@fifa 2000
+	.word hack_torn4		@dance dance revolution gb 3 (j)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -1088,6 +1089,7 @@ hack_game_names:
 	.asciz "TINTIN IN TBT6P"
 	.asciz "04"
 	.asciz "FIFA 2000"		@2EFE: waits for mode 0 between two looks at STAT, 15 cycles a pass, and it came 150 after the start of every line
+	.asciz "DDR GB3"		@fullscreen.s fs_ontime: less time to wait for the display
 	.byte 0
 	.align 2
 	
@@ -1290,6 +1292,9 @@ gbamode_now:	@cpu_reset: r0 = 1 if the game is told it runs on a GBA (B = 1 at t
 
 hack_nobehind:	@Scooby-Doo, The Flintstones (hack_flint): slower in full screen with the wait of fs_behind, and no better to look at
 	mov r0,#3
+	b 1f
+hack_torn4:	@Dance Dance Revolution GB 3: with 16 lines for every frame it lost a tenth of those it shows, and halves of its arrows
+	mov r0,#8
 	b 1f
 hack_nobehind60:	@Tintin in Tibet, Pocket Smash Out & Race Time: at a fixed rate of 60 only
 	mov r0,#1
