@@ -3,7 +3,7 @@
 """Move Game Boy battery saves in and out of Satoru's GBA save.
 
 Satoru keeps every game's cart RAM in the GBA save (the .sav of the GBA flash cart or emulator,
-32KB or 64KB), LZO-packed and identified by a checksum of the game's ROM. Other places keep a Game
+32KB or 64KB; 128KB with SuperFW's Direct-Save on a SuperChis or SuperCard), LZO-packed and identified by a checksum of the game's ROM. Other places keep a Game
 Boy save as plain cart RAM: real cartridges (dumped with GBxCart RW, Joey Jr, ...), the EverDrive
 GB X7 and Game Boy emulators. This tool converts between the two.
 
@@ -40,6 +40,8 @@ STATESAVE, SRAMSAVE, CONFIGSAVE = 0, 1, 2
 HEADER = 48                     # stateheader: size, type, uncompressed size, frame, checksum, title[32]
 CONFIG_SIZE = 160               # sram.c sizeof(configdata)
 SAVE_START = {0x8000: 0x6000, 0x10000: 0xE000}   # GBA SRAM size -> end of the saves (live 8KB after it)
+SD_SIZE = 0x20000               # the file of SuperFW's Direct-Save (src/directsave.c): 64KB as above, and new data (finish_sd)
+SECTOR = 0x1000
 LIVE32_START = 0x8000           # a 32KB game's live cart RAM (64KB GBA SRAM, config live_sram)
 LIST_NOTE = 32                  # a note about a change of the saves (sram.c listnote), at the end of their room
 LIST_NEW, LIST_DIFF = 0xA5, 0xA6
@@ -456,10 +458,50 @@ def finish_list(data, save_start):
     return data
 
 
+def sd_sum(data):
+    """src/directsave.s ds_sum"""
+    h = 0x9E3779B1
+    for w in struct.unpack("<%dI" % (len(data) // 4), data):
+        h = ((h >> 15 | h << 17) & 0xFFFFFFFF ^ w) * 0x85EBCA77 & 0xFFFFFFFF
+    return h
+
+
+def finish_sd(data):
+    """(the 64KB, what is behind them) of a file that SuperFW's Direct-Save has written. Satoru writes new data into its second
+    half first and then to their places. If the GBA was switched off meanwhile the rest of them go there now, as when Satoru starts
+    (src/directsave.c ds_redo), and nothing is left that it could put over what is changed here. Any other file stays as it is."""
+    if len(data) != SD_SIZE:
+        return data, b""
+    whole, head = bytearray(data), data[31 * SECTOR:31 * SECTOR + 160]
+    magic, mask, at = struct.unpack_from("<III", head)
+    old, new, check = struct.unpack_from("<16I", head, 12), struct.unpack_from("<16I", head, 76), struct.unpack_from("<I", head, 140)[0]
+    fresh = {}
+    for i in (i for i in range(16) if mask >> i & 1):
+        fresh[i], at = data[at * SECTOR:(at + 1) * SECTOR], at + 1
+    if (magic == 0x314A5344 and check == sd_sum(head[:140] + bytes(4) + head[144:])     # "DSJ1"
+            and all(len(fresh[i]) == SECTOR and sd_sum(fresh[i]) == new[i] for i in fresh)):
+        missing, changed = [], 0
+        for i in range(16):
+            now = sd_sum(data[i * SECTOR:(i + 1) * SECTOR])
+            if now == new[i]:           # they are written in this order
+                changed += 2 if i in fresh and missing and old[i] and now != old[i] else 0
+            elif i in fresh:            # as before, or it was being written: one of them
+                changed += 1 if old[i] and now != old[i] else 0
+                missing.append(i)
+            else:
+                changed += 2 if new[i] else 0
+        if changed < 2:                 # (else the file was changed since then)
+            for i in missing:
+                whole[i * SECTOR:(i + 1) * SECTOR] = fresh[i]
+        whole[31 * SECTOR:] = bytes(SECTOR)
+    return whole[:0x10000], bytes(whole[0x10000:])
+
+
 class SatoruSave:
     def __init__(self, data):
+        data, self.behind = finish_sd(data)
         if len(data) not in SAVE_START:
-            raise SystemExit("a Satoru GBA save is 32KB or 64KB, this one is %d bytes" % len(data))
+            raise SystemExit("a Satoru GBA save is 32KB, 64KB or 128KB, this one is %d bytes" % len(data))
         self.save_start = SAVE_START[len(data)]
         data = self.data = finish_list(bytearray(data), self.save_start)
         self.entries = []
@@ -550,7 +592,7 @@ class SatoruSave:
                              "Satoru's menu or use --delete-states)" % (4 + len(body) + 8, self.save_start))
         start = struct.pack("<I", STATEID) + body + struct.pack("<II", 0, 0xFFFFFFFF)
         self.data[:self.save_start] = start + bytes(self.save_start - len(start))
-        return bytes(self.data)
+        return bytes(self.data) + self.behind
 
 
 # ---------------------------------------------------------------- repair
@@ -694,8 +736,9 @@ def cmd_repair(a):
         if not a.force:
             raise SystemExit("%s is there already, nothing written: choose another name, or add --force to replace it"
                              % a.out)
+    data, behind = finish_sd(data)
     if len(data) not in SAVE_START:
-        raise SystemExit("a Satoru GBA save is 32KB or 64KB, this one is %d bytes" % len(data))
+        raise SystemExit("a Satoru GBA save is 32KB, 64KB or 128KB, this one is %d bytes" % len(data))
     if struct.unpack_from("<I", data, 0)[0] not in (STATEID, STATEID2):
         raise SystemExit("no Satoru save in %s" % a.satoru)
     end = SAVE_START[len(data)]
@@ -742,7 +785,7 @@ def cmd_repair(a):
             raise SystemExit("the entries do not fit: nothing written")
         if a.out:
             start = data[:4] + body + struct.pack("<II", 0, 0xFFFFFFFF)
-            open(a.out, "wb").write(start + bytes(end - len(start)) + data[end:])
+            open(a.out, "wb").write(start + bytes(end - len(start)) + data[end:] + behind)
         back = max(len(saves) - len(bad) - readable(data, end), 0)
         print("%s %s. What could not be saved after the damage is not in the file." % (count(back, "save"),
               "recovered" if a.out else "can be recovered"))

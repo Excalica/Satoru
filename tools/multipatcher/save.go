@@ -496,7 +496,7 @@ func makeSRAMEntry(ram []byte, checksum uint32, title []byte, old *entry, rec []
 }
 
 // satoruSave: a GBA save taken apart. A file longer than 64KB (some carts and emulators keep
-// 128KB) is the 64KB the GBA sees, and the rest is carried along untouched.
+// 128KB) is the 64KB the GBA sees, and the rest is carried along untouched (but for finishSD).
 type satoruSave struct {
 	data      []byte // the 32KB or 64KB of GBA SRAM
 	tail      []byte
@@ -515,6 +515,7 @@ func parseSave(file []byte) (*satoruSave, error) {
 	case len(file) == 0x8000:
 		s.data, s.saveStart = append([]byte(nil), file...), 0x6000
 	case len(file) >= 0x10000:
+		file = finishSD(file)
 		s.data, s.tail, s.saveStart = append([]byte(nil), file[:0x10000]...), file[0x10000:], 0xE000
 	default:
 		return nil, errSaveSize
