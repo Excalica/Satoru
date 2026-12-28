@@ -258,6 +258,14 @@ func bulkError(in string, err error) string {
 	}
 }
 
+// note: doneNote, if there are new ROMs
+func (r *bulkReport) note() string {
+	if r.count(bulkTranslated)+r.count(bulkPlain) == 0 {
+		return ""
+	}
+	return doneNote(r.emu)
+}
+
 // short: the result in two or three lines
 func (r *bulkReport) short() string {
 	b := bulkT()

@@ -367,6 +367,7 @@ func folderMade(r *bulkReport) {
 		} else {
 			msg += "\n\n" + fmt.Sprintf(bulkT().list, path)
 		}
+		msg += r.note()
 	}
 	if fClosing {
 		destroyWindow.Call(mainWnd)

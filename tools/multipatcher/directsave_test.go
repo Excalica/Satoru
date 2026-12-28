@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 )
 
@@ -70,6 +71,27 @@ func TestDirectSave(t *testing.T) {
 		file[at]++
 		if !bytes.Equal(finishSD(file), file) {
 			t.Errorf("byte %x: damaged new data were used", at)
+		}
+	}
+}
+
+// Only with the SuperChis build there is something more to do on the cart.
+func TestDoneNote(t0 *testing.T) {
+	other := append(make([]byte, 100), "FLASH1M_V102 SRAM_V113"...)
+	superChis := append(make([]byte, 100), "FLASH1M_V103"...)
+	defer setLang(langNow)
+	for l := range langs {
+		setLang(l)
+		if doneNote(other) != "" || !strings.Contains(doneNote(superChis), "SuperFW") {
+			t0.Error(l, doneNote(other), doneNote(superChis))
+		}
+		r := bulkReport{emu: superChis}
+		if r.note() != "" {
+			t0.Error(l, "no new ROM, and", r.note())
+		}
+		r.Items = []bulkItem{{Result: bulkPlain}}
+		if r.note() != doneNote(superChis) {
+			t0.Error(l, r.note())
 		}
 	}
 }

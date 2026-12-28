@@ -70,6 +70,7 @@ type bulkReport struct {
 	Other   bool       // translations were wanted, but this Satoru file is none they are made for
 	Left    []string   // bulkLeft
 	Err     error      // why nothing was done at all
+	emu     []byte     // the Satoru file, for note
 }
 
 // What went wrong with a file of a folder, for bulkItem.why
@@ -263,7 +264,7 @@ func bulkEach(j *bulkJob, n int, do func(i int) bool, name func(i int) string) (
 
 // bulk does the job. It returns when all games are done, or when it was stopped and those that were begun are.
 func bulk(j bulkJob) bulkReport {
-	r := bulkReport{In: j.In, Out: j.Out}
+	r := bulkReport{In: j.In, Out: j.Out, emu: j.Emu}
 	if !isSatoru(j.Emu) || holdsTranslation(j.Emu) || holdsGame(j.Emu) {
 		r.Err = errBulkEmu
 		return r

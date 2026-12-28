@@ -21,6 +21,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 )
@@ -72,6 +73,7 @@ type texts struct {
 	readErr, writeErr, noEmuArg, noGameArg, twoEmu, exists, what      string
 	outIsIn, badArg                                                   string
 	badExt                                                            string
+	superFW                                                           string // doneNote
 	// the window
 	intro, h1, hint1, choose, emuOK, emuNone, emuOther         string
 	h2, hint2, add, remove, up, down, gamesNone, gamesN, total string
@@ -96,6 +98,7 @@ var en = texts{
 	holds:     "%s\n\nalready holds a game. With it the result has that game first.\n\nUse it anyway?",
 	done:      "Created:\n\n%s\n\n(%s). Copy it to your flash cart like any GBA game.",
 	doneN:     "Created:\n\n%s\n\n(%s, %d games with a selection menu). Copy it to your flash cart like any GBA game.",
+	superFW:   "SuperChis and SuperCard: if you replace a file of the same name on the SD card, run PatchEngine in SuperFW once more (Patching options). Otherwise the screen stays white.",
 	readErr:   "Cannot read %s:\n%v",
 	writeErr:  "Cannot write %s:\n%v",
 	noEmuArg:  "None of the files is a Satoru build. Give the emulator's .gba file too.",
@@ -170,6 +173,7 @@ var de = texts{
 	holds:     "%s\n\nenthält schon ein Spiel. Damit steht dieses Spiel im Ergebnis vorn.\n\nTrotzdem verwenden?",
 	done:      "Erstellt:\n\n%s\n\n(%s). Kopiere die Datei wie jedes GBA-Spiel auf dein Flashmodul.",
 	doneN:     "Erstellt:\n\n%s\n\n(%s, %d Spiele mit Auswahlmenü). Kopiere die Datei wie jedes GBA-Spiel auf dein Flashmodul.",
+	superFW:   "SuperChis und SuperCard: Ersetzt du auf der SD-Karte eine Datei mit demselben Namen, dann führe in SuperFW PatchEngine noch einmal aus (Patch-Optionen). Sonst bleibt der Bildschirm weiß.",
 	readErr:   "%s kann nicht gelesen werden:\n%v",
 	writeErr:  "%s kann nicht geschrieben werden:\n%v",
 	noEmuArg:  "Keine der Dateien ist ein Satoru-Build. Gib auch die .gba-Datei des Emulators an.",
@@ -231,6 +235,15 @@ var de = texts{
 }
 
 var t = &en
+
+// doneNote: what a player has to do on the cart with this Satoru file. SuperFW keeps the patches it made for a file by its name, and
+// puts them into any other file of that name, too. The SuperChis build has the name SuperFW looks for (src/directsave.s).
+func doneNote(emu []byte) string {
+	if bytes.Contains(emu, []byte("FLASH1M_V103")) {
+		return "\n\n" + t.superFW
+	}
+	return ""
+}
 
 func sizeText(n int) string {
 	if n >= 1<<20 {
@@ -402,11 +415,11 @@ func run(args []string) int {
 	}
 	if translated {
 		i, _ := translation(emu, games)
-		info(fmt.Sprintf(t.done, out, sizeText(len(rom))) + "\n\n" + t.trDone + " " + tempoMessage(i))
+		info(fmt.Sprintf(t.done, out, sizeText(len(rom))) + "\n\n" + t.trDone + " " + tempoMessage(i) + doneNote(emu))
 	} else if entries > 1 {
-		info(fmt.Sprintf(t.doneN, out, sizeText(len(rom)), entries))
+		info(fmt.Sprintf(t.doneN, out, sizeText(len(rom)), entries) + doneNote(emu))
 	} else {
-		info(fmt.Sprintf(t.done, out, sizeText(len(rom))))
+		info(fmt.Sprintf(t.done, out, sizeText(len(rom))) + doneNote(emu))
 	}
 	if !translated && (translate == "--translator" || translate == "" && found != nil) { // why it was not
 		info(note)

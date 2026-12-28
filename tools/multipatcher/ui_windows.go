@@ -984,11 +984,11 @@ func create() {
 		entries += max(g.count, 1)
 	}
 	if translated {
-		info(fmt.Sprintf(t.done, outPath, sizeText(len(rom))) + "\n\n" + t.trDone + " " + tempoMessage(trFound))
+		info(fmt.Sprintf(t.done, outPath, sizeText(len(rom))) + "\n\n" + t.trDone + " " + tempoMessage(trFound) + doneNote(emuData))
 	} else if entries > 1 {
-		info(fmt.Sprintf(t.doneN, outPath, sizeText(len(rom)), entries))
+		info(fmt.Sprintf(t.doneN, outPath, sizeText(len(rom)), entries) + doneNote(emuData))
 	} else {
-		info(fmt.Sprintf(t.done, outPath, sizeText(len(rom))))
+		info(fmt.Sprintf(t.done, outPath, sizeText(len(rom))) + doneNote(emuData))
 	}
 }
 

@@ -57,6 +57,9 @@ func runBulk(args []string) int {
 	} else {
 		fmt.Printf(bulkT().list+"\n", path)
 	}
+	if s := r.note(); s != "" {
+		fmt.Println(s[1:])
+	}
 	if r.Stopped || r.count(bulkFailed) > 0 {
 		return 1
 	}
