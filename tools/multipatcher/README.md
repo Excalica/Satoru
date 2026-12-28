@@ -83,7 +83,7 @@ the translator's own test, which plays other scenes than the list.
 - Only the exact version of a game that was tested, and only the released files of Satoru v2.0: standard, EverDrive,
   EZ-Flash Omega, EZ-Flash Omega DE and SuperChis. Compilations and other builds run as before.
 - Translated games have no cheats. Their saves and save states work with and without the translation.
-- 4 games are translated for the normal screen only, 4 for full screen only.
+- 4 games are translated for the normal screen only, 4 for full screen only (8 on a SuperChis or a SuperCard).
 - Behind a translated game the file has 64 KB or more of empty room, up to a multiple of 128 KB.
 
 `tr_data.bin` holds what the translator knows about each game (places in the ROM, checksums, measured speeds); the emulator's
