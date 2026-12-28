@@ -5,10 +5,14 @@ EN  For games with a 32 KB save, Autosave on, on carts with 32 KB, and on carts 
     With 64 KB and less in use, and for all games with a save of up to 8 KB, the save is on the cart at once.
     usual/worst = median and longest time of 10 to 20 points per game, with a save written by the test tool.
     real = longest time measured with a real save inside the game. The test tool also hits moments in which a game never saves.
+    SuperChis and SuperCard with DirectSave (SuperFW): the save on the SD card is the one that counts. Before you switch off, open the
+    Satoru menu for a moment (once you see the tiles, the save is on the SD card), or wait a minute after saving.
 DE  Fuer Spiele mit 32 KB Spielstand, Autosave an, auf 32-KB-Karten und auf 64-KB-Karten ab etwa 28 KB Belegung.
     Mit 64 KB und weniger Belegung und bei allen Spielen mit bis zu 8 KB Spielstand liegt der Stand sofort auf der Karte.
     usual/worst = mittlere und laengste Zeit aus 10 bis 20 Stellen je Spiel, geschrieben vom Testwerkzeug.
     real = laengste Zeit beim echten Speichern im Spiel. Das Werkzeug trifft auch Momente, in denen ein Spiel nie speichert.
+    SuperChis und SuperCard mit "Speicher direkt" (SuperFW): Es zaehlt der Stand auf der SD-Karte. Oeffne vor dem Ausschalten kurz das
+    Satoru-Menue (sobald du die Kacheln siehst, liegt der Stand auf der SD-Karte), oder warte nach dem Speichern eine Minute.
 
 LATE, slowest first / VERZOEGERT, langsamste zuerst (151)
  usual   worst    real   game

@@ -21,7 +21,19 @@
 > **Satoru-Multi-Patcher v2.0 va avec Satoru v2.0.** Désormais, les deux ont toujours le même numéro de version, et une correction porte une lettre en plus (v2.0a). Pour v1.26 XMas, gardez Multi-Patcher 1.61, pour v1.20 et avant le 1.51. Le traducteur n'accepte que les fichiers de l'émulateur de la v2.0, créez donc de nouveau vos jeux traduits.
 
 > [!CAUTION]
-> **EverDrive GBA Pro :** n'activez Tilt pour Satoru dans l'EverDrive qu'avec le build expérimental `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Avec tout autre build, cela endommagerait les sauvegardes.
+> **EverDrive GBA Pro :** n'activez Tilt pour Satoru dans l'EverDrive qu'avec le build expérimental `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Avec tout autre build, cela endommagerait les sauvegardes. Ce build est expérimental. À n'utiliser que dans le Satoru Multi-Patcher, et seulement pour les jeux avec capteur d'inclinaison : Kirby Tilt 'n' Tumble (USA), Koro Koro Kirby (Japon) et Command Master (Japon).
+
+> [!CAUTION]
+> **SuperChis et SuperCard (SuperFW) : cette version n'a été testée que brièvement sur du vrai matériel (SuperChis Prime).** Faites d'abord une copie de votre carte SD, s'il vous plaît, et [dites-nous](https://github.com/Excalica/Satoru/issues) ce qui marche bien et ce qui ne marche pas.
+>
+> **SuperChis et SuperCard (SuperFW) : avant de changer de carte SD ou d'en modifier les fichiers sur le PC, allumez la console une fois et attendez que la liste des fichiers de SuperFW s'affiche.** Sans *DirectSave*, votre dernière sauvegarde n'est dans le `.sav` qu'à ce moment-là.
+>
+> **SuperChis et SuperCard (SuperFW) : vous remplacez un ancien fichier Satoru par un fichier du même nom ?** Ouvrez-le dans SuperFW sans le lancer, appuyez deux fois sur R (*Options de correctifs*) et lancez *PatchEngine*. Sinon, SuperFW met les anciens correctifs dans le nouveau fichier et l'écran reste blanc. Cela vaut aussi pour un jeu que vous avez recréé. Avec un nouveau nom de fichier, SuperFW pose lui-même la question des correctifs : répondez **Oui**.
+>
+> **Vous jouiez déjà avec Satoru, et il n'y a pas encore de `.sav` de ce nom sur la carte SD ?** Alors vos sauvegardes ne sont que dans la mémoire à pile de la cartouche, et SuperFW l'efface au premier démarrage normal. Mettez-les d'abord sur la carte SD, avec chacun de vos fichiers Satoru, avant d'en lancer un comme d'habitude :
+> 1. Après *PatchEngine* (ou **Oui**), mettez dans *Options de correctifs* le *Mode Sauvegarde* sur *SRAM*. Appuyez sur L (*Options de chargement*) et mettez *Chargement sauv.* sur *Manuel*. Il peut y être écrit *Effacer*, et cela efface vos sauvegardes. Mettez *Écriture sauv.* sur *Démarrage*.
+> 2. Appuyez encore sur L, choisissez *Charger la ROM pour GBA*, puis quittez Satoru avec *Quitter*. SuperFW écrit le `.sav`.
+> 3. Dès le démarrage suivant (*Mode Sauvegarde : DirectSave*), chaque sauvegarde va d'elle-même sur la carte SD.
 
 > [!CAUTION]
 > **Mise à jour depuis v1.1 ou antérieure : sauvegardez d'abord votre fichier de sauvegarde GBA (.sav).** Depuis v1.11, Satoru range la sauvegarde de chaque jeu sous une nouvelle clé, pour que les jeux aux 16 premiers Ko identiques (Pokémon Or/Argent, Rouge/Bleu, Medarot Kabuto/Kuwagata …) aient chacun leur sauvegarde. Une sauvegarde existante est reprise au premier lancement de son jeu. Si deux de ces jeux partageaient une sauvegarde en v1.1 (multi-ROM ou Pogoshell), elle va au jeu dont le titre y est enregistré ; l'autre démarre sans sauvegarde. Après le premier lancement de v1.11 ou plus récente, v1.1 ou antérieure ne retrouve plus ces sauvegardes : ne revenez pas en arrière. Pour importer ou exporter des sauvegardes, utilisez Satoru-Multi-Patcher 1.4 ou plus récent (1.3 ne trouve pas les sauvegardes de v1.11 et suivantes).
@@ -71,6 +83,7 @@ Un rendu parfait au pixel près n'est pas un objectif. Satoru repose sur Goomba,
 
 - **Traducteur** : Satoru-Multi-Patcher convertit en instructions GBA les parties d'un jeu qui s'exécutent le plus souvent, à partir de votre propre ROM.
   [440 jeux](docs/Translator_Games.txt) sont pris en charge ; en moyenne ils passent de 87 à 97 % en plein écran et de 92 à 99 % en image normale.
+  SuperChis et SuperCard lisent un peu plus lentement : en moyenne, les jeux traduits y tournent 1 à 2 points de pourcentage moins vite qu'avec la version standard, et 8 jeux au lieu de 4 ne sont traduits que pour le plein écran.
 - **Plein écran** en trois formats (240x160, 4:3, 10:9), en double tampon, en ne dessinant que les lignes qui ont changé.
 - **Couleurs automatiques** pour les jeux Game Boy, choisies par jeu comme sur un Super Game Boy ; toutes les palettes SGB,
   les palettes de jeux de la GBC et trois palettes perso avec un éditeur.
@@ -208,7 +221,12 @@ Le temps qu'il faut pour qu'une sauvegarde soit sur la cartouche dépend du jeu 
 **Votre cartouche demande encore une étape ?**
 
 - EZ-Flash Omega DE : attendez encore dix secondes avant d'éteindre.
-- SuperChis et SuperCard (SuperFW) : la sauvegarde arrive sur la carte SD avec *Save to SD* ou *Direct-Save*.
+- SuperChis et SuperCard (SuperFW) : répondez **Oui** à la question de SuperFW *Aucun correctif n'a été trouvé pour cette ROM, voulez-vous les générer ?* Satoru écrit alors chaque sauvegarde directement sur la carte SD (*DirectSave*) pendant que vous continuez à jouer. Avant d'éteindre, ouvrez un instant le menu de Satoru : dès que vous voyez les tuiles, la sauvegarde est sur la carte SD. Ou attendez une minute après avoir sauvegardé.
+  - Les jeux de rôle Pokémon s'arrêtent un instant quand ils sauvegardent, le plus souvent moins d'une seconde. En contrepartie, la sauvegarde est déjà sur la carte SD quand le jeu dit qu'il a sauvegardé.
+  - Certains jeux tournent un peu moins vite pendant quelques secondes après la sauvegarde.
+  - Avec **Non**, la sauvegarde arrive sur la carte SD quand vous quittez Satoru avec *Quitter*, ou la prochaine fois que vous allumez la console avec la même carte.
+  - Avec *DirectSave*, le menu de SuperFW (L+R+Start) ne s'ouvre pas dans Satoru. Utilisez les états de Satoru.
+  - Si Satoru affiche *Non sauvegarde !*, n'éteignez pas la console : choisissez deux fois *Quitter*, puis le fichier `.sav` dans SuperFW et *Écrire SRAM dans sav*.
 - Cartouches repro sans pile : Satoru demande s'il doit sauvegarder à l'ouverture et à la fermeture du menu. Répondez avec A.
 
 </details>
@@ -502,6 +520,8 @@ Outils utilisés : Claude Code
 ## Remerciements particuliers
 
 Un merci tout particulier pour leur contribution en coulisses à une équipe très chère : **Eric**, **Xaver**, **Cori**, **Angos**, **Leon**, **Isabella** et **Chantal**.
+
+ChisCart a offert des cartouches pour tester Satoru. Merci !
 
 <p align="center">
   <a href="https://buymeacoffee.com/excalica" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="180"></a>

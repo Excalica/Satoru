@@ -21,7 +21,19 @@
 > **Satoru-Multi-Patcher v2.0 va con Satoru v2.0.** D'ora in poi i due hanno sempre lo stesso numero di versione, e una correzione porta una lettera in più (v2.0a). Per v1.26 XMas conserva Multi-Patcher 1.61, per v1.20 e precedenti l'1.51. Il traduttore accetta solo i file dell'emulatore della v2.0, quindi crea di nuovo i giochi tradotti.
 
 > [!CAUTION]
-> **EverDrive GBA Pro:** attiva Tilt per Satoru nell'EverDrive solo con il build sperimentale `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Con ogni altro build danneggerebbe i salvataggi.
+> **EverDrive GBA Pro:** attiva Tilt per Satoru nell'EverDrive solo con il build sperimentale `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Con ogni altro build danneggerebbe i salvataggi. Questo build è sperimentale. Da usare solo nel Satoru Multi-Patcher, e solo per i giochi con sensore di inclinazione: Kirby Tilt 'n' Tumble (USA), Koro Koro Kirby (Giappone) e Command Master (Giappone).
+
+> [!CAUTION]
+> **SuperChis e SuperCard (SuperFW): questa versione è stata provata solo brevemente su hardware reale (SuperChis Prime).** Per favore, fai prima una copia della tua scheda SD e [raccontaci](https://github.com/Excalica/Satoru/issues) che cosa funziona bene e che cosa no.
+>
+> **SuperChis e SuperCard (SuperFW): prima di cambiare scheda SD o di modificarne i file sul PC, accendi la console una volta e aspetta che compaia l'elenco dei file di SuperFW.** Senza *DirectSave*, il tuo ultimo salvataggio è nel `.sav` solo da quel momento.
+>
+> **SuperChis e SuperCard (SuperFW): sostituisci un vecchio file di Satoru con uno dello stesso nome?** Aprilo in SuperFW senza avviarlo, premi due volte R (*Opzioni di patch*) ed esegui *PatchEngine*. Altrimenti SuperFW mette le vecchie patch nel nuovo file e lo schermo resta bianco. Vale anche per un gioco che hai creato di nuovo. Con un nome di file nuovo SuperFW chiede da solo delle patch: rispondi **Sì**.
+>
+> **Giocavi già con Satoru e sulla scheda SD non c'è ancora un `.sav` con quel nome?** Allora i tuoi salvataggi sono solo nella memoria a batteria della cartuccia, e SuperFW la cancella al primo avvio normale. Portali prima sulla scheda SD, con ognuno dei tuoi file di Satoru, prima di avviarne uno come al solito:
+> 1. Dopo *PatchEngine* (o **Sì**) metti in *Opzioni di patch* il *Tipo salv.* su *SRAM*. Premi L (*Opz. di caricamento*) e metti *Carica salv.* su *Manuale*. Può esserci scritto *Cancella*, e quello cancella i tuoi salvataggi. Metti *Salva gioco* su *Al riavvio*.
+> 2. Premi ancora L, scegli *Carica ROM GBA* ed esci da Satoru con *Esci*. SuperFW scrive il `.sav`.
+> 3. Dall'avvio successivo (*Tipo salv.: DirectSave*) ogni salvataggio va da solo sulla scheda SD.
 
 > [!CAUTION]
 > **Aggiornamento da v1.1 o precedente: fai prima una copia del salvataggio del GBA (.sav).** Da v1.11 Satoru memorizza il salvataggio di ogni gioco con una nuova chiave, così i giochi con gli stessi primi 16 KB (Pokémon Oro/Argento, Rosso/Blu, Medarot Kabuto/Kuwagata …) hanno salvataggi propri. Un salvataggio esistente viene ripreso al primo avvio del suo gioco. Se due di questi giochi condividevano un salvataggio in v1.1 (multi-ROM o Pogoshell), va al gioco il cui titolo vi è registrato; l'altro parte senza salvataggio. Dopo il primo avvio con v1.11 o successiva, v1.1 o precedente non trova più questi salvataggi, quindi non tornare indietro. Per importare o esportare salvataggi usa Satoru-Multi-Patcher 1.4 o successivo (1.3 non trova i salvataggi di v1.11 o successiva).
@@ -71,6 +83,7 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
 
 - **Traduttore**: Satoru-Multi-Patcher trasforma in istruzioni per GBA le parti di un gioco eseguite più spesso, a partire dalla tua ROM.
   Sono supportati [440 giochi](docs/Translator_Games.txt); in media passano dal 87 al 97 % a schermo intero e dal 92 al 99 % con l'immagine normale.
+  SuperChis e SuperCard leggono un po' più lentamente: in media i giochi tradotti vi girano da 1 a 2 punti percentuali più lenti che con la versione standard, e 8 giochi invece di 4 sono tradotti solo per lo schermo intero.
 - **Schermo intero** in tre formati (240x160, 4:3, 10:9), con doppio buffer, disegnando solo le linee cambiate.
 - **Colori automatici** per i giochi Game Boy, scelti per gioco come su un Super Game Boy; tutte le palette SGB,
   le palette dei giochi del GBC e tre personali con un editor.
@@ -208,7 +221,12 @@ Quanto ci mette un salvataggio ad arrivare sulla cartuccia dipende dal gioco e d
 **La tua cartuccia richiede un altro passaggio?**
 
 - EZ-Flash Omega DE: aspetta altri dieci secondi prima di spegnere.
-- SuperChis e SuperCard (SuperFW): il salvataggio arriva sulla scheda SD con *Save to SD* o *Direct-Save*.
+- SuperChis e SuperCard (SuperFW): rispondi **Sì** alla domanda di SuperFW *Non sono state trovate patch per questa ROM, vuoi generarle?* Satoru scrive allora ogni salvataggio direttamente sulla scheda SD (*DirectSave*) mentre continui a giocare. Prima di spegnere, apri un momento il menu di Satoru: appena vedi le tessere, il salvataggio è sulla scheda SD. Oppure aspetta un minuto dopo aver salvato.
+  - I giochi di ruolo Pokémon si fermano un momento quando salvano, di solito meno di un secondo. In cambio, il salvataggio è già sulla scheda SD quando il gioco dice di aver salvato.
+  - Alcuni giochi girano un po' più lentamente per qualche secondo dopo il salvataggio.
+  - Con **No**, il salvataggio arriva sulla scheda SD quando esci da Satoru con *Esci*, o la prossima volta che accendi la console con la stessa scheda.
+  - Con *DirectSave*, il menu di SuperFW (L+R+Start) non si apre in Satoru. Usa gli stati di Satoru.
+  - Se Satoru dice *Non salvato!*, non spegnere la console: scegli due volte *Esci*, poi il file `.sav` in SuperFW e *Scrivi SRAM sul file .sav*.
 - Cartucce repro senza batteria: Satoru chiede se deve salvare quando il menu si apre e si chiude. Rispondi con A.
 
 </details>
@@ -501,6 +519,8 @@ Strumenti utilizzati: Claude Code
 ## Ringraziamenti speciali
 
 Un ringraziamento speciale per il contributo dietro le quinte a una squadra amatissima: **Eric**, **Xaver**, **Cori**, **Angos**, **Leon**, **Isabella** e **Chantal**.
+
+ChisCart ha donato cartucce per provare Satoru. Grazie!
 
 <p align="center">
   <a href="https://buymeacoffee.com/excalica" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="180"></a>

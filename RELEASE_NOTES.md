@@ -19,7 +19,18 @@ This release corrects what the XMas Edition still got wrong. Loading a State no 
 >
 > **Back up your GBA save (`.sav`) before the first start** and keep your previous version.
 >
-> **EverDrive GBA Pro:** switch on Tilt for Satoru in the EverDrive only with `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. With any other build it would damage saves.
+> **EverDrive GBA Pro:** switch on Tilt for Satoru in the EverDrive only with `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. With any other build it would damage saves. This build is experimental. Use it only in the Satoru Multi-Patcher, and only for the games with a tilt sensor: Kirby Tilt 'n' Tumble (USA), Koro Koro Kirby (Japan) and Command Master (Japan).
+>
+> **SuperChis and SuperCard (SuperFW): this build has only been tested briefly on real hardware (SuperChis Prime).** Please back up your SD card first, and [tell us](https://github.com/Excalica/Satoru/issues) what works well and what does not.
+>
+> **SuperChis and SuperCard (SuperFW): before you swap the SD card or change files on it on your PC, switch the console on once and wait for SuperFW's list of files.** Without *DirectSave*, your last save is not in its `.sav` until then.
+>
+> **SuperChis and SuperCard (SuperFW): you replace an older Satoru file by one of the same name?** Open it in SuperFW without starting it, press R twice (*Patching options*) and run *PatchEngine*. Otherwise SuperFW puts the old patches into the new file, and the screen stays white. This also goes for a game that you built again. With a new file name SuperFW asks for patches by itself: answer **Yes**.
+>
+> **You already played with Satoru, and there is no `.sav` of that name on the SD card yet?** Then your saves are only in the cart's battery memory, and SuperFW clears it at the first normal start. Bring them to the SD card first, with each of your Satoru files, before you start one of them as usual:
+> 1. After *PatchEngine* (or **Yes**) set *Save mode* in *Patching options* to *SRAM*. Press L (*Loading options*) and set *Savegame load* to *Manual*. It may show *Clear*, and that deletes your saves. Set *Savegame save* to *On reboot*.
+> 2. Press L again, choose *Load GBA game ROM*, and leave Satoru with *Exit*. SuperFW writes the `.sav`.
+> 3. From the next start on (*Save mode: DirectSave*) every save goes to the SD card by itself.
 >
 > **Updating from v1.1 or older:** also read the notes of v1.11 below (new save key).
 
@@ -29,6 +40,9 @@ This release corrects what the XMas Edition still got wrong. Loading a State no 
 - **The greeting is gone** that came when you opened the menu for the first time. The Christmas design is still in the list; a new installation starts with the design "Satoru".
 - **Game Boy Wars 3** needs 128 KB for its save, and Satoru has 32 KB for it. It warns you at every start.
 - **A whole folder at once**: Satoru-Multi-Patcher makes a ROM of its own from every game in a folder and all folders below it, with its translation if there is one. Choose *Whole folder* under *Create ROM*. You can stop it and go on later, and a list tells you what became of each game. Unpack ZIP files first. Its window has the new look of Satoru's menu.
+- **SuperChis and SuperCard (SuperFW):** saves go straight to the SD card (*DirectSave*) while you play on. If the console is switched off while one is being written, the old save or the new one is there, never half of each. *Exit* takes the SuperCard's own steps. ChisCart donated cartridges for testing Satoru. Thank you!
+- **SuperChis and SuperCard (SuperFW):** with *Yes*, SuperFW also adapted single values inside 18 games, because they look like GBA code. In Shrek - Fairy Tale Freakdown one hit took nearly all the energy, in Zelda - Oracle of Ages and Oracle of Seasons some animations stood still. Satoru puts these values back when the game starts.
+- **Save tools:** `tools/satorusave.py` and the Satoru Multi-Patcher now also take the 128 KB `.sav` files that SuperFW makes.
 
 **Saving**
 - **Loading a State no longer hangs a game.** Bubsy II, Legend of Prince Valiant, WWF Superstars 2, The Jungle Book, Spirou, Game & Watch Gallery 2, Mogu Mogu Gombo and Nokia 3310 are fixed. In a test with more than 200 games and 200 loads each in the middle of the game, none of them hung.
@@ -58,7 +72,7 @@ This release corrects what the XMas Edition still got wrong. Loading a State no 
 - Game Boy Color games with a translation run without it when *GB mode* is set to *Gameboy Classic* or *Super Game Boy*. Rugrats - Time Travelers had hardly any background there.
 
 **Speed and sound**
-- **Translator**: 440 games have a translation, all of them made anew for v2.0. On average they run at 97 % of full speed in full screen (87 % without it) and at 99 % in the normal screen (92 %). The list with every game is `Translator_Games.txt`. The speeds that Satoru-Multi-Patcher shows for a game were measured at other points in the game and can differ from this list and the homepage, for single games by a lot.
+- **Translator**: 440 games have a translation, all of them made anew for v2.0. On average they run at 97 % of full speed in full screen (87 % without it) and at 99 % in the normal screen (92 %). SuperChis and SuperCard read a little more slowly: on average, translated games run 1 to 2 percentage points slower there than with the standard build, and 8 games instead of 4 are translated for full screen only. The list with every game is `Translator_Games.txt`. The speeds that Satoru-Multi-Patcher shows for a game were measured at other points in the game and can differ from this list and the homepage, for single games by a lot.
 - The games that ran up to 12 % slower than in v1.20 with the frame rate fixed at 60 are back to full pace, for example The Wild Thornberrys - Rambler, Chicken Run and Pocket Bomberman.
 - Rugrats - Time Travelers and its French version Les Razmoket show more frames in full screen than in v1.26.
 - **Pokémon Prism:** walking hardly stutters any more, doors stay white for half as long, battles begin at full speed on the normal screen, and full screen tears far less often.
@@ -100,7 +114,12 @@ How soon a save is on the cart depends on the game and on the room:
 
 **Does your cart need one more step?**
 - EZ-Flash Omega DE: wait another ten seconds before you switch off.
-- SuperChis and SuperCard (SuperFW): *Save to SD* or *Direct-Save* puts the save on the SD card.
+- SuperChis and SuperCard (SuperFW): answer SuperFW's question *No patches were found for this ROM, do you want to generate them?* with **Yes**. Satoru then writes every save straight to the SD card (*DirectSave*) while you play on. Before you switch off, open the Satoru menu for a moment: as soon as you see the tiles, the save is on the SD card. Or wait one minute after saving.
+  - The Pokémon role-playing games stand still for a moment when they save, usually less than a second. In return, the save is already on the SD card when the game says that it has saved.
+  - Some games run a little slower for a few seconds after saving.
+  - With **No**, the save reaches the SD card when you leave Satoru with *Exit*, or the next time you switch the console on with the same card.
+  - With *DirectSave*, SuperFW's own menu (L+R+Start) does not open in Satoru. Use Satoru's own States.
+  - If Satoru says *Not saved!*, do not switch off: choose *Exit* twice, then the `.sav` in SuperFW and *Write SRAM to sav*.
 - Repro carts without a battery: Satoru asks whether to save when the menu opens and closes. Answer with A.
 
 **Known bugs**
@@ -925,7 +944,18 @@ Diese Version behebt, was in der XMas Edition noch falsch war. Beim Laden eines 
 >
 > **Sichere deinen GBA-Spielstand (`.sav`) vor dem ersten Start** und behalte deine bisherige Version.
 >
-> **EverDrive GBA Pro:** Schalte Tilt für Satoru im EverDrive nur mit `satoru_v2.0_everdrive_pro_tilt_experimental.gba` ein. Mit jeder anderen Datei würde es Spielstände beschädigen.
+> **EverDrive GBA Pro:** Schalte Tilt für Satoru im EverDrive nur mit `satoru_v2.0_everdrive_pro_tilt_experimental.gba` ein. Mit jeder anderen Datei würde es Spielstände beschädigen. Dieser Build ist experimentell. Verwende ihn nur im Satoru Multi-Patcher, und nur für die Spiele mit Neigungssensor: Kirby Tilt 'n' Tumble (USA), Koro Koro Kirby (Japan) und Command Master (Japan).
+>
+> **SuperChis und SuperCard (SuperFW): Diese Fassung ist erst kurz auf echter Hardware getestet (SuperChis Prime).** Bitte sichere vorher deine SD-Karte und [melde uns](https://github.com/Excalica/Satoru/issues), was gut läuft und was nicht.
+>
+> **SuperChis und SuperCard (SuperFW): Bevor du die SD-Karte wechselst oder am PC änderst, schalte die Konsole einmal ein und warte auf die Dateiliste von SuperFW.** Ohne *Speicher direkt* ist dein letzter Stand erst dann in der `.sav`.
+>
+> **SuperChis und SuperCard (SuperFW): Du ersetzt eine ältere Satoru-Datei durch eine mit demselben Namen?** Öffne sie in SuperFW, ohne sie zu starten, drücke zweimal R (*Patch-Optionen*) und führe *PatchEngine* aus. Sonst setzt SuperFW die alten Patches in die neue Datei ein, und der Bildschirm bleibt weiß. Das gilt auch für ein Spiel, das du neu gebaut hast. Bei einem neuen Dateinamen fragt SuperFW von selbst nach Patches: Antworte mit **Ja**.
+>
+> **Du hast schon mit Satoru gespielt, und auf der SD-Karte liegt noch keine `.sav` mit diesem Namen?** Dann sind deine Stände nur im Batteriespeicher des Moduls, und SuperFW leert ihn beim ersten normalen Start. Bring sie vorher auf die SD-Karte, mit jeder deiner Satoru-Dateien, bevor du eine davon normal startest:
+> 1. Stelle nach *PatchEngine* (oder **Ja**) in den *Patch-Optionen* den *Speichermodus* auf *SRAM*. Drücke L (*Ladeoptionen*) und stelle *Spielstand laden* auf *Manuell*. Dort kann *Löschen* stehen, und das löscht deine Stände. Stelle *Save speichern* auf *Bei Neustart*.
+> 2. Drücke noch einmal L, wähle *GBA ROM laden* und verlasse Satoru mit *Ende*. SuperFW schreibt die `.sav`.
+> 3. Ab dem nächsten Start (*Speichermodus: Speicher direkt*) kommt jeder Stand von selbst auf die SD-Karte.
 >
 > **Umstieg von v1.1 oder älter:** Lies auch die Hinweise zu v1.11 weiter unten (neuer Schlüssel der Spielstände).
 
@@ -935,6 +965,9 @@ Diese Version behebt, was in der XMas Edition noch falsch war. Beim Laden eines 
 - **Der Weihnachtsgruß ist weg,** der beim ersten Öffnen des Menüs kam. Das Weihnachtsdesign bleibt in der Liste, neu eingerichtet startet v2.0 mit dem Design „Satoru“.
 - **Game Boy Wars 3** braucht 128 KB für seinen Spielstand, Satoru hat 32 KB dafür. Es warnt dich bei jedem Start.
 - **Ganze Ordner auf einmal**: Der Satoru-Multi-Patcher macht aus jedem Spiel in einem Ordner und allen Unterordnern eine eigene ROM, mit Übersetzung, wenn es eine gibt. Wähle dafür unter *ROM erstellen* den Punkt *Ganzer Ordner*. Du kannst abbrechen und später weitermachen, und eine Liste sagt dir, was aus jedem Spiel geworden ist. ZIP-Dateien musst du vorher entpacken. Sein Fenster sieht jetzt aus wie Satorus neues Menü.
+- **SuperChis und SuperCard (SuperFW):** Spielstände gehen direkt auf die SD-Karte, während du weiterspielst (*Speicher direkt*, englisch DirectSave). Wird die Konsole mitten im Schreiben ausgeschaltet, ist der alte oder der neue Stand da, nie halb und halb. *Ende* nimmt die eigenen Schritte der SuperCard. ChisCart hat Flashkarten zum Testen von Satoru gespendet. Danke!
+- **SuperChis und SuperCard (SuperFW):** Mit *Ja* passte SuperFW auch einzelne Werte in 18 Spielen an, weil sie wie GBA-Code aussehen. In Shrek - Fairy Tale Freakdown kostete ein Treffer fast die ganze Energie, in Zelda - Oracle of Ages und Oracle of Seasons blieben einzelne Animationen stehen. Satoru setzt diese Werte beim Start des Spiels zurück.
+- **Spielstand-Werkzeuge:** `tools/satorusave.py` und der Satoru Multi-Patcher nehmen jetzt auch die 128 KB großen `.sav` an, die SuperFW anlegt.
 
 **Speichern**
 - **Beim Laden eines States hängt kein Spiel mehr.** Bubsy II, Legend of Prince Valiant, WWF Superstars 2, The Jungle Book, Spirou, Game & Watch Gallery 2, Mogu Mogu Gombo und Nokia 3310 sind behoben. In einem Test mit mehr als 200 Spielen und je 200 Ladeversuchen mitten im Spiel blieb keines hängen.
@@ -964,7 +997,7 @@ Diese Version behebt, was in der XMas Edition noch falsch war. Beim Laden eines 
 - Game-Boy-Color-Spiele mit Übersetzung laufen ohne sie, wenn der *GB-Modus* auf *Gameboy Classic* oder *Super Game Boy* steht. Rugrats - Time Travelers hatte dort kaum Hintergrund.
 
 **Tempo und Ton**
-- **Translator**: 440 Spiele haben eine Übersetzung, alle sind für v2.0 neu gemacht. Im Mittel laufen sie damit im Vollbild mit 97 % des vollen Tempos (ohne 87 %), im Normalbild mit 99 % (ohne 92 %). Alle Spiele stehen in `Uebersetzer_Spiele.txt`. Die Tempoangaben im Multi-Patcher wurden an anderen Stellen im Spiel gemessen und können von dieser Liste und der Homepage abweichen, bei einzelnen Spielen deutlich.
+- **Translator**: 440 Spiele haben eine Übersetzung, alle sind für v2.0 neu gemacht. Im Mittel laufen sie damit im Vollbild mit 97 % des vollen Tempos (ohne 87 %), im Normalbild mit 99 % (ohne 92 %). SuperChis und SuperCard lesen etwas langsamer: Die übersetzten Spiele laufen dort im Mittel 1 bis 2 Prozentpunkte langsamer als mit der Standardfassung, und 8 statt 4 Spiele sind nur für das Vollbild übersetzt. Alle Spiele stehen in `Uebersetzer_Spiele.txt`. Die Tempoangaben im Multi-Patcher wurden an anderen Stellen im Spiel gemessen und können von dieser Liste und der Homepage abweichen, bei einzelnen Spielen deutlich.
 - Die Spiele, die mit fester Bildrate 60 bis zu 12 % langsamer liefen als in v1.20, sind wieder so schnell wie dort, zum Beispiel The Wild Thornberrys - Rambler, Chicken Run und Pocket Bomberman.
 - Rugrats - Time Travelers und die französische Fassung Les Razmoket zeigen im Vollbild mehr Bilder als in v1.26.
 - **Pokémon Prism:** Beim Laufen ruckelt es kaum noch, an Türen ist das Bild nur noch halb so lang weiß, Kämpfe beginnen im Normalbild mit vollem Tempo, und im Vollbild reißt das Bild viel seltener.
@@ -1006,7 +1039,12 @@ Wie schnell ein Stand auf der Karte liegt, hängt vom Spiel und vom Platz ab:
 
 **Deine Karte braucht danach noch einen Schritt?**
 - EZ-Flash Omega DE: Warte noch zehn Sekunden, bevor du ausschaltest.
-- SuperChis und SuperCard (SuperFW): Der Stand kommt mit *Save to SD* oder *Direct-Save* auf die SD-Karte.
+- SuperChis und SuperCard (SuperFW): Beantworte die Frage von SuperFW *Es wurden keine Patches für dieses ROM gefunden, möchtest du sie generieren?* mit **Ja**. Satoru schreibt dann jeden Spielstand direkt auf die SD-Karte (*Speicher direkt*), während du weiterspielst. Öffne vor dem Ausschalten kurz das Satoru-Menü: Sobald du die Kacheln siehst, liegt der Stand auf der SD-Karte. Oder warte nach dem Speichern eine Minute.
+  - Die Pokémon-Rollenspiele stehen beim Speichern kurz still, meist weniger als eine Sekunde. Dafür liegt der Stand schon auf der SD-Karte, wenn das Spiel ihn als gespeichert meldet.
+  - Einige Spiele laufen nach dem Speichern ein paar Sekunden lang etwas langsamer.
+  - Mit **Nein** kommt der Stand auf die SD-Karte, wenn du Satoru mit *Ende* verlässt oder die Konsole das nächste Mal mit derselben Karte einschaltest.
+  - Mit *Speicher direkt* öffnet sich das Menü von SuperFW (L+R+Start) in Satoru nicht. Benutze Satorus eigene States.
+  - Meldet Satoru *Nicht gespeichert!*, schalte nicht aus: Wähle zweimal *Ende*, dann in SuperFW die `.sav` und *SRAM in .sav schreiben*.
 - Repro-Module ohne Batterie: Satoru fragt beim Öffnen und Schließen des Menüs, ob es sichern soll. Antworte mit A.
 
 **Bekannte Fehler**
@@ -1831,7 +1869,18 @@ Esta versión corrige lo que aún fallaba en la XMas Edition. Cargar un estado y
 >
 > **Haz una copia de tu partida del GBA (`.sav`) antes del primer arranque** y conserva la versión anterior.
 >
-> **EverDrive GBA Pro:** activa Tilt para Satoru en el EverDrive solo con `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Con cualquier otro build dañaría las partidas guardadas.
+> **EverDrive GBA Pro:** activa Tilt para Satoru en el EverDrive solo con `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Con cualquier otro build dañaría las partidas guardadas. Este build es experimental. Úsalo solo en el Satoru Multi-Patcher, y solo para los juegos con sensor de inclinación: Kirby Tilt 'n' Tumble (USA), Koro Koro Kirby (Japón) y Command Master (Japón).
+>
+> **SuperChis y SuperCard (SuperFW): esta versión solo se ha probado brevemente en hardware real (SuperChis Prime).** Haz antes una copia de tu tarjeta SD, por favor, y [cuéntanos](https://github.com/Excalica/Satoru/issues) qué funciona bien y qué no.
+>
+> **SuperChis y SuperCard (SuperFW): antes de cambiar de tarjeta SD o de modificar sus archivos en el PC, enciende la consola una vez y espera a que aparezca la lista de archivos de SuperFW.** Sin *Guardado-Directo*, tu última partida no está en el `.sav` hasta entonces.
+>
+> **SuperChis y SuperCard (SuperFW): ¿sustituyes un archivo anterior de Satoru por uno con el mismo nombre?** Ábrelo en SuperFW sin iniciarlo, pulsa R dos veces (*Opciones de parcheo*) y ejecuta *Patch-Engine*. Si no, SuperFW mete los parches antiguos en el archivo nuevo y la pantalla se queda en blanco. Vale también para un juego que hayas creado de nuevo. Con un nombre de archivo nuevo, SuperFW pregunta por sí mismo por los parches: responde **Sí**.
+>
+> **¿Ya jugabas con Satoru y en la tarjeta SD aún no hay un `.sav` con ese nombre?** Entonces tus partidas solo están en la memoria con pila del cartucho, y SuperFW la borra en el primer arranque normal. Pásalas antes a la tarjeta SD, con cada uno de tus archivos de Satoru, antes de iniciar uno de ellos como siempre:
+> 1. Después de *Patch-Engine* (o de **Sí**), pon en *Opciones de parcheo* el *Tipo guardado* en *SRAM*. Pulsa L (*Opciones de carga*) y pon *Carga partida* en *Manual*. Puede que ahí ponga *Reset*, y eso borra tus partidas. Pon *Guardar partida* en *Al reiniciar*.
+> 2. Pulsa L otra vez, elige *Cargar ROM de GBA* y sal de Satoru con *Salir*. SuperFW escribe el `.sav`.
+> 3. Desde el siguiente arranque (*Tipo guardado: Guardado-Directo*) cada partida va sola a la tarjeta SD.
 >
 > **Si actualizas desde v1.1 o anterior:** lee también las notas de v1.11 más abajo (nueva clave de las partidas).
 
@@ -1841,6 +1890,9 @@ Esta versión corrige lo que aún fallaba en la XMas Edition. Cargar un estado y
 - **Ya no aparece el saludo** que salía al abrir el menú por primera vez. El diseño navideño sigue en la lista; una instalación nueva empieza con el diseño «Satoru».
 - **Game Boy Wars 3** necesita 128 KB para su partida y Satoru tiene 32 KB para ella. Te avisa en cada arranque.
 - **Una carpeta entera de una vez**: Satoru-Multi-Patcher hace una ROM propia de cada juego de una carpeta y de todas sus subcarpetas, con su traducción si la hay. Elige *Carpeta entera* en *Crear ROM*. Puedes pararlo y seguir más tarde, y una lista te dice qué ha sido de cada juego. Descomprime antes los archivos ZIP. Su ventana tiene el nuevo aspecto del menú de Satoru.
+- **SuperChis y SuperCard (SuperFW):** las partidas van directamente a la tarjeta SD (*Guardado-Directo*) mientras sigues jugando. Si la consola se apaga mientras se escribe una, queda la partida anterior o la nueva, nunca una mezcla. *Salir* usa los pasos propios de la SuperCard. ChisCart ha donado cartuchos para probar Satoru. ¡Gracias!
+- **SuperChis y SuperCard (SuperFW):** con *Sí*, SuperFW adaptaba también algunos valores dentro de 18 juegos, porque parecen código de GBA. En Shrek - Fairy Tale Freakdown un solo golpe quitaba casi toda la energía, y en Zelda - Oracle of Ages y Oracle of Seasons algunas animaciones se quedaban quietas. Satoru restaura esos valores al iniciar el juego.
+- **Herramientas de guardado:** `tools/satorusave.py` y el Satoru Multi-Patcher aceptan ahora también los archivos `.sav` de 128 KB que crea SuperFW.
 
 **Guardado**
 - **Cargar un estado ya no cuelga ningún juego.** Están corregidos Bubsy II, Legend of Prince Valiant, WWF Superstars 2, The Jungle Book, Spirou, Game & Watch Gallery 2, Mogu Mogu Gombo y Nokia 3310. En una prueba con más de 200 juegos y 200 cargas en cada uno en plena partida no se colgó ninguno.
@@ -1870,7 +1922,7 @@ Esta versión corrige lo que aún fallaba en la XMas Edition. Cargar un estado y
 - Los juegos de Game Boy Color con traducción funcionan sin ella cuando *Modo GB* está en *Gameboy Classic* o *Super Game Boy*. Rugrats - Time Travelers apenas tenía fondo ahí.
 
 **Velocidad y sonido**
-- **Traductor (Translator)**: 440 juegos tienen traducción, todas hechas de nuevo para v2.0. De media van al 97 % de la velocidad completa en pantalla completa (sin ella, al 87 %) y al 99 % en imagen normal (92 %). Todos los juegos están en `Translator_Games.txt`. Las velocidades que Satoru-Multi-Patcher muestra de un juego se midieron en otros puntos del juego y pueden diferir de esta lista y de la página web, en algunos juegos bastante.
+- **Traductor (Translator)**: 440 juegos tienen traducción, todas hechas de nuevo para v2.0. De media van al 97 % de la velocidad completa en pantalla completa (sin ella, al 87 %) y al 99 % en imagen normal (92 %). SuperChis y SuperCard leen un poco más despacio: de media, los juegos traducidos van allí entre 1 y 2 puntos porcentuales más lentos que con la versión estándar, y 8 juegos en vez de 4 están traducidos solo para pantalla completa. Todos los juegos están en `Translator_Games.txt`. Las velocidades que Satoru-Multi-Patcher muestra de un juego se midieron en otros puntos del juego y pueden diferir de esta lista y de la página web, en algunos juegos bastante.
 - Los juegos que con la frecuencia fija en 60 iban hasta un 12 % más lentos que en v1.20 vuelven a ir igual de rápido que allí, por ejemplo The Wild Thornberrys - Rambler, Chicken Run y Pocket Bomberman.
 - Rugrats - Time Travelers y su versión francesa Les Razmoket muestran en pantalla completa más fotogramas que en v1.26.
 - **Pokémon Prism:** al caminar ya casi no hay tirones, en las puertas la imagen solo se queda en blanco la mitad de tiempo, los combates empiezan a velocidad completa en la imagen normal y, en pantalla completa, la imagen se parte con mucha menos frecuencia.
@@ -1912,7 +1964,12 @@ Cuánto tarda una partida en estar en el cartucho depende del juego y del sitio:
 
 **¿Tu cartucho necesita un paso más?**
 - EZ-Flash Omega DE: espera otros diez segundos antes de apagar.
-- SuperChis y SuperCard (SuperFW): la partida llega a la tarjeta SD con *Save to SD* o *Direct-Save*.
+- SuperChis y SuperCard (SuperFW): responde **Sí** a la pregunta de SuperFW *No se han encontrado parches para este ROM, ¿quieres generarlos?* Satoru escribe entonces cada partida directamente en la tarjeta SD (*Guardado-Directo*) mientras sigues jugando. Antes de apagar, abre un momento el menú de Satoru: en cuanto ves las casillas, la partida está en la tarjeta SD. O espera un minuto después de guardar.
+  - Los juegos de rol de Pokémon se detienen un momento al guardar, casi siempre menos de un segundo. A cambio, la partida ya está en la tarjeta SD cuando el juego dice que ha guardado.
+  - Algunos juegos van un poco más lentos durante unos segundos después de guardar.
+  - Con **No**, la partida llega a la tarjeta SD al salir de Satoru con *Salir*, o la próxima vez que enciendas la consola con la misma tarjeta.
+  - Con *Guardado-Directo*, el menú de SuperFW (L+R+Start) no se abre en Satoru. Usa los estados guardados de Satoru.
+  - Si Satoru dice *No guardado!*, no apagues la consola: elige *Salir* dos veces y después, en SuperFW, el archivo `.sav` y *Escribir SRAM a sav*.
 - Cartuchos repro sin pila: Satoru pregunta si debe guardar al abrir y al cerrar el menú. Responde con A.
 
 **Fallos conocidos**
@@ -2737,7 +2794,18 @@ Cette version corrige ce qui n'allait pas encore dans la XMas Edition. Charger u
 >
 > **Sauvegardez votre fichier de sauvegarde GBA (`.sav`) avant le premier démarrage** et gardez votre version précédente.
 >
-> **EverDrive GBA Pro :** n'activez Tilt pour Satoru dans l'EverDrive qu'avec `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Avec tout autre build, cela endommagerait les sauvegardes.
+> **EverDrive GBA Pro :** n'activez Tilt pour Satoru dans l'EverDrive qu'avec `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Avec tout autre build, cela endommagerait les sauvegardes. Ce build est expérimental. À n'utiliser que dans le Satoru Multi-Patcher, et seulement pour les jeux avec capteur d'inclinaison : Kirby Tilt 'n' Tumble (USA), Koro Koro Kirby (Japon) et Command Master (Japon).
+>
+> **SuperChis et SuperCard (SuperFW) : cette version n'a été testée que brièvement sur du vrai matériel (SuperChis Prime).** Faites d'abord une copie de votre carte SD, s'il vous plaît, et [dites-nous](https://github.com/Excalica/Satoru/issues) ce qui marche bien et ce qui ne marche pas.
+>
+> **SuperChis et SuperCard (SuperFW) : avant de changer de carte SD ou d'en modifier les fichiers sur le PC, allumez la console une fois et attendez que la liste des fichiers de SuperFW s'affiche.** Sans *DirectSave*, votre dernière sauvegarde n'est dans le `.sav` qu'à ce moment-là.
+>
+> **SuperChis et SuperCard (SuperFW) : vous remplacez un ancien fichier Satoru par un fichier du même nom ?** Ouvrez-le dans SuperFW sans le lancer, appuyez deux fois sur R (*Options de correctifs*) et lancez *PatchEngine*. Sinon, SuperFW met les anciens correctifs dans le nouveau fichier et l'écran reste blanc. Cela vaut aussi pour un jeu que vous avez recréé. Avec un nouveau nom de fichier, SuperFW pose lui-même la question des correctifs : répondez **Oui**.
+>
+> **Vous jouiez déjà avec Satoru, et il n'y a pas encore de `.sav` de ce nom sur la carte SD ?** Alors vos sauvegardes ne sont que dans la mémoire à pile de la cartouche, et SuperFW l'efface au premier démarrage normal. Mettez-les d'abord sur la carte SD, avec chacun de vos fichiers Satoru, avant d'en lancer un comme d'habitude :
+> 1. Après *PatchEngine* (ou **Oui**), mettez dans *Options de correctifs* le *Mode Sauvegarde* sur *SRAM*. Appuyez sur L (*Options de chargement*) et mettez *Chargement sauv.* sur *Manuel*. Il peut y être écrit *Effacer*, et cela efface vos sauvegardes. Mettez *Écriture sauv.* sur *Démarrage*.
+> 2. Appuyez encore sur L, choisissez *Charger la ROM pour GBA*, puis quittez Satoru avec *Quitter*. SuperFW écrit le `.sav`.
+> 3. Dès le démarrage suivant (*Mode Sauvegarde : DirectSave*), chaque sauvegarde va d'elle-même sur la carte SD.
 >
 > **Mise à jour depuis v1.1 ou antérieure :** lisez aussi les notes de la v1.11 plus bas (nouvelle clé des sauvegardes).
 
@@ -2747,6 +2815,9 @@ Cette version corrige ce qui n'allait pas encore dans la XMas Edition. Charger u
 - **L'accueil a disparu,** celui qui venait à la première ouverture du menu. Le design de Noël reste dans la liste ; une nouvelle installation commence avec le design « Satoru ».
 - **Game Boy Wars 3** a besoin de 128 Ko pour sa sauvegarde, et Satoru a 32 Ko pour elle. Il vous avertit à chaque démarrage.
 - **Un dossier entier d'un coup** : Satoru-Multi-Patcher fait une ROM à part de chaque jeu d'un dossier et de tous ses sous-dossiers, avec sa traduction s'il y en a une. Choisissez *Dossier entier* dans *Créer la ROM*. Vous pouvez arrêter et reprendre plus tard, et une liste vous dit ce qu'est devenu chaque jeu. Décompressez d'abord les fichiers ZIP. Sa fenêtre a le nouvel aspect du menu de Satoru.
+- **SuperChis et SuperCard (SuperFW) :** les sauvegardes vont directement sur la carte SD (*DirectSave*) pendant que vous continuez à jouer. Si la console est éteinte pendant l'écriture, il reste l'ancienne sauvegarde ou la nouvelle, jamais un mélange. *Quitter* suit les étapes propres à la SuperCard. ChisCart a offert des cartouches pour tester Satoru. Merci !
+- **SuperChis et SuperCard (SuperFW) :** avec *Oui*, SuperFW adaptait aussi quelques valeurs dans 18 jeux, parce qu'elles ressemblent à du code GBA. Dans Shrek - Fairy Tale Freakdown, un seul coup enlevait presque toute l'énergie ; dans Zelda - Oracle of Ages et Oracle of Seasons, certaines animations restaient figées. Satoru rétablit ces valeurs au démarrage du jeu.
+- **Outils de sauvegarde :** `tools/satorusave.py` et le Satoru Multi-Patcher acceptent maintenant aussi les fichiers `.sav` de 128 Ko que crée SuperFW.
 
 **Sauvegarde**
 - **Charger un état ne bloque plus aucun jeu.** Bubsy II, Legend of Prince Valiant, WWF Superstars 2, The Jungle Book, Spirou, Game & Watch Gallery 2, Mogu Mogu Gombo et Nokia 3310 sont corrigés. Dans un test avec plus de 200 jeux et 200 chargements pour chacun en pleine partie, aucun ne s'est bloqué.
@@ -2776,7 +2847,7 @@ Cette version corrige ce qui n'allait pas encore dans la XMas Edition. Charger u
 - Les jeux Game Boy Color avec une traduction tournent sans elle quand *Mode GB* est réglé sur *Gameboy Classic* ou *Super Game Boy*. Rugrats - Time Travelers n'y avait presque pas de fond.
 
 **Vitesse et son**
-- **Traducteur (Translator)** : 440 jeux ont une traduction, toutes refaites pour la v2.0. En moyenne, ils tournent à 97 % de la pleine vitesse en plein écran (87 % sans elle) et à 99 % en image normale (92 %). Tous les jeux sont dans `Translator_Games.txt`. Les vitesses que Satoru-Multi-Patcher affiche pour un jeu ont été mesurées à d'autres endroits du jeu et peuvent différer de cette liste et du site, nettement pour certains jeux.
+- **Traducteur (Translator)** : 440 jeux ont une traduction, toutes refaites pour la v2.0. En moyenne, ils tournent à 97 % de la pleine vitesse en plein écran (87 % sans elle) et à 99 % en image normale (92 %). SuperChis et SuperCard lisent un peu plus lentement : en moyenne, les jeux traduits y tournent 1 à 2 points de pourcentage moins vite qu'avec la version standard, et 8 jeux au lieu de 4 ne sont traduits que pour le plein écran. Tous les jeux sont dans `Translator_Games.txt`. Les vitesses que Satoru-Multi-Patcher affiche pour un jeu ont été mesurées à d'autres endroits du jeu et peuvent différer de cette liste et du site, nettement pour certains jeux.
 - Les jeux qui, avec la fréquence fixée à 60, étaient jusqu'à 12 % plus lents qu'en v1.20 sont de nouveau aussi rapides qu'elle, par exemple The Wild Thornberrys - Rambler, Chicken Run et Pocket Bomberman.
 - Rugrats - Time Travelers et sa version française Les Razmoket montrent plus d'images en plein écran qu'en v1.26.
 - **Pokémon Prism :** la marche ne saccade presque plus, aux portes l'image reste blanche deux fois moins longtemps, les combats commencent à pleine vitesse en image normale, et en plein écran l'image est bien moins souvent déchirée.
@@ -2818,7 +2889,12 @@ Le temps qu'il faut pour qu'une sauvegarde soit sur la cartouche dépend du jeu 
 
 **Votre cartouche demande encore une étape ?**
 - EZ-Flash Omega DE : attendez encore dix secondes avant d'éteindre.
-- SuperChis et SuperCard (SuperFW) : la sauvegarde arrive sur la carte SD avec *Save to SD* ou *Direct-Save*.
+- SuperChis et SuperCard (SuperFW) : répondez **Oui** à la question de SuperFW *Aucun correctif n'a été trouvé pour cette ROM, voulez-vous les générer ?* Satoru écrit alors chaque sauvegarde directement sur la carte SD (*DirectSave*) pendant que vous continuez à jouer. Avant d'éteindre, ouvrez un instant le menu de Satoru : dès que vous voyez les tuiles, la sauvegarde est sur la carte SD. Ou attendez une minute après avoir sauvegardé.
+  - Les jeux de rôle Pokémon s'arrêtent un instant quand ils sauvegardent, le plus souvent moins d'une seconde. En contrepartie, la sauvegarde est déjà sur la carte SD quand le jeu dit qu'il a sauvegardé.
+  - Certains jeux tournent un peu moins vite pendant quelques secondes après la sauvegarde.
+  - Avec **Non**, la sauvegarde arrive sur la carte SD quand vous quittez Satoru avec *Quitter*, ou la prochaine fois que vous allumez la console avec la même carte.
+  - Avec *DirectSave*, le menu de SuperFW (L+R+Start) ne s'ouvre pas dans Satoru. Utilisez les états de Satoru.
+  - Si Satoru affiche *Non sauvegarde !*, n'éteignez pas la console : choisissez deux fois *Quitter*, puis le fichier `.sav` dans SuperFW et *Écrire SRAM dans sav*.
 - Cartouches repro sans pile : Satoru demande s'il doit sauvegarder à l'ouverture et à la fermeture du menu. Répondez avec A.
 
 **Défauts connus**
@@ -3643,7 +3719,18 @@ Questa versione corregge ciò che nella XMas Edition ancora non andava. Caricare
 >
 > **Fai una copia del salvataggio del GBA (`.sav`) prima del primo avvio** e conserva la versione precedente.
 >
-> **EverDrive GBA Pro:** attiva Tilt per Satoru nell'EverDrive solo con `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Con ogni altro build danneggerebbe i salvataggi.
+> **EverDrive GBA Pro:** attiva Tilt per Satoru nell'EverDrive solo con `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Con ogni altro build danneggerebbe i salvataggi. Questo build è sperimentale. Da usare solo nel Satoru Multi-Patcher, e solo per i giochi con sensore di inclinazione: Kirby Tilt 'n' Tumble (USA), Koro Koro Kirby (Giappone) e Command Master (Giappone).
+>
+> **SuperChis e SuperCard (SuperFW): questa versione è stata provata solo brevemente su hardware reale (SuperChis Prime).** Per favore, fai prima una copia della tua scheda SD e [raccontaci](https://github.com/Excalica/Satoru/issues) che cosa funziona bene e che cosa no.
+>
+> **SuperChis e SuperCard (SuperFW): prima di cambiare scheda SD o di modificarne i file sul PC, accendi la console una volta e aspetta che compaia l'elenco dei file di SuperFW.** Senza *DirectSave*, il tuo ultimo salvataggio è nel `.sav` solo da quel momento.
+>
+> **SuperChis e SuperCard (SuperFW): sostituisci un vecchio file di Satoru con uno dello stesso nome?** Aprilo in SuperFW senza avviarlo, premi due volte R (*Opzioni di patch*) ed esegui *PatchEngine*. Altrimenti SuperFW mette le vecchie patch nel nuovo file e lo schermo resta bianco. Vale anche per un gioco che hai creato di nuovo. Con un nome di file nuovo SuperFW chiede da solo delle patch: rispondi **Sì**.
+>
+> **Giocavi già con Satoru e sulla scheda SD non c'è ancora un `.sav` con quel nome?** Allora i tuoi salvataggi sono solo nella memoria a batteria della cartuccia, e SuperFW la cancella al primo avvio normale. Portali prima sulla scheda SD, con ognuno dei tuoi file di Satoru, prima di avviarne uno come al solito:
+> 1. Dopo *PatchEngine* (o **Sì**) metti in *Opzioni di patch* il *Tipo salv.* su *SRAM*. Premi L (*Opz. di caricamento*) e metti *Carica salv.* su *Manuale*. Può esserci scritto *Cancella*, e quello cancella i tuoi salvataggi. Metti *Salva gioco* su *Al riavvio*.
+> 2. Premi ancora L, scegli *Carica ROM GBA* ed esci da Satoru con *Esci*. SuperFW scrive il `.sav`.
+> 3. Dall'avvio successivo (*Tipo salv.: DirectSave*) ogni salvataggio va da solo sulla scheda SD.
 >
 > **Aggiornamento da v1.1 o precedente:** leggi anche le note di v1.11 più sotto (nuova chiave dei salvataggi).
 
@@ -3653,6 +3740,9 @@ Questa versione corregge ciò che nella XMas Edition ancora non andava. Caricare
 - **Il saluto non c'è più,** quello che compariva alla prima apertura del menu. Il design natalizio resta nella lista; una nuova installazione parte con il design «Satoru».
 - **Game Boy Wars 3** ha bisogno di 128 KB per il suo salvataggio, e Satoru ha 32 KB per esso. Ti avverte a ogni avvio.
 - **Una cartella intera in una volta**: Satoru-Multi-Patcher fa una ROM a sé di ogni gioco in una cartella e in tutte le sue sottocartelle, con la traduzione se c'è. Scegli *Cartella intera* in *Crea ROM*. Puoi fermarlo e riprendere più tardi, e una lista ti dice che cosa ne è stato di ogni gioco. Estrai prima i file ZIP. La sua finestra ha il nuovo aspetto del menu di Satoru.
+- **SuperChis e SuperCard (SuperFW):** i salvataggi vanno direttamente sulla scheda SD (*DirectSave*) mentre continui a giocare. Se la console viene spenta mentre se ne scrive uno, resta il salvataggio vecchio o quello nuovo, mai un miscuglio. *Esci* usa i passi propri della SuperCard. ChisCart ha donato cartucce per provare Satoru. Grazie!
+- **SuperChis e SuperCard (SuperFW):** con *Sì*, SuperFW adattava anche alcuni valori in 18 giochi, perché somigliano a codice GBA. In Shrek - Fairy Tale Freakdown un solo colpo toglieva quasi tutta l'energia, in Zelda - Oracle of Ages e Oracle of Seasons alcune animazioni restavano ferme. Satoru ripristina questi valori all'avvio del gioco.
+- **Strumenti per i salvataggi:** `tools/satorusave.py` e il Satoru Multi-Patcher accettano ora anche i file `.sav` da 128 KB creati da SuperFW.
 
 **Salvataggio**
 - **Caricare uno stato non blocca più nessun gioco.** Bubsy II, Legend of Prince Valiant, WWF Superstars 2, The Jungle Book, Spirou, Game & Watch Gallery 2, Mogu Mogu Gombo e Nokia 3310 sono corretti. In un test con più di 200 giochi e 200 caricamenti ciascuno a metà partita non se n'è bloccato nessuno.
@@ -3682,7 +3772,7 @@ Questa versione corregge ciò che nella XMas Edition ancora non andava. Caricare
 - I giochi Game Boy Color con una traduzione girano senza di essa quando *Modo GB* è su *Gameboy Classic* o *Super Game Boy*. Rugrats - Time Travelers lì non aveva quasi sfondo.
 
 **Velocità e suono**
-- **Traduttore (Translator)**: 440 giochi hanno una traduzione, tutte rifatte per la v2.0. In media girano al 97 % della velocità piena a schermo intero (senza, all'87 %) e al 99 % con l'immagine normale (92 %). Tutti i giochi sono in `Translator_Games.txt`. Le velocità che Satoru-Multi-Patcher mostra per un gioco sono state misurate in altri punti del gioco e possono differire da questa lista e dalla homepage, per alcuni giochi anche di molto.
+- **Traduttore (Translator)**: 440 giochi hanno una traduzione, tutte rifatte per la v2.0. In media girano al 97 % della velocità piena a schermo intero (senza, all'87 %) e al 99 % con l'immagine normale (92 %). SuperChis e SuperCard leggono un po' più lentamente: in media i giochi tradotti vi girano da 1 a 2 punti percentuali più lenti che con la versione standard, e 8 giochi invece di 4 sono tradotti solo per lo schermo intero. Tutti i giochi sono in `Translator_Games.txt`. Le velocità che Satoru-Multi-Patcher mostra per un gioco sono state misurate in altri punti del gioco e possono differire da questa lista e dalla homepage, per alcuni giochi anche di molto.
 - I giochi che con la frequenza fissa a 60 erano fino al 12 % più lenti che in v1.20 sono di nuovo veloci come lì, per esempio The Wild Thornberrys - Rambler, Chicken Run e Pocket Bomberman.
 - Rugrats - Time Travelers e la sua versione francese Les Razmoket mostrano a schermo intero più fotogrammi che in v1.26.
 - **Pokémon Prism:** camminando non va quasi più a scatti, alle porte l'immagine resta bianca solo la metà del tempo, le lotte iniziano a velocità piena con l'immagine normale e a schermo intero l'immagine si spezza molto più di rado.
@@ -3724,7 +3814,12 @@ Quanto ci mette un salvataggio ad arrivare sulla cartuccia dipende dal gioco e d
 
 **La tua cartuccia richiede un altro passaggio?**
 - EZ-Flash Omega DE: aspetta altri dieci secondi prima di spegnere.
-- SuperChis e SuperCard (SuperFW): il salvataggio arriva sulla scheda SD con *Save to SD* o *Direct-Save*.
+- SuperChis e SuperCard (SuperFW): rispondi **Sì** alla domanda di SuperFW *Non sono state trovate patch per questa ROM, vuoi generarle?* Satoru scrive allora ogni salvataggio direttamente sulla scheda SD (*DirectSave*) mentre continui a giocare. Prima di spegnere, apri un momento il menu di Satoru: appena vedi le tessere, il salvataggio è sulla scheda SD. Oppure aspetta un minuto dopo aver salvato.
+  - I giochi di ruolo Pokémon si fermano un momento quando salvano, di solito meno di un secondo. In cambio, il salvataggio è già sulla scheda SD quando il gioco dice di aver salvato.
+  - Alcuni giochi girano un po' più lentamente per qualche secondo dopo il salvataggio.
+  - Con **No**, il salvataggio arriva sulla scheda SD quando esci da Satoru con *Esci*, o la prossima volta che accendi la console con la stessa scheda.
+  - Con *DirectSave*, il menu di SuperFW (L+R+Start) non si apre in Satoru. Usa gli stati di Satoru.
+  - Se Satoru dice *Non salvato!*, non spegnere la console: scegli due volte *Esci*, poi il file `.sav` in SuperFW e *Scrivi SRAM sul file .sav*.
 - Cartucce repro senza batteria: Satoru chiede se deve salvare quando il menu si apre e si chiude. Rispondi con A.
 
 **Difetti noti**

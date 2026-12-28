@@ -21,7 +21,19 @@
 > **Satoru-Multi-Patcher v2.0 belongs to Satoru v2.0.** The two always have the same version number from now on, and a correction gets a letter behind it (v2.0a). For v1.26 XMas keep Multi-Patcher 1.61, for v1.20 and older 1.51. The translator accepts only the emulator files of the v2.0 release, so create translated games again.
 
 > [!CAUTION]
-> **EverDrive GBA Pro:** switch on Tilt for Satoru in the EverDrive only with the experimental build `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. With every other build it would damage saves.
+> **EverDrive GBA Pro:** switch on Tilt for Satoru in the EverDrive only with the experimental build `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. With every other build it would damage saves. This build is experimental. Use it only in the Satoru Multi-Patcher, and only for the games with a tilt sensor: Kirby Tilt 'n' Tumble (USA), Koro Koro Kirby (Japan) and Command Master (Japan).
+
+> [!CAUTION]
+> **SuperChis and SuperCard (SuperFW): this build has only been tested briefly on real hardware (SuperChis Prime).** Please back up your SD card first, and [tell us](https://github.com/Excalica/Satoru/issues) what works well and what does not.
+>
+> **SuperChis and SuperCard (SuperFW): before you swap the SD card or change files on it on your PC, switch the console on once and wait for SuperFW's list of files.** Without *DirectSave*, your last save is not in its `.sav` until then.
+>
+> **SuperChis and SuperCard (SuperFW): you replace an older Satoru file by one of the same name?** Open it in SuperFW without starting it, press R twice (*Patching options*) and run *PatchEngine*. Otherwise SuperFW puts the old patches into the new file, and the screen stays white. This also goes for a game that you built again. With a new file name SuperFW asks for patches by itself: answer **Yes**.
+>
+> **You already played with Satoru, and there is no `.sav` of that name on the SD card yet?** Then your saves are only in the cart's battery memory, and SuperFW clears it at the first normal start. Bring them to the SD card first, with each of your Satoru files, before you start one of them as usual:
+> 1. After *PatchEngine* (or **Yes**) set *Save mode* in *Patching options* to *SRAM*. Press L (*Loading options*) and set *Savegame load* to *Manual*. It may show *Clear*, and that deletes your saves. Set *Savegame save* to *On reboot*.
+> 2. Press L again, choose *Load GBA game ROM*, and leave Satoru with *Exit*. SuperFW writes the `.sav`.
+> 3. From the next start on (*Save mode: DirectSave*) every save goes to the SD card by itself.
 
 > [!CAUTION]
 > **Updating from v1.1 or older: back up your GBA save (.sav) first.** Since v1.11, Satoru stores every game's save under a new key, so that games with the same first 16 KB (Pokémon Gold/Silver, Red/Blue, Medarot Kabuto/Kuwagata …) keep their own saves. An existing save is taken over the first time its game starts. If two such games shared one save in v1.1 (multi-ROM or Pogoshell), it goes to the game whose title is stored in it; the other game starts without a save. Once v1.11 or newer has run, v1.1 or older no longer finds these saves, so don't go back. To move saves in or out, use Satoru-Multi-Patcher 1.4 or newer (1.3 doesn't find saves of v1.11 or newer).
@@ -71,6 +83,7 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
 
 - **Translator**: Satoru-Multi-Patcher turns the parts of a game that run most often into GBA instructions, from your own ROM.
   [440 games](docs/Translator_Games.txt) are supported; on average they go from 87 to 97 % in full screen and from 92 to 99 % in the normal screen.
+  SuperChis and SuperCard read a little more slowly: on average, translated games run 1 to 2 percentage points slower there than with the standard build, and 8 games instead of 4 are translated for full screen only.
 - **Full screen** in three shapes (240x160, 4:3, 10:9), double buffered, drawing only the lines that changed.
 - **Automatic colours** for Game Boy games, chosen per game like on a Super Game Boy; all SGB palettes,
   the GBC's game palettes and three of your own with an editor.
@@ -208,7 +221,12 @@ How soon a save is on the cart depends on the game and on the room:
 **Does your cart need one more step?**
 
 - EZ-Flash Omega DE: wait another ten seconds before you switch off.
-- SuperChis and SuperCard (SuperFW): *Save to SD* or *Direct-Save* puts the save on the SD card.
+- SuperChis and SuperCard (SuperFW): answer SuperFW's question *No patches were found for this ROM, do you want to generate them?* with **Yes**. Satoru then writes every save straight to the SD card (*DirectSave*) while you play on. Before you switch off, open the Satoru menu for a moment: as soon as you see the tiles, the save is on the SD card. Or wait one minute after saving.
+  - The Pokémon role-playing games stand still for a moment when they save, usually less than a second. In return, the save is already on the SD card when the game says that it has saved.
+  - Some games run a little slower for a few seconds after saving.
+  - With **No**, the save reaches the SD card when you leave Satoru with *Exit*, or the next time you switch the console on with the same card.
+  - With *DirectSave*, SuperFW's own menu (L+R+Start) does not open in Satoru. Use Satoru's own States.
+  - If Satoru says *Not saved!*, do not switch off: choose *Exit* twice, then the `.sav` in SuperFW and *Write SRAM to sav*.
 - Repro carts without a battery: Satoru asks whether to save when the menu opens and closes. Answer with A.
 
 </details>
@@ -491,6 +509,8 @@ Tools used: Claude Code
 ## Special thanks
 
 A special thank you for their help in the background goes to a beloved team: **Eric**, **Xaver**, **Cori**, **Angos**, **Leon**, **Isabella** and **Chantal**.
+
+ChisCart donated cartridges for testing Satoru. Thank you!
 
 <p align="center">
   <a href="https://buymeacoffee.com/excalica" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="180"></a>

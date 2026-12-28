@@ -21,7 +21,19 @@
 > **Der Satoru-Multi-Patcher v2.0 gehört zu Satoru v2.0.** Beide haben ab jetzt immer dieselbe Versionsnummer, Korrekturen bekommen einen Buchstaben dahinter (v2.0a). Für v1.26 XMas den Multi-Patcher 1.61 behalten, für v1.20 und älter den 1.51. Der Translator nimmt nur die Emulatordateien des Releases v2.0 an, erzeuge übersetzte Spiele also neu.
 
 > [!CAUTION]
-> **EverDrive GBA Pro:** Tilt für Satoru im EverDrive nur mit dem experimentellen Build `satoru_v2.0_everdrive_pro_tilt_experimental.gba` einschalten. Mit jedem anderen Build würde das Spielstände beschädigen.
+> **EverDrive GBA Pro:** Tilt für Satoru im EverDrive nur mit dem experimentellen Build `satoru_v2.0_everdrive_pro_tilt_experimental.gba` einschalten. Mit jedem anderen Build würde das Spielstände beschädigen. Dieser Build ist experimentell. Verwende ihn nur im Satoru Multi-Patcher, und nur für die Spiele mit Neigungssensor: Kirby Tilt 'n' Tumble (USA), Koro Koro Kirby (Japan) und Command Master (Japan).
+
+> [!CAUTION]
+> **SuperChis und SuperCard (SuperFW): Diese Fassung ist erst kurz auf echter Hardware getestet (SuperChis Prime).** Bitte sichere vorher deine SD-Karte und [melde uns](https://github.com/Excalica/Satoru/issues), was gut läuft und was nicht.
+>
+> **SuperChis und SuperCard (SuperFW): Bevor du die SD-Karte wechselst oder am PC änderst, schalte die Konsole einmal ein und warte auf die Dateiliste von SuperFW.** Ohne *Speicher direkt* ist dein letzter Stand erst dann in der `.sav`.
+>
+> **SuperChis und SuperCard (SuperFW): Du ersetzt eine ältere Satoru-Datei durch eine mit demselben Namen?** Öffne sie in SuperFW, ohne sie zu starten, drücke zweimal R (*Patch-Optionen*) und führe *PatchEngine* aus. Sonst setzt SuperFW die alten Patches in die neue Datei ein, und der Bildschirm bleibt weiß. Das gilt auch für ein Spiel, das du neu gebaut hast. Bei einem neuen Dateinamen fragt SuperFW von selbst nach Patches: Antworte mit **Ja**.
+>
+> **Du hast schon mit Satoru gespielt, und auf der SD-Karte liegt noch keine `.sav` mit diesem Namen?** Dann sind deine Stände nur im Batteriespeicher des Moduls, und SuperFW leert ihn beim ersten normalen Start. Bring sie vorher auf die SD-Karte, mit jeder deiner Satoru-Dateien, bevor du eine davon normal startest:
+> 1. Stelle nach *PatchEngine* (oder **Ja**) in den *Patch-Optionen* den *Speichermodus* auf *SRAM*. Drücke L (*Ladeoptionen*) und stelle *Spielstand laden* auf *Manuell*. Dort kann *Löschen* stehen, und das löscht deine Stände. Stelle *Save speichern* auf *Bei Neustart*.
+> 2. Drücke noch einmal L, wähle *GBA ROM laden* und verlasse Satoru mit *Ende*. SuperFW schreibt die `.sav`.
+> 3. Ab dem nächsten Start (*Speichermodus: Speicher direkt*) kommt jeder Stand von selbst auf die SD-Karte.
 
 > [!CAUTION]
 > **Update von v1.1 oder älter: vorher die GBA-Speicherdatei (.sav) sichern.** Seit v1.11 legt Satoru jeden Spielstand unter einer neuen Kennung ab, damit Spiele mit gleichen ersten 16 KB (Pokémon Gold/Silber, Rot/Blau, Medarot Kabuto/Kuwagata …) eigene Spielstände haben. Ein vorhandener Spielstand wird beim ersten Start seines Spiels übernommen. Haben sich zwei solche Spiele in v1.1 einen Spielstand geteilt (Multi-ROM oder Pogoshell), geht er an das Spiel, dessen Titel darin steht; das andere Spiel startet ohne Spielstand. Nach dem ersten Start mit v1.11 oder neuer findet v1.1 oder älter diese Spielstände nicht mehr, also nicht zurückwechseln. Zum Ein- und Auslesen von Spielständen Satoru-Multi-Patcher 1.4 oder neuer verwenden (1.3 findet Spielstände ab v1.11 nicht).
@@ -71,6 +83,7 @@ Pixelgenaue Darstellung ist kein Ziel. Satoru baut auf Goomba, Goomba Color, Jag
 
 - **Translator**: Der Satoru-Multi-Patcher wandelt die am häufigsten laufenden Teile eines Spiels in GBA-Befehle um, aus deiner eigenen ROM.
   [440 Spiele](docs/Uebersetzer_Spiele.txt) werden unterstützt; im Mittel kommen sie im Vollbild von 87 auf 97 % und im normalen Bild von 92 auf 99 %.
+  SuperChis und SuperCard lesen etwas langsamer: Die übersetzten Spiele laufen dort im Mittel 1 bis 2 Prozentpunkte langsamer als mit der Standardfassung, und 8 statt 4 Spiele sind nur für das Vollbild übersetzt.
 - **Vollbild** in drei Formen (240x160, 4:3, 10:9), doppelt gepuffert, nur geänderte Zeilen werden gezeichnet.
 - **Automatische Farben** für Game-Boy-Spiele, pro Spiel gewählt wie auf einem Super Game Boy; alle SGB-Paletten,
   die Spielpaletten des GBC und drei eigene mit Editor.
@@ -208,7 +221,12 @@ Wie schnell ein Stand auf der Karte liegt, hängt vom Spiel und vom Platz ab:
 **Deine Karte braucht danach noch einen Schritt?**
 
 - EZ-Flash Omega DE: Warte noch zehn Sekunden, bevor du ausschaltest.
-- SuperChis und SuperCard (SuperFW): Der Stand kommt mit *Save to SD* oder *Direct-Save* auf die SD-Karte.
+- SuperChis und SuperCard (SuperFW): Beantworte die Frage von SuperFW *Es wurden keine Patches für dieses ROM gefunden, möchtest du sie generieren?* mit **Ja**. Satoru schreibt dann jeden Spielstand direkt auf die SD-Karte (*Speicher direkt*), während du weiterspielst. Öffne vor dem Ausschalten kurz das Satoru-Menü: Sobald du die Kacheln siehst, liegt der Stand auf der SD-Karte. Oder warte nach dem Speichern eine Minute.
+  - Die Pokémon-Rollenspiele stehen beim Speichern kurz still, meist weniger als eine Sekunde. Dafür liegt der Stand schon auf der SD-Karte, wenn das Spiel ihn als gespeichert meldet.
+  - Einige Spiele laufen nach dem Speichern ein paar Sekunden lang etwas langsamer.
+  - Mit **Nein** kommt der Stand auf die SD-Karte, wenn du Satoru mit *Ende* verlässt oder die Konsole das nächste Mal mit derselben Karte einschaltest.
+  - Mit *Speicher direkt* öffnet sich das Menü von SuperFW (L+R+Start) in Satoru nicht. Benutze Satorus eigene States.
+  - Meldet Satoru *Nicht gespeichert!*, schalte nicht aus: Wähle zweimal *Ende*, dann in SuperFW die `.sav` und *SRAM in .sav schreiben*.
 - Repro-Module ohne Batterie: Satoru fragt beim Öffnen und Schließen des Menüs, ob es sichern soll. Antworte mit A.
 
 </details>
@@ -496,6 +514,8 @@ Arbeitsmittel: Claude Code
 ## Besonderer Dank
 
 Ein besonderer Dank für die Mitwirkung im Hintergrund geht an ein geliebtes Team: **Eric**, **Xaver**, **Cori**, **Angos**, **Leon**, **Isabella** und **Chantal**.
+
+ChisCart hat Flashkarten zum Testen von Satoru gespendet. Danke!
 
 <p align="center">
   <a href="https://buymeacoffee.com/excalica" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="180"></a>
