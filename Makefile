@@ -44,8 +44,8 @@ include $(DEVKITARM)/gba_rules
 # VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
 # (EverDrive GBA: clock always on), everdrive_tilt (experimental: the same, and the EverDrive GBA
 # Pro's tilt sensor for the MBC7 games; not tested on hardware), superchis (SuperChis / SuperCard with SuperFW:
-# the standard build, clock detected, but the ROM wait states stay as they are:
-# SLOW_ROM_CART), rumble (rumble also on GPIO pin 3) or
+# the standard build, clock detected, but the ROM wait states stay as they are, and it leaves with the SuperCard's
+# steps only: SLOW_ROM_CART), rumble (rumble also on GPIO pin 3) or
 # batteryless_carts (repro carts without a save battery: SRAM kept in the flash ROM, batteryless.c;
 # only this build has that code)
 #---------------------------------------------------------------------------------

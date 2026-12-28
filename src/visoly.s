@@ -9,6 +9,41 @@ global_func VISOLY_END
 
 	.pool
 
+#if SLOW_ROM_CART
+
+	@SuperChis and SuperCard only, without the other carts' steps below: on these carts they are writes to
+	@and reads from the game's own memory. Runs from EWRAM, as the ROM changes under it
+VISOLY_START:
+	@Disable interrupts and DMA before calling this
+	mov r0,#0
+	mov r1,#0x04000000
+	add r1,r1,#0x200
+	strh r0,[r1,#4]		@WAITCNT: the slowest ROM timing, no prefetch
+	mov r1,#0x0A000000	@the mode register is the last halfword of the ROM, 0x09FFFFFE: twice the magic
+	mov r2,#0xA500		@number, then the value
+	orr r2,r2,#0x5A
+	mov r3,#0x100		@SuperChis: 8 times this puts the flash's 8 blocks back to the firmware's, or a game
+	mov r4,#8		@started from the flash (NOR) starts again. A SuperCard takes it for mode 0
+0:	strh r2,[r1,#-2]
+	strh r2,[r1,#-2]
+	strh r3,[r1,#-2]
+	subs r4,r4,#1
+	bne 0b
+	strh r2,[r1,#-2]
+	strh r2,[r1,#-2]
+	strh r0,[r1,#-2]	@mode 0: the firmware's flash, read only, SD card off
+	strh r0,[r1,#-2]
+
+	ldr r1,=0x3007ffa	@must be 0 before swi 0x00 is run, otherwise it tries to start from 0x02000000.
+	strh r0,[r1]
+	mov r0,#8		@VRAM clear
+	swi 0x010000
+	swi 0x000000		@Reboot
+	.pool
+VISOLY_END:
+
+#else
+
 VISOLY_START:
 	@Disable interrupts and DMA before calling this
 	adr r2,rom_addresses	@the addresses to write to/read from  (or special numbers indicating a run)
@@ -177,6 +212,8 @@ data_values:
 
 	.pool
 VISOLY_END:
+
+#endif
 
 		.pool
         @.end
