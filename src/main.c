@@ -340,6 +340,7 @@ int enable_ram()
 #define REG_WAITCNT (*(vu16*)0x4000204)
 #define ROM_WAIT_BITS 0x401C
 #define ROM_WAIT_FAST 0x4014
+#define ROM_PREFETCH 0x4000
 int rom_fast(void)
 {
 	return (REG_WAITCNT & ROM_WAIT_BITS) == ROM_WAIT_FAST;
@@ -359,6 +360,12 @@ void rom_speed(int fast)
 	u32 (*sum)(u32 address, u32 bytes) = (u32 (*)(u32, u32))code;
 	u32 n, m, behind, slow;
 	u16 old = REG_WAITCNT;
+	#if SLOW_ROM_CART
+	//the wait states stay at 4 and 2, both ways: only the prefetch buffer comes on. SuperFW starts games
+	//with it as well, but it is off when they start through the BIOS and its logo
+	REG_WAITCNT = (old & ~ROM_WAIT_BITS) | ROM_PREFETCH;
+	return;
+	#endif
 	if (!fast)
 	{
 		REG_WAITCNT = old & ~ROM_WAIT_BITS;

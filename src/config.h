@@ -47,8 +47,8 @@
 #define EZFLASH_DE_BUILD 0
 #endif
 //SLOW_ROM_CART is set by make VARIANT=superchis: the cart's memory is too slow for the ROM wait states
-//games use (its loaders patch them not to set WAITCNT), so rom_speed (main.c) leaves them alone. This build also
-//leaves to the cart's menu with the SuperCard's own steps (visoly.s)
+//games use (its loaders patch them not to set WAITCNT), so rom_speed (main.c) keeps them at 4 and 2 and
+//only turns the prefetch buffer on. This build also leaves to the cart's menu with the SuperCard's own steps (visoly.s)
 #ifndef SLOW_ROM_CART
 #define SLOW_ROM_CART 0
 #endif
