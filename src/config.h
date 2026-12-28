@@ -62,6 +62,10 @@
 #define DS_BACKGROUND SLOW_ROM_CART
 #endif
 #define DS_BACK 33		//ds_state.back
+//cart.s loadcart: the display forgets its lists of colours by the line first. For all builds with the next change of them
+#ifndef LINES_OFF
+#define LINES_OFF SLOW_ROM_CART
+#endif
 //directsave.c: words of the game that SuperFW's patches take for Satoru's get their value back
 #ifndef DS_MEND
 #define DS_MEND SLOW_ROM_CART

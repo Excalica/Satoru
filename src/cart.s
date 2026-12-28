@@ -159,6 +159,9 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	blx_long layout_load		@the fast RAM and bank 0 as linked, while the game is set up (layout.c)
 	ldr r0,[sp,#4]			@2: the dry run got its border (main.c autoborder_end)
 	blx_long autoborder_end
+	#if LINES_OFF
+	bl_long lines_off		@(lcd.s)
+	#endif
 	ldmfd sp!,{r0,r1}
 	strb_ r1,autoborderstate
 

@@ -994,6 +994,10 @@ frame_work_save:
 	blx_long ds_wait
 	#endif
 	bl_long loadcart_after_sgb_border
+	#if LINES_OFF
+	mov r0,#1			@the border's colours once more: whatever wrote into the palettes meanwhile (lcd.s lines_off)
+	strb_ r0,update_border_palette
+	#endif
 #if CARTSRAM
 	blx_long autoload_after_border	@(sram.c)
 #endif

@@ -9615,6 +9615,35 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	strb r1,[r0]
 	strb r1,[r0,#cgbp_max-cgbp_scan]
 	bx lr
+	#if LINES_OFF
+lines_off:	@loadcart, first of all. A game that is loaded clears the memory where the lists of OBJ colours by the line are (oph_state), and only
+	@then comes bgp_reset. When GBA line 7 was in between opl_line7 took an empty list, and opl_hblank wrote the BIOS from address 0 on into
+	@the palettes: with an SGB run before, which only gets the border, four of the border's colours were wrong from then on (Tetris DX,
+	@Nobunaga no Yabou - GameBoy Han 2). So no list any more, and the interrupts that are under way go on to line 151. r0-r3 = ?
+	str lr,[sp,#-4]!
+	mov r2,#REG_BASE
+	str r2,[r2,#REG_IME]		@(=0)
+	bl bgp_reset
+	ldr r1,=hblankfptr
+	ldr r0,[r1]
+	ldr r2,=opl_hblank
+	cmp r0,r2
+	ldrne r2,=opl_hblank_g
+	cmpne r0,r2
+	bne 0f				@(none, or the full screen's)
+	ldr r0,=hblank_palette
+	str r0,[r1]
+	mov r0,#0
+	mov r1,#0xFF
+	ldr r3,=hbl_next		@(none: end_gba_hdma, or now if that line is over)
+	mov lr,pc
+	bx r3
+0:	mov r2,#REG_BASE
+	mov r0,#1
+	str r0,[r2,#REG_IME]
+	ldr pc,[sp],#4
+	.ltorg
+	#endif
 
 bgp_frame_end:	@called at line 144 after the line buffers are swapped
 	ldr r12,=bgp_state
