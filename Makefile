@@ -94,7 +94,7 @@ VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1
 else ifeq ($(VARIANT),everdrive_tilt)
 VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1 -DEVERDRIVE_TILT=1
 else ifeq ($(VARIANT),superchis)
-VARIANTDEFS	:=	-DSLOW_ROM_CART=1 $(if $(DS_BACKGROUND),-DDS_BACKGROUND=$(DS_BACKGROUND))	# (DS_BACKGROUND=0: the game stands still while it is saved)
+VARIANTDEFS	:=	-DSLOW_ROM_CART=1 $(if $(DS_BACKGROUND),-DDS_BACKGROUND=$(DS_BACKGROUND)) $(if $(DS_MEND),-DDS_MEND=$(DS_MEND))	# (config.h; DS_BACKGROUND=0: the game stands still while it is saved)
 else ifeq ($(VARIANT),rumble)
 VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),batteryless_carts)

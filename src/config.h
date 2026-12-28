@@ -62,6 +62,10 @@
 #define DS_BACKGROUND SLOW_ROM_CART
 #endif
 #define DS_BACK 33		//ds_state.back
+//directsave.c: words of the game that SuperFW's patches take for Satoru's get their value back
+#ifndef DS_MEND
+#define DS_MEND SLOW_ROM_CART
+#endif
 //RTC_ALWAYS_ON is set by make VARIANT=everdrive: the cart's clock is assumed instead of detected
 #ifndef RTC_ALWAYS_ON
 #define RTC_ALWAYS_ON 0

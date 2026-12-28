@@ -168,6 +168,9 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	@bl thumbcall_r1
 	
 	blx_long findrom2
+	#if DS_MEND
+	blx_long ds_mend		@(directsave.c)
+	#endif
 	blx_long make_instant_pages
 	
 	mov r3,r0		@r0 now points to rom image

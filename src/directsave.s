@@ -88,6 +88,50 @@ ds_fields:	@u32 ds_fields(const u8 *p, u16 *seen, u32 *sum) (C): 4 KB (p: a mult
 	tst r0,#0x70
 	bne 2b
 	bx lr
+	#if DS_MEND
+	.global ds_write
+	.type ds_write, %function
+ds_write:	@void ds_write(u32 *at, u32 *ram) (C): 04000204 to there in the game, the cart's SDRAM. What does it runs from ram
+	stmfd sp!,{r4-r7,lr}
+	adr r2,8f
+	mov r3,#9f-8f
+0:	subs r3,r3,#4
+	ldr r12,[r2,r3]
+	str r12,[r1,r3]
+	bne 0b
+	mov r4,#REG_BASE
+	ldr r5,[r4,#REG_IME]
+	str r4,[r4,#REG_IME]		@(=0)
+	mov lr,pc
+	bx r1
+	str r5,[r4,#REG_IME]
+	ldmfd sp!,{r4-r7,lr}
+	bx lr
+8:	add r3,r4,#0x200		@(not as a word: SuperFW looks for that one here, too)
+	ldrh r12,[r3,#4]		@WAITCNT
+	strh r4,[r3,#4]			@0: the slowest
+	mov r6,#0x0A000000		@The mode register is the last halfword of the ROM: twice the magic number, twice the mode, as SuperFW does it
+	mov r2,#0xA500			@when it writes its patches: 5, SDRAM that can be written, SD card off. Then 1: read only, as it starts the game
+	orr r2,r2,#0x5A
+	mov r7,#5
+	strh r2,[r6,#-2]
+	strh r2,[r6,#-2]
+	strh r7,[r6,#-2]
+	strh r7,[r6,#-2]
+	mov r7,#0x200
+	orr r7,r7,#4
+	strh r7,[r0]
+	mov r7,#0x400
+	strh r7,[r0,#2]
+	mov r7,#1
+	strh r2,[r6,#-2]
+	strh r2,[r6,#-2]
+	strh r7,[r6,#-2]
+	strh r7,[r6,#-2]
+	strh r12,[r3,#4]
+	bx lr
+9:
+	#endif
 	#if DS_BACKGROUND
 @The thread (directsave.c): ds_context is its registers r0-r14, pc, cpsr, then the game's sp, and what its function has returned
  T_PC = 60

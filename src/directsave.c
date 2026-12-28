@@ -75,6 +75,9 @@ void ds_vector(void);
 #define MORE 72				//and so many when it is not through after 2 seconds: 8 sectors took 20 seconds in a game that leaves nothing over
 enum { DS_IDLE, DS_RUNS, DS_THROUGH };	//ds.back
 #endif
+#if DS_MEND
+void ds_write(u32 *at, u32 *ram);	//directsave.s
+#endif
 u32 ds_sum(const u8 *p, u32 size);				//directsave.s
 u32 ds_fields(const u8 *p, u16 *seen, u32 *sum);
 u32 ds_scratch(void);						//sram.c
@@ -872,6 +875,49 @@ void ds_layout(int ready)	//layout.c: it moves the routine that writes the cart 
 }
 #endif
 
+#if DS_MEND
+//SuperFW's patches, if the player lets it look for them itself: each word 04000204 is WAITCNT's address for it, if something before it can be read as an
+//instruction that loads it, and becomes 0. So it should be in Satoru. But it looks through the game behind it as well, and there it is data: these
+//(of 3345 games), as they are before the word, and behind it. They get it back
+static const u32 ds_mends[][3] = {
+	{ 0x0046C4, 0x00030401, 0x01040002 },	//Shrek - Fairy Tale Freakdown (UE)
+	{ 0x0228EC, 0x03040402, 0x00100400 },	//Spiritual Warfare (U) (Unl)
+	{ 0x036A98, 0x01004B00, 0x04000200 },	//Mary-Kate & Ashley - Crush Course (UE)
+	{ 0x036CD0, 0x01004B01, 0x00004C00 },	//Mary-Kate & Ashley - Crush Course (UE)
+	{ 0x036D68, 0x01004B00, 0x04007C00 },	//Mary-Kate & Ashley - Crush Course (UE)
+	{ 0x03ADF0, 0x060D9FFD, 0x40C09880 },	//Pit Fighter (U)
+	{ 0x057560, 0xF0FF0008, 0xF9FF0004 },	//Zelda, Oracle of Seasons (E), (U)
+	{ 0x05759C, 0x000004F9, 0x06040004 },	//Zelda, Oracle of Seasons (E), (U)
+	{ 0x05B698, 0x000004FF, 0x06040004 },	//Zelda, Oracle of Ages (J)
+	{ 0x05B83C, 0x000004F3, 0x06040004 },	//Zelda, Oracle of Ages (E)
+	{ 0x05B934, 0x000004FF, 0x06040004 },	//Zelda, Oracle of Ages (U)
+	{ 0x0A1098, 0x4B4D4D4D, 0x046B6A04 },	//Front Line - The Next Mission (J), Sgt. Rock (U)
+	{ 0x0A10DC, 0x8B04044B, 0x4D6D6C69 },	//Front Line - The Next Mission (J), Sgt. Rock (U)
+	{ 0x0AA7E8, 0x41FF00FF, 0x4A000000 },	//Force 21 (U)
+	{ 0x0F556C, 0x00020200, 0x08020004 },	//Konchuu Hakase 2 (J)
+	{ 0x16D280, 0x02040000, 0x01040104 },	//In the Dark 2 (World), v1.1, v1.2, v1.4
+	{ 0x1D995C, 0x0102D8B4, 0x0813000C },	//DT - Lords of Genomes (J)
+	{ 0x1EDD1C, 0x01060000, 0x00000000 },	//Mon-Colle-Knight GB (J)
+};
+
+u8 *ds_mend(u8 *rom)	//cart.s loadcart, before anything is taken from the game. Returns rom
+{
+	u32 i, *at;
+#if DS_BACKGROUND
+	ds_wait();
+#endif
+	for (i = 0; i < sizeof(ds_mends) / sizeof(ds_mends[0]); i++)
+	{
+		at = (u32*)(rom + ds_mends[i][0]);
+		if (!at[0] && at[-1] == ds_mends[i][1] && at[1] == ds_mends[i][2])
+		{
+			ds_write(at, (u32*)WORK);
+		}
+	}
+	return rom;
+}
+
+#endif
 //So many sectors of GBA SRAM from *base on are the game's cart RAM (with a battery). 8 KB for whatever has not 32 (cart.s sramwptr), also
 //for a header that says none (Harry Potter (Unl))
 static int ds_area(int *base)
