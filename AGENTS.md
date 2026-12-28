@@ -48,6 +48,14 @@ must read/write with `newline=''` (Python) and keep `\r\n`. Check after editing:
   workspace, compressed buffers, from `ewram_start`) and by multiboot for the ROM; saves run past `Next`
   and `cleanup_ewram()` repairs what they hit. Don't grow `.sbss` (it moves the heap start): put
   emulator buffers in equates.h below `Next` and make them safe to clear in `cleanup_ewram()`.
+- SuperFW's Direct-Save (`directsave.c`, `make VARIANT=superchis` only): `directsave.s` has the names and places that SuperFW's patch
+  engine looks for, and SuperFW puts its own functions there. The .sav has 128 KB: GBA SRAM, and a journal behind it, so that a
+  save is the old or the new one wherever the GBA is switched off (`ds_save`, `ds_redo`; `tools/satorusave.py` and the
+  Multi-Patcher finish such a write, too). What sram.c writes to GBA SRAM goes through `ds_bytecopy` or `ds_memset8`, or calls
+  `ds_touch`. In the running game a second program (the thread, `DS_BACKGROUND`) writes to the SD card while the game goes on, and
+  GBA SRAM, `sram_copy` and the EWRAM up to `ewram_start` + 0x11000 are its own: whatever needs them calls `ds_wait` first, and
+  the game's cart RAM writes go through `sramwptr`. `directsave.o` is linked last: translated games go by the addresses in IWRAM
+  and VRAM.
 - Battery saves: see "Battery saves" in tools/gbtest/README.md (live areas in GBA SRAM, `savetest.py`).
 
 ## Testing (tools/gbtest, see its README)

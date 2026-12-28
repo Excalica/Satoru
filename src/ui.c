@@ -855,6 +855,9 @@ void ui()
 	int snow=0;
 	int turns=0, pend=0;	//L and R in turn; frames until L or R closes
 
+#if DS_BACKGROUND
+	ds_menu(0);				//as soon as the first tile is to be seen all of the cart RAM is on the SD card
+#endif
 	main_ui_selection = 0;
 	ui_border_visible |= 1;			//(the full screen is not set up again meanwhile)
 	full_leave();				//full screen: the menu shows on the GBA tiles (fullscreen.s)
@@ -903,6 +906,15 @@ void ui()
 		}
 		*/
 	}
+#if SLOW_ROM_CART
+#if DS_BACKGROUND
+	int told = ds_menu(1);
+#else
+	int told = ds_all(DS_MENU);	//(as long as the cart RAM is live yet)
+#endif
+	if (told)
+		drawui1();
+#endif
 #if CARTSRAM
 	u32 work[2], now = frametotal;
 	autosave_work(work, 0);
@@ -916,6 +928,10 @@ void ui()
 	}
 #if FLASHCART
 	if (batteryless_save(1, 9))		//asks before writing the flash copy
+		drawui1();
+#endif
+#if SLOW_ROM_CART
+	if (!(told & 2) && ds_all(DS_MENU))
 		drawui1();
 #endif
 	
@@ -998,6 +1014,9 @@ void ui()
 #endif
 #if FLASHCART
 	batteryless_save(1, 9);
+#endif
+#if SLOW_ROM_CART
+	ds_all(DS_MENU);
 #endif
 	scrolll(2);
 	/*
@@ -1264,6 +1283,10 @@ static void tile_cols(const u8 *id, int n, int *col)
 		end = col[k] + len[k];
 	}
 }
+
+#if SLOW_ROM_CART
+const char satoru_version[24] = VERSION_PAD "Satoru " VERSION;
+#endif
 
 void draw_menu_header(void)	//the menus' first line (drawui1, the ROM menu's drawmenu in main.c)
 {
@@ -1829,6 +1852,9 @@ void restart()
 #if FLASHCART
 	batteryless_save(0, 9);
 #endif
+#if SLOW_ROM_CART
+	ds_all(DS_MENU);
+#endif
 	scrolll(1);
 	jump_to_rommenu();
 }
@@ -1842,6 +1868,13 @@ void exit_()
 #endif
 #if FLASHCART
 	batteryless_save(0, 9);
+#endif
+#if SLOW_ROM_CART
+	if (!ds_leave())
+	{
+		drawui1();
+		return;
+	}
 #endif
 	fadetowhite();
 	REG_DISPCNT=FORCE_BLANK;		//screen OFF

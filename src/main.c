@@ -533,6 +533,24 @@ void C_entry()
 			}
 		}
 		#endif
+		#if SLOW_ROM_CART
+		if (!ds_init())		//SuperFW's Direct-Save: GBA SRAM comes from the file on the SD card
+		{
+			get_ready_to_display_text();
+			cls(3);
+			ui_x=0;
+			move_ui();
+			drawtext(7,"The save on the SD card",0);
+			drawtext(8,"can't be read.",0);
+			drawtext(10,"Turn the GBA off and",0);
+			drawtext(11,"try it again.",0);
+			drawtext(19,SATORU_VERSION,0);
+			while (1)
+			{
+				waitframe();
+			}
+		}
+		#endif
 		if(!i)roms=1;					//Stop Satoru from crashing if there are no ROMs
 		
 		if (i == 0)

@@ -36,6 +36,9 @@
 	#include "late.s"
 	#include "prism.s"
 	#include "prismlz.s"
+	#if SLOW_ROM_CART
+	#include "directsave.s"
+	#endif
 
 	.section .rodata		@layout.c: magic, how many layouts, where they are (behind the games): put in by the PC tool
 	.align 4

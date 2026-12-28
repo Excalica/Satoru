@@ -44,6 +44,11 @@ int get_saved_sram(void)
 
 EWRAM_DATA u32 save_start = SAVE_START;
 
+#if SLOW_ROM_CART
+#define bytecopy ds_bytecopy	//directsave.c: what is written to GBA SRAM has to go to the SD card, too
+#define memset8 ds_memset8
+#endif
+
 //32KB cart RAM write-through: while a 32KB game runs (64K GBA SRAM only), its cart RAM is kept
 //at LIVE32_START by sram_W3 as well as in XGB_SRAM, and the saved states and other games' saves
 //must fit below it (save_start = LIVE32_START). The config records it (live_sram), so after a
@@ -201,6 +206,9 @@ void flush_end_sram()
 	{
 		sram[i]=0;
 	}
+#if SLOW_ROM_CART
+	ds_touch(save_start, 0x2000);
+#endif
 }
 
 
@@ -444,6 +452,9 @@ static u32 chain_sum(const u8 *p, u32 size)
 static void chain_clear(u32 at, u32 size)	//in the copy and in GBA SRAM
 {
 	vu8 *sram = MEM_SRAM;
+#if SLOW_ROM_CART
+	ds_touch(at, size);
+#endif
 	for (; size--; at++)
 	{
 		sram_copy[at] = 0;
@@ -458,6 +469,9 @@ static __attribute__((noinline)) void chain_write(u32 from, u32 to, u32 sum, u32
 	const u8 *e = sram_copy + 4;
 	const u16 *old = CHAIN_OLD;
 	u32 k, at = from;
+#if SLOW_ROM_CART
+	ds_touch(from, to - from);
+#endif
 	while (at < to)
 	{
 		for (; e < sram_copy + at && rd16(e) != 0; e += rd16(e), old++);
@@ -780,6 +794,9 @@ static __attribute__((noinline)) void chain_check(void)	//(not in getsram, whose
 void getsram()	//copy GBA sram to sram_copy
 {
 	//called by: managesram, deletemenu, savestatemenu, findstate, loadstatemenu
+#if DS_BACKGROUND
+	ds_wait();
+#endif
 	if (sram_copy == NULL)
 	{
 		sram_copy = ewram_start;
@@ -920,6 +937,9 @@ int mbc30_raw_select(u32 cartflags)	//mbc3init (mappers.s): 1 = MBC30 cart RAM i
 //Returns 0 if it can't (32K GBA SRAM, or saves don't fit below LIVE32_START).
 static int take_live32(void)
 {
+#if DS_BACKGROUND
+	ds_wait();
+#endif
 	if (base_save_start != SAVE_START_64K || sram_live32 || mbc30_raw)
 	{
 		return 0;
@@ -942,6 +962,9 @@ static int take_live32(void)
 //after writing to it, so saving in the game and switching off keeps the save there too.
 static void auto_save_writer(void)
 {
+#if DS_BACKGROUND
+	ds_wait();
+#endif
 	sram_dirty_flag = 0;
 	if (g_sramsize == 3 && !sram_live32)
 	{
@@ -1181,6 +1204,21 @@ int autosave_said(void)	//timeout.s frame_work, every frame while the count runs
 	a->unsaid = frame;
 	return 0;
 }
+
+#if SLOW_ROM_CART
+//directsave.c: how many bytes at the start of the cart RAM are only work data, and << 16 at the end of the 8 KB. Bit 31: Pokemon.
+//Gold, Silver, Crystal and its hacks unpack pictures there (up to $A5FF)
+u32 ds_scratch(void)
+{
+	const char *title = (const char*)romstart + 0x134;
+	if (!autosave_pokemon())
+	{
+		return 0;
+	}
+	return 0x80000000 | (rom_pictures(romstart) ? 0x498 : rom_windows(romstart) ? 0x4000600 : !strncmp(title, "PM_", 3) || !strncmp(title, "PKP", 3)
+		|| !strncmp(title, "PKMN", 4) ? 0x600 : 0);
+}
+#endif
 
 static int autosave_off(void)
 {
@@ -1471,6 +1509,9 @@ void auto_sleep(void)	//the GBA goes to sleep (io.s suspend), by itself after so
 {
 	autosave_t *a = &AUTOSAVE_STATE;
 	u32 work[2];
+#if DS_BACKGROUND
+	ds_wait();
+#endif
 	autosave_work(work, 0);
 	if (sram_dirty_flag && autosave_off() && !rom_preview && g_sramsize == 3 && !sram_live32 && using_flashcart() && !(sram_unpacked & 4)
 		&& !((sram_unpacked & 2) && a->known && autosave_same(a->packed, work[0] | work[1])))	//(asked for that already)
@@ -1484,6 +1525,9 @@ void auto_sleep(void)	//the GBA goes to sleep (io.s suspend), by itself after so
 			sram_unpacked |= 8;
 		}
 	}
+#if SLOW_ROM_CART
+	ds_all(DS_QUIET);
+#endif
 }
 
 //Satoru's menu packs the cart RAM when it opens. In the middle of a save that replaced the good one by half a new one,
@@ -1989,6 +2033,9 @@ static void sram_put(u8 *p, const u8 *src, int size)	//to GBA SRAM, what is not 
 		if (*to != *src)
 		{
 			*to = *src;
+#if SLOW_ROM_CART
+			ds_touch((u32)to, 1);
+#endif
 		}
 	}
 }
@@ -1996,6 +2043,12 @@ static void sram_put(u8 *p, const u8 *src, int size)	//to GBA SRAM, what is not 
 void rtc_store_config(void)	//rtc.c: the clock settings straight into GBA SRAM's config
 {
 	u8 *p;
+#if DS_BACKGROUND
+	if (ds_rtc())
+	{
+		return;
+	}
+#endif
 	if (mbc30_raw)
 	{
 		mbc30_rtc_store();
@@ -2138,6 +2191,9 @@ void sram_preview_end(void)
 
 static void release_live32(void)
 {
+#if DS_BACKGROUND
+	ds_wait();
+#endif
 	if (sram_live32)
 	{
 		sram_live32 = 0;
@@ -3987,6 +4043,9 @@ static int deletemenu_run(u32 statesize)
 			drawstates(DELETEMENU,&menuitems,&offset,statesize);
 	} while(!(i&(L_BTN+R_BTN+B_BTN)));
 	getsram();
+#if SLOW_ROM_CART
+	ds_all(DS_QUIET);	//(it can come up before the game list, which writes nothing)
+#endif
 	
 	scrollr(0);
 	ui_x = old_ui_x;
@@ -4163,6 +4222,9 @@ void savestatemenu() {
 					i=(i&~A_BTN)|SELECT;	//(back in the list: drawn again below)
 				else if(!store_state(selected))
 					state_error();
+#if SLOW_ROM_CART
+				ds_all(DS_MENU);
+#endif
 			}
 			else if(i&SELECT && ask_entry(selected, STATESAVE, DELETE_IT))
 				updatestates(selected,1,STATESAVE);
@@ -4359,6 +4421,9 @@ static void quickload_run(int start)
 	stateheader *sh;
 	int i;
 	
+#if DS_BACKGROUND
+	ds_wait();
+#endif
 	SAVE_FORBIDDEN;
 
 	if(!using_flashcart())
@@ -4415,6 +4480,9 @@ void quicksave() {
 	stateheader *sh;
 	int i;
 	
+#if DS_BACKGROUND
+	ds_wait();
+#endif
 	SAVE_FORBIDDEN;
 
 	if(!using_flashcart() && !mbc30_raw)
@@ -4479,6 +4547,9 @@ void quicksave() {
 		batteryless_save(0, -1);	//"Saving..." is on screen already
 	}
 #endif
+#if SLOW_ROM_CART
+	ds_all(DS_QUIET);	//"Saving..." is on screen (if it does not work ds_frame says so)
+#endif
 	current_save_file = NULL;	//(rom_keys)
 	scrollr(2);
 	cls(3);
@@ -4522,6 +4593,9 @@ static __attribute__((noinline)) int ask_for_owner(int load, int called_from, in
 int backup_gb_sram(int called_from)	//2: as 1, without messages and the delete menu; 3: as 0, asks until there is room;
 {					//4: as 1, after there was no room; 5: as 0, before a state of another ROM is loaded
 	int quiet = called_from == 2, again = called_from == 4, load = called_from == 5;
+#if DS_BACKGROUND
+	ds_wait();
+#endif
 	if (load)
 	{
 		called_from = 0;
@@ -4914,6 +4988,9 @@ int get_saved_sram(void)
 	stateheader *sh;
 	lzo_uint statesize;
 
+#if DS_BACKGROUND
+	ds_wait();
+#endif
 	sram_unpacked &= 1;
 	autosave_early = autosave_is_early() ? 18 : autosave_is_hack();
 	if(!using_flashcart())
@@ -5288,6 +5365,9 @@ void writeconfig()
 //start took the game's older packed one, or gave it to another game
 static int store_config(void)
 {
+#if DS_BACKGROUND
+	ds_wait();
+#endif
 	if (sram_copy == NULL)
 	{
 		getsram();

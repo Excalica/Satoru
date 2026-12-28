@@ -6928,6 +6928,18 @@ waitframe2:
 	ldr r0,[r3]
 	add r0,r0,r2
 	str r0,[r3]
+	#if DS_BACKGROUND
+	ldr r3,=ds_state+DS_BACK	@a save is on its way to the SD card (directsave.c): that is what the time is for
+	ldrb r3,[r3]
+	cmp r3,#1
+	bne 1f
+	stmfd sp!,{r12,lr}
+	mov r0,r2
+	ldr r3,=ds_spare
+	mov lr,pc
+	bx r3
+	ldmfd sp!,{r12,lr}
+	#endif
 1:
 	@VSYNC!
 	mov r0,#0				@wait if needed

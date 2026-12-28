@@ -927,13 +927,39 @@ line0_work:	@from line0, every frame. r0,r1 = ?
 					@disables its cart RAM. (A count that runs means nothing without a write)
 	cmp r0,#1
 	orreq r1,r1,#1
+	#if SLOW_ROM_CART
+	ldr r2,=ds_state		@SuperFW's Direct-Save (directsave.c): is it on, and is there something to do?
+	ldmia r2,{r2,r3}		@on, wait, fast, still; mark (2), hold, toggled
+	tst r2,#0xFF
+	beq 0f
+	tst r2,#2			@(2: the player has not pressed anything yet)
+	ldreqb_ r0,sram_toggled		@the game has switched its cart RAM on or off
+	cmpeq r0,r3,lsr#24
+	moveqs r2,r2,lsr#8
+	moveqs r3,r3,lsl#16
+	orrne r1,r1,#0x100
+	ldr_ r0,frame			@and a look at a part of it, in every 16th frame
+	tst r0,#15
+	orreq r1,r1,#0x200
+0:
+	#endif
 	movs r1,r1
 	bxeq lr
 @----------------------------------------------------------------------------
 frame_work:	@from line0, once per frame while autoborderstate is 1 or cart RAM was written to
 @----------------------------------------------------------------------------
 	stmfd sp!,{lr}
+	#if SLOW_ROM_CART
+	stmfd sp!,{r1}
+	#endif
 	bl frame_work_save
+	#if SLOW_ROM_CART
+	ldmfd sp!,{r0}
+	mov r0,r0,lsr#9			@1: a look
+	ldr r1,=ds_frame		@(behind it: what the auto save has packed goes to the SD card in the same frame)
+	mov lr,pc
+	bx r1
+	#endif
 	ldr r0,=AUTOSAVE_MENU		@the menu waits until the game has finished saving (sram.c ui_key)
 	ldrb r0,[r0]
 	cmp r0,#0
@@ -964,6 +990,9 @@ frame_work_save:
 	ldr_ r1,auto_border_reboot_frame
 	cmp r0,r1
 	blt 0f
+	#if DS_BACKGROUND
+	blx_long ds_wait
+	#endif
 	bl_long loadcart_after_sgb_border
 #if CARTSRAM
 	blx_long autoload_after_border	@(sram.c)
@@ -978,6 +1007,12 @@ frame_work_save:
 	@sram_dirty to 1 at each write and this makes it 2: the count is not restarted by the
 	@write itself, which cost every game that works in 32KB of cart RAM 4 instructions in ROM a
 	@write (Zen-Nihon Shounen Soccer Taikai: 4.4k cycles a frame, 92.6 -> 90.3 % of full speed)
+	#if DS_BACKGROUND
+	ldr r0,=ds_state+DS_BACK	@(not while a save is on its way to the SD card, directsave.c: it needs GBA SRAM and the EWRAM of
+	ldrb r0,[r0]			@the save code. The count goes on afterwards)
+	cmp r0,#0
+	ldmnefd sp!,{pc}
+	#endif
 	ldrb_ r0,autosave_wait
 	cmp r0,#0
 	beq autosave_look

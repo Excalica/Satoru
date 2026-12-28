@@ -11,7 +11,11 @@
 //What the menu shows. A correction has a letter behind the number (v2.0a): VERSION_PAD is "" then, else a space in front that is
 //not shown. So the text is always as long, and nothing behind it in the ROM moves: translated games go by the addresses
 #define VERSION_PAD " "
+#if SLOW_ROM_CART
+#define SATORU_VERSION (satoru_version + sizeof(VERSION_PAD) - 1)	//ui.c: 24 bytes, so a test build and the release differ in this text only
+#else
 #define SATORU_VERSION (&(VERSION_PAD "Satoru " VERSION)[sizeof(VERSION_PAD) - 1])
+#endif
 
 //#define LITTLESOUNDDJ 0
 //Little Sound DJ Hack requires M3/G6/Supercard
@@ -48,10 +52,16 @@
 #endif
 //SLOW_ROM_CART is set by make VARIANT=superchis: the cart's memory is too slow for the ROM wait states
 //games use (its loaders patch them not to set WAITCNT), so rom_speed (main.c) keeps them at 4 and 2 and
-//only turns the prefetch buffer on. This build also leaves to the cart's menu with the SuperCard's own steps (visoly.s)
+//only turns the prefetch buffer on. This build also keeps its saves on the SD card with SuperFW's
+//Direct-Save (directsave.c) and leaves to the cart's menu with the SuperCard's own steps (visoly.s)
 #ifndef SLOW_ROM_CART
 #define SLOW_ROM_CART 0
 #endif
+//directsave.c: the game goes on while its save is written to the SD card. 0: it stands still meanwhile
+#ifndef DS_BACKGROUND
+#define DS_BACKGROUND SLOW_ROM_CART
+#endif
+#define DS_BACK 33		//ds_state.back
 //RTC_ALWAYS_ON is set by make VARIANT=everdrive: the cart's clock is assumed instead of detected
 #ifndef RTC_ALWAYS_ON
 #define RTC_ALWAYS_ON 0

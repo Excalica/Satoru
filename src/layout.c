@@ -191,9 +191,15 @@ static void tick(void);
 void layout_tick(void)			// from line 0, in the main program
 {
 	int zieht = layout_rec != 0 || layout_blob[1];	// (nothing moves in a file without translations)
+#if DS_BACKGROUND
+	ds_layout(0);
+#endif
 	if (zieht) speedhack_umzug(woher, 0);
 	tick();
 	if (zieht) speedhack_umzug(wohin, 1);
+#if DS_BACKGROUND
+	ds_layout(1);
+#endif
 }
 
 static void tick(void)

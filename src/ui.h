@@ -88,6 +88,7 @@ void changelcdhack(void);
 void ewramset(void);
 void romspeedset(void);
 int rom_fast(void);		//main.c
+extern const char satoru_version[];	//(make VARIANT=superchis only: SATORU_VERSION)
 void rom_speed(int fast);
 extern u8 fast_ewram;
 void changedmamode(void);

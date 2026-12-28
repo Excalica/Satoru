@@ -332,7 +332,12 @@ OBJL_ONE = 0	@1: a sprite that is moved on every line and has another number in 
 
 @A packed state lies from ewram_start + 64 KB on until it is on the cart, after cleanup_ewram: what that clears must not
 @be in it. No entry is longer than SAVE_START_64K (56 KB). ewram_start is behind .sbss: 0x0200021C, 0x0200022C in the batteryless build
-	.if OBAND_STATE < 0x0200022C + 0x10000 + 0xE000
+#if SLOW_ROM_CART
+ EWRAM_START_MAX = 0x020006C0	@(and what directsave.c keeps)
+#else
+ EWRAM_START_MAX = 0x0200022C
+#endif
+	.if OBAND_STATE < EWRAM_START_MAX + 0x10000 + 0xE000
 	.error "EWRAM: cleanup_ewram would clear a part of a packed state (savestate2): OBAND_STATE is too low"
 	.endif
 

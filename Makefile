@@ -44,8 +44,8 @@ include $(DEVKITARM)/gba_rules
 # VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
 # (EverDrive GBA: clock always on), everdrive_tilt (experimental: the same, and the EverDrive GBA
 # Pro's tilt sensor for the MBC7 games; not tested on hardware), superchis (SuperChis / SuperCard with SuperFW:
-# the standard build, clock detected, but the ROM wait states stay as they are, with prefetch, and it leaves with the
-# SuperCard's steps only: SLOW_ROM_CART), rumble (rumble also on GPIO pin 3) or
+# the standard build, clock detected, but the ROM wait states stay as they are, with prefetch, saves go to
+# the SD card with SuperFW's Direct-Save, and it leaves with the SuperCard's steps only: SLOW_ROM_CART), rumble (rumble also on GPIO pin 3) or
 # batteryless_carts (repro carts without a save battery: SRAM kept in the flash ROM, batteryless.c;
 # only this build has that code)
 #---------------------------------------------------------------------------------
@@ -94,7 +94,7 @@ VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1
 else ifeq ($(VARIANT),everdrive_tilt)
 VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1 -DEVERDRIVE_TILT=1
 else ifeq ($(VARIANT),superchis)
-VARIANTDEFS	:=	-DSLOW_ROM_CART=1
+VARIANTDEFS	:=	-DSLOW_ROM_CART=1 $(if $(DS_BACKGROUND),-DDS_BACKGROUND=$(DS_BACKGROUND))	# (DS_BACKGROUND=0: the game stands still while it is saved)
 else ifeq ($(VARIANT),rumble)
 VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),batteryless_carts)
@@ -142,7 +142,7 @@ CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 ifneq ($(VARIANT),batteryless_carts)
 CFILES		:=	$(filter-out batteryless.c,$(CFILES))	# only that build has it
 endif
-CFILES		:=	$(filter-out fsblink.c,$(CFILES))	# (behind the others, see OFILES)
+CFILES		:=	$(filter-out fsblink.c directsave.c,$(CFILES))	# (behind the others, see OFILES)
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
@@ -162,8 +162,8 @@ else
 endif
 #---------------------------------------------------------------------------------
 
-# fsblink.o last: the veneers the linker makes in the IWRAM keep their places
-export OFILES	:= $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o) $(addsuffix .o,$(DATA1) $(DATA2)) fsblink.o
+# fsblink.o last, and directsave.o (only superchis has it): the veneers the linker makes in the IWRAM keep their places
+export OFILES	:= $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o) $(addsuffix .o,$(DATA1) $(DATA2)) fsblink.o $(if $(filter superchis,$(VARIANT)),directsave.o)
 
 #---------------------------------------------------------------------------------
 # build a list of include paths

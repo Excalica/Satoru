@@ -27,6 +27,7 @@
 #include "ui.h"
 #include "lang.h"
 #include "sram.h"
+#include "directsave.h"
 #include "rumble.h"
 #include "cache.h"
 #include "dma.h"
