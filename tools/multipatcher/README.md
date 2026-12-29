@@ -28,7 +28,7 @@ A double click opens a window in the style of Satoru's menu. Three tiles at the 
 "Create ROM", "Patch ROM" and "Saves". Each page shows its steps as cards, each explained in the
 window itself. "Create ROM" has three: the Satoru file, the game (several: Satoru then shows a
 selection menu; the list can be reordered), and where the finished ROM is saved (by default next to
-the game, under its name). The "Create ROM" button writes it. The buttons open the usual file
+the game, under its name; [translated](#translator) with `-tl` behind it). The "Create ROM" button writes it. The buttons open the usual file
 dialogs; files can also be dropped on the window or on the .exe, and are told apart by their headers.
 The dialogs offer only the file types the step takes (a game: .gb, .gbc, .sgb, .cgb, .gbx), and a
 dropped file of another type is refused. "Whole folder" at the top of the page makes many ROMs at
@@ -51,6 +51,8 @@ translation if there is one. Choose the Satoru file and the folder, or drop the 
 
 - The ROMs go into folders of the same names. Without another choice they are in `FOLDER (Satoru)`, beside the one with the games.
   Games of the same name in one folder keep their file types in it: `Game (GB).gba` and `Game (GBC).gba`.
+- A translated ROM is `Game-tl.gba` ([below](#translator)), so one without a translation can lie beside it. Translated ROMs that
+  Multi-Patcher 2.0 made have no `-tl`: they are left alone, and the list names them.
 - Before it begins, the window says how many ROMs that will be, how many of them translated, and how much room they need.
 - Files that are there already are left alone. So it can be stopped, or the window closed, and it goes on another time where it
   was. "Replace finished ROMs" replaces those that were made with this program, never another file.
@@ -81,6 +83,10 @@ the translator's own test, which plays other scenes than the list.
   less than one percentage point: they keep their cheats that way. It can be changed at any time.
 - The program translates the ROM you give it; it contains no game code. At the end it compares the file with the checksum of
   the one that was tested. If they differ, no file is written.
+- The name of a translated ROM ends with `-tl`, for *translated*: `Game-tl.gba`. So it is told from the one without, and both can
+  lie in one folder. That is the name the program offers; one that you give it ("Save as...", `-o`) stays as it is.
+- **A flash cart finds a save by the ROM's name.** If you played a translated game as `Game.gba` before, give its save the new name,
+  too: `Game.sav` becomes `Game-tl.sav`. Otherwise it looks as if the save were gone.
 - Only the exact version of a game that was tested, and only the released files of Satoru v2.0a: standard, EverDrive,
   EZ-Flash Omega, EZ-Flash Omega DE and SuperChis. Compilations and other builds run as before.
 - Translated games have no cheats. Their saves and save states work with and without the translation.

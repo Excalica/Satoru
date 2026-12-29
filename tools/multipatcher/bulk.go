@@ -26,8 +26,9 @@ import (
 //
 // What makes a ROM is makeROM, as for a single game: the files are the same ones.
 
-// bulkFile: a game's path below the folder that is searched, and the path of its ROM below the one for the results
-type bulkFile struct{ In, Out string }
+// bulkFile: a game's path below the folder that is searched, and those of its ROM below the one for the results: as always, and
+// with a translation (trName). A bulkItem's Out is the one that its ROM has.
+type bulkFile struct{ In, Out, Tr string }
 
 type bulkResult int
 
@@ -46,6 +47,7 @@ type bulkItem struct {
 	Result bulkResult
 	Tempo  *trInfo // bulkTranslated: how much faster it is
 	Err    error
+	Before string // a translated ROM of this game under the name of one without (bulkHolds)
 }
 
 type bulkJob struct {
@@ -69,6 +71,7 @@ type bulkReport struct {
 	Write   error      // or because of this
 	Other   bool       // translations were wanted, but this Satoru file is none they are made for
 	Left    []string   // bulkLeft
+	LeftTr  []string   // translated ROMs without trTag in their names: from before there was one
 	Err     error      // why nothing was done at all
 	emu     []byte     // the Satoru file, for note
 }
@@ -122,7 +125,7 @@ func bulkScan(in, out string) (files []bulkFile, bad []bulkItem, err error) {
 		case e != nil && rel == ".":
 			return bulkReadError{e}
 		case e != nil:
-			bad = append(bad, bulkItem{bulkFile{In: rel}, bulkFailed, nil, bulkReadError{e}})
+			bad = append(bad, bulkItem{bulkFile: bulkFile{In: rel}, Result: bulkFailed, Err: bulkReadError{e}})
 			if d != nil && d.IsDir() {
 				return fs.SkipDir
 			}
@@ -168,15 +171,31 @@ func bulkNames(files []bulkFile) {
 			files[i].Out = out
 		}
 	}
+	for i, f := range files { // with a translation: a name that no other ROM has, translated or not
+		out, ext := trName(f.Out), strings.ToUpper(filepath.Ext(f.In)[1:])
+		for n := 1; taken[key(out)] && key(out) != key(f.Out); n++ {
+			if n == 1 {
+				out = trName(fmt.Sprintf("%s (%s).gba", base(f), ext))
+			} else {
+				out = trName(fmt.Sprintf("%s (%s %d).gba", base(f), ext, n))
+			}
+		}
+		taken[key(out)] = true
+		files[i].Tr = out
+	}
 }
 
 // bulkSeen: what is known of a game before its ROM is made
 type bulkSeen struct {
 	bulkFile
-	Tempo       *trInfo // there is a translation
-	Size        int64   // of its ROM without one. 0: this file is no game, or cannot be read
-	There, Ours bool    // there is a file with the ROM's name, and it is a finished Satoru ROM
-	Old         bool    // it would be another now (bulkState)
+	Tempo *trInfo   // there is a translation
+	Size  int64     // of its ROM without one. 0: this file is no game, or cannot be read
+	Is    [2]bulkIs // what is there under the names of its ROM: without a translation, with one
+}
+
+type bulkIs struct {
+	There, Ours bool // there is a file with this name, and it is a finished Satoru ROM
+	Old         bool // it would be another now (bulkState)
 }
 
 // bulkMore: so much longer is a ROM with its translation (1.4 MB on average, 2.2 MB at the most), bulkRoom: and so much room is lost
@@ -195,7 +214,8 @@ func bulkLook(j bulkJob, files []bulkFile) (seen []bulkSeen, ok bool) {
 		if d, err := bulkRead(filepath.Join(j.In, s.In)); err == nil && isGame(d) {
 			if game, info, _ := lookup(j.Emu, d); game != nil {
 				s.Tempo, s.Size = info, int64(len(j.Emu)+len(game))
-				s.There, s.Ours, s.Old = bulkState(filepath.Join(j.Out, s.Out), j.Emu, game, info != nil)
+				s.Is[0].There, s.Is[0].Ours, s.Is[0].Old = bulkState(filepath.Join(j.Out, s.Out), j.Emu, game, false)
+				s.Is[1].There, s.Is[1].Ours, s.Is[1].Old = bulkState(filepath.Join(j.Out, s.Tr), j.Emu, game, true)
 			}
 		}
 		return more
@@ -208,12 +228,15 @@ func bulkLook(j bulkJob, files []bulkFile) (seen []bulkSeen, ok bool) {
 // (about: a little more than it will be)
 func bulkTotal(seen []bulkSeen, translate, only, overwrite bool) (roms, translated, there, old int, size int64) {
 	for _, s := range seen {
-		yes := translate && s.Tempo != nil
+		yes, is := translate && s.Tempo != nil, s.Is[0]
+		if yes {
+			is = s.Is[1]
+		}
 		switch {
 		case s.Size == 0 || only && !yes:
-		case s.There && !(overwrite && s.Ours):
+		case is.There && !(overwrite && is.Ours):
 			there++
-			if s.Old {
+			if is.Old {
 				old++
 			}
 		default:
@@ -304,8 +327,13 @@ func bulk(j bulkJob) bulkReport {
 		return !r.Disk && r.Write == nil
 	}, func(i int) string { return files[i].In })
 	r.Stopped = !all
-	for i := range items { // (those it did not get to have no name yet)
-		items[i].bulkFile = files[i]
+	for i := range items {
+		if items[i].In == "" { // (those it did not get to have no name yet)
+			items[i].bulkFile = files[i]
+		}
+		if items[i].Before != "" {
+			r.LeftTr = append(r.LeftTr, items[i].Before)
+		}
 	}
 	r.Items = append(items, bad...)
 	r.Left = bulkLeft(files, j.Out)
@@ -333,12 +361,6 @@ func (j *bulkJob) one(f bulkFile) (it bulkItem) {
 			it.Result, it.Err = bulkFailed, fmt.Errorf("%v", e)
 		}
 	}()
-	out := filepath.Join(j.Out, f.Out)
-	there, ours := bulkIsThere(out)
-	if there && !ours {
-		it.Result, it.Err = bulkThere, errBulkOther
-		return it
-	}
 	d, err := bulkRead(filepath.Join(j.In, f.In))
 	if err == nil && !isGame(d) {
 		err = errNoGame
@@ -359,14 +381,13 @@ func (j *bulkJob) one(f bulkFile) (it bulkItem) {
 		}
 		return it
 	}
-	if there && !j.Overwrite {
-		it.Result = bulkThere
-		if game, err := gameImage(d); err == nil {
-			if _, _, old := bulkState(out, j.Emu, game, it.Tempo != nil); old {
-				it.Result = bulkOld
-			}
+	if it.Tempo != nil {
+		it.Out = f.Tr
+		if f.Tr != f.Out && bulkHolds(filepath.Join(j.Out, f.Out)) {
+			it.Before = f.Out
 		}
-		it.Tempo = nil
+	}
+	if j.keep(&it, d) {
 		return it
 	}
 	var names []string
@@ -374,12 +395,15 @@ func (j *bulkJob) one(f bulkFile) (it bulkItem) {
 		names = []string{n}
 	}
 	rom, translated, err := makeROM(j.Emu, games, names, wanted)
-	if err == errTranslate && !j.Only { // better without than not at all. The list says so
-		it.Err = err
+	if err == errTranslate && !j.Only { // better without than not at all, under the name of one without. The list says so
+		it.Err, it.Out, it.Tempo = err, f.Out, nil
+		if j.keep(&it, d) {
+			return it
+		}
 		rom, translated, err = makeROM(j.Emu, games, names, false)
 	}
 	if err == nil {
-		err = bulkWrite(out, rom)
+		err = bulkWrite(filepath.Join(j.Out, it.Out), rom)
 	}
 	switch {
 	case err != nil:
@@ -393,6 +417,43 @@ func (j *bulkJob) one(f bulkFile) (it bulkItem) {
 		it.Tempo = nil
 	}
 	return it
+}
+
+// keep: is there a file with the ROM's name that stays as it is? One that is no ROM of this program always does, and a ROM if
+// they are not to be replaced. d: the game
+func (j *bulkJob) keep(it *bulkItem, d []byte) bool {
+	out := filepath.Join(j.Out, it.Out)
+	there, ours := bulkIsThere(out)
+	switch {
+	case !there || ours && j.Overwrite:
+		return false
+	case !ours:
+		it.Result, it.Err = bulkThere, errBulkOther
+	default:
+		it.Result = bulkThere
+		if game, err := gameImage(d); err == nil {
+			if _, _, old := bulkState(out, j.Emu, game, it.Tempo != nil); old {
+				it.Result = bulkOld
+			}
+		}
+	}
+	it.Tempo = nil
+	return true
+}
+
+// bulkHolds: is there a finished ROM of that name with a translated game in it?
+func bulkHolds(path string) bool {
+	if _, ours := bulkIsThere(path); !ours {
+		return false
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	b := make([]byte, 1<<20) // (the Satoru file in front is smaller)
+	n, _ := io.ReadFull(f, b)
+	return holdsTranslation(b[:n])
 }
 
 // bulkIsThere: is there a file (or a folder) of that name, and is it a ROM made with this program?
@@ -465,16 +526,18 @@ func bulkState(path string, emu, game []byte, translate bool) (there, ours, old 
 func bulkLeft(files []bulkFile, out string) (left []string) {
 	key, taken := strings.ToLower, map[string]bool{}
 	for _, f := range files {
-		taken[key(f.Out)] = true
+		taken[key(f.Out)], taken[key(f.Tr)] = true, true
 	}
 	for _, f := range files {
-		p := strings.TrimSuffix(f.In, filepath.Ext(f.In)) + ".gba"
-		if taken[key(p)] {
-			continue
-		}
-		taken[key(p)] = true
-		if _, ours := bulkIsThere(filepath.Join(out, p)); ours {
-			left = append(left, p)
+		plain := strings.TrimSuffix(f.In, filepath.Ext(f.In)) + ".gba"
+		for _, p := range []string{plain, trName(plain)} {
+			if taken[key(p)] {
+				continue
+			}
+			taken[key(p)] = true
+			if _, ours := bulkIsThere(filepath.Join(out, p)); ours {
+				left = append(left, p)
+			}
 		}
 	}
 	return left

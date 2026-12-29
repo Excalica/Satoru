@@ -864,13 +864,6 @@ func refresh(sel int) {
 	default:
 		setText(gamesNote, fmt.Sprintf(t.gamesN, len(games)))
 	}
-	if !outChosen {
-		outPath = ""
-		if len(games) > 0 {
-			outPath = outName(paths)
-		}
-	}
-	setText(outEdit, outPath)
 	enable(removeBtn, len(games) > 0)
 	enable(upBtn, len(games) > 1)
 	enable(downBtn, len(games) > 1)
@@ -887,8 +880,24 @@ func refresh(sel int) {
 		trFor = f
 		setCheck(trBox, trFound != nil && trFound.worth())
 	}
+	outShow()
 	refreshStatus()
 	folderRefresh()
+}
+
+// outShow: the result's name, unless the user has chosen one: another if the game is to be translated (trName)
+func outShow() {
+	if !outChosen {
+		outPath = ""
+		var paths []string
+		for _, g := range games {
+			paths = append(paths, g.path)
+		}
+		if len(paths) > 0 {
+			outPath = outName(paths, trFound != nil && checked(trBox))
+		}
+	}
+	setText(outEdit, outPath)
 }
 
 // take: a file the user chose or dropped: the emulator or a game, by its header. asEmu/asGame say
@@ -1050,6 +1059,7 @@ func command(id int) {
 			outPath, outChosen = p, true
 		}
 	case idTranslate:
+		outShow()
 		refreshStatus()
 		return
 	case idCreate:

@@ -27,6 +27,7 @@ type bulkTexts struct {
 	done, stopped                                     string
 	translated, plain, leftOut, there, failed, not    string // with a number behind them: "Translated: 440, ..."
 	hBefore                                           string // over the ROMs of bulkLeft
+	hBeforeTr, saveToo                                string // and over bulkReport.LeftTr, and below it
 	old, hOld, renew                                  string // as there and hThere; how to get them made anew (overwrite)
 	hTranslated, hPlain, hLeft, hThere, hFailed, hNot string // over the lists
 	check, other, disk, noBuild, list                 string
@@ -67,6 +68,8 @@ var bulkLangs = []bulkTexts{{ // English
 	hOld:        "There already, but out of date: made with another Satoru file, from another game, or before there was a translation",
 	renew:       "To renew what is out of date: \"%s\" (--overwrite).",
 	hBefore:     "Left from before: the games of this name have their file types in the names of their ROMs now",
+	hBeforeTr:   "Left from before: translated, but without -tl in the name",
+	saveToo:     "(A save, .sav, goes by the name of its ROM: give it the new name, too.)",
 	check:       "the translation did not pass its own check",
 	other:       "this is another file, it is not replaced",
 	disk:        "Three ROMs in a row could not be written. Is the disk full?",
@@ -107,6 +110,8 @@ var bulkLangs = []bulkTexts{{ // English
 	hOld:        "Schon da, aber veraltet: mit einer anderen Satoru-Datei gebaut, aus einem anderen Spiel oder noch ohne Übersetzung",
 	renew:       "Veraltete erneuern: \"%s\" (--overwrite).",
 	hBefore:     "Von früher übrig: Spiele dieses Namens haben jetzt ihre Endung im Namen der ROM",
+	hBeforeTr:   "Von früher übrig: übersetzt, aber ohne -tl im Namen",
+	saveToo:     "(Ein Spielstand, .sav, gehört zur ROM mit seinem Namen: Gib ihm auch den neuen Namen.)",
 	check:       "die Übersetzung hat ihre eigene Prüfung nicht bestanden",
 	other:       "das ist eine andere Datei, sie wird nicht ersetzt",
 	disk:        "Drei ROMs hintereinander ließen sich nicht schreiben. Ist der Datenträger voll?",
@@ -147,6 +152,8 @@ var bulkLangs = []bulkTexts{{ // English
 	hOld:        "Ya existían, pero están anticuados: creados con otro archivo de Satoru, de otro juego o cuando aún no había traducción",
 	renew:       "Para renovar los anticuados: \"%s\" (--overwrite).",
 	hBefore:     "Restos de antes: los juegos con este nombre llevan ahora su extensión en el nombre de la ROM",
+	hBeforeTr:   "Restos de antes: con traducción, pero sin -tl en el nombre",
+	saveToo:     "(Una partida, .sav, va con la ROM de su nombre: ponle también el nombre nuevo.)",
 	check:       "la traducción no ha pasado su propia comprobación",
 	other:       "es otro archivo, no se sustituye",
 	disk:        "No se han podido escribir tres ROM seguidas. ¿Está lleno el disco?",
@@ -187,6 +194,8 @@ var bulkLangs = []bulkTexts{{ // English
 	hOld:        "Déjà présents, mais périmés : créés avec un autre fichier Satoru, à partir d'un autre jeu ou avant qu'il y ait une traduction",
 	renew:       "Pour renouveler les périmés : \"%s\" (--overwrite).",
 	hBefore:     "Restes d'avant : les jeux de ce nom ont maintenant leur extension dans le nom de la ROM",
+	hBeforeTr:   "Restes d'avant : avec traduction, mais sans -tl dans le nom",
+	saveToo:     "(Une sauvegarde, .sav, va avec la ROM du même nom : donne-lui aussi le nouveau nom.)",
 	check:       "la traduction n'a pas réussi son propre contrôle",
 	other:       "c'est un autre fichier, il n'est pas remplacé",
 	disk:        "Trois ROM de suite n'ont pas pu être écrites. Le disque est-il plein ?",
@@ -227,6 +236,8 @@ var bulkLangs = []bulkTexts{{ // English
 	hOld:        "Già presenti, ma superati: creati con un altro file Satoru, da un altro gioco o prima che ci fosse una traduzione",
 	renew:       "Per rinnovare i superati: \"%s\" (--overwrite).",
 	hBefore:     "Rimasti da prima: i giochi con questo nome hanno ora l'estensione nel nome della ROM",
+	hBeforeTr:   "Rimasti da prima: con traduzione, ma senza -tl nel nome",
+	saveToo:     "(Un salvataggio, .sav, va con la ROM dello stesso nome: dagli anche il nome nuovo.)",
 	check:       "la traduzione non ha superato il proprio controllo",
 	other:       "è un altro file, non viene sostituito",
 	disk:        "Tre ROM di fila non si sono potute scrivere. Il disco è pieno?",
@@ -334,6 +345,9 @@ func (r *bulkReport) text() string {
 	}
 	if len(r.Left) > 0 {
 		fmt.Fprintf(&w, "\n%s: %d\n  %s\n", b.hBefore, len(r.Left), strings.Join(r.Left, "\n  "))
+	}
+	if len(r.LeftTr) > 0 {
+		fmt.Fprintf(&w, "\n%s: %d\n  %s\n%s\n", b.hBeforeTr, len(r.LeftTr), strings.Join(r.LeftTr, "\n  "), b.saveToo)
 	}
 	return w.String()
 }

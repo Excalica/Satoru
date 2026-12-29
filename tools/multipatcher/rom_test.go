@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -105,11 +106,34 @@ func TestRecognise(t *testing.T) {
 }
 
 func TestOutName(t *testing.T) {
-	if n := outName([]string{"/x/My Game.gbc"}); n != "/x/My Game.gba" {
-		t.Fatal(n)
+	long, kana := strings.Repeat("l", 251), strings.Repeat("\u30dd", 83)
+	for game, want := range map[string][2]string{
+		"/x/My Game.gbc":                        {"/x/My Game.gba", "/x/My Game-tl.gba"},
+		"/x/Dr. Mario v1.1 (W) [!].gb":          {"/x/Dr. Mario v1.1 (W) [!].gba", "/x/Dr. Mario v1.1 (W) [!]-tl.gba"},
+		"/x.y/Gr\u00f6\u00dfe & 100 %, '#'.sgb": {"/x.y/Gr\u00f6\u00dfe & 100 %, '#'.gba", "/x.y/Gr\u00f6\u00dfe & 100 %, '#'-tl.gba"},
+		"/x.y/\u91d1 \u9280.gbc":                {"/x.y/\u91d1 \u9280.gba", "/x.y/\u91d1 \u9280-tl.gba"},
+		"/x.y/Game":                             {"/x.y/Game.gba", "/x.y/Game-tl.gba"},
+		"/x-tl/Game.gb":                         {"/x-tl/Game.gba", "/x-tl/Game-tl.gba"},
+		"/x/Game-tl.gb":                         {"/x/Game-tl.gba", "/x/Game-tl.gba"}, // never twice
+		"/x/GAME-TL.GB":                         {"/x/GAME-TL.gba", "/x/GAME-TL.gba"},
+		"/x/Game-tl (2).gb":                     {"/x/Game-tl (2).gba", "/x/Game-tl (2)-tl.gba"},
+		"/x/" + long + ".gb":                    {"/x/" + long + ".gba", "/x/" + long[3:] + "-tl.gba"}, // as long as the system takes
+		"/x/" + long + "too long.gb":            {"/x/" + long + "too long.gba", "/x/" + long + "too long-tl.gba"},
+	} {
+		if n := outName([]string{game}, false); n != want[0] {
+			t.Errorf("%q: %q", game, n)
+		}
+		if n := outName([]string{game}, true); n != want[1] {
+			t.Errorf("%q, translated: %q", game, n)
+		}
 	}
-	if n := outName([]string{"/x/a.gb", "/y/b.gbc"}); n != "/x/compilation.gba" {
-		t.Fatal(n)
+	if n := trName("/x/" + kana + ".gba"); runtime.GOOS == "linux" && n != "/x/"+kana[3:]+"-tl.gba" { // a character of three bytes goes as a whole
+		t.Errorf("%q", n)
+	}
+	for _, translated := range []bool{false, true} { // (several games have no translation)
+		if n := outName([]string{"/x/a.gb", "/y/b.gbc"}, translated); n != "/x/compilation.gba" {
+			t.Error(n)
+		}
 	}
 }
 

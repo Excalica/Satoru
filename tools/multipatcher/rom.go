@@ -10,7 +10,10 @@ import (
 	"fmt"
 	"hash/crc32"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 )
 
 const maxSize = 32 * 1024 * 1024 // a GBA cart
@@ -256,12 +259,46 @@ type noEndError struct{ game int }
 
 func (e noEndError) Error() string { return errNoEnd.Error() }
 
-// outName: the name the result gets if the user gives none: the game's with .gba, or
+// outName: the name the result gets if the user gives none: the game's with .gba (translated: trName), or
 // compilation.gba for several, in the first game's folder.
-func outName(games []string) string {
+func outName(games []string, translated bool) string {
 	if len(games) != 1 {
 		return filepath.Join(filepath.Dir(games[0]), "compilation.gba")
 	}
 	g := games[0]
-	return strings.TrimSuffix(g, filepath.Ext(g)) + ".gba"
+	out := strings.TrimSuffix(g, filepath.Ext(g)) + ".gba"
+	if translated {
+		return trName(out)
+	}
+	return out
+}
+
+// trTag ends the name of a ROM with a translated game ("translated"), so that it is told from one without: Game-tl.gba
+const trTag = "-tl"
+
+// trName: the name of a ROM if its game is translated in it. A name that ends like that already stays as it is.
+func trName(path string) string {
+	ext := filepath.Ext(path)
+	b := strings.TrimSuffix(path, ext)
+	if n := len(b) - len(trTag); n >= 0 && strings.EqualFold(b[n:], trTag) {
+		return path
+	}
+	dir, name := filepath.Split(b)
+	if nameSize(name+ext) <= fileNameMax { // (a name that can be written must not become one that cannot)
+		for nameSize(name+trTag+ext) > fileNameMax {
+			_, n := utf8.DecodeLastRuneInString(name)
+			name = name[:len(name)-n]
+		}
+	}
+	return dir + name + trTag + ext
+}
+
+// fileNameMax: so long may a file's name be, without its folder: in bytes on Linux, else in the units of UTF-16
+const fileNameMax = 255
+
+func nameSize(s string) int {
+	if runtime.GOOS == "linux" {
+		return len(s)
+	}
+	return len(utf16.Encode([]rune(s)))
 }

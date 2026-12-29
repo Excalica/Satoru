@@ -361,11 +361,13 @@ func run(args []string) int {
 			fail(t.noGameArg)
 			return 1
 		}
-		if out == "" {
-			out = outName(gamePaths)
-			if _, err := os.Stat(out); err == nil && hasDialogs && !ask(fmt.Sprintf(t.exists, out)) {
-				return 1
-			}
+	}
+	found, note := translation(emu, games)
+	wanted := translate == "--translator" || translate == "" && found != nil && found.worth()
+	if out == "" {
+		out = outName(gamePaths, wanted && found != nil)
+		if _, err := os.Stat(out); err == nil && hasDialogs && !ask(fmt.Sprintf(t.exists, out)) {
+			return 1
 		}
 	}
 
@@ -384,8 +386,6 @@ func run(args []string) int {
 			names[i] = n
 		}
 	}
-	found, note := translation(emu, games)
-	wanted := translate == "--translator" || translate == "" && found != nil && found.worth()
 	rom, translated, err := makeROM(emu, games, names, wanted)
 	if err != nil {
 		for i, g := range games { // which game it was

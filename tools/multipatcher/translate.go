@@ -26,7 +26,10 @@ func lookup(emu, game []byte) (rom []byte, info *trInfo, why trWhy) {
 	return rom, info, why
 }
 
-var trFind = trLookup // (the test puts its own in)
+var (
+	trFind = trLookup    // (the test puts its own in)
+	trMake = trTranslate // (likewise)
+)
 
 // holdsTranslation: a finished ROM with a translated game, not the emulator alone. Satoru has a place for it (all.s
 // layout_blob: "SLAY", the number of translations, their address). It starts that game, whatever is put behind it.
@@ -120,7 +123,7 @@ func makeROM(emu []byte, games [][]byte, names []string, wanted bool) (rom []byt
 	if wanted {
 		if info, _ := translation(emu, games); info != nil {
 			game, _, _ := lookup(emu, games[0])
-			rom, err := trTranslate(emu, game, nil)
+			rom, err := trMake(emu, game, nil)
 			if err != nil {
 				return nil, false, errTranslate
 			}

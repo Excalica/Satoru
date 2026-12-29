@@ -331,25 +331,254 @@ func TestBulkOld(t0 *testing.T) {
 	same(t0, "renewed", outs(run(emu, true), bulkPlain), all...)
 	check("all are new", emu)
 
-	// There is a translation now. A ROM that has one is right: its note in the Satoru file is all that differs there.
-	was := trFind
-	defer func() { trFind = was }()
+	// There is a translation now, for all of them. Its ROMs have names of their own (trName): those that are there are not out of date.
+	// (None passes its check here: what is not there is made as always, and that is there.)
+	defer func() { trFind = trLookup }()
 	trFind = func(e, g []byte) (*trInfo, trWhy) { return &trInfo{"X", &trTempo{50, 60}, nil}, trYes }
-	check("a translation", emu, all...)
-	path := filepath.Join(out, "one.gba")
-	d, err := os.ReadFile(path)
+	translated := func(what string, there, old int, want ...string) {
+		t0.Helper()
+		r := run(emu, false)
+		same(t0, what, outs(r, bulkOld), want...)
+		if r.count(bulkThere)+len(want) != len(all) || strings.Count(r.text(), bulkT().check) != len(all)-there {
+			t0.Error(what, r.text())
+		}
+		files, _, _ := bulkScan(in, out)
+		seen, _ := bulkLook(bulkJob{Emu: emu, In: in, Out: out}, files)
+		if roms, tr, th, ol, _ := bulkTotal(seen, true, false, false); roms != len(all)-there || tr != roms || th != there || ol != old {
+			t0.Error(what, "bulkTotal:", roms, tr, th, ol)
+		}
+		if roms, tr, th, ol, _ := bulkTotal(seen, false, false, false); roms != 0 || tr != 0 || th != len(all) || ol != 0 {
+			t0.Error(what, "bulkTotal without:", roms, tr, th, ol)
+		}
+	}
+	translated("a translation", 0, 0)
+	d, err := os.ReadFile(filepath.Join(out, "one.gba"))
 	if err != nil {
 		t0.Fatal(err)
 	}
-	d[0x18004], d[0x18008], d[0x1800B] = 2, 0x20, 8
-	if err := os.WriteFile(path, trRoom(d), 0o644); err != nil {
-		t0.Fatal(err)
+	path := filepath.Join(out, "one-tl.gba")
+	put := func(d []byte) {
+		if err := os.WriteFile(path, d, 0o644); err != nil {
+			t0.Fatal(err)
+		}
 	}
-	check("one has it", emu, "A/two.gbc", "no title.gb", "odd.gb", "twice.gb")
+	put(d)
+	translated("one without, under that name", 1, 1, "one.gb")
+	d[0x18004], d[0x18008], d[0x1800B] = 2, 0x20, 8 // (its note in the Satoru file is all that differs there)
+	put(trRoom(d))
+	translated("one has it", 1, 0)
 	if err := os.Truncate(path, int64(len(d)+100)); err != nil {
 		t0.Fatal(err)
 	}
-	check("its end is missing", emu, all...)
+	translated("its end is missing", 1, 1, "one.gb")
+}
+
+// TestBulkTag: a translated ROM is told by its name (trTag), lies beside the one without, and takes the name and the place of no other.
+func TestBulkTag(t0 *testing.T) {
+	emu := fakeEmu(0x29000)
+	copy(emu[0x18000:], "SLAY\x00\x00\x00\x00\x00\x00\x00\x00")
+	defer func() { trFind, trMake = trLookup, trTranslate }()
+	trFind = func(e, g []byte) (*trInfo, trWhy) {
+		if g[0x134] == 'N' {
+			return nil, trNoGame
+		}
+		return &trInfo{"X", &trTempo{50, 60}, nil}, trYes
+	}
+	make1 := func(g []byte) []byte {
+		rom := append(append([]byte(nil), emu...), g...)
+		rom[0x18004], rom[0x18008], rom[0x1800B] = 1, 0x20, 8
+		return rom
+	}
+	trMake = func(e, g []byte, _ func(float64)) ([]byte, error) {
+		if g[0x134] == 'B' {
+			return nil, errors.New("not the same")
+		}
+		return make1(g), nil
+	}
+	long := strings.Repeat("l", 251)
+	type rom struct{ title, with, without string } // the game, and its ROM's names
+	games := map[string]rom{
+		"Game.gb":                     {"GAME", "Game-tl.gba", "Game.gba"},
+		"No.gb":                       {"NO", "No.gba", "No.gba"},    // there is none for it
+		"Bad.gb":                      {"BAD", "Bad.gba", "Bad.gba"}, // it does not pass its check
+		"Dr. X v1.2 [!].gbc":          {"DRX", "Dr. X v1.2 [!]-tl.gba", "Dr. X v1.2 [!].gba"},
+		"Gr\u00f6\u00dfe & \u91d1.gb": {"GOLD", "Gr\u00f6\u00dfe & \u91d1-tl.gba", "Gr\u00f6\u00dfe & \u91d1.gba"},
+		"Foo-tl.gb":                   {"NO FOO", "Foo-tl.gba", "Foo-tl.gba"}, // another game has that name
+		"Foo.gb":                      {"FOO", "Foo (GB)-tl.gba", "Foo.gba"},
+		"Own-tl.gb":                   {"OWN", "Own-tl.gba", "Own-tl.gba"}, // never twice
+		"A/Same.gb":                   {"SAME", "A/Same (GB)-tl.gba", "A/Same (GB).gba"},
+		"A/Same.gbc":                  {"SAME C", "A/Same (GBC)-tl.gba", "A/Same (GBC).gba"},
+		long + ".gb":                  {"LONG", long[3:] + "-tl.gba", long + ".gba"},
+	}
+	in, data, all := t0.TempDir(), map[string][]byte{}, []string{}
+	for name, g := range games {
+		data[name] = saveGame(0x19, 0, g.title)
+		path := filepath.Join(in, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t0.Fatal(err)
+		}
+		if err := os.WriteFile(path, data[name], 0o644); err != nil {
+			t0.Fatal(err)
+		}
+		all = append(all, name)
+	}
+	slices.Sort(all)
+	out := filepath.Join(t0.TempDir(), "o")
+	run := func(change func(*bulkJob)) (bulkReport, map[string]string) {
+		j := bulkJob{Emu: emu, In: in, Out: out, Translate: true}
+		if change != nil {
+			change(&j)
+		}
+		r, names := bulk(j), map[string]string{}
+		for _, i := range r.Items {
+			names[filepath.ToSlash(i.In)] = filepath.ToSlash(i.Out)
+		}
+		return r, names
+	}
+	holds := func(what, name string, want []byte) {
+		t0.Helper()
+		if got, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(name))); err != nil || !bytes.Equal(got, want) {
+			t0.Errorf("%s: %q is another ROM (%v)", what, name, err)
+		}
+	}
+	plain := func(name string) []byte { d, _ := buildNamed(emu, [][]byte{data[name]}, nil); return d }
+	has := func(name string) bool { return !strings.ContainsAny(games[name].title[:1], "NB") }
+
+	files, _, _ := bulkScan(in, out)
+	seen, _ := bulkLook(bulkJob{Emu: emu, In: in, Out: out}, files)
+	if roms, tr, there, old, _ := bulkTotal(seen, true, false, false); roms != len(games) || tr != len(games)-2 || there != 0 || old != 0 {
+		t0.Error("bulkTotal:", roms, tr, there, old)
+	}
+	r, names := run(nil)
+	text := r.text()
+	for name, g := range games {
+		if names[name] != g.with {
+			t0.Errorf("%q became %q, not %q", name, names[name], g.with)
+		}
+		if !strings.Contains(text, "  "+filepath.FromSlash(g.with)+"\n") && !strings.Contains(text, "  "+filepath.FromSlash(g.with)+": ") {
+			t0.Errorf("%q is not in the list", g.with)
+		}
+		if has(name) {
+			holds("translated", g.with, trRoom(make1(data[name])))
+		} else {
+			holds("made as always", g.with, plain(name))
+		}
+	}
+	if r.count(bulkTranslated) != len(games)-3 || r.count(bulkPlain) != 3 || len(r.LeftTr)+len(r.Left) != 0 {
+		t0.Error(text)
+	}
+
+	// Without translations into the same folder: all of the others are left as they are.
+	r, names = run(func(j *bulkJob) { j.Translate = false })
+	for name, g := range games {
+		if names[name] != g.without {
+			t0.Errorf("without: %q became %q, not %q", name, names[name], g.without)
+		}
+		if has(name) {
+			holds("still there", g.with, trRoom(make1(data[name])))
+		}
+		if g.with != g.without || !has(name) {
+			holds("beside it", g.without, plain(name))
+		}
+	}
+	same(t0, "there already", outs(r, bulkThere), "Bad.gb", "Foo-tl.gb", "No.gb", "Own-tl.gb")
+	r, _ = run(nil)
+	if r.count(bulkThere) != len(games) || len(r.LeftTr)+len(r.Left) != 0 {
+		t0.Error("again:", r.text())
+	}
+	r, _ = run(func(j *bulkJob) { j.Overwrite = true })
+	if r.count(bulkTranslated) != len(games)-3 || r.count(bulkPlain) != 3 {
+		t0.Error("made anew:", r.text())
+	}
+	holds("the one without stays", "Game.gba", plain("Game.gb"))
+
+	// A translated ROM from before there was a trTag: it is named, and left alone. So is a file that is no ROM of this program.
+	before := trRoom(make1(data["Game.gb"]))
+	if err := os.WriteFile(filepath.Join(out, "Game.gba"), before, 0o644); err != nil {
+		t0.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(out, "Foo (GB)-tl.gba"), []byte("mine"), 0o644); err != nil {
+		t0.Fatal(err)
+	}
+	r, _ = run(func(j *bulkJob) { j.Overwrite = true })
+	same(t0, "left from before", r.LeftTr, "Game.gba")
+	if s := r.text(); !strings.HasSuffix(s, bulkT().hBeforeTr+": 1\n  Game.gba\n"+bulkT().saveToo+"\n") || !strings.Contains(s, "Foo (GB)-tl.gba: "+bulkT().other) {
+		t0.Error(s)
+	}
+	holds("from before", "Game.gba", before)
+	holds("not of this program", "Foo (GB)-tl.gba", []byte("mine"))
+
+	// A second game of the same name comes: both ROMs of the first are from before then.
+	if err := os.WriteFile(filepath.Join(in, "Game.gbc"), saveGame(0x19, 0, "GAME C"), 0o644); err != nil {
+		t0.Fatal(err)
+	}
+	r, names = run(nil)
+	if names["Game.gb"] != "Game (GB)-tl.gba" || names["Game.gbc"] != "Game (GBC)-tl.gba" {
+		t0.Error("two of one name:", names["Game.gb"], names["Game.gbc"])
+	}
+	same(t0, "left by the first", r.Left, "Game.gba", "Game-tl.gba")
+}
+
+// TestTag: the same for a single game on the command line. A name that is given stays as it is.
+func TestTag(t0 *testing.T) {
+	if hasDialogs {
+		t0.Skip("this would open the window")
+	}
+	emu := fakeEmu(0x29000)
+	copy(emu[0x18000:], "SLAY\x00\x00\x00\x00\x00\x00\x00\x00")
+	defer func() { trFind, trMake = trLookup, trTranslate }()
+	slow := 50.0
+	trFind = func(e, g []byte) (*trInfo, trWhy) {
+		if g[0x134] == 'N' {
+			return nil, trNoGame
+		}
+		return &trInfo{"X", &trTempo{slow, 60}, nil}, trYes
+	}
+	trMake = func(e, g []byte, _ func(float64)) ([]byte, error) {
+		return append(append([]byte(nil), e...), g...), nil
+	}
+	dir := t0.TempDir()
+	p := func(name string) string { return filepath.Join(dir, name) }
+	for name, d := range map[string][]byte{"satoru.gba": emu, "My Game v1.0.gb": saveGame(0x19, 0, "GAME"), "No.gb": saveGame(0x19, 0, "NO")} {
+		if err := os.WriteFile(p(name), d, 0o644); err != nil {
+			t0.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		args []string
+		slow float64
+		want string
+	}{
+		{[]string{"My Game v1.0.gb"}, 50, "My Game v1.0-tl.gba"},
+		{[]string{"My Game v1.0.gb"}, 60, "My Game v1.0.gba"}, // nothing gained: not translated unless it is asked for
+		{[]string{"My Game v1.0.gb", "--translator"}, 60, "My Game v1.0-tl.gba"},
+		{[]string{"My Game v1.0.gb", "--no-translator"}, 50, "My Game v1.0.gba"},
+		{[]string{"No.gb", "--translator"}, 50, "No.gba"},
+		{[]string{"My Game v1.0.gb", "No.gb"}, 50, "compilation.gba"},
+		{[]string{"My Game v1.0.gb", "-o", "given.gba"}, 50, "given.gba"},
+	} {
+		args := []string{p("satoru.gba")}
+		for _, a := range c.args {
+			if strings.HasPrefix(a, "-") {
+				args = append(args, a)
+			} else {
+				args = append(args, p(a))
+			}
+		}
+		slow = c.slow
+		if n := run(args); n != 0 {
+			t0.Error(c.args, "ends with", n)
+		}
+		roms, _ := filepath.Glob(p("*.gba"))
+		var made []string
+		for _, r := range roms {
+			if n := filepath.Base(r); n != "satoru.gba" {
+				made = append(made, n)
+				os.Remove(r)
+			}
+		}
+		same(t0, strings.Join(c.args, " "), made, c.want)
+	}
 }
 
 // TestBulkSameName: a game that is put beside another of the same name later gets its ROM, too.
@@ -434,12 +663,12 @@ func TestBulkTexts(t0 *testing.T) {
 		}
 	}
 	defer setLang(langNow)
-	r := bulkReport{In: "I", Out: "O", Stopped: true, Disk: true, Other: true, Items: []bulkItem{{bulkFile{"a.gb", "a.gba"}, bulkTranslated, &trInfo{"A", &trTempo{62, 66}, &trTempo{64, 69}}, nil},
-		{bulkFile{"b.gb", "b.gba"}, bulkFailed, nil, errNoGame}, {bulkFile{"c.gb", "c.gba"}, bulkFailed, nil, bulkReadError{&os.PathError{Op: "open", Path: "c.gb", Err: errors.New("REASON")}}}, {bulkFile{"d.gb", "d.gba"}, bulkNot, nil, nil}}}
+	r := bulkReport{In: "I", Out: "O", Stopped: true, Disk: true, Other: true, Items: []bulkItem{{bulkFile{In: "a.gb", Out: "a-tl.gba"}, bulkTranslated, &trInfo{"A", &trTempo{62, 66}, &trTempo{64, 69}}, nil, "a.gba"},
+		{bulkFile{In: "b.gb", Out: "b.gba"}, bulkFailed, nil, errNoGame, ""}, {bulkFile{In: "c.gb", Out: "c.gba"}, bulkFailed, nil, bulkReadError{&os.PathError{Op: "open", Path: "c.gb", Err: errors.New("REASON")}}, ""}, {bulkFile{In: "d.gb", Out: "d.gba"}, bulkNot, nil, nil, ""}}, Left: []string{"e.gba"}, LeftTr: []string{"a.gba"}}
 	for i := range langs {
 		setLang(i)
 		s := r.text()
-		if strings.Contains(s, "%!") || strings.Contains(s, "\n\n  ") || !strings.Contains(s, "  a.gba: "+tempoText(r.Items[0].Tempo)) || strings.Count(s, "REASON") != 1 || strings.Contains(s, "open c.gb") {
+		if strings.Contains(s, "%!") || strings.Contains(s, "\n\n  ") || !strings.Contains(s, "  a-tl.gba: "+tempoText(r.Items[0].Tempo)) || !strings.HasSuffix(s, bulkT().hBefore+": 1\n  e.gba\n\n"+bulkT().hBeforeTr+": 1\n  a.gba\n"+bulkT().saveToo+"\n") || strings.Count(s, "REASON") != 1 || strings.Contains(s, "open c.gb") {
 			t0.Error(s)
 		}
 		if i == 1 {
