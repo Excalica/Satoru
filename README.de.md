@@ -212,7 +212,7 @@ Wie schnell ein Stand auf der Karte liegt, hängt vom Spiel und vom Platz ab:
 
 - **Spiele, die ihren Speicher ständig benutzen:** Arle no Bouken, Bakuten Shoot Beyblade, Data-Navi Pro Yakyuu, Hunter X Hunter - Hunter no Keifu, Power Pro GB (Rev 1), Robot Ponkottsu - Sun Version, Sangokushi 2, Yu-Gi-Oh! Monster Capsule GB und Zhong Zhuan Qi Bing. Hier kann der Stand trotz Menü einige Sekunden später ankommen. Schließe das Menü, spiele zehn Sekunden weiter und öffne es noch einmal, bevor du ausschaltest.
 - Arle no Bouken: Ohne das Menü kann es über eine Minute dauern. Bakuten Shoot Beyblade und Sangokushi 2 brauchen im ungünstigsten Fall fast 30 Sekunden.
-- Pokémon Rot, Grün und Blau (Japan) auf 32-KB-Karten und Pokémon Grün (USA) auf 32- und 64-KB-Karten: Schalte erst aus, wenn die Speichermeldung **verschwunden** ist.
+- Pokémon Rot, Grün und Blau (Japan) auf 32-KB-Karten sowie auf SuperChis und SuperCard, Pokémon Grün (USA) auf 32- und 64-KB-Karten sowie auf SuperChis und SuperCard: Schalte erst aus, wenn die Speichermeldung **verschwunden** ist.
 - Pokémon Puzzle Challenge und Pokémon de Panepon: Eine unterbrochene Partie ist nach etwa einer Sekunde auf der Karte, auch mit Autosave aus.
 - Pokémon Kristall (Japan) braucht eine 64-KB-Karte ganz für sich und hat keine States.
 - Game Boy Wars 3: Der Spielstand geht nach dem ersten Zug des Gegners verloren. Dagegen hilft auch das Menü nicht.
@@ -222,7 +222,7 @@ Wie schnell ein Stand auf der Karte liegt, hängt vom Spiel und vom Platz ab:
 
 - EZ-Flash Omega DE: Warte noch zehn Sekunden, bevor du ausschaltest.
 - SuperChis und SuperCard (SuperFW): Beantworte die Frage von SuperFW *Es wurden keine Patches für dieses ROM gefunden, möchtest du sie generieren?* mit **Ja**. Satoru schreibt dann jeden Spielstand direkt auf die SD-Karte (*Speicher direkt*), während du weiterspielst. Öffne vor dem Ausschalten kurz das Satoru-Menü: Sobald du die Kacheln siehst, liegt der Stand auf der SD-Karte. Oder warte nach dem Speichern eine Minute.
-  - Die Pokémon-Rollenspiele stehen beim Speichern kurz still, meist weniger als eine Sekunde. Dafür liegt der Stand schon auf der SD-Karte, wenn das Spiel ihn als gespeichert meldet.
+  - Die Pokémon-Rollenspiele stehen beim Speichern kurz still, meist weniger als eine Sekunde. Dafür liegt der Stand schon auf der SD-Karte, wenn das Spiel ihn als gespeichert meldet. Ausnahme: die oben genannten Ausgaben Rot, Grün und Blau (Japan) und Grün (USA).
   - Einige Spiele laufen nach dem Speichern ein paar Sekunden lang etwas langsamer.
   - Mit **Nein** kommt der Stand auf die SD-Karte, wenn du Satoru mit *Ende* verlässt oder die Konsole das nächste Mal mit derselben Karte einschaltest.
   - Mit *Speicher direkt* öffnet sich das Menü von SuperFW (L+R+Start) in Satoru nicht. Benutze Satorus eigene States.

@@ -212,7 +212,7 @@ How soon a save is on the cart depends on the game and on the room:
 
 - **Games that use their save memory all the time:** Arle no Bouken, Bakuten Shoot Beyblade, Data-Navi Pro Yakyuu, Hunter X Hunter - Hunter no Keifu, Power Pro GB (Rev 1), Robot Ponkottsu - Sun Version, Sangokushi 2, Yu-Gi-Oh! Monster Capsule GB and Zhong Zhuan Qi Bing. Here the save can arrive a few seconds later in spite of the menu. Close the menu, play on for ten seconds and open it once more before you switch off.
 - Arle no Bouken: without the menu it can take more than a minute. Bakuten Shoot Beyblade and Sangokushi 2 need almost 30 seconds in the worst case.
-- Pokémon Red, Green and Blue (Japan) with 32 KB carts, and Pokémon Green (USA) with 32 and 64 KB carts: switch off only once the save message has **disappeared**.
+- Pokémon Red, Green and Blue (Japan) with 32 KB carts and with SuperChis and SuperCard, and Pokémon Green (USA) with 32 and 64 KB carts and with SuperChis and SuperCard: switch off only once the save message has **disappeared**.
 - Pokémon Puzzle Challenge and Pokémon de Panepon: a game you break off is on the cart after about a second, even with Autosave off.
 - Pokémon Crystal (Japan) needs a 64 KB cart all to itself and has no States.
 - Game Boy Wars 3: the save is lost after the enemy's first turn. The menu does not help either.
@@ -222,7 +222,7 @@ How soon a save is on the cart depends on the game and on the room:
 
 - EZ-Flash Omega DE: wait another ten seconds before you switch off.
 - SuperChis and SuperCard (SuperFW): answer SuperFW's question *No patches were found for this ROM, do you want to generate them?* with **Yes**. Satoru then writes every save straight to the SD card (*DirectSave*) while you play on. Before you switch off, open the Satoru menu for a moment: as soon as you see the tiles, the save is on the SD card. Or wait one minute after saving.
-  - The Pokémon role-playing games stand still for a moment when they save, usually less than a second. In return, the save is already on the SD card when the game says that it has saved.
+  - The Pokémon role-playing games stand still for a moment when they save, usually less than a second. In return, the save is already on the SD card when the game says that it has saved. Exception: the editions named above, Red, Green and Blue (Japan) and Green (USA).
   - Some games run a little slower for a few seconds after saving.
   - With **No**, the save reaches the SD card when you leave Satoru with *Exit*, or the next time you switch the console on with the same card.
   - With *DirectSave*, SuperFW's own menu (L+R+Start) does not open in Satoru. Use Satoru's own States.

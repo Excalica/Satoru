@@ -212,7 +212,7 @@ Le temps qu'il faut pour qu'une sauvegarde soit sur la cartouche dépend du jeu 
 
 - **Jeux qui utilisent leur mémoire en permanence :** Arle no Bouken, Bakuten Shoot Beyblade, Data-Navi Pro Yakyuu, Hunter X Hunter - Hunter no Keifu, Power Pro GB (Rev 1), Robot Ponkottsu - Sun Version, Sangokushi 2, Yu-Gi-Oh! Monster Capsule GB et Zhong Zhuan Qi Bing. Ici, la sauvegarde peut arriver quelques secondes plus tard malgré le menu. Fermez le menu, jouez encore dix secondes et rouvrez-le avant d'éteindre.
 - Arle no Bouken : sans le menu, cela peut prendre plus d'une minute. Bakuten Shoot Beyblade et Sangokushi 2 ont besoin de presque 30 secondes dans le pire des cas.
-- Pokémon Rouge, Vert et Bleu (Japon) sur cartouches de 32 Ko, et Pokémon Vert (États-Unis) sur cartouches de 32 et 64 Ko : n'éteignez que lorsque le message de sauvegarde a **disparu**.
+- Pokémon Rouge, Vert et Bleu (Japon) sur cartouches de 32 Ko ainsi que sur SuperChis et SuperCard, et Pokémon Vert (États-Unis) sur cartouches de 32 et 64 Ko ainsi que sur SuperChis et SuperCard : n'éteignez que lorsque le message de sauvegarde a **disparu**.
 - Pokémon Puzzle Challenge et Pokémon de Panepon : une partie interrompue est sur la cartouche après une seconde environ, même avec la Sauvegarde auto désactivée.
 - Pokémon Cristal (Japon) a besoin d'une cartouche de 64 Ko pour lui tout seul et n'a pas d'états.
 - Game Boy Wars 3 : la sauvegarde est perdue après le premier tour de l'ennemi. Le menu n'y change rien.
@@ -222,7 +222,7 @@ Le temps qu'il faut pour qu'une sauvegarde soit sur la cartouche dépend du jeu 
 
 - EZ-Flash Omega DE : attendez encore dix secondes avant d'éteindre.
 - SuperChis et SuperCard (SuperFW) : répondez **Oui** à la question de SuperFW *Aucun correctif n'a été trouvé pour cette ROM, voulez-vous les générer ?* Satoru écrit alors chaque sauvegarde directement sur la carte SD (*DirectSave*) pendant que vous continuez à jouer. Avant d'éteindre, ouvrez un instant le menu de Satoru : dès que vous voyez les tuiles, la sauvegarde est sur la carte SD. Ou attendez une minute après avoir sauvegardé.
-  - Les jeux de rôle Pokémon s'arrêtent un instant quand ils sauvegardent, le plus souvent moins d'une seconde. En contrepartie, la sauvegarde est déjà sur la carte SD quand le jeu dit qu'il a sauvegardé.
+  - Les jeux de rôle Pokémon s'arrêtent un instant quand ils sauvegardent, le plus souvent moins d'une seconde. En contrepartie, la sauvegarde est déjà sur la carte SD quand le jeu dit qu'il a sauvegardé. Exception : les éditions citées plus haut, Rouge, Vert et Bleu (Japon) et Vert (États-Unis).
   - Certains jeux tournent un peu moins vite pendant quelques secondes après la sauvegarde.
   - Avec **Non**, la sauvegarde arrive sur la carte SD quand vous quittez Satoru avec *Quitter*, ou la prochaine fois que vous allumez la console avec la même carte.
   - Avec *DirectSave*, le menu de SuperFW (L+R+Start) ne s'ouvre pas dans Satoru. Utilisez les états de Satoru.

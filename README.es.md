@@ -212,7 +212,7 @@ Cuánto tarda una partida en estar en el cartucho depende del juego y del sitio:
 
 - **Juegos que usan su memoria todo el tiempo:** Arle no Bouken, Bakuten Shoot Beyblade, Data-Navi Pro Yakyuu, Hunter X Hunter - Hunter no Keifu, Power Pro GB (Rev 1), Robot Ponkottsu - Sun Version, Sangokushi 2, Yu-Gi-Oh! Monster Capsule GB y Zhong Zhuan Qi Bing. Aquí la partida puede llegar unos segundos más tarde a pesar del menú. Cierra el menú, juega diez segundos más y ábrelo otra vez antes de apagar.
 - Arle no Bouken: sin el menú puede tardar más de un minuto. Bakuten Shoot Beyblade y Sangokushi 2 necesitan casi 30 segundos en el peor de los casos.
-- Pokémon Rojo, Verde y Azul (Japón) en cartuchos de 32 KB, y Pokémon Verde (EE. UU.) en cartuchos de 32 y 64 KB: apaga solo cuando el mensaje de guardado haya **desaparecido**.
+- Pokémon Rojo, Verde y Azul (Japón) en cartuchos de 32 KB y en SuperChis y SuperCard, y Pokémon Verde (EE. UU.) en cartuchos de 32 y 64 KB y en SuperChis y SuperCard: apaga solo cuando el mensaje de guardado haya **desaparecido**.
 - Pokémon Puzzle Challenge y Pokémon de Panepon: una partida interrumpida está en el cartucho tras un segundo más o menos, también con el Autoguardado desactivado.
 - Pokémon Cristal (Japón) necesita un cartucho de 64 KB para él solo y no tiene estados.
 - Game Boy Wars 3: la partida guardada se pierde tras el primer turno del enemigo. El menú tampoco lo evita.
@@ -222,7 +222,7 @@ Cuánto tarda una partida en estar en el cartucho depende del juego y del sitio:
 
 - EZ-Flash Omega DE: espera otros diez segundos antes de apagar.
 - SuperChis y SuperCard (SuperFW): responde **Sí** a la pregunta de SuperFW *No se han encontrado parches para este ROM, ¿quieres generarlos?* Satoru escribe entonces cada partida directamente en la tarjeta SD (*Guardado-Directo*) mientras sigues jugando. Antes de apagar, abre un momento el menú de Satoru: en cuanto ves las casillas, la partida está en la tarjeta SD. O espera un minuto después de guardar.
-  - Los juegos de rol de Pokémon se detienen un momento al guardar, casi siempre menos de un segundo. A cambio, la partida ya está en la tarjeta SD cuando el juego dice que ha guardado.
+  - Los juegos de rol de Pokémon se detienen un momento al guardar, casi siempre menos de un segundo. A cambio, la partida ya está en la tarjeta SD cuando el juego dice que ha guardado. Excepción: las ediciones citadas arriba, Rojo, Verde y Azul (Japón) y Verde (EE. UU.).
   - Algunos juegos van un poco más lentos durante unos segundos después de guardar.
   - Con **No**, la partida llega a la tarjeta SD al salir de Satoru con *Salir*, o la próxima vez que enciendas la consola con la misma tarjeta.
   - Con *Guardado-Directo*, el menú de SuperFW (L+R+Start) no se abre en Satoru. Usa los estados guardados de Satoru.
