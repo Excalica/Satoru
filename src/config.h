@@ -7,10 +7,10 @@
 #define SRAM_SIZE 64
 #endif
 
-#define VERSION "v2.0"
+#define VERSION "v2.0a"
 //What the menu shows. A correction has a letter behind the number (v2.0a): VERSION_PAD is "" then, else a space in front that is
 //not shown. So the text is always as long, and nothing behind it in the ROM moves: translated games go by the addresses
-#define VERSION_PAD " "
+#define VERSION_PAD ""
 #if SLOW_ROM_CART
 #define SATORU_VERSION (satoru_version + sizeof(VERSION_PAD) - 1)	//ui.c: 24 bytes, so a test build and the release differ in this text only
 #else
