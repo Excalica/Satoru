@@ -61,7 +61,7 @@ Pixelgenaue Darstellung ist kein Ziel. Satoru baut auf Goomba, Goomba Color, Jag
    | `satoru_v2.0_ezode.gba` | EZ-Flash Omega Definitive Edition (Rumble über das Modul) |
    | `satoru_v2.0_rumble.gba` | Module mit Rumble über GPIO-Pin 3 |
    | `satoru_v2.0_batteryless_carts.gba` | Repro-Module mit SRAM, aber ohne Batterie |
-   | `satoru_v2.0_superchis.gba` | SuperChis / SuperCard (SuperFW), Testbuild |
+   | `satoru_v2.0_superchis.gba` | SuperChis / SuperCard (SuperFW) |
    | `satoru-multi-patcher_2.0_windows.zip`, `…_linux_x64`, `…_linux_arm64`, `…_macos_arm`, `…_macos_intel` (`.tar.gz`) | Satoru-Multi-Patcher für Windows, Linux und macOS, **für v2.0** |
    | `Uebersetzer_Spiele.txt` | die 440 Spiele mit Übersetzung, mit Tempo vorher und nachher |
    | `Save_Times.txt` | wie schnell der Spielstand jedes Spiels auf der Karte liegt |

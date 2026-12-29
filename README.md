@@ -61,7 +61,7 @@ Pixel-perfect output is not a goal. Satoru builds on Goomba, Goomba Color, Jagoo
    | `satoru_v2.0_ezode.gba` | EZ-Flash Omega Definitive Edition (rumble through the cart) |
    | `satoru_v2.0_rumble.gba` | carts with rumble on GPIO pin 3 |
    | `satoru_v2.0_batteryless_carts.gba` | repro carts with SRAM but no save battery |
-   | `satoru_v2.0_superchis.gba` | SuperChis / SuperCard (SuperFW), test build |
+   | `satoru_v2.0_superchis.gba` | SuperChis / SuperCard (SuperFW) |
    | `satoru-multi-patcher_2.0_windows.zip`, `…_linux_x64`, `…_linux_arm64`, `…_macos_arm`, `…_macos_intel` (`.tar.gz`) | Satoru-Multi-Patcher for Windows, Linux and macOS, **for v2.0** |
    | `Translator_Games.txt` | the 440 games with a translation, with their speed before and after |
    | `Save_Times.txt` | how soon the save of each game is on the cart |

@@ -61,7 +61,7 @@ La salida perfecta al píxel no es un objetivo. Satoru se basa en Goomba, Goomba
    | `satoru_v2.0_ezode.gba` | EZ-Flash Omega Definitive Edition (vibración a través del cartucho) |
    | `satoru_v2.0_rumble.gba` | cartuchos con vibración por el pin GPIO 3 |
    | `satoru_v2.0_batteryless_carts.gba` | cartuchos repro con SRAM pero sin pila |
-   | `satoru_v2.0_superchis.gba` | SuperChis / SuperCard (SuperFW), build de prueba |
+   | `satoru_v2.0_superchis.gba` | SuperChis / SuperCard (SuperFW) |
    | `satoru-multi-patcher_2.0_windows.zip`, `…_linux_x64`, `…_linux_arm64`, `…_macos_arm`, `…_macos_intel` (`.tar.gz`) | Satoru-Multi-Patcher para Windows, Linux y macOS, **para v2.0** |
    | `Translator_Games.txt` | los 440 juegos con traducción, con su velocidad antes y después (en inglés) |
    | `Save_Times.txt` | cuánto tarda la partida de cada juego en estar en el cartucho (en inglés y alemán) |
