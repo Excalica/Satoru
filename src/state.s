@@ -211,8 +211,6 @@ LoadIo:
 	strb_ r0,dividereg+3
 	
 	@timer flags, interrupt flags, sound registers...
-	mov r0,#0x05
-	
 	ldrb r0,[r3,#0x05]
 	strb_ r0,timercounter+3
 	ldrb r0,[r3,#0x06]
@@ -226,6 +224,8 @@ LoadIo:
 	@the others, and a state saved with it on came back silent. Off before that: channel 3 takes
 	@its wave (30-3F, next) only while it does not play
 	mov r0,#0
+	strb_ r0,dma_blocks_total	@And the HBlank DMA of the running game is over, if there is one: FF51_W below would copy its blocks now
+	strb_ r0,dma_blocks_remaining	@(hdma_flush), over the tiles and maps of the state (A Bug's Life, NHL 2000)
 	mov r2,#0x26
 	bl_long IO_High_W
 	ldrb r0,[r3,#0x26]
@@ -331,9 +331,8 @@ LoadIo:
 	cmp r1,#0			@as written, they gave it double speed and a CGB WRAM bank
 	moveq r0,#0			@at $D000 (Tamagotchi 3 restarted after a quick load)
 	strb_ r0,doublespeed
-	bl updatespeed
-	ldrb_ r0,gbcmode
-	cmp r0,#0
+	bl updatespeed			@(r1 is kept)
+	cmp r1,#0
 	beq 1f
 	
 	@vram bank
