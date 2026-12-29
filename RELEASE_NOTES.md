@@ -8,6 +8,41 @@
 
 Satoru builds on Goomba, Goomba Color, Jagoomba Color and MiGoomba; what comes from them is listed in the README under *Where the features come from*. The notes below describe what changed in Satoru.
 
+### Satoru v2.0a (2026-12-30)
+
+This release fixes three bugs of v2.0. Everything else is as it was: the menu, the speed, saves and States.
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher v2.0a belongs to Satoru v2.0a.** The translator accepts only the emulator files of this version, so create translated games again if you want to play them with v2.0a. Those you have already made keep working, only without these fixes.
+>
+> **Back up your GBA save (`.sav`) before the first start.** Saves and States from v2.0 keep working. Your flash cart finds them by the file name, so give the new file the name of the old one.
+>
+> **Translated games now end with `-tl`** (for *translated*), for example `Game-tl.gba`. So you can tell them from games without a translation, and both can lie side by side. Give their save the new name, too: `Game.sav` becomes `Game-tl.sav`. Otherwise it looks as if the save were gone.
+>
+> **EverDrive GBA Pro:** switch on Tilt for Satoru in the EverDrive only with `satoru_v2.0a_everdrive_pro_tilt_experimental.gba`. With any other build it would damage saves.
+>
+> **SuperChis and SuperCard (SuperFW): you replace an older Satoru file by one of the same name?** Open it in SuperFW without starting it, press R twice (*Patching options*) and run *PatchEngine*. Otherwise SuperFW puts the old patches into the new file, and the screen stays white. This also goes for a game that you built again. With a new file name SuperFW asks for patches by itself: answer **Yes**.
+
+**Fixed**
+- **Crashes in games that change their colours within the picture:** Sanrio Timenet - Kako Hen and Mirai Hen (Japan, Rev 1 too), Marvin Strikes Back! (USA), WCW Mayhem (USA, Europe) and Nakayoshi Cooking Series 1 (Japan) could crash, and on SuperChis and SuperCard also the first Tamagotchi (all versions) and, with their translations, Puzz Loop (Japan) and Heroic Sword. They run now.
+- **Wrong picture after loading a State:** some games copy their graphics bit by bit while the picture is drawn. If you loaded a State at just that moment, parts of the picture were wrong afterwards, for example in A Bug's Life and NHL 2000. This is fixed for all games.
+- **Hang when you switch on:** depending on the menu of the flash cart, Satoru could stop at the start as soon as there was a save on the cart. It now starts whatever the menu leaves in memory.
+
+**Good to know**
+- **Pokémon Red, Green and Blue (Japan) and Pokémon Green (USA):** with SuperChis and SuperCard, too, switch off only once the save message has **disappeared**. With the other Pokémon role-playing games, the save is already on the SD card there when the game says that it has saved. For this, the game has to run as a `.gba` with *DirectSave*.
+- All other notes for v2.0 still apply: [Satoru v2.0](https://github.com/Excalica/Satoru/releases/tag/v2.0).
+
+**Also in this release: SuperFW 0.24 Satoru Edition** (`superfw-0.24-satoru-edition-chis.fw`)
+
+An unofficial version of the SuperFW firmware with Satoru v2.0a built in. Choose a `.gb` or `.gbc` file in SuperFW, and it starts in Satoru.
+- **Only for the SuperChis (ChisCart).** Do not install it on any other cart, not on a SuperCard SD or Lite either.
+- **Only briefly tested on hardware.** Please back up your SD card first, and report how it behaves, good or bad.
+- Install it only when your console's battery is full, and do not switch off meanwhile.
+- Your saves are in `GAME.satoru.sav` and get to the SD card the next time you switch on. If the power fails while the firmware writes them, they are not lost: the next start finishes writing them. An existing `GAME.sav` is taken over at the first start and stays as it is.
+- **If the battery of the cart is empty, the firmware no longer overwrites your save on the SD card with the empty memory.** SuperFW then shows "Battery empty? Kept the SD save". Only what was not on the SD card yet is lost. This goes only for the built-in Satoru.
+- **Games now start correctly from the list of recent games** (*Recent ROMs*). Until now, SuperFW loaded the entry above the chosen one for Game Boy games and those of the other emulators, and used the save file of the chosen game for it.
+- Source code (GPL): [github.com/Excalica/superfw](https://github.com/Excalica/superfw/tree/satoru), branch `satoru`.
+
 ### Satoru v2.0 (2026-12-28)
 
 This release corrects what the XMas Edition still got wrong. Loading a State no longer hangs a game, saves are safer, full screen tears far less, and almost every picture error on the last list of known bugs is gone. The menu has new tiles, and each design has three borders of its own.
@@ -932,6 +967,41 @@ First alpha, on the code of MiGoomba and Jagoomba Color (see *Where the features
 ## Deutsch
 
 Satoru baut auf Goomba, Goomba Color, Jagoomba Color und MiGoomba auf; was von dort stammt, steht in der README unter *Woher die Funktionen stammen*. Die Notizen unten beschreiben, was sich in Satoru geändert hat.
+
+### Satoru v2.0a (30.12.2026)
+
+Diese Version behebt drei Fehler von v2.0. Alles andere bleibt, wie es war: das Menü, das Tempo, Spielstände und States.
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher v2.0a gehört zu Satoru v2.0a.** Der Translator nimmt nur die Emulatordateien dieser Version an. Erzeuge übersetzte Spiele also neu, wenn du sie mit v2.0a spielen willst. Schon erzeugte laufen weiter, nur ohne diese Korrekturen.
+>
+> **Sichere deinen GBA-Spielstand (`.sav`) vor dem ersten Start.** Spielstände und States von v2.0 funktionieren weiter. Dein Flashmodul findet sie über den Dateinamen, gib der neuen Datei also den Namen der alten.
+>
+> **Übersetzte Spiele enden jetzt auf `-tl`** (für *translated*, übersetzt), zum Beispiel `Spiel-tl.gba`. So unterscheidest du sie von Spielen ohne Übersetzung, und beide können nebeneinander liegen. Gib auch dem Spielstand den neuen Namen: Aus `Spiel.sav` wird `Spiel-tl.sav`. Sonst sieht es so aus, als wäre der Stand weg.
+>
+> **EverDrive GBA Pro:** Schalte Tilt für Satoru im EverDrive nur mit `satoru_v2.0a_everdrive_pro_tilt_experimental.gba` ein. Mit jeder anderen Datei würde es Spielstände beschädigen.
+>
+> **SuperChis und SuperCard (SuperFW): Du ersetzt eine ältere Satoru-Datei durch eine mit demselben Namen?** Öffne sie in SuperFW, ohne sie zu starten, drücke zweimal R (*Patch-Optionen*) und führe *PatchEngine* aus. Sonst setzt SuperFW die alten Patches in die neue Datei ein, und der Bildschirm bleibt weiß. Das gilt auch für ein Spiel, das du neu gebaut hast. Bei einem neuen Dateinamen fragt SuperFW von selbst nach Patches: Antworte mit **Ja**.
+
+**Behoben**
+- **Abstürze in Spielen, die ihre Farben mitten im Bild wechseln:** Sanrio Timenet - Kako Hen und Mirai Hen (Japan, auch Rev 1), Marvin Strikes Back! (USA), WCW Mayhem (USA, Europa) und Nakayoshi Cooking Series 1 (Japan) konnten abstürzen, auf SuperChis und SuperCard auch das erste Tamagotchi (alle Fassungen) und, mit Übersetzung, Puzz Loop (Japan) und Heroic Sword. Jetzt laufen sie.
+- **Falsches Bild nach dem Laden eines States:** Manche Spiele kopieren ihre Grafik Stück für Stück, während das Bild gezeichnet wird. Hast du genau dann einen State geladen, waren danach Teile des Bildes falsch, zum Beispiel in A Bug's Life und NHL 2000. Das ist für alle Spiele behoben.
+- **Hänger beim Einschalten:** Je nach Menü des Flashmoduls konnte Satoru beim Start stehen bleiben, sobald ein Spielstand auf dem Modul lag. Jetzt startet es, egal was das Menü im Speicher hinterlässt.
+
+**Gut zu wissen**
+- **Pokémon Rot, Grün und Blau (Japan) und Pokémon Grün (USA):** Schalte auch auf SuperChis und SuperCard erst aus, wenn die Speichermeldung **verschwunden** ist. Bei den anderen Pokémon-Rollenspielen liegt der Stand dort schon auf der SD-Karte, wenn das Spiel ihn als gespeichert meldet. Dafür muss das Spiel als `.gba` mit *Speicher direkt* laufen.
+- Alle anderen Hinweise zu v2.0 gelten weiter: [Satoru v2.0](https://github.com/Excalica/Satoru/releases/tag/v2.0).
+
+**Auch in diesem Release: SuperFW 0.24 Satoru Edition** (`superfw-0.24-satoru-edition-chis.fw`)
+
+Eine inoffizielle Fassung der Firmware SuperFW mit eingebautem Satoru v2.0a. Wähle in SuperFW eine `.gb`- oder `.gbc`-Datei, sie startet dann in Satoru.
+- **Nur für die SuperChis (ChisCart).** Installiere sie auf keinem anderen Modul, auch nicht auf einer SuperCard SD oder Lite.
+- **Nur kurz auf Hardware getestet.** Bitte sichere vorher deine SD-Karte und melde positives wie negatives Verhalten.
+- Installiere sie nur, wenn der Akku der Konsole voll ist, und schalte währenddessen nicht aus.
+- Deine Spielstände liegen in `SPIEL.satoru.sav` und kommen beim nächsten Einschalten auf die SD-Karte. Fällt der Strom aus, während die Firmware sie schreibt, gehen sie nicht verloren: Der nächste Start schreibt sie fertig. Eine vorhandene `SPIEL.sav` wird beim ersten Start übernommen und bleibt, wie sie ist.
+- **Ist die Batterie des Moduls leer, überschreibt die Firmware deinen Stand auf der SD-Karte nicht mehr mit dem leeren Speicher.** SuperFW zeigt dann „Battery empty? Kept the SD save“. Verloren geht nur, was noch nicht auf der SD-Karte war. Das gilt nur für das eingebaute Satoru.
+- **Spiele starten aus der Liste der zuletzt gespielten** (*Kürzliche ROMs*) **jetzt richtig.** Bisher lud SuperFW bei Game-Boy-Spielen und denen für die anderen Emulatoren den Eintrag darüber und benutzte dabei die Spielstand-Datei des gewählten Spiels.
+- Quelltext (GPL): [github.com/Excalica/superfw](https://github.com/Excalica/superfw/tree/satoru), Branch `satoru`.
 
 ### Satoru v2.0 (28.12.2026)
 
@@ -1858,6 +1928,41 @@ Erste Alpha, auf dem Code von MiGoomba und Jagoomba Color (siehe *Woher die Funk
 
 Satoru se basa en Goomba, Goomba Color, Jagoomba Color y MiGoomba; lo que viene de ellos figura en el README en *De dónde vienen las funciones*. Las notas de abajo describen lo que cambió en Satoru.
 
+### Satoru v2.0a (2026-12-30)
+
+Esta versión corrige tres fallos de v2.0. Todo lo demás sigue como estaba: el menú, la velocidad, las partidas y los estados.
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher v2.0a va con Satoru v2.0a.** El traductor solo acepta los archivos del emulador de esta versión, así que crea de nuevo los juegos traducidos si quieres jugarlos con v2.0a. Los que ya hayas creado siguen funcionando, solo que sin estas correcciones.
+>
+> **Haz una copia de tu partida del GBA (`.sav`) antes del primer arranque.** Las partidas y los estados de v2.0 siguen funcionando. Tu flashcart los encuentra por el nombre del archivo, así que ponle al archivo nuevo el nombre del anterior.
+>
+> **Los juegos traducidos terminan ahora en `-tl`** (de *translated*, traducido), por ejemplo `Juego-tl.gba`. Así los distingues de los juegos sin traducción, y los dos pueden estar juntos. Ponle el nombre nuevo también a la partida: `Juego.sav` pasa a ser `Juego-tl.sav`. Si no, parecerá que la partida ha desaparecido.
+>
+> **EverDrive GBA Pro:** activa Tilt para Satoru en el EverDrive solo con `satoru_v2.0a_everdrive_pro_tilt_experimental.gba`. Con cualquier otro build dañaría las partidas guardadas.
+>
+> **SuperChis y SuperCard (SuperFW): ¿sustituyes un archivo anterior de Satoru por uno con el mismo nombre?** Ábrelo en SuperFW sin iniciarlo, pulsa R dos veces (*Opciones de parcheo*) y ejecuta *Patch-Engine*. Si no, SuperFW mete los parches antiguos en el archivo nuevo y la pantalla se queda en blanco. Vale también para un juego que hayas creado de nuevo. Con un nombre de archivo nuevo, SuperFW pregunta por sí mismo por los parches: responde **Sí**.
+
+**Corregido**
+- **Cuelgues en juegos que cambian sus colores en mitad de la imagen:** Sanrio Timenet - Kako Hen y Mirai Hen (Japón, también Rev 1), Marvin Strikes Back! (EE. UU.), WCW Mayhem (EE. UU., Europa) y Nakayoshi Cooking Series 1 (Japón) podían colgarse, y en SuperChis y SuperCard también el primer Tamagotchi (todas las versiones) y, con su traducción, Puzz Loop (Japón) y Heroic Sword. Ahora funcionan.
+- **Imagen incorrecta después de cargar un estado:** algunos juegos copian sus gráficos poco a poco mientras se dibuja la imagen. Si cargabas un estado justo en ese momento, después quedaban mal partes de la imagen, por ejemplo en A Bug's Life y NHL 2000. Está corregido para todos los juegos.
+- **Bloqueo al encender:** según el menú del flashcart, Satoru podía quedarse parado al arrancar en cuanto había una partida en el cartucho. Ahora arranca sin importar lo que el menú deje en la memoria.
+
+**Conviene saber**
+- **Pokémon Rojo, Verde y Azul (Japón) y Pokémon Verde (EE. UU.):** también en SuperChis y SuperCard, apaga solo cuando el mensaje de guardado haya **desaparecido**. En los demás juegos de rol de Pokémon, la partida ya está allí en la tarjeta SD cuando el juego dice que ha guardado. Para eso, el juego tiene que ejecutarse como `.gba` con *Guardado-Directo*.
+- Todas las demás notas de v2.0 siguen siendo válidas: [Satoru v2.0](https://github.com/Excalica/Satoru/releases/tag/v2.0).
+
+**También en esta versión: SuperFW 0.24 Satoru Edition** (`superfw-0.24-satoru-edition-chis.fw`)
+
+Una versión no oficial del firmware SuperFW con Satoru v2.0a incluido. Elige en SuperFW un archivo `.gb` o `.gbc` y se inicia en Satoru.
+- **Solo para la SuperChis (ChisCart).** No la instales en ningún otro cartucho, tampoco en una SuperCard SD o Lite.
+- **Probada solo brevemente en hardware real.** Haz antes una copia de tu tarjeta SD y cuéntanos cómo se comporta, tanto lo bueno como lo malo.
+- Instálala solo con la batería de la consola llena y no apagues mientras tanto.
+- Tus partidas están en `JUEGO.satoru.sav` y pasan a la tarjeta SD la próxima vez que enciendas. Si se corta la corriente mientras el firmware las escribe, no se pierden: el siguiente arranque termina de escribirlas. Un `JUEGO.sav` que ya exista se importa en el primer arranque y se queda como está.
+- **Si la pila del cartucho está agotada, el firmware ya no sobrescribe tu partida de la tarjeta SD con la memoria vacía.** SuperFW muestra entonces «Battery empty? Kept the SD save». Solo se pierde lo que aún no estaba en la tarjeta SD. Esto vale solo para el Satoru integrado.
+- **Los juegos se inician ahora correctamente desde la lista de juegos recientes** (*ROMs recientes*). Hasta ahora, con los juegos de Game Boy y los de los demás emuladores, SuperFW cargaba la entrada de encima y usaba para ella el archivo de guardado del juego elegido.
+- Código fuente (GPL): [github.com/Excalica/superfw](https://github.com/Excalica/superfw/tree/satoru), rama `satoru`.
+
 ### Satoru v2.0 (2026-12-28)
 
 Esta versión corrige lo que aún fallaba en la XMas Edition. Cargar un estado ya no cuelga ningún juego, el guardado es más seguro, la pantalla completa muestra muchas menos imágenes partidas y casi todos los fallos de imagen de la última lista de fallos conocidos han desaparecido. El menú tiene casillas nuevas y cada diseño tiene tres bordes propios.
@@ -2783,6 +2888,41 @@ Primera alpha, sobre el código de MiGoomba y Jagoomba Color (ver *De dónde vie
 
 Satoru s'appuie sur Goomba, Goomba Color, Jagoomba Color et MiGoomba ; ce qui en vient est listé dans le README sous *D'où viennent les fonctions*. Les notes ci-dessous décrivent ce qui a changé dans Satoru.
 
+### Satoru v2.0a (2026-12-30)
+
+Cette version corrige trois défauts de la v2.0. Tout le reste est comme avant : le menu, la vitesse, les sauvegardes et les états.
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher v2.0a va avec Satoru v2.0a.** Le traducteur n'accepte que les fichiers de l'émulateur de cette version, créez donc de nouveau vos jeux traduits si vous voulez y jouer avec la v2.0a. Ceux que vous avez déjà créés continuent de fonctionner, mais sans ces corrections.
+>
+> **Sauvegardez votre fichier de sauvegarde GBA (`.sav`) avant le premier démarrage.** Les sauvegardes et les états de la v2.0 restent utilisables. Votre linker les retrouve par le nom du fichier, donnez donc au nouveau fichier le nom de l'ancien.
+>
+> **Les jeux traduits se terminent maintenant par `-tl`** (pour *translated*, traduit), par exemple `Jeu-tl.gba`. Vous les distinguez ainsi des jeux sans traduction, et les deux peuvent se trouver côte à côte. Donnez aussi le nouveau nom à la sauvegarde : `Jeu.sav` devient `Jeu-tl.sav`. Sinon, elle semblera avoir disparu.
+>
+> **EverDrive GBA Pro :** n'activez Tilt pour Satoru dans l'EverDrive qu'avec `satoru_v2.0a_everdrive_pro_tilt_experimental.gba`. Avec tout autre build, cela endommagerait les sauvegardes.
+>
+> **SuperChis et SuperCard (SuperFW) : vous remplacez un ancien fichier Satoru par un fichier du même nom ?** Ouvrez-le dans SuperFW sans le lancer, appuyez deux fois sur R (*Options de correctifs*) et lancez *PatchEngine*. Sinon, SuperFW met les anciens correctifs dans le nouveau fichier et l'écran reste blanc. Cela vaut aussi pour un jeu que vous avez recréé. Avec un nouveau nom de fichier, SuperFW pose lui-même la question des correctifs : répondez **Oui**.
+
+**Corrigé**
+- **Plantages dans les jeux qui changent de couleurs au milieu de l'image :** Sanrio Timenet - Kako Hen et Mirai Hen (Japon, Rev 1 comprise), Marvin Strikes Back! (États-Unis), WCW Mayhem (États-Unis, Europe) et Nakayoshi Cooking Series 1 (Japon) pouvaient planter, et sur SuperChis et SuperCard aussi le premier Tamagotchi (toutes les versions) et, avec leur traduction, Puzz Loop (Japon) et Heroic Sword. Ils fonctionnent maintenant.
+- **Image fausse après le chargement d'un état :** certains jeux copient leurs graphismes petit à petit pendant que l'image se dessine. Si vous chargiez un état juste à ce moment-là, des parties de l'image étaient ensuite fausses, par exemple dans A Bug's Life et NHL 2000. C'est corrigé pour tous les jeux.
+- **Blocage à l'allumage :** selon le menu du linker, Satoru pouvait rester bloqué au démarrage dès qu'il y avait une sauvegarde sur la cartouche. Il démarre maintenant, quoi que le menu laisse en mémoire.
+
+**Bon à savoir**
+- **Pokémon Rouge, Vert et Bleu (Japon) et Pokémon Vert (États-Unis) :** sur SuperChis et SuperCard aussi, n'éteignez que lorsque le message de sauvegarde a **disparu**. Avec les autres jeux de rôle Pokémon, la sauvegarde y est déjà sur la carte SD quand le jeu dit qu'il a sauvegardé. Pour cela, le jeu doit être lancé en `.gba` avec *DirectSave*.
+- Toutes les autres remarques sur la v2.0 restent valables : [Satoru v2.0](https://github.com/Excalica/Satoru/releases/tag/v2.0).
+
+**Aussi dans cette version : SuperFW 0.24 Satoru Edition** (`superfw-0.24-satoru-edition-chis.fw`)
+
+Une version non officielle du firmware SuperFW avec Satoru v2.0a intégré. Choisissez dans SuperFW un fichier `.gb` ou `.gbc`, il démarre alors dans Satoru.
+- **Uniquement pour la SuperChis (ChisCart).** Ne l'installez sur aucune autre cartouche, pas non plus sur une SuperCard SD ou Lite.
+- **Testée seulement brièvement sur du vrai matériel.** Faites d'abord une copie de votre carte SD et signalez son comportement, en bien comme en mal.
+- Ne l'installez que si la batterie de la console est pleine et n'éteignez pas pendant ce temps.
+- Vos sauvegardes sont dans `JEU.satoru.sav` et arrivent sur la carte SD au prochain allumage. Si le courant est coupé pendant que le firmware les écrit, elles ne sont pas perdues : le démarrage suivant termine de les écrire. Un `JEU.sav` déjà présent est repris au premier démarrage et reste tel quel.
+- **Si la pile de la cartouche est vide, le firmware n'écrase plus votre sauvegarde sur la carte SD avec la mémoire vide.** SuperFW affiche alors « Battery empty? Kept the SD save ». Seul ce qui n'était pas encore sur la carte SD est perdu. Cela ne vaut que pour le Satoru intégré.
+- **Les jeux se lancent maintenant correctement depuis la liste des jeux récents** (*ROMs récentes*). Jusqu'ici, pour les jeux Game Boy et ceux des autres émulateurs, SuperFW chargeait l'entrée du dessus et utilisait pour elle le fichier de sauvegarde du jeu choisi.
+- Code source (GPL) : [github.com/Excalica/superfw](https://github.com/Excalica/superfw/tree/satoru), branche `satoru`.
+
 ### Satoru v2.0 (2026-12-28)
 
 Cette version corrige ce qui n'allait pas encore dans la XMas Edition. Charger un état ne bloque plus aucun jeu, les sauvegardes sont plus sûres, le plein écran montre bien moins d'images déchirées, et presque tous les défauts d'image de la dernière liste des défauts connus ont disparu. Le menu a de nouvelles tuiles, et chaque design a trois bordures à lui.
@@ -3707,6 +3847,41 @@ Première alpha, sur le code de MiGoomba et Jagoomba Color (voir *D'où viennent
 ## Italiano
 
 Satoru si basa su Goomba, Goomba Color, Jagoomba Color e MiGoomba; ciò che viene da loro è elencato nel README in *Da dove vengono le funzioni*. Le note qui sotto descrivono cosa è cambiato in Satoru.
+
+### Satoru v2.0a (2026-12-30)
+
+Questa versione corregge tre difetti della v2.0. Tutto il resto è come prima: il menu, la velocità, i salvataggi e gli stati.
+
+> [!CAUTION]
+> **Satoru-Multi-Patcher v2.0a va con Satoru v2.0a.** Il traduttore accetta solo i file dell'emulatore di questa versione, quindi crea di nuovo i giochi tradotti se vuoi giocarli con la v2.0a. Quelli già creati continuano a funzionare, solo senza queste correzioni.
+>
+> **Fai una copia del salvataggio del GBA (`.sav`) prima del primo avvio.** I salvataggi e gli stati della v2.0 continuano a funzionare. La tua flashcart li trova dal nome del file, quindi dai al nuovo file il nome di quello vecchio.
+>
+> **I giochi tradotti finiscono ora con `-tl`** (per *translated*, tradotto), per esempio `Gioco-tl.gba`. Così li distingui dai giochi senza traduzione, e i due possono stare uno accanto all'altro. Dai il nuovo nome anche al salvataggio: `Gioco.sav` diventa `Gioco-tl.sav`. Altrimenti sembrerà che il salvataggio sia sparito.
+>
+> **EverDrive GBA Pro:** attiva Tilt per Satoru nell'EverDrive solo con `satoru_v2.0a_everdrive_pro_tilt_experimental.gba`. Con ogni altro build danneggerebbe i salvataggi.
+>
+> **SuperChis e SuperCard (SuperFW): sostituisci un vecchio file di Satoru con uno dello stesso nome?** Aprilo in SuperFW senza avviarlo, premi due volte R (*Opzioni di patch*) ed esegui *PatchEngine*. Altrimenti SuperFW mette le vecchie patch nel nuovo file e lo schermo resta bianco. Vale anche per un gioco che hai creato di nuovo. Con un nome di file nuovo SuperFW chiede da solo delle patch: rispondi **Sì**.
+
+**Corretto**
+- **Blocchi nei giochi che cambiano i colori a metà dell'immagine:** Sanrio Timenet - Kako Hen e Mirai Hen (Giappone, anche Rev 1), Marvin Strikes Back! (USA), WCW Mayhem (USA, Europa) e Nakayoshi Cooking Series 1 (Giappone) potevano bloccarsi, e su SuperChis e SuperCard anche il primo Tamagotchi (tutte le versioni) e, con la loro traduzione, Puzz Loop (Giappone) e Heroic Sword. Ora funzionano.
+- **Immagine sbagliata dopo aver caricato uno stato:** alcuni giochi copiano la grafica un po' alla volta mentre l'immagine viene disegnata. Se caricavi uno stato proprio in quel momento, dopo alcune parti dell'immagine erano sbagliate, per esempio in A Bug's Life e NHL 2000. È corretto per tutti i giochi.
+- **Blocco all'accensione:** a seconda del menu della flashcart, Satoru poteva fermarsi all'avvio appena c'era un salvataggio sulla cartuccia. Ora si avvia, qualunque cosa il menu lasci in memoria.
+
+**Buono a sapersi**
+- **Pokémon Rosso, Verde e Blu (Giappone) e Pokémon Verde (USA):** anche su SuperChis e SuperCard, spegni solo quando il messaggio di salvataggio è **scomparso**. Con gli altri giochi di ruolo Pokémon, lì il salvataggio è già sulla scheda SD quando il gioco dice di aver salvato. Per questo il gioco deve essere avviato come `.gba` con *DirectSave*.
+- Tutte le altre note della v2.0 restano valide: [Satoru v2.0](https://github.com/Excalica/Satoru/releases/tag/v2.0).
+
+**Anche in questa versione: SuperFW 0.24 Satoru Edition** (`superfw-0.24-satoru-edition-chis.fw`)
+
+Una versione non ufficiale del firmware SuperFW con Satoru v2.0a integrato. Scegli in SuperFW un file `.gb` o `.gbc` e si avvia in Satoru.
+- **Solo per la SuperChis (ChisCart).** Non installarla su nessun'altra cartuccia, nemmeno su una SuperCard SD o Lite.
+- **Provata solo brevemente su hardware reale.** Fai prima una copia della tua scheda SD e segnala come si comporta, nel bene e nel male.
+- Installala solo con la batteria della console carica e non spegnere nel frattempo.
+- I tuoi salvataggi sono in `GIOCO.satoru.sav` e arrivano sulla scheda SD alla prossima accensione. Se manca la corrente mentre il firmware li scrive, non vanno persi: l'avvio successivo finisce di scriverli. Un `GIOCO.sav` già presente viene importato al primo avvio e resta com'è.
+- **Se la batteria della cartuccia è scarica, il firmware non sovrascrive più il tuo salvataggio sulla scheda SD con la memoria vuota.** SuperFW mostra allora «Battery empty? Kept the SD save». Va perso solo ciò che non era ancora sulla scheda SD. Vale solo per il Satoru integrato.
+- **I giochi si avviano ora correttamente dall'elenco dei giochi recenti** (*ROM recenti*). Finora, con i giochi Game Boy e quelli degli altri emulatori, SuperFW caricava la voce sopra e usava per essa il file di salvataggio del gioco scelto.
+- Codice sorgente (GPL): [github.com/Excalica/superfw](https://github.com/Excalica/superfw/tree/satoru), ramo `satoru`.
 
 ### Satoru v2.0 (2026-12-28)
 
