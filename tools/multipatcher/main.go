@@ -29,13 +29,13 @@ import (
 // version is the program's version, the same number as Satoru's. A letter behind it is a correction (2.0a) of this program or of
 // Satoru: the two belong together all the same (belongs). build.sh reads it from this line for the file names and the details
 // Windows shows.
-var version = "2.0"
+var version = "2.0a"
 
 // The release of Satoru this program belongs to, and the beginning of its files' names. The window's title and the
 // texts say it: the translator takes the files of that release only (tr_data.bin).
 const (
-	emulator      = "v2.0"
-	emulatorFiles = "satoru_v2.0"
+	emulator      = "v2.0a"
+	emulatorFiles = "satoru_v2.0a"
 )
 
 // programName is the window's title, and what the program says of itself on a command line.

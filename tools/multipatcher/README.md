@@ -1,12 +1,13 @@
 # Satoru-Multi-Patcher
 
-The program that was called ROM builder. Its version number is Satoru's (2.0 now); a letter behind it is a correction (2.0a), of
+The program that was called ROM builder. Its version number is Satoru's (2.0a now); a letter behind it is a correction, of
 this program or of Satoru, and the two belong together all the same. Only the translations are made for the very files of one build:
 a corrected Satoru needs the Multi-Patcher with the same letter for them.
 
 > [!CAUTION]
-> **Multi-Patcher v2.0 belongs to Satoru v2.0** and names the Satoru version it works with. For v1.26 XMas keep
-> Multi-Patcher 1.61, for v1.20 and older 1.51. The translator accepts only the emulator files of the v2.0 release.
+> **Multi-Patcher v2.0a belongs to Satoru v2.0a** and names the Satoru version it works with. For v1.26 XMas keep
+> Multi-Patcher 1.61, for v1.20 and older 1.51. The translator accepts only the emulator files of the v2.0a release; for
+> those of v2.0 keep Multi-Patcher 2.0.
 
 Makes a playable GBA ROM: a Satoru build followed by one or more Game Boy ROMs, each padded or cut to
 the size its header declares, as `make game.gbc` does (see "Making a playable ROM" in the main README).
@@ -80,7 +81,7 @@ the translator's own test, which plays other scenes than the list.
   less than one percentage point: they keep their cheats that way. It can be changed at any time.
 - The program translates the ROM you give it; it contains no game code. At the end it compares the file with the checksum of
   the one that was tested. If they differ, no file is written.
-- Only the exact version of a game that was tested, and only the released files of Satoru v2.0: standard, EverDrive,
+- Only the exact version of a game that was tested, and only the released files of Satoru v2.0a: standard, EverDrive,
   EZ-Flash Omega, EZ-Flash Omega DE and SuperChis. Compilations and other builds run as before.
 - Translated games have no cheats. Their saves and save states work with and without the translation.
 - 4 games are translated for the normal screen only, 4 for full screen only (8 on a SuperChis or a SuperCard).

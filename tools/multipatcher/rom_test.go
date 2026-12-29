@@ -199,8 +199,8 @@ func TestSatoruVersion(t *testing.T) {
 		if s := emuText(l, []byte("Satoru v1.20\x00")); !strings.Contains(s, "v1.20") || !strings.Contains(s, emulator) {
 			t.Errorf("another version's file: %q", s)
 		}
-		if s := emuText(l, []byte("Satoru "+emulator+"a\x00")); s != fmt.Sprintf(l.emuOK, emulator+"a", sizeText(len(emulator)+9)) {
-			t.Errorf("a correction of this version: %q", s)
+		if v := withoutLetter(emulator) + "z"; emuText(l, []byte("Satoru "+v+"\x00")) != fmt.Sprintf(l.emuOK, v, sizeText(len(v)+8)) {
+			t.Errorf("a correction of this version: %q", emuText(l, []byte("Satoru "+v+"\x00")))
 		}
 	}
 	for v, want := range map[string]bool{"v2.0": true, "v2.0a": true, "v2.0b": true, "v2.1": false, "v2.0.1": false, "v1.26 XMas": false, "v1.20": false, "": false} {
