@@ -75,8 +75,8 @@ __iwram_start	=	ORIGIN(iwram);
 __iwram_top	=	ORIGIN(iwram) + LENGTH(iwram);;
 //__sp_irq	=	__iwram_top - 0x060;
 //__sp_usr	=	__sp_irq - 0x0a0;
-__sp_irq	=	__iwram_top - 0x060;
-__sp_usr	=	__sp_irq - 0x060;
+__sp_irq	=	__iwram_top - 0x050;	/* 112 bytes: three interrupts in one another, 32 + 32 + 44 (lcd.s pal_vcount). The BIOS has 48 above */
+__sp_usr	=	__sp_irq - 0x070;	/* for its calls, 16 each */
 __irq_flags	=	0x03007ff8;
 
 SECTIONS

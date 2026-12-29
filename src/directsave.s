@@ -164,7 +164,7 @@ ds_go:	@int ds_go(ds_context *t, u32 ticks) (C, system mode): the thread goes on
 	str r1,[r3,#REG_TM0D+8]
 	msr cpsr_c,#0x92		@interrupt mode, and none can come before the thread runs
 	cmp r5,#0
-	movne sp,r4			@Timer 2's interrupt can come in those that come in one another, and they have 96 bytes, 32 each. The
+	movne sp,r4			@Timer 2's interrupt can come in those that come in one another, and they have 112 bytes, 32 each. The
 	mov lr,r0			@game's stack has much more, and nobody needs it now
 	ldr r0,[lr,#T_CPSR]
 	msr spsr_cxsf,r0
