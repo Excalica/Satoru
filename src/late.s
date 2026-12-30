@@ -45,7 +45,11 @@ late_entry:	@from the startup code (gba_crt0_my.s), then main. The EWRAM's speed
 	ldr r2,=0x04000800		@(r0, r1: main's)
 	ldr r3,=0x0D000020
 	str r3,[r2]
+#if PLUGIN_CHECK
+	ldr r3,=plugin_check	@(plugin.s: then main)
+#else
 	ldr r3,=main
+#endif
 	bx r3
 	.align 2
 	.ltorg

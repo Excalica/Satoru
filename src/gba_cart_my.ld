@@ -330,8 +330,10 @@ SECTIONS
 	/* old line: __pad_lma = __ewram_lma + SIZEOF(.ewram);  */
 
 	/* EZF Advance strips trailing 0xff bytes, add a pad section so nothing important is removed */
+	/* plugin_pad (plugin.s): how long the builds are that run as a plugin on an EZ-Flash Omega, modulo 32KB */
 	.pad ALIGN(4) : AT (__pad_lma)
 	{
+		. = DEFINED(plugin_pad) ? . + ((plugin_pad - 8 - __pad_lma) & 0x7fff) : .;
 		LONG(0x52416b64)
 		LONG(0x4d)
 		. = ALIGN(4);  /* REQUIRED. LD is flaky without it. */

@@ -59,6 +59,7 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
    | `satoru_v2.0a_everdrive_pro_tilt_experimental.gba` | EverDrive GBA Pro con il suo sensore di inclinazione per Kirby Tilt 'n' Tumble e Command Master, **sperimentale**: non provato su hardware |
    | `satoru_v2.0a_ezo.gba` | EZ-Flash Omega |
    | `satoru_v2.0a_ezode.gba` | EZ-Flash Omega Definitive Edition (vibrazione tramite la cartuccia) |
+   | `satoru_v2.0a_ezo_plugin.gba`, `satoru_v2.0a_ezode_plugin.gba` | EZ-Flash Omega e Omega Definitive Edition, **solo come plugin** nel menu della cartuccia, vedi sotto la tabella |
    | `satoru_v2.0a_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
    | `satoru_v2.0a_batteryless_carts.gba` | cartucce repro con SRAM ma senza batteria |
    | `satoru_v2.0a_superchis.gba` | SuperChis / SuperCard (SuperFW) |
@@ -66,6 +67,8 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
    | `satoru-multi-patcher_2.0a_windows.zip`, `…_linux_x64`, `…_linux_arm64`, `…_macos_arm`, `…_macos_intel` (`.tar.gz`) | Satoru-Multi-Patcher per Windows, Linux e macOS, **per v2.0a** |
    | `Translator_Games.txt` | i 440 giochi con traduzione, con la velocità prima e dopo (in inglese, misurata con v2.0) |
    | `Save_Times.txt` | quanto ci mette il salvataggio di ogni gioco ad arrivare sulla cartuccia (in inglese e tedesco, misurato con v2.0) |
+
+   **Satoru come plugin sulla EZ-Flash Omega o Omega DE:** un gioco da 4 MB come Shantae mostra lì uno schermo bianco? Allora usa come plugin `satoru_v2.0a_ezo_plugin.gba` (Omega) o `satoru_v2.0a_ezode_plugin.gba` (Omega DE). Entrambi servono solo a questo, non al Multi-Patcher. Copia il file in `/SYSTEM/PLUG` sulla scheda SD, come `gbc.gba` per i giochi `.gbc` e un'altra volta come `gb.gba` per i `.gb`. Funziona solo con il kernel *SimpleLight*. Tutti i passi: [guida (in inglese)](docs/EZ-Flash_Plugin.md). Per favore, [raccontaci](https://github.com/Excalica/Satoru/issues) se con te funziona. Avvia Pokémon Cristallo (Giappone) solo come `.gba`, non come plugin: con lo stesso file di salvataggio, il plugin sovrascrive il salvataggio della `.gba`.
 
 2. **Aggiungi il tuo gioco.** Satoru-Multi-Patcher (Windows, Linux, macOS; tra i download della versione) crea la
    ROM giocabile, anche con più giochi e un menu di selezione con i nomi che scegli. Di una cartella intera con tutte le sue
@@ -406,6 +409,7 @@ produce `satoru.gba` e `satoru.elf` (con i simboli di debug).
 | `make` | `satoru.gba` | |
 | `make VARIANT=ezo` | `satoru_ezo.gba` | orologio presunto; le impostazioni vengono salvate da Riavvia, non alla chiusura del menu né con Esci |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | orologio presunto; vibrazione tramite la cartuccia |
+| `make VARIANT=ezo_plugin`, `ezode_plugin` | `satoru_ezo_plugin.gba`, `satoru_ezode_plugin.gba` | come *ezo* e *ezode*, solo come plugin nel menu di una EZ-Flash Omega |
 | `make VARIANT=everdrive` | `satoru_everdrive.gba` | orologio presunto |
 | `make VARIANT=everdrive_tilt` | `satoru_everdrive_tilt.gba` | orologio presunto; sensore di inclinazione dell'EverDrive GBA Pro per i giochi MBC7 (sperimentale) |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | vibrazione anche sul pin GPIO 3 |

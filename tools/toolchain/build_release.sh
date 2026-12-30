@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the eight emulator files of Satoru v2.0a without devkitPro and compares them with the released ones
+# Builds the ten emulator files of Satoru v2.0a without devkitPro and compares them with the released ones
 # (release.sha1). Usage, from the folder with the Makefile: sh tools/toolchain/build_release.sh [output folder]
 #
 # Needs make, python3 and the ARM compiler of Ubuntu 24.04: gcc-arm-none-eabi 15:13.2.rel1-2, binutils-arm-none-eabi
@@ -25,6 +25,8 @@ build everdrive satoru_v2.0a_everdrive
 build everdrive_tilt satoru_v2.0a_everdrive_pro_tilt_experimental
 build ezo satoru_v2.0a_ezo
 build ezode satoru_v2.0a_ezode
+build ezo_plugin satoru_v2.0a_ezo_plugin
+build ezode_plugin satoru_v2.0a_ezode_plugin
 build superchis satoru_v2.0a_superchis
 build rumble satoru_v2.0a_rumble
 build batteryless_carts satoru_v2.0a_batteryless_carts

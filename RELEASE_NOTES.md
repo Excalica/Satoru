@@ -29,6 +29,7 @@ This release fixes three bugs of v2.0. Everything else is as it was: the menu, t
 - **Hang when you switch on:** depending on the menu of the flash cart, Satoru could stop at the start as soon as there was a save on the cart. It now starts whatever the menu leaves in memory.
 
 **Good to know**
+- **Satoru as a plugin on the EZ-Flash Omega or Omega DE:** does a 4 MB game such as Shantae show a white screen there? Then use `satoru_v2.0a_ezo_plugin.gba` (Omega) or `satoru_v2.0a_ezode_plugin.gba` (Omega DE) as the plugin. Both are only for this, not for the Multi-Patcher. Copy the file to `/SYSTEM/PLUG` on the SD card, as `gbc.gba` for `.gbc` games and once more as `gb.gba` for `.gb` games; this needs the *SimpleLight* kernel. All steps: [guide](docs/EZ-Flash_Plugin.md). Please [tell us](https://github.com/Excalica/Satoru/issues) whether it works for you. Please start Pokémon Crystal (Japan) only as a `.gba`, not as a plugin: with the same save file, the plugin overwrites the save of the `.gba`.
 - **Pokémon Red, Green and Blue (Japan) and Pokémon Green (USA):** with SuperChis and SuperCard, too, switch off only once the save message has **disappeared**. With the other Pokémon role-playing games, the save is already on the SD card there when the game says that it has saved. For this, the game has to run as a `.gba` with *DirectSave*.
 - All other notes for v2.0 still apply: [Satoru v2.0](https://github.com/Excalica/Satoru/releases/tag/v2.0).
 
@@ -989,6 +990,7 @@ Diese Version behebt drei Fehler von v2.0. Alles andere bleibt, wie es war: das 
 - **Hänger beim Einschalten:** Je nach Menü des Flashmoduls konnte Satoru beim Start stehen bleiben, sobald ein Spielstand auf dem Modul lag. Jetzt startet es, egal was das Menü im Speicher hinterlässt.
 
 **Gut zu wissen**
+- **Satoru als Plugin auf der EZ-Flash Omega oder Omega DE:** Zeigt dort ein Spiel mit 4 MB wie Shantae einen weißen Bildschirm? Dann nimm `satoru_v2.0a_ezo_plugin.gba` (Omega) oder `satoru_v2.0a_ezode_plugin.gba` (Omega DE) als Plugin. Beide sind nur dafür da, nicht für den Multi-Patcher. Kopiere die Datei auf der SD-Karte nach `/SYSTEM/PLUG`, als `gbc.gba` für `.gbc`-Spiele und noch einmal als `gb.gba` für `.gb`-Spiele. Das geht nur mit dem Kernel *SimpleLight*. Alle Schritte: [Anleitung](docs/EZ-Flash_Plugin.de.md). Bitte [melde uns](https://github.com/Excalica/Satoru/issues), ob es bei dir damit klappt. Starte Pokémon Kristall (Japan) bitte nur als `.gba`, nicht als Plugin: Mit derselben Speicherdatei überschreibt das Plugin den Spielstand der `.gba`.
 - **Pokémon Rot, Grün und Blau (Japan) und Pokémon Grün (USA):** Schalte auch auf SuperChis und SuperCard erst aus, wenn die Speichermeldung **verschwunden** ist. Bei den anderen Pokémon-Rollenspielen liegt der Stand dort schon auf der SD-Karte, wenn das Spiel ihn als gespeichert meldet. Dafür muss das Spiel als `.gba` mit *Speicher direkt* laufen.
 - Alle anderen Hinweise zu v2.0 gelten weiter: [Satoru v2.0](https://github.com/Excalica/Satoru/releases/tag/v2.0).
 
@@ -1949,6 +1951,7 @@ Esta versión corrige tres fallos de v2.0. Todo lo demás sigue como estaba: el 
 - **Bloqueo al encender:** según el menú del flashcart, Satoru podía quedarse parado al arrancar en cuanto había una partida en el cartucho. Ahora arranca sin importar lo que el menú deje en la memoria.
 
 **Conviene saber**
+- **Satoru como plugin en la EZ-Flash Omega o la Omega DE:** ¿un juego de 4 MB como Shantae muestra allí una pantalla en blanco? Entonces usa como plugin `satoru_v2.0a_ezo_plugin.gba` (Omega) o `satoru_v2.0a_ezode_plugin.gba` (Omega DE). Los dos son solo para eso, no para el Multi-Patcher. Copia el archivo en `/SYSTEM/PLUG` de la tarjeta SD, como `gbc.gba` para los juegos `.gbc` y otra vez como `gb.gba` para los `.gb`. Solo funciona con el kernel *SimpleLight*. Todos los pasos: [guía (en inglés)](docs/EZ-Flash_Plugin.md). [Cuéntanos](https://github.com/Excalica/Satoru/issues), por favor, si te funciona. Inicia Pokémon Cristal (Japón) solo como `.gba`, no como plugin: con el mismo archivo de guardado, el plugin sobrescribe la partida de la `.gba`.
 - **Pokémon Rojo, Verde y Azul (Japón) y Pokémon Verde (EE. UU.):** también en SuperChis y SuperCard, apaga solo cuando el mensaje de guardado haya **desaparecido**. En los demás juegos de rol de Pokémon, la partida ya está allí en la tarjeta SD cuando el juego dice que ha guardado. Para eso, el juego tiene que ejecutarse como `.gba` con *Guardado-Directo*.
 - Todas las demás notas de v2.0 siguen siendo válidas: [Satoru v2.0](https://github.com/Excalica/Satoru/releases/tag/v2.0).
 
@@ -2909,6 +2912,7 @@ Cette version corrige trois défauts de la v2.0. Tout le reste est comme avant :
 - **Blocage à l'allumage :** selon le menu du linker, Satoru pouvait rester bloqué au démarrage dès qu'il y avait une sauvegarde sur la cartouche. Il démarre maintenant, quoi que le menu laisse en mémoire.
 
 **Bon à savoir**
+- **Satoru comme plugin sur l'EZ-Flash Omega ou l'Omega DE :** un jeu de 4 Mo comme Shantae y affiche un écran blanc ? Utilisez alors comme plugin `satoru_v2.0a_ezo_plugin.gba` (Omega) ou `satoru_v2.0a_ezode_plugin.gba` (Omega DE). Les deux ne servent qu'à cela, pas au Multi-Patcher. Copiez le fichier dans `/SYSTEM/PLUG` sur la carte SD, sous le nom `gbc.gba` pour les jeux `.gbc` et une seconde fois sous le nom `gb.gba` pour les jeux `.gb`. Cela ne marche qu'avec le kernel *SimpleLight*. Toutes les étapes : [guide (en anglais)](docs/EZ-Flash_Plugin.md). [Dites-nous](https://github.com/Excalica/Satoru/issues), s'il vous plaît, si cela marche chez vous. Ne lancez Pokémon Cristal (Japon) qu'en `.gba`, pas comme plugin : avec le même fichier de sauvegarde, le plugin écrase la sauvegarde de la `.gba`.
 - **Pokémon Rouge, Vert et Bleu (Japon) et Pokémon Vert (États-Unis) :** sur SuperChis et SuperCard aussi, n'éteignez que lorsque le message de sauvegarde a **disparu**. Avec les autres jeux de rôle Pokémon, la sauvegarde y est déjà sur la carte SD quand le jeu dit qu'il a sauvegardé. Pour cela, le jeu doit être lancé en `.gba` avec *DirectSave*.
 - Toutes les autres remarques sur la v2.0 restent valables : [Satoru v2.0](https://github.com/Excalica/Satoru/releases/tag/v2.0).
 
@@ -3869,6 +3873,7 @@ Questa versione corregge tre difetti della v2.0. Tutto il resto è come prima: i
 - **Blocco all'accensione:** a seconda del menu della flashcart, Satoru poteva fermarsi all'avvio appena c'era un salvataggio sulla cartuccia. Ora si avvia, qualunque cosa il menu lasci in memoria.
 
 **Buono a sapersi**
+- **Satoru come plugin sulla EZ-Flash Omega o Omega DE:** un gioco da 4 MB come Shantae mostra lì uno schermo bianco? Allora usa come plugin `satoru_v2.0a_ezo_plugin.gba` (Omega) o `satoru_v2.0a_ezode_plugin.gba` (Omega DE). Entrambi servono solo a questo, non al Multi-Patcher. Copia il file in `/SYSTEM/PLUG` sulla scheda SD, come `gbc.gba` per i giochi `.gbc` e un'altra volta come `gb.gba` per i `.gb`. Funziona solo con il kernel *SimpleLight*. Tutti i passi: [guida (in inglese)](docs/EZ-Flash_Plugin.md). Per favore, [raccontaci](https://github.com/Excalica/Satoru/issues) se con te funziona. Avvia Pokémon Cristallo (Giappone) solo come `.gba`, non come plugin: con lo stesso file di salvataggio, il plugin sovrascrive il salvataggio della `.gba`.
 - **Pokémon Rosso, Verde e Blu (Giappone) e Pokémon Verde (USA):** anche su SuperChis e SuperCard, spegni solo quando il messaggio di salvataggio è **scomparso**. Con gli altri giochi di ruolo Pokémon, lì il salvataggio è già sulla scheda SD quando il gioco dice di aver salvato. Per questo il gioco deve essere avviato come `.gba` con *DirectSave*.
 - Tutte le altre note della v2.0 restano valide: [Satoru v2.0](https://github.com/Excalica/Satoru/releases/tag/v2.0).
 

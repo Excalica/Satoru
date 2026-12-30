@@ -10,7 +10,7 @@ Needs `make`, `python3` and the ARM compiler of Ubuntu 24.04, no devkitPro:
     sudo apt install make python3 gcc-arm-none-eabi libnewlib-arm-none-eabi
     sh tools/toolchain/build_release.sh out
 
-This builds the eight files of the release into `out` and compares them with the released ones (`release.sha1`).
+This builds the ten files of the release into `out` and compares them with the released ones (`release.sha1`).
 The release was built with these package versions: `gcc-arm-none-eabi` 15:13.2.rel1-2, `binutils-arm-none-eabi`
 2.42-1ubuntu1+23, `libnewlib-arm-none-eabi` 4.4.0.20231231-2. Other versions build working files that differ.
 
@@ -28,6 +28,8 @@ Install devkitPro with the GBA tools (devkitARM and libgba), then run `make`. `V
 | `make VARIANT=everdrive_tilt` | `satoru_everdrive_tilt.gba` | `satoru_v2.0a_everdrive_pro_tilt_experimental.gba` |
 | `make VARIANT=ezo` | `satoru_ezo.gba` | `satoru_v2.0a_ezo.gba` |
 | `make VARIANT=ezode` | `satoru_ezode.gba` | `satoru_v2.0a_ezode.gba` |
+| `make VARIANT=ezo_plugin` | `satoru_ezo_plugin.gba` | `satoru_v2.0a_ezo_plugin.gba` |
+| `make VARIANT=ezode_plugin` | `satoru_ezode_plugin.gba` | `satoru_v2.0a_ezode_plugin.gba` |
 | `make VARIANT=superchis` | `satoru_superchis.gba` | `satoru_v2.0a_superchis.gba` |
 | `make VARIANT=rumble` | `satoru_rumble.gba` | `satoru_v2.0a_rumble.gba` |
 | `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | `satoru_v2.0a_batteryless_carts.gba` |

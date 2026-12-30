@@ -89,6 +89,10 @@ ifeq ($(VARIANT),ezo)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD
 else ifeq ($(VARIANT),ezode)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1
+else ifeq ($(VARIANT),ezo_plugin)
+VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DPLUGIN_CHECK=1	# (plugin.s; for the cart's menu, not for a .gba with a game in it)
+else ifeq ($(VARIANT),ezode_plugin)
+VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1 -DPLUGIN_CHECK=1
 else ifeq ($(VARIANT),everdrive)
 VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1
 else ifeq ($(VARIANT),everdrive_tilt)
@@ -100,7 +104,7 @@ VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),batteryless_carts)
 VARIANTDEFS	:=	-DFLASHCART=1
 else ifneq ($(VARIANT),)
-$(error Unknown VARIANT "$(VARIANT)": use ezo, ezode, everdrive, everdrive_tilt, superchis, rumble or batteryless_carts)
+$(error Unknown VARIANT "$(VARIANT)": use ezo, ezode, ezo_plugin, ezode_plugin, everdrive, everdrive_tilt, superchis, rumble or batteryless_carts)
 endif
 
 CFLAGS	+=	$(VARIANTDEFS)

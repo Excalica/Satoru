@@ -70,6 +70,10 @@
 #ifndef DS_MEND
 #define DS_MEND SLOW_ROM_CART
 #endif
+//PLUGIN_CHECK is set by make VARIANT=ezo_plugin and ezode_plugin: Satoru as a plugin on an EZ-Flash Omega (plugin.s)
+#ifndef PLUGIN_CHECK
+#define PLUGIN_CHECK 0
+#endif
 //RTC_ALWAYS_ON is set by make VARIANT=everdrive: the cart's clock is assumed instead of detected
 #ifndef RTC_ALWAYS_ON
 #define RTC_ALWAYS_ON 0
