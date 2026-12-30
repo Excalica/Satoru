@@ -1,0 +1,12 @@
+hl/build/
+__pycache__/
+*.img
+*.sav
+*.gb
+*.gbc
+*.gba
+*.ppm
+*.png
+*.jsonl
+romliste.tsv
+liste.tsv
