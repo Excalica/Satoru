@@ -1,6 +1,6 @@
-# Building Satoru v2.0
+# Building Satoru v2.0a
 
-This repository holds the complete source code of Satoru v2.0: the emulator (`src/`, `Makefile`), the
+This repository holds the complete source code of Satoru v2.0a: the emulator (`src/`, `Makefile`), the
 Satoru-Multi-Patcher (`tools/multipatcher/`) and the test tools (`tools/gbtest/`). It contains no games.
 
 ## Emulator: the released files, byte for byte
@@ -23,14 +23,14 @@ Install devkitPro with the GBA tools (devkitARM and libgba), then run `make`. `V
 
 | Command | Output | File in the release |
 |---|---|---|
-| `make` | `satoru.gba` | `satoru_v2.0.gba` |
-| `make VARIANT=everdrive` | `satoru_everdrive.gba` | `satoru_v2.0_everdrive.gba` |
-| `make VARIANT=everdrive_tilt` | `satoru_everdrive_tilt.gba` | `satoru_v2.0_everdrive_pro_tilt_experimental.gba` |
-| `make VARIANT=ezo` | `satoru_ezo.gba` | `satoru_v2.0_ezo.gba` |
-| `make VARIANT=ezode` | `satoru_ezode.gba` | `satoru_v2.0_ezode.gba` |
-| `make VARIANT=superchis` | `satoru_superchis.gba` | `satoru_v2.0_superchis.gba` |
-| `make VARIANT=rumble` | `satoru_rumble.gba` | `satoru_v2.0_rumble.gba` |
-| `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | `satoru_v2.0_batteryless_carts.gba` |
+| `make` | `satoru.gba` | `satoru_v2.0a.gba` |
+| `make VARIANT=everdrive` | `satoru_everdrive.gba` | `satoru_v2.0a_everdrive.gba` |
+| `make VARIANT=everdrive_tilt` | `satoru_everdrive_tilt.gba` | `satoru_v2.0a_everdrive_pro_tilt_experimental.gba` |
+| `make VARIANT=ezo` | `satoru_ezo.gba` | `satoru_v2.0a_ezo.gba` |
+| `make VARIANT=ezode` | `satoru_ezode.gba` | `satoru_v2.0a_ezode.gba` |
+| `make VARIANT=superchis` | `satoru_superchis.gba` | `satoru_v2.0a_superchis.gba` |
+| `make VARIANT=rumble` | `satoru_rumble.gba` | `satoru_v2.0a_rumble.gba` |
+| `make VARIANT=batteryless_carts` | `satoru_batteryless_carts.gba` | `satoru_v2.0a_batteryless_carts.gba` |
 
 devkitPro has another compiler version, so these files are not the same as the released ones. The translator of the
 Multi-Patcher accepts only the released files.

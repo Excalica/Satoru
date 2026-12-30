@@ -4,7 +4,7 @@
 <h1 align="center">Satoru</h1>
 <p align="center">
   <b>Emulatore di Game Boy e Game Boy Color per Game Boy Advance</b><br>
-  Versione 2.0 · gira su hardware reale da qualsiasi flashcart
+  Versione 2.0a · gira su hardware reale da qualsiasi flashcart
 </p>
 <p align="center">
   <a href="https://github.com/Excalica/Satoru/releases/latest"><b>Download</b></a> ·
@@ -18,10 +18,10 @@
 </p>
 
 > [!CAUTION]
-> **Satoru-Multi-Patcher v2.0 va con Satoru v2.0.** D'ora in poi i due hanno sempre lo stesso numero di versione, e una correzione porta una lettera in più (v2.0a). Per v1.26 XMas conserva Multi-Patcher 1.61, per v1.20 e precedenti l'1.51. Il traduttore accetta solo i file dell'emulatore della v2.0, quindi crea di nuovo i giochi tradotti.
+> **Satoru-Multi-Patcher v2.0a va con Satoru v2.0a.** I due hanno sempre lo stesso numero di versione, e una correzione porta una lettera in più. Per v2.0 conserva Multi-Patcher 2.0, per v1.26 XMas l'1.61, per v1.20 e precedenti l'1.51. Il traduttore accetta solo i file dell'emulatore della v2.0a, quindi crea di nuovo i giochi tradotti. I loro nomi finiscono ora con `-tl`, per esempio `Gioco-tl.gba`. Dai il nuovo nome anche al salvataggio (`Gioco-tl.sav`).
 
 > [!CAUTION]
-> **EverDrive GBA Pro:** attiva Tilt per Satoru nell'EverDrive solo con il build sperimentale `satoru_v2.0_everdrive_pro_tilt_experimental.gba`. Con ogni altro build danneggerebbe i salvataggi. Questo build è sperimentale. Da usare solo nel Satoru Multi-Patcher, e solo per i giochi con sensore di inclinazione: Kirby Tilt 'n' Tumble (USA), Koro Koro Kirby (Giappone) e Command Master (Giappone).
+> **EverDrive GBA Pro:** attiva Tilt per Satoru nell'EverDrive solo con il build sperimentale `satoru_v2.0a_everdrive_pro_tilt_experimental.gba`. Con ogni altro build danneggerebbe i salvataggi. Questo build è sperimentale. Da usare solo nel Satoru Multi-Patcher, e solo per i giochi con sensore di inclinazione: Kirby Tilt 'n' Tumble (USA), Koro Koro Kirby (Giappone) e Command Master (Giappone).
 
 > [!CAUTION]
 > **SuperChis e SuperCard (SuperFW): questa versione è stata provata solo brevemente su hardware reale (SuperChis Prime).** Per favore, fai prima una copia della tua scheda SD e [raccontaci](https://github.com/Excalica/Satoru/issues) che cosa funziona bene e che cosa no.
@@ -54,22 +54,23 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
 
    | File | Per |
    |---|---|
-   | `satoru_v2.0.gba` | tutte le flashcart |
-   | `satoru_v2.0_everdrive.gba` | EverDrive GBA |
-   | `satoru_v2.0_everdrive_pro_tilt_experimental.gba` | EverDrive GBA Pro con il suo sensore di inclinazione per Kirby Tilt 'n' Tumble e Command Master, **sperimentale**: non provato su hardware |
-   | `satoru_v2.0_ezo.gba` | EZ-Flash Omega |
-   | `satoru_v2.0_ezode.gba` | EZ-Flash Omega Definitive Edition (vibrazione tramite la cartuccia) |
-   | `satoru_v2.0_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
-   | `satoru_v2.0_batteryless_carts.gba` | cartucce repro con SRAM ma senza batteria |
-   | `satoru_v2.0_superchis.gba` | SuperChis / SuperCard (SuperFW) |
-   | `satoru-multi-patcher_2.0_windows.zip`, `…_linux_x64`, `…_linux_arm64`, `…_macos_arm`, `…_macos_intel` (`.tar.gz`) | Satoru-Multi-Patcher per Windows, Linux e macOS, **per v2.0** |
-   | `Translator_Games.txt` | i 440 giochi con traduzione, con la velocità prima e dopo (in inglese) |
-   | `Save_Times.txt` | quanto ci mette il salvataggio di ogni gioco ad arrivare sulla cartuccia (in inglese e tedesco) |
+   | `satoru_v2.0a.gba` | tutte le flashcart |
+   | `satoru_v2.0a_everdrive.gba` | EverDrive GBA |
+   | `satoru_v2.0a_everdrive_pro_tilt_experimental.gba` | EverDrive GBA Pro con il suo sensore di inclinazione per Kirby Tilt 'n' Tumble e Command Master, **sperimentale**: non provato su hardware |
+   | `satoru_v2.0a_ezo.gba` | EZ-Flash Omega |
+   | `satoru_v2.0a_ezode.gba` | EZ-Flash Omega Definitive Edition (vibrazione tramite la cartuccia) |
+   | `satoru_v2.0a_rumble.gba` | cartucce con vibrazione sul pin GPIO 3 |
+   | `satoru_v2.0a_batteryless_carts.gba` | cartucce repro con SRAM ma senza batteria |
+   | `satoru_v2.0a_superchis.gba` | SuperChis / SuperCard (SuperFW) |
+   | `superfw-0.24-satoru-edition-chis.fw` | **solo** SuperChis (ChisCart): il suo firmware SuperFW con Satoru integrato, vedi [sotto](#superfw-satoru-edition) |
+   | `satoru-multi-patcher_2.0a_windows.zip`, `…_linux_x64`, `…_linux_arm64`, `…_macos_arm`, `…_macos_intel` (`.tar.gz`) | Satoru-Multi-Patcher per Windows, Linux e macOS, **per v2.0a** |
+   | `Translator_Games.txt` | i 440 giochi con traduzione, con la velocità prima e dopo (in inglese, misurata con v2.0) |
+   | `Save_Times.txt` | quanto ci mette il salvataggio di ogni gioco ad arrivare sulla cartuccia (in inglese e tedesco, misurato con v2.0) |
 
 2. **Aggiungi il tuo gioco.** Satoru-Multi-Patcher (Windows, Linux, macOS; tra i download della versione) crea la
    ROM giocabile, anche con più giochi e un menu di selezione con i nomi che scegli. Di una cartella intera con tutte le sue
    sottocartelle fa una ROM a sé per ogni gioco. Oppure aggiungi il gioco da te:
-   `copy /b satoru.gba + game.gbc game.gba` (Windows) o `cat satoru.gba game.gbc > game.gba`. Solo il Multi-Patcher può aggiungere una [traduzione](docs/Translator_Games.txt) che rende più veloce un gioco.
+   `copy /b satoru.gba + game.gbc game.gba` (Windows) o `cat satoru.gba game.gbc > game.gba`. Solo il Multi-Patcher può aggiungere una [traduzione](docs/Translator_Games.txt) che rende più veloce un gioco. Il nome di una ROM così finisce con `-tl`.
 3. **Gioca.** L+R apre il menu. Salva nel gioco come sempre, e leggi [Salvataggio](#salvataggio) prima di spegnere per la prima volta.
 
 <p align="center">
@@ -78,6 +79,15 @@ Un output perfetto al pixel non è un obiettivo. Satoru si basa su Goomba, Goomb
   <img src="docs/multipatcher_patch.png" alt="Satoru-Multi-Patcher: patch ROM" width="200">
   <img src="docs/multipatcher_saves.png" alt="Satoru-Multi-Patcher: salvataggi" width="200">
 </p>
+
+### SuperFW Satoru Edition
+
+`superfw-0.24-satoru-edition-chis.fw` è una versione non ufficiale di [SuperFW](https://superfw.davidgf.net/) 0.24, il firmware della
+SuperChis, con Satoru v2.0a integrato: scegli in SuperFW un file `.gb` o `.gbc` e si avvia in Satoru.
+
+- **Solo per la SuperChis (ChisCart).** Non installarla su nessun'altra cartuccia, nemmeno su una SuperCard SD o Lite.
+- **Provata solo brevemente su hardware reale.** Per favore, fai prima una copia della tua scheda SD e [raccontaci](https://github.com/Excalica/Satoru/issues) che cosa funziona bene e che cosa no.
+- Codice sorgente (GPL): [github.com/Excalica/superfw](https://github.com/Excalica/superfw/tree/satoru), ramo `satoru`.
 
 ## In evidenza
 
@@ -331,7 +341,7 @@ al core Game Boy di mGBA. I risultati per ogni gioco, a schermo normale e intero
 **[satoru-emu.org/it/games](https://satoru-emu.org/it/games/)**.
 
 **ROM di test** ([c-sp/game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms) v7.0, senza interfaccia in
-mGBA): **214/916** con v2.0. Blargg cpu_instrs e halt_bug vengono superati; la maggior parte degli altri test richiede
+mGBA): **214/916** con v2.0a, come con v2.0. Blargg cpu_instrs e halt_bug vengono superati; la maggior parte degli altri test richiede
 una temporizzazione esatta al ciclo all'interno di una linea, che Satoru tralascia a favore della velocità.
 
 
@@ -356,11 +366,11 @@ una temporizzazione esatta al ciclo all'interno di una linea, che Satoru tralasc
 ### Problemi noti
 
 <details>
-<summary><b>Tutti i difetti noti della v2.0</b></summary>
+<summary><b>Tutti i difetti noti della v2.0a</b></summary>
 
 - *Salvataggio*: in 151 giochi ci vogliono alcuni secondi prima che un salvataggio sia sulla cartuccia, come in v1.26. Che cosa puoi fare e quali eccezioni ci sono lo trovi più sopra, in [Salvataggio](#salvataggio), e il tempo di ogni gioco in `Save_Times.txt`.
 - *Schermo intero*: alcuni giochi mostrano ancora immagini spezzate nei movimenti veloci, più spesso con la frequenza fissa a 60 che con quella automatica. In NBA Hoopz gli sprite che lampeggiano mancano ancora per brevi momenti. In Lucky Luke l'eroe è a pezzi per un istante dopo un colpo, in Alien vs Predator il Predator quando cambia posizione. Dracula Densetsu II e Puyo Wars mostrano parti dello sfondo (le montagne, le carte blu) solo un fotogramma sì e uno no: con la frequenza automatica mancano, con la frequenza fissa a 60 ci sono.
-- *Immagine normale*: Cross Country Racing e It's a World Rally: la strada ha delle strisce (a schermo intero è corretta). V-Rally: di rado l'auto è spezzata per uno o due fotogrammi.
+- *Immagine normale*: Cross Country Racing e It's a World Rally: la strada ha delle strisce (a schermo intero è corretta). V-Rally: di rado l'auto è spezzata per uno o due fotogrammi. In pochi giochi, tra cui Iron Man / X-O Manowar in Heavy Metal, quando i colori cambiano alcune righe hanno ogni tanto colori sbagliati per un solo fotogramma, come nella v2.0.
 - *Super Game Boy con l'immagine normale*: le aree di colore possono essere spostate fino a sette pixel mentre l'immagine scorre (a schermo intero sono corrette). Si nota di più in Animaniacs (una riga verde in basso nel livello), Captain Tsubasa, Real Bout Special, Nintama Rantarou, Super Chinese Land 1.2.3 Dash, Super Chinese Land 3, Slam Dunk 2 e nel logo di FIFA International Soccer.
 - *Altri colori*: Taz-Mania a schermo intero: la figura sotto la linea dell'acqua. Logical: colori che cambiano nel corso dell'immagine.
 - *Suono*: Kirby Tilt 'n' Tumble: la voce suona spezzettata.
@@ -406,7 +416,7 @@ produce `satoru.gba` e `satoru.elf` (con i simboli di debug).
 menu di selezione. Ogni ROM viene riempita o tagliata alla dimensione indicata nella sua intestazione (l'intestazione
 di 512 byte di un copiatore viene riconosciuta); il risultato deve stare in 32 MB.
 
-I file della v2.0 si possono compilare identici byte per byte senza devkitPro: `sh tools/toolchain/build_release.sh out`, vedi
+I file della v2.0a si possono compilare identici byte per byte senza devkitPro: `sh tools/toolchain/build_release.sh out`, vedi
 [BUILDING.md](BUILDING.md) (in inglese). Il traduttore del Multi-Patcher accetta solo quei file.
 
 Ogni build ha il titolo d'intestazione `SATORU` e il codice gioco `SATR`. `make GAMECODE=XXXX` imposta un altro codice;
